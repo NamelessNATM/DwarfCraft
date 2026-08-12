@@ -1,0 +1,7 @@
+{
+	"roles": [
+		{ "token": "SUBJECT" },
+		{ "token": "FOE", "requires": "dwarfcraft:philosophy/politics/sovereignty" },
+		{ "token": "SITE" }
+	]
+}

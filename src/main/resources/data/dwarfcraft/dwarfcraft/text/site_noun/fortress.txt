@@ -1,0 +1,8 @@
+# What a fortress is called when a title names what it is rather than what it is called (§2.2).
+# One noun phrase per line, article included — [NO_ART_NAME] strips it where a line needs it
+# stripped. Add and reorder freely: a stored title refers to its line by what the line says.
+the Fortress
+the Mountain Halls
+the Deep Halls
+the Dark Fortress
+the Gate

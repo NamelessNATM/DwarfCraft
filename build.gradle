@@ -1,0 +1,68 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+repositories {
+	// Loom adds the Minecraft/Fabric mavens automatically. Only add repositories here for
+	// third-party mod dependencies.
+}
+
+loom {
+	splitEnvironmentSourceSets()
+}
+
+// Declares the `dwarfcraft` mod (main + client + datagen source sets) and the runDatagen task.
+// Do not also declare loom.mods { "dwarfcraft" } — loom creates it here and duplicate names fail.
+fabricApi {
+	configureDataGeneration {
+		modId = "dwarfcraft"
+		createSourceSet = true
+		client = true
+		// Generated JSON is a build product of src/datagen — fail the run rather than emitting
+		// definitions that reference missing tags/items.
+		strictValidation = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	testImplementation platform("org.junit:junit-bom:6.0.0")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+test {
+	useJUnitPlatform()
+}
+
+// `build` skips the datagen source set by default; a datagen class that stopped compiling would
+// then only surface on `runDatagen`.
+tasks.named("check") {
+	dependsOn tasks.named("compileDatagenJava")
+}

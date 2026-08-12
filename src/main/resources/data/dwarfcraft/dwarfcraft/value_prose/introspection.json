@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes the unexamined life is not worth the living of it.",
+    "dwarfcraft:esteem": "{name} sets great store by self-examination.",
+    "dwarfcraft:regard": "{name} takes some time to reflect on things.",
+    "dwarfcraft:disregard": "{name} has little patience for navel-gazing.",
+    "dwarfcraft:disdain": "{name} thinks dwelling on oneself is how people talk themselves into ruin.",
+    "dwarfcraft:abhor": "{name} regards introspection as a disease and will not tolerate it."
+  }
+}

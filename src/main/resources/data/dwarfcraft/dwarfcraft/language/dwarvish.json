@@ -1,0 +1,26 @@
+{
+  "cipher": {
+    "dwarfcraft:anvil": "ostar",
+    "dwarfcraft:axe": "kulet",
+    "dwarfcraft:blood": "osek",
+    "dwarfcraft:death": "zon",
+    "dwarfcraft:deep": "ulom",
+    "dwarfcraft:delve": "tosid",
+    "dwarfcraft:fire": "kadol",
+    "dwarfcraft:forge": "nomal",
+    "dwarfcraft:gem": "zasit",
+    "dwarfcraft:gold": "urdim",
+    "dwarfcraft:hammer": "melbil",
+    "dwarfcraft:iron": "ang",
+    "dwarfcraft:king": "nokim",
+    "dwarfcraft:mountain": "oddom",
+    "dwarfcraft:oath": "kadeth",
+    "dwarfcraft:shadow": "eshtan",
+    "dwarfcraft:shield": "rakust",
+    "dwarfcraft:silver": "solon",
+    "dwarfcraft:star": "ubbul",
+    "dwarfcraft:stone": "led",
+    "dwarfcraft:war": "doren",
+    "dwarfcraft:water": "rimtar"
+  }
+}

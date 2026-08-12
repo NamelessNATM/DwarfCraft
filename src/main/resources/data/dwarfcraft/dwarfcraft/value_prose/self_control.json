@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes a person who cannot master themselves is no person at all.",
+    "dwarfcraft:esteem": "{name} greatly values restraint.",
+    "dwarfcraft:regard": "{name} thinks it best to keep oneself in check.",
+    "dwarfcraft:disregard": "{name} sees little point in holding back.",
+    "dwarfcraft:disdain": "{name} thinks restraint is how a life gets spent unlived.",
+    "dwarfcraft:abhor": "{name} despises restraint utterly and takes every impulse as it comes."
+  }
+}

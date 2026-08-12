@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes a life is measured by the friends in it.",
+    "dwarfcraft:esteem": "{name} values friendship deeply.",
+    "dwarfcraft:regard": "{name} is glad of good company.",
+    "dwarfcraft:disregard": "{name} keeps others at arm's length by preference.",
+    "dwarfcraft:disdain": "{name} thinks friendship is a debt people pretend is a gift.",
+    "dwarfcraft:abhor": "{name} wants no friends and despises those who seek them."
+  }
+}

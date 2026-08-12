@@ -1,0 +1,16 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "axe",
+    "dwarfcraft:noun_plural": "axes"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:war",
+    "dwarfcraft:craft"
+  ]
+}

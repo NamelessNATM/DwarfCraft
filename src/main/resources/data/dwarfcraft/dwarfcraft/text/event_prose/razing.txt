@@ -1,0 +1,10 @@
+# How the destruction of a site is told. See event_prose/battle.txt for the format and the slot
+# convention. [SITE] is what was destroyed; [FOE] whoever did it; [NAME] whoever the teller
+# knows was there.
+[SITE] was burned in the year [YEAR].
+[FOE] put [SITE] to the torch, and the year was [YEAR].
+[NAME] saw [SITE] burn.
+Nothing was left of [SITE] but the [NOUN] of it.
+There was a place, and in the year [YEAR] there was not.
+A [ADJ] burning is remembered from the year [YEAR], [YEARS_AGO] years ago.
+Where the smoke of the year [YEAR] rose, the maps still show a name and the ground does not.

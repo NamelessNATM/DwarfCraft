@@ -1,0 +1,10 @@
+# What [ANY_AGE] picks from, uniformly. Terms stand alone as a title would use them:
+# "Urist, Young and Bold".
+Young
+Old
+Ancient
+Aged
+Elder
+Newborn
+Grown
+Dying

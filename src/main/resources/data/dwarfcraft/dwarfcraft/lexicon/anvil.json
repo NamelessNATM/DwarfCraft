@@ -1,0 +1,15 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "anvil",
+    "dwarfcraft:noun_plural": "anvils"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:craft"
+  ]
+}

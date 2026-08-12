@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes that giving up is the only true failure.",
+    "dwarfcraft:esteem": "{name} greatly admires those who see a thing through.",
+    "dwarfcraft:regard": "{name} respects a person who keeps at it.",
+    "dwarfcraft:disregard": "{name} sees no sense in flogging a dead thing.",
+    "dwarfcraft:disdain": "{name} thinks stubbornness dressed as persistence has killed more than any blade.",
+    "dwarfcraft:abhor": "{name} holds that anyone who will not quit a losing thing deserves what follows."
+  }
+}

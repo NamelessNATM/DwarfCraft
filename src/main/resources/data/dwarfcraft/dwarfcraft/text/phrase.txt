@@ -1,0 +1,13 @@
+# What [PHRASE] picks from, uniformly — the tail of a title after the subject: "Kragspire: The
+# Long Silence". These lines are themselves written in tokens, which is the ordinary case
+# substitution loops for. Every token used here must resolve without a subject.
+The [ADJ] [NOUN]
+A [NOUN] of [NOUN]
+[ADJ] and [ADJ]
+The [NOUN] Beneath
+No [NOUN] at All
+What [ANY_PRONOUN] Left Behind
+The [NOUN] of the [ADJ] [NOUN]
+An Account of the [NOUN]
+[ANY_AGE] and [ADJ]
+The Last [NOUN]

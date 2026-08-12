@@ -1,0 +1,384 @@
+package com.dwarfcraft.sim.save;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.dwarfcraft.sim.actor.ActorCategories;
+import com.dwarfcraft.sim.actor.ActorRosterData;
+import com.dwarfcraft.sim.claim.Claim;
+import com.dwarfcraft.sim.claim.ClaimLedger;
+import com.dwarfcraft.sim.claim.ClaimLedgerData;
+import com.dwarfcraft.sim.claim.ClaimSubject;
+import com.dwarfcraft.sim.claim.ClaimTypes;
+import com.dwarfcraft.sim.claim.HolderId;
+import com.dwarfcraft.sim.claim.Place;
+import com.dwarfcraft.sim.ethics.EthicLayer;
+import com.dwarfcraft.sim.ethics.Ethics;
+import com.dwarfcraft.sim.ethics.EthicsLoader;
+import com.dwarfcraft.sim.ethics.PersonalEthics;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
+import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.FigureDraft;
+import com.dwarfcraft.sim.figure.FigureLedger;
+import com.dwarfcraft.sim.figure.FigureLedgerData;
+import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.history.Civilization;
+import com.dwarfcraft.sim.history.WorldHistory;
+import com.dwarfcraft.sim.history.WorldHistoryData;
+import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.RegionId;
+import com.dwarfcraft.sim.knowledge.KnowledgeFlags;
+import com.dwarfcraft.sim.journal.Acquisition;
+import com.dwarfcraft.sim.journal.JournalData;
+import com.dwarfcraft.sim.journal.JournalNote;
+import com.dwarfcraft.sim.knowledge.KnowledgePoolData;
+import com.dwarfcraft.sim.knowledge.ShippedKnowledge;
+import com.dwarfcraft.sim.id.SiteId;
+import com.dwarfcraft.sim.id.WorkId;
+import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.population.PopulationPoolData;
+import com.dwarfcraft.sim.profession.ProfessionMint;
+import com.dwarfcraft.sim.region.RegionStateData;
+import com.dwarfcraft.sim.seed.RegionSeedData;
+import com.dwarfcraft.sim.skeleton.Skeleton;
+import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
+import com.dwarfcraft.sim.time.WorldAge;
+import com.dwarfcraft.sim.value.PersonalValues;
+import com.dwarfcraft.sim.value.ValueProfile;
+import com.dwarfcraft.sim.value.Values;
+import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
+import com.dwarfcraft.sim.artifact.WorldgenProxyMint;
+import com.dwarfcraft.sim.id.ArtifactId;
+import com.dwarfcraft.sim.work.ContentLedger;
+import com.dwarfcraft.sim.work.CopyEvent;
+import com.dwarfcraft.sim.work.CopyLedger;
+import com.dwarfcraft.sim.work.CopyLedgerData;
+import com.dwarfcraft.sim.work.ContentLedgerData;
+import com.dwarfcraft.sim.work.ReadershipData;
+import com.dwarfcraft.sim.work.WrittenContent;
+import com.dwarfcraft.sim.sizing.WorldShape;
+import com.dwarfcraft.sim.work.Judgement;
+import com.mojang.serialization.Codec;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * §E5 against the actual bytes: a figure's derived stances and values reach no file the mod writes.
+ *
+ * <p>The same test {@code PersonalityTest} makes for §S8.2, widened to every store rather than the
+ * two ledgers — because the tempting place to put an outlier stance is not the figure record, which
+ * is obviously immutable, but the claim ledger or the region state, which are obviously not. The
+ * derivation is run for every figure in the fixture before anything is encoded, so a cache that
+ * wrote through on first use would be caught here rather than as a world file that grew.
+ *
+ * <p>Written overrides are a different thing and are allowed to persist (§E5.2) — as claims, dated
+ * and attributed. What must never appear is the <em>derived</em> layer, which is free and would
+ * otherwise be paid for once per figure per trigger.
+ */
+class DerivedOverrideStorageTest {
+	private static final Path MAIN = Path.of("src/main/java");
+
+	/** Mirrors SaveIntegrityTest: every file the mod declares in a world save. */
+	private static final Pattern DECLARATION = Pattern.compile(
+			"new SavedDataType<>\\(\\s*\\n\\s*DwarfCraft\\.id\\(\"([\\w_]+)\"\\)");
+
+	private static final long SEED = 0x1234_5678_9ABC_DEF0L;
+	private static final RegionId REGION = RegionId.of(SEED, -3, 42);
+	private static final SiteId ORIGIN = SiteId.of(REGION, 0);
+
+	private static final Identifier DWARF = id("dwarf");
+	private static final Identifier OVERWORLD = Identifier.fromNamespaceAndPath("minecraft", "overworld");
+
+	private static final Name NAME = new Name(id("dwarvish"), id("person"),
+			List.of(new Name.Part(id("iron"), id("noun"))));
+
+	private static final int FIGURES = 200;
+
+	/**
+	 * <b>The done criterion.</b> Every store the mod writes, encoded after every figure in it has
+	 * had their conscience and their convictions derived, and not one ethic or value token in any of
+	 * them.
+	 */
+	@Test
+	void noStoreCarriesAnEthicOrAValue() {
+		EthicsLoader.Tables tables = ShippedRegistries.load();
+		Ethics ethics = tables.ethics();
+		Values values = tables.values();
+
+		Map<String, String> stores = populatedStores(ethics, values);
+
+		List<String> forbidden = new ArrayList<>();
+		ethics.triggers().forEach(trigger -> forbidden.add(trigger.toString()));
+		ethics.continuum().forEach(stance -> forbidden.add(stance.id().toString()));
+		values.ids().forEach(type -> forbidden.add(type.toString()));
+		// Field names as well as ids, for the leak that writes a stance under a name of its own.
+		// Not "override": the region seed store's pins are already called that, and they are not
+		// this kind of override.
+		forbidden.addAll(List.of("ethic", "stance", "value_type", "strength"));
+
+		stores.forEach((store, written) -> {
+			String lower = written.toLowerCase(Locale.ROOT);
+
+			for (String token : forbidden) {
+				assertFalse(lower.contains(token.toLowerCase(Locale.ROOT)),
+						() -> "the " + store + " store wrote '" + token + "'; §E5 derives personal "
+								+ "stances and values and stores none of them: " + written);
+			}
+		});
+	}
+
+	/**
+	 * And the structural half: nothing persistable can carry one in or out. A store that took an
+	 * {@link EthicLayer} would be the mutable per-figure table §E5 diverges from DF to avoid, and it
+	 * would arrive one field at a time.
+	 */
+	@Test
+	void nothingPersistableExposesOrAcceptsADerivedOverride() {
+		List<Class<?>> persisted = List.of(Figure.class, FigureLedgerData.class,
+				TombstoneLedgerData.class, ClaimLedgerData.class, ContentLedgerData.class,
+				CopyLedgerData.class, ReadershipData.class, KnowledgePoolData.class,
+				PopulationPoolData.class, RegionStateData.class, RegionSeedData.class, Skeleton.class,
+				ActorRosterData.class, WorldHistoryData.class, ArtifactLedgerData.class,
+				JournalData.class);
+
+		List<Class<?>> derived = List.of(EthicLayer.class, ValueProfile.class);
+
+		for (Class<?> type : persisted) {
+			for (Method method : type.getDeclaredMethods()) {
+				for (Class<?> forbidden : derived) {
+					assertNotEquals(forbidden, method.getReturnType(),
+							() -> type.getSimpleName() + "." + method.getName() + " hands out a "
+									+ "stored " + forbidden.getSimpleName() + "; §E5 says it is "
+									+ "derived");
+
+					for (Class<?> parameter : method.getParameterTypes()) {
+						assertNotEquals(forbidden, parameter,
+								() -> type.getSimpleName() + "." + method.getName() + " takes a "
+										+ forbidden.getSimpleName() + ", so something is trying to "
+										+ "set one");
+					}
+				}
+			}
+		}
+
+		// No codec in either derivation: there is nothing to serialize them with.
+		for (Class<?> type : List.of(PersonalEthics.class, PersonalValues.class, EthicLayer.class,
+				ValueProfile.class)) {
+			for (var field : type.getDeclaredFields()) {
+				assertFalse(Codec.class.isAssignableFrom(field.getType()),
+						() -> type.getSimpleName() + "." + field.getName() + " is a codec; §E5 means "
+								+ "there is nothing to encode");
+			}
+		}
+	}
+
+	/**
+	 * The list above is only "every store" for as long as it is kept up. A new saved-data file is
+	 * exactly where a per-figure stance table would land, so adding one has to come past this test.
+	 */
+	@Test
+	void everyStoreTheModDeclaresIsOneThisTestEncodes() {
+		Set<String> declared = new TreeSet<>();
+
+		for (Path source : sources()) {
+			Matcher declarations = DECLARATION.matcher(read(source));
+
+			while (declarations.find()) {
+				declared.add(declarations.group(1));
+			}
+		}
+
+		assertEquals(declared, new TreeSet<>(populatedStores(ShippedRegistries.ethics(),
+				ShippedRegistries.values()).keySet()),
+				"a store is written to a world save without this test looking inside it");
+	}
+
+	/**
+	 * Every store, with as much in it as its public API allows, after the derivation has been run
+	 * for every figure. {@code region_state} is written through a package-private flush and is
+	 * encoded empty; the reflective half above covers the field that would have to be added to it.
+	 */
+	private static Map<String, String> populatedStores(Ethics ethics, Values values) {
+		PopulationPoolData pools = new PopulationPoolData();
+		pools.establish(ORIGIN, FIGURES);
+		pools.credit(ORIGIN, DWARF, FIGURES);
+
+		FigureLedgerData figures = new FigureLedgerData();
+		TombstoneLedgerData tombstones = new TombstoneLedgerData();
+		FigureLedger ledger = new FigureLedger(figures, tombstones, new PooledRegionStorage(pools));
+
+		ActorRosterData actors = new ActorRosterData();
+
+		ClaimLedgerData claims = new ClaimLedgerData();
+		ClaimLedger beliefs = new ClaimLedger(claims);
+		ClaimSubject<Place> whereIsTheCrown = ClaimTypes.LOCATION.about(WorkId.of(REGION, 0));
+
+		int overriding = 0;
+		int held = 0;
+
+		for (int ordinal = 0; ordinal < FIGURES; ordinal++) {
+			Figure minted = new ProfessionMint(ledger).professionTaken(ORIGIN, draft(ordinal));
+
+			// The thing that must not write: derived for everyone, before anything is encoded.
+			EthicLayer conscience =
+					PersonalEthics.derive(ethics, minted.id(), minted.race(), SEED);
+			ValueProfile convictions =
+					PersonalValues.derive(values, minted.id(), minted.race(), SEED);
+
+			overriding += conscience.isEmpty() ? 0 : 1;
+			held += convictions.size();
+
+			// And an actor, so the roster is not empty either: a standing is exactly the shape a
+			// stance would be smuggled in as.
+			actors.assign(minted.id(), ordinal % 2 == 0
+					? ActorCategories.CIV_ACTOR
+					: ActorCategories.PLOTTER, 1102);
+
+			// And a figure who believes something, so the claim store is not empty either.
+			beliefs.hear(new Claim<>(whereIsTheCrown,
+					new Place(OVERWORLD, new BlockPos(ordinal, 40, -880)), 1102,
+					HolderId.of(minted.id())));
+		}
+
+		// A fixture where nothing was derived would pass the byte check for the wrong reason.
+		assertTrue(overriding > 0, "no figure in the fixture is an ethical outlier");
+		assertTrue(held > 0, "no figure in the fixture holds a value of their own");
+
+		ledger.strip(FigureId.of(REGION, 3), Optional.empty());
+
+		ContentLedgerData works = new ContentLedgerData();
+		WrittenContent poem = new WrittenContent(WorkId.of(REGION, 1), Optional.empty(),
+				Optional.empty(), id("poem"), List.of(), SiteId.of(REGION, 1), 1102,
+				new Judgement(3));
+		new ContentLedger(works).register(poem);
+
+		// And a copy of it, so the log is not empty either: an event carrying a stance is exactly the
+		// shape §E5 forbids, and an empty log would pass the byte check for the wrong reason.
+		CopyLedgerData copies = new CopyLedgerData();
+		new CopyLedger(new ContentLedger(works), copies)
+				.record(CopyEvent.byScribe(poem.id(), SiteId.of(REGION, 1), 1103,
+						FigureId.of(REGION, 0)));
+
+		ArtifactLedgerData proxies = new ArtifactLedgerData();
+		new ArtifactLedger(proxies)
+				.register(WorldgenProxyMint.forWorldgen(poem, ArtifactId.of(REGION, 0)));
+
+		RegionSeedData seeds = new RegionSeedData();
+		seeds.pin(-3, 42, SEED);
+
+		Map<String, String> stores = new LinkedHashMap<>();
+		stores.put("figures", encode(FigureLedgerData.CODEC, figures));
+		stores.put("tombstones", encode(TombstoneLedgerData.CODEC, tombstones));
+		stores.put("population", encode(PopulationPoolData.CODEC, pools));
+		stores.put("claims", encode(ClaimLedgerData.CODEC, claims));
+		stores.put("content", encode(ContentLedgerData.CODEC, works));
+		stores.put("copies", encode(CopyLedgerData.CODEC, copies));
+
+		// Who read it, and what they came away knowing (§2.5). Both populated, because an empty
+		// table would pass the byte check for the wrong reason — a per-figure stance smuggled in as
+		// "what this figure believes" would land in exactly these two files.
+		ReadershipData readership = new ReadershipData();
+		KnowledgePoolData knowledge = new KnowledgePoolData();
+		KnowledgeFlags flags = ShippedKnowledge.load();
+
+		for (int ordinal = 0; ordinal < FIGURES; ordinal++) {
+			readership.record(FigureId.of(REGION, ordinal), poem.id());
+			// A surgical fact rather than a philosophical one on purpose: the knowledge tree has a
+			// philosophy/ethics branch, and its id would trip the substring scan below without
+			// anything having gone wrong. What that scan is looking for is a figure's own stance.
+			knowledge.grant(FigureId.of(REGION, ordinal),
+					flags.flag(id("medicine/surgery/bone_setting")).orElseThrow().grant());
+		}
+
+		stores.put("readership", encode(ReadershipData.CODEC, readership));
+		stores.put("knowledge_pools", encode(KnowledgePoolData.CODEC, knowledge));
+
+		// And where they were told it (§2.5). Populated with both halves for the same reason the two
+		// above are: the notes half is free text a player typed, which is the one field in the whole
+		// save that could carry any word at all, so an empty one would pass this scan by holding
+		// nothing rather than by holding nothing derived.
+		JournalData journals = new JournalData();
+
+		for (int ordinal = 0; ordinal < FIGURES; ordinal++) {
+			journals.record(new Acquisition.Taught(FigureId.of(REGION, ordinal), poem.id(),
+					poem.composedYear(),
+					List.of(flags.flag(id("medicine/surgery/bone_setting")).orElseThrow().grant())));
+		}
+
+		journals.write(new JournalNote(FigureId.of(REGION, 0), 1104,
+				"the poem and the mason disagree about which range it stood behind"));
+
+		stores.put("journals", encode(JournalData.CODEC, journals));
+		stores.put("artifacts", encode(ArtifactLedgerData.CODEC, proxies));
+		stores.put("region_seeds", encode(RegionSeedData.CODEC, seeds));
+		stores.put("region_state", encode(RegionStateData.CODEC, new RegionStateData()));
+		WorldHistoryData history = new WorldHistoryData();
+		history.update(WorldHistory.EMPTY.with(
+				Civilization.founded(CivId.of(SEED, 0), NAME, 1000)));
+
+		stores.put("actors", encode(ActorRosterData.CODEC, actors));
+		stores.put("world_history", encode(WorldHistoryData.CODEC, history));
+		stores.put("skeleton", encode(Skeleton.CODEC, SkeletonGenerator.generate(SEED, WorldShape.DEFAULT.over(300))));
+
+		// The world's age (§A9). One int, and it is the one this test wants to see stay one int:
+		// the pre-history dial is exactly the sort of world-scale record a per-figure stance table
+		// would be attached to.
+		stores.put("world_age", encode(WorldAge.CODEC, new WorldAge(300)));
+		return stores;
+	}
+
+	private static <T> String encode(Codec<T> codec, T value) {
+		return codec.encodeStart(NbtOps.INSTANCE, value).getOrThrow().toString();
+	}
+
+	private static FigureDraft draft(int ordinal) {
+		return FigureDraft.living(FigureId.of(REGION, ordinal), NAME, DWARF, 1102,
+				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN), Optional.empty());
+	}
+
+	private static List<Path> sources() {
+		try (Stream<Path> files = Files.walk(MAIN)) {
+			return files.filter(path -> path.toString().endsWith(".java")).toList();
+		} catch (IOException failure) {
+			throw new UncheckedIOException("cannot walk " + MAIN.toAbsolutePath(), failure);
+		}
+	}
+
+	private static String read(Path path) {
+		try {
+			return Files.readString(path);
+		} catch (IOException failure) {
+			throw new UncheckedIOException("cannot read " + path.toAbsolutePath(), failure);
+		}
+	}
+
+	private static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath("dwarfcraft", path);
+	}
+}

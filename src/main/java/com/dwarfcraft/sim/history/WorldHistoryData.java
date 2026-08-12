@@ -1,0 +1,103 @@
+package com.dwarfcraft.sim.history;
+
+import com.dwarfcraft.sim.save.SaveFormat;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.Objects;
+
+/**
+ * World-scale state on disk: who ruled what and when, which wars ran, which civilizations stood
+ * (§A8.1).
+ *
+ * <p>Always resident, and cheap to be: it holds spans over civilizations, reigns and wars, not
+ * people or places. §A8.1 calls this "a little storage on a small structure" in exchange for turning
+ * an expensive question — replaying dated events forward to reconstruct year-40 state — into a field
+ * access.
+ *
+ * <p>The mutable holder exists because a {@link SavedData} must be no-arg constructible and must be
+ * marked dirty on write. Everything it holds is the immutable {@link WorldHistory}, so a worker can
+ * be handed {@link #history()} and read it for the length of a catch-up without a lock and without
+ * anything changing underneath.
+ */
+public class WorldHistoryData extends SavedData {
+	public static final int DATA_VERSION = 1;
+
+	private static final MapCodec<WorldHistoryData> V1 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			WorldHistory.CODEC.optionalFieldOf("history", WorldHistory.EMPTY)
+					.forGetter(WorldHistoryData::history))
+			.apply(instance, WorldHistoryData::new));
+
+	public static final SaveFormat<WorldHistoryData> FORMAT = SaveFormat.writing(DATA_VERSION, V1).build();
+
+	public static final Codec<WorldHistoryData> CODEC = FORMAT.codec();
+
+	private WorldHistory history;
+
+	public WorldHistoryData() {
+		this(WorldHistory.EMPTY);
+	}
+
+	private WorldHistoryData(WorldHistory history) {
+		this.history = Objects.requireNonNull(history, "history");
+	}
+
+	/** The world's history as it stands. Immutable; query it by year (§A8.2). */
+	public WorldHistory history() {
+		return history;
+	}
+
+	/** Replaces the history with {@code updated} — the result of one of its {@code with} calls. */
+	public WorldHistory update(WorldHistory updated) {
+		Objects.requireNonNull(updated, "updated");
+
+		if (!updated.equals(history)) {
+			history = updated;
+			setDirty();
+		}
+
+		return history;
+	}
+
+	/**
+	 * This record as a scope's handle on it (§A8): reads what stands, writes back and marks dirty.
+	 *
+	 * <p>Each write merges into {@link #history()} as it is at the moment of the call rather than
+	 * into anything the handle captured, so a year that ends a reign and a year that founds a
+	 * civilization do not overwrite each other, and the handle stays correct for the length of a
+	 * five-hundred-year founding.
+	 *
+	 * <p><b>Server thread only</b>, because it mutates. A worker takes {@link #history()}.
+	 */
+	public Chronicle chronicle() {
+		return new Chronicle() {
+			@Override
+			public WorldHistory state() {
+				return history();
+			}
+
+			@Override
+			public void record(Civilization civilization) {
+				update(history().with(civilization));
+			}
+
+			@Override
+			public void record(Reign reign) {
+				update(history().with(reign));
+			}
+
+			@Override
+			public void record(War war) {
+				update(history().with(war));
+			}
+
+			@Override
+			public String toString() {
+				return "Chronicle[world_history]";
+			}
+		};
+	}
+}

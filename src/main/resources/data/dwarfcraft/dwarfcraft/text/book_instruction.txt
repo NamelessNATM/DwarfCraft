@@ -1,0 +1,11 @@
+# Titles for instructional works. See book_art.txt for the format.
+A Treatise on [NAME]
+Commentary on [NAME]
+Errors In [NAME]
+Better [NO_ART_NAME]
+Notes Toward [NAME]
+The [ADJ] Method of [NAME]
+On [NAME]
+A Refutation of [NAME]
+[NO_ART_NAME] Reconsidered
+Concerning [NAME] and the [NOUN]

@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} would suffer anything before raising a hand in war.",
+    "dwarfcraft:esteem": "{name} greatly prefers peace to war.",
+    "dwarfcraft:regard": "{name} would rather things were settled without blood.",
+    "dwarfcraft:disregard": "{name} thinks peace is only the pause between wars.",
+    "dwarfcraft:disdain": "{name} regards a long peace as a slow rot.",
+    "dwarfcraft:abhor": "{name} believes war is the natural state and peace a lie told to the weak."
+  }
+}

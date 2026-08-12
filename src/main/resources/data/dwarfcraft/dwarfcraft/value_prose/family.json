@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds nothing above kin, not even life itself.",
+    "dwarfcraft:esteem": "{name} treasures family above almost everything.",
+    "dwarfcraft:regard": "{name} is fond of kin and glad of their company.",
+    "dwarfcraft:disregard": "{name} feels little for blood ties.",
+    "dwarfcraft:disdain": "{name} considers family a burden fastened on at birth.",
+    "dwarfcraft:abhor": "{name} would be rid of every last relation and count it a mercy."
+  }
+}

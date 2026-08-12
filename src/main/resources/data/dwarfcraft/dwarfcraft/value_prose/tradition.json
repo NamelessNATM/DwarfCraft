@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds the old ways sacred and will not see them altered.",
+    "dwarfcraft:esteem": "{name} has deep respect for tradition.",
+    "dwarfcraft:regard": "{name} is fond of the old ways.",
+    "dwarfcraft:disregard": "{name} has little regard for the old ways.",
+    "dwarfcraft:disdain": "{name} thinks tradition is dead hands on living work.",
+    "dwarfcraft:abhor": "{name} would tear out every custom by the root."
+  }
+}

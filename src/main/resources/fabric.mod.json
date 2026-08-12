@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "dwarfcraft",
+	"version": "${version}",
+	"name": "DwarfCraft",
+	"description": "Dwarf Fortress-style deep simulation on top of Minecraft's block layer. Server-authoritative.",
+	"authors": [
+		"Hamza"
+	],
+	"license": "ARR",
+	"icon": "assets/dwarfcraft/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.dwarfcraft.DwarfCraft"
+		],
+		"client": [
+			"com.dwarfcraft.client.DwarfCraftClient"
+		],
+		"fabric-datagen": [
+			"com.dwarfcraft.datagen.DwarfCraftDataGenerator"
+		]
+	},
+	"mixins": [
+		"dwarfcraft.mixins.json",
+		{
+			"config": "dwarfcraft.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

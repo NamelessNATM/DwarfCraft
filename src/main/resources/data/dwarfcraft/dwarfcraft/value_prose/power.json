@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes power over others is the only thing worth having.",
+    "dwarfcraft:esteem": "{name} greatly values power and those who hold it.",
+    "dwarfcraft:regard": "{name} would like a little authority.",
+    "dwarfcraft:disregard": "{name} has no interest in holding power over anyone.",
+    "dwarfcraft:disdain": "{name} distrusts everyone who seeks power.",
+    "dwarfcraft:abhor": "{name} believes every hand that reaches for power should be struck off."
+  }
+}

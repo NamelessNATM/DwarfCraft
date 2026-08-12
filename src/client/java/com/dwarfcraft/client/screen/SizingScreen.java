@@ -1,0 +1,313 @@
+package com.dwarfcraft.client.screen;
+
+import com.dwarfcraft.registry.ModRegistries;
+import com.dwarfcraft.sim.sizing.CivDensity;
+import com.dwarfcraft.sim.sizing.Feasibility;
+import com.dwarfcraft.sim.sizing.Hardware;
+import com.dwarfcraft.sim.sizing.SizingCap;
+import com.dwarfcraft.sim.sizing.SizingEstimate;
+import com.dwarfcraft.sim.sizing.WorldSize;
+import com.dwarfcraft.sim.sizing.WorldSizing;
+import com.dwarfcraft.sim.time.WorldAge;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.layouts.CommonLayouts;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.gamerules.GameRules;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The world sizing menu: two dials, and everything they imply, before the world exists.
+ *
+ * <p><b>It shows what it derived.</b> Dimensions, civilizations, sites, founding time and world-data
+ * size are all on screen and all move as the dials move, because the alternative — three words and
+ * a surprise twenty minutes later — is what this screen exists to replace. The numbers come from
+ * {@code SizingEstimate} on the server side of the mod, not from a copy of the model living here:
+ * the client renders and requests, it never decides.
+ *
+ * <p><b>Two modes, one set of dials underneath.</b> Single-player offers size and density, which are
+ * orthogonal — boundary is how far the world goes and density is how full it feels, and cost follows
+ * the second (§S7.1b). A multiplayer host is asked for the one number they actually know, expected
+ * players, and the size is derived from it with density held constant, so a bigger world comes out
+ * fuller rather than emptier. The Advanced toggle shows the underlying values in either mode, so the
+ * collapse is never a black box.
+ *
+ * <p><b>The feasibility band warns and never blocks.</b> There is no world this screen refuses to
+ * create. Above the line it says so and names the largest world this machine is recommended for.
+ *
+ * <p><b>Nothing is written until Done.</b> The dials are pending state on this screen; the three
+ * game rules they travel in are only touched on the way out, so a cancelled visit leaves the
+ * world-creation screen exactly as it was found.
+ */
+public final class SizingScreen extends Screen {
+	private static final Component TITLE = Component.translatable("dwarfcraft.sizing.title");
+
+	private static final int CONTENT_WIDTH = 310;
+
+	private static final int DIAL_WIDTH = 150;
+
+	private final Screen parent;
+
+	private final GameRules rules;
+
+	private final Hardware hardware;
+
+	private WorldSize size;
+
+	private CivDensity density;
+
+	private int preHistoryYears;
+
+	private boolean multiplayer;
+
+	private int expectedPlayers = 8;
+
+	private boolean advanced;
+
+	private HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+
+	/**
+	 * Opens onto {@code rules} — the world-creation screen's own pending rules, which is where the
+	 * three dials live until the world is made. {@code savesDirectory} is what the disk half of the
+	 * feasibility check is measured against, so it has to be the folder this world will land in.
+	 */
+	public SizingScreen(Screen parent, GameRules rules, Path savesDirectory) {
+		super(TITLE);
+		this.parent = parent;
+		this.rules = rules;
+		this.hardware = Hardware.detect(savesDirectory);
+
+		WorldSizing current = ModRegistries.sizingFrom(rules).sizing();
+		this.size = current.size();
+		this.density = current.density();
+		this.preHistoryYears = current.preHistoryYears();
+	}
+
+	@Override
+	protected void init() {
+		// Rebuilt rather than mutated: the multiplayer and advanced toggles change which widgets
+		// exist, and a screen that hides widgets instead of dropping them leaves them focusable and
+		// narrated. A fresh layout each time also keeps children from accumulating across rebuilds.
+		layout = new HeaderAndFooterLayout(this);
+		layout.addTitleHeader(TITLE, font);
+
+		LinearLayout contents = layout.addToContents(LinearLayout.vertical().spacing(8));
+
+		contents.addChild(CommonLayouts.labeledElement(font,
+				CycleButton.booleanBuilder(
+						Component.translatable("dwarfcraft.sizing.mode.multiplayer"),
+						Component.translatable("dwarfcraft.sizing.mode.singleplayer"), multiplayer)
+						.withValues(true, false)
+						.create(0, 0, DIAL_WIDTH, Button.DEFAULT_HEIGHT,
+								Component.translatable("dwarfcraft.sizing.mode"),
+								(button, value) -> {
+									multiplayer = value;
+									rebuildWidgets();
+								}),
+				Component.translatable("dwarfcraft.sizing.mode")));
+
+		if (multiplayer) {
+			contents.addChild(new IntSlider(DIAL_WIDTH, 1, WorldSizing.MAX_SIZED_PLAYERS, 1,
+					expectedPlayers, "dwarfcraft.sizing.players", players -> {
+						expectedPlayers = players;
+						refresh();
+					}));
+		} else {
+			LinearLayout dials = LinearLayout.horizontal().spacing(8);
+
+			dials.addChild(CycleButton.<WorldSize>builder(
+					value -> Component.translatable("dwarfcraft.sizing.size." + value.getSerializedName()),
+					size)
+					.withValues(WorldSize.values())
+					.create(0, 0, DIAL_WIDTH, Button.DEFAULT_HEIGHT,
+							Component.translatable("dwarfcraft.sizing.size"),
+							(button, value) -> {
+								size = value;
+								refresh();
+							}));
+
+			dials.addChild(CycleButton.<CivDensity>builder(
+					value -> Component.translatable("dwarfcraft.sizing.density." + value.getSerializedName()),
+					density)
+					.withValues(CivDensity.values())
+					.create(0, 0, DIAL_WIDTH, Button.DEFAULT_HEIGHT,
+							Component.translatable("dwarfcraft.sizing.density"),
+							(button, value) -> {
+								density = value;
+								refresh();
+							}));
+
+			contents.addChild(dials);
+		}
+
+		// The year dial sits with the other two rather than on the vanilla game-rules screen,
+		// because it is a sizing dial: it multiplies the population directly (§S7.1c), and a player
+		// who cannot see it beside the size has no way to understand why the estimate moved.
+		contents.addChild(new IntSlider(CONTENT_WIDTH, 0, WorldAge.MAX_PRE_HISTORY_YEARS,
+				25, preHistoryYears, "dwarfcraft.sizing.years", years -> {
+					preHistoryYears = years;
+					refresh();
+				}));
+
+		contents.addChild(new MultiLineTextWidget(derivedText(), font).setMaxWidth(CONTENT_WIDTH));
+
+		contents.addChild(CycleButton.booleanBuilder(
+				Component.translatable("dwarfcraft.sizing.advanced.shown"),
+				Component.translatable("dwarfcraft.sizing.advanced.hidden"), advanced)
+				.withValues(true, false)
+				.create(0, 0, DIAL_WIDTH, Button.DEFAULT_HEIGHT,
+						Component.translatable("dwarfcraft.sizing.advanced"),
+						(button, value) -> {
+							advanced = value;
+							rebuildWidgets();
+						}));
+
+		if (advanced) {
+			contents.addChild(new MultiLineTextWidget(advancedText(), font).setMaxWidth(CONTENT_WIDTH));
+		}
+
+		LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
+		footer.addChild(Button.builder(CommonComponents.GUI_DONE,
+				button -> applyAndClose()).width(Button.DEFAULT_WIDTH).build());
+		footer.addChild(Button.builder(CommonComponents.GUI_CANCEL,
+				button -> onClose()).width(Button.DEFAULT_WIDTH).build());
+
+		layout.visitWidgets(this::addRenderableWidget);
+		repositionElements();
+	}
+
+	@Override
+	protected void repositionElements() {
+		layout.arrangeElements();
+	}
+
+	/**
+	 * The sizing the dials currently describe, and anything the model refused to give.
+	 *
+	 * <p>In multiplayer mode this is derived from the player count, so the size and density shown in
+	 * the readout are outputs rather than inputs — which is the whole of what "collapses to expected
+	 * players" means.
+	 */
+	private WorldSizing.Result current() {
+		return multiplayer
+				? WorldSizing.forPlayers(expectedPlayers, preHistoryYears)
+				: WorldSizing.of(size, density, preHistoryYears);
+	}
+
+	/** What the dials imply, as the screen shows it. */
+	private Component derivedText() {
+		WorldSizing.Result result = current();
+		SizingEstimate estimate = result.sizing().estimate();
+		Feasibility.Assessment feasibility = Feasibility.assess(estimate, hardware);
+
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.dimensions",
+				estimate.blocksAcross(), estimate.blocksAcross(), estimate.civilizedRegions()));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.civilizations",
+				estimate.civilizations(), estimate.sites()));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.founding",
+				estimate.generationTime().description()));
+
+		// Ranges, not numbers, and said to be estimates in the same breath. The population model
+		// spans the census figure and the hottest run actually observed, and a single number here
+		// would be a claim the mod cannot support at the corner where it matters most (§S7.1c).
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.worlddata",
+				estimate.describeWorldData()));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.range").withStyle(ChatFormatting.GRAY));
+
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.feasibility",
+						Component.translatable("dwarfcraft.sizing.band." + feasibility.band().name().toLowerCase(Locale.ROOT)),
+						feasibility.reason())
+				.withStyle(colourOf(feasibility.band())));
+
+		feasibility.recommendedMaximum().ifPresent(recommended -> lines.add(
+				Component.translatable("dwarfcraft.sizing.derived.recommended",
+								Component.translatable("dwarfcraft.sizing.size." + recommended.size().getSerializedName()),
+								Component.translatable("dwarfcraft.sizing.density." + recommended.density().getSerializedName()),
+								recommended.preHistoryYears())
+						.withStyle(ChatFormatting.GRAY)));
+
+		for (SizingCap cap : result.caps()) {
+			lines.add(Component.literal(cap.describe()).withStyle(ChatFormatting.YELLOW));
+		}
+
+		return join(lines);
+	}
+
+	/** The underlying values, so the collapse and the ladder are both inspectable. */
+	private Component advancedText() {
+		WorldSizing sizing = current().sizing();
+		SizingEstimate estimate = sizing.estimate();
+
+		return join(List.of(
+				Component.translatable("dwarfcraft.sizing.advanced.dials",
+						sizing.size().getSerializedName(), sizing.density().getSerializedName(),
+						sizing.preHistoryYears()),
+				Component.translatable("dwarfcraft.sizing.advanced.extent",
+						estimate.radiusRegions(), estimate.civilizedRegions(), estimate.regionsInRadius()),
+				Component.translatable("dwarfcraft.sizing.advanced.figures", estimate.describeFigures()),
+				Component.translatable("dwarfcraft.sizing.advanced.scopeyears", estimate.scopeYears()),
+				Component.translatable("dwarfcraft.sizing.advanced.hardware", hardware.describe())));
+	}
+
+	private static ChatFormatting colourOf(Feasibility.Band band) {
+		return switch (band) {
+			case COMFORTABLE -> ChatFormatting.GREEN;
+			case TIGHT -> ChatFormatting.YELLOW;
+			case ABOVE_RECOMMENDED -> ChatFormatting.RED;
+		};
+	}
+
+	private static Component join(List<Component> lines) {
+		MutableComponent joined = Component.empty();
+
+		for (int i = 0; i < lines.size(); i++) {
+			if (i > 0) {
+				joined.append("\n");
+			}
+
+			joined.append(lines.get(i));
+		}
+
+		return joined;
+	}
+
+	/** A dial moved: the readout is stale, and its height may have changed with it. */
+	private void refresh() {
+		rebuildWidgets();
+	}
+
+	/**
+	 * Writes the three dials into the pending game rules and leaves.
+	 *
+	 * <p>{@code null} for the server is what the create-world screen has and what {@code
+	 * GameRules.set} expects there — it only uses the server to notify a running one, and none is
+	 * running when a world is being created.
+	 */
+	private void applyAndClose() {
+		WorldSizing sizing = current().sizing();
+
+		rules.set(ModRegistries.WORLD_SIZE, sizing.size().ruleValue(), null);
+		rules.set(ModRegistries.CIV_DENSITY, sizing.density().ruleValue(), null);
+		rules.set(ModRegistries.PRE_HISTORY_YEARS, sizing.preHistoryYears(), null);
+
+		onClose();
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.setScreenAndShow(parent);
+	}
+}

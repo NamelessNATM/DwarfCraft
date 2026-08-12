@@ -1,0 +1,17 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "shadow",
+    "dwarfcraft:noun_plural": "shadows",
+    "dwarfcraft:adjective": "shadowy"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:dark",
+    "dwarfcraft:depth"
+  ]
+}

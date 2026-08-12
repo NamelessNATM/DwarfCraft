@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} would sooner lose everything than take what was not fairly earned.",
+    "dwarfcraft:esteem": "{name} holds fairness dear and expects it of others.",
+    "dwarfcraft:regard": "{name} prefers things to be done fairly.",
+    "dwarfcraft:disregard": "{name} thinks fairness is a comfort for those too slow to take what they want.",
+    "dwarfcraft:disdain": "{name} has open contempt for the idea that things ought to be equal.",
+    "dwarfcraft:abhor": "{name} finds the very notion of fairness offensive."
+  }
+}

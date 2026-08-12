@@ -1,0 +1,9 @@
+# How a revolt is told. See event_prose/battle.txt for the format and the slot convention.
+# [NAME] is whoever the teller knows best of it, [FOE] whoever was risen against, [SITE] where.
+[NAME] raised [SITE] against [FOE] in the year [YEAR].
+The people of [SITE] would take no more of it, and the year was [YEAR].
+[FOE] was driven out of [SITE].
+They say [NAME] began it, though [NAME] denied it afterwards.
+In the year [YEAR] the order of things was refused.
+A rising is remembered from the year [YEAR], and its end is not.
+[YEARS_AGO] years on, the [ADJ] [NOUN] of that year is still a thing one does not say aloud.

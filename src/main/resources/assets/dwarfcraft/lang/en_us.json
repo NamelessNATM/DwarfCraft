@@ -1,0 +1,72 @@
+{
+  "gamerule.dwarfcraft.pre_history_years": "Years of pre-history",
+  "gamerule.dwarfcraft.pre_history_years.description": "How many years of history the world has already lived through when you arrive. Read once, when the world is created; changing it later does nothing.",
+  "gamerule.dwarfcraft.world_size": "World size",
+  "gamerule.dwarfcraft.world_size.description": "How far the civilized world reaches: 0 small, 1 medium, 2 large. Set this from the World Sizing menu instead. Read once, when the world is created; changing it later does nothing.",
+  "gamerule.dwarfcraft.civ_density": "Civilization density",
+  "gamerule.dwarfcraft.civ_density.description": "How full the civilized world is: 0 sparse, 1 normal, 2 crowded. Sets how many settlements and people the world holds. Read once, when the world is created; changing it later does nothing.",
+
+  "gamerule.dwarfcraft.propagation": "Literature propagates",
+  "gamerule.dwarfcraft.propagation.description": "Whether scribes copy works written during play, carrying them outward to other places. Turn it off to stop player-written works — truthful or forged — from spreading. Writing still works; nothing carries it. Read every time a copy is made.",
+
+  "dwarfcraft.sizing.open": "World Sizing...",
+  "dwarfcraft.sizing.title": "DwarfCraft World Sizing",
+
+  "dwarfcraft.sizing.mode": "Sizing for",
+  "dwarfcraft.sizing.mode.singleplayer": "Single-player",
+  "dwarfcraft.sizing.mode.multiplayer": "Multiplayer host",
+
+  "dwarfcraft.sizing.size": "World size",
+  "dwarfcraft.sizing.size.small": "Small",
+  "dwarfcraft.sizing.size.medium": "Medium",
+  "dwarfcraft.sizing.size.large": "Large",
+
+  "dwarfcraft.sizing.density": "Civilization density",
+  "dwarfcraft.sizing.density.sparse": "Sparse",
+  "dwarfcraft.sizing.density.normal": "Normal",
+  "dwarfcraft.sizing.density.crowded": "Crowded",
+
+  "dwarfcraft.sizing.players": "Expected players: %s",
+  "dwarfcraft.sizing.years": "Pre-history: %s years",
+
+  "dwarfcraft.sizing.derived.dimensions": "Known world: %s x %s blocks, %s civilized regions",
+  "dwarfcraft.sizing.derived.civilizations": "Civilizations: %s, settlements: %s",
+  "dwarfcraft.sizing.derived.founding": "World creation takes: %s",
+  "dwarfcraft.sizing.derived.worlddata": "World data: %s",
+  "dwarfcraft.sizing.derived.range": "World data is a range because the population model is still an estimate; it narrows as the simulation is measured.",
+  "dwarfcraft.sizing.derived.feasibility": "On this machine: %s (%s)",
+  "dwarfcraft.sizing.derived.recommended": "Largest recommended here: %s / %s at %s years",
+
+  "dwarfcraft.sizing.band.comfortable": "comfortable",
+  "dwarfcraft.sizing.band.tight": "tight",
+  "dwarfcraft.sizing.band.above_recommended": "above recommended",
+
+  "dwarfcraft.sizing.advanced": "Advanced",
+  "dwarfcraft.sizing.advanced.shown": "Shown",
+  "dwarfcraft.sizing.advanced.hidden": "Hidden",
+  "dwarfcraft.sizing.advanced.dials": "Dials: size=%s density=%s pre-history=%s years",
+  "dwarfcraft.sizing.advanced.extent": "Extent: radius %s regions, %s civilized of %s",
+  "dwarfcraft.sizing.advanced.figures": "Figures: %s",
+  "dwarfcraft.sizing.advanced.scopeyears": "Founding work: %s scope-years",
+  "dwarfcraft.sizing.advanced.hardware": "Detected: %s",
+
+  "dwarfcraft.book.untitled": "An Untitled Work",
+  "dwarfcraft.book.volume": "%s, Volume %s",
+  "dwarfcraft.book.codex": "%s and Other Works",
+  "dwarfcraft.book.author.unknown": "an unknown hand",
+  "dwarfcraft.book.author.forgotten": "%s, of whom nothing else is remembered",
+  "dwarfcraft.book.author.several": "several hands",
+  "dwarfcraft.book.damaged": "%s, damaged",
+
+  "dwarfcraft.book.page.byline": "Written by %s",
+  "dwarfcraft.book.page.composed": "In the year %s",
+  "dwarfcraft.book.page.at": "At %s",
+  "dwarfcraft.book.page.length": "%s pages",
+  "dwarfcraft.book.page.topics": "On: %s",
+
+  "dwarfcraft.book.quality.poor": "Poorly made",
+  "dwarfcraft.book.quality.plain": "Plainly made",
+  "dwarfcraft.book.quality.well_made": "Well made",
+  "dwarfcraft.book.quality.fine": "Finely made",
+  "dwarfcraft.book.quality.masterful": "A masterwork"
+}

@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} lives to be measured against others and to come out first.",
+    "dwarfcraft:esteem": "{name} thrives on competition and seeks it out.",
+    "dwarfcraft:regard": "{name} enjoys a good contest.",
+    "dwarfcraft:disregard": "{name} has no taste for rivalry and contests.",
+    "dwarfcraft:disdain": "{name} thinks competition sets people against each other for nothing.",
+    "dwarfcraft:abhor": "{name} loathes competition and everything it makes of people."
+  }
+}

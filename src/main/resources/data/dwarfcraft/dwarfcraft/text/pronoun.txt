@@ -1,0 +1,9 @@
+# What [ANY_PRONOUN] picks from, uniformly. A language pack with a different pronoun inventory
+# replaces this file; no Java knows what is in it.
+He
+She
+I
+You
+We
+They
+It

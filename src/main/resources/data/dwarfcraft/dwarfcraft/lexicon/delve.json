@@ -1,0 +1,18 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "delving",
+    "dwarfcraft:noun_plural": "delvings",
+    "dwarfcraft:verb": "delve",
+    "dwarfcraft:verb_past": "delved"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:depth",
+    "dwarfcraft:craft"
+  ]
+}

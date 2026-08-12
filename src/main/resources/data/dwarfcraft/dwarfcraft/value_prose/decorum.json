@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes that without proper conduct a people are no better than beasts.",
+    "dwarfcraft:esteem": "{name} sets great store by good manners and proper bearing.",
+    "dwarfcraft:regard": "{name} appreciates it when people conduct themselves properly.",
+    "dwarfcraft:disregard": "{name} has little use for etiquette and airs.",
+    "dwarfcraft:disdain": "{name} thinks formality is a cage built for the timid.",
+    "dwarfcraft:abhor": "{name} treats every rule of conduct as an insult to be answered."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes trade is what raises a people out of the mud.",
+    "dwarfcraft:esteem": "{name} holds commerce in high regard and respects those who master it.",
+    "dwarfcraft:regard": "{name} thinks a fair trade is a good day's work.",
+    "dwarfcraft:disregard": "{name} finds haggling and profit a little distasteful.",
+    "dwarfcraft:disdain": "{name} despises merchants and the counting of coin.",
+    "dwarfcraft:abhor": "{name} regards trade as a sickness dressed up as a virtue."
+  }
+}

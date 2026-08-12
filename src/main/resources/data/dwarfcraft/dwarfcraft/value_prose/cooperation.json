@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes nothing worth doing was ever done alone.",
+    "dwarfcraft:esteem": "{name} values working shoulder to shoulder with others.",
+    "dwarfcraft:regard": "{name} appreciates it when people pull together.",
+    "dwarfcraft:disregard": "{name} would rather not depend on anyone else's hands.",
+    "dwarfcraft:disdain": "{name} thinks working in a crowd is how good work gets ruined.",
+    "dwarfcraft:abhor": "{name} refuses cooperation on principle and holds those who need it in contempt."
+  }
+}

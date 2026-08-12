@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds the making of things to be the highest calling there is.",
+    "dwarfcraft:esteem": "{name} has deep respect for fine craftsmanship.",
+    "dwarfcraft:regard": "{name} likes a thing that has been made well.",
+    "dwarfcraft:disregard": "{name} thinks too much fuss is made over how a thing was made.",
+    "dwarfcraft:disdain": "{name} scorns craftsmen and their preening over trinkets.",
+    "dwarfcraft:abhor": "{name} regards the whole cult of craft as a lie told to keep people at the bench."
+  }
+}

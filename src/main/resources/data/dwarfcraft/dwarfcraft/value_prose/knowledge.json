@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds the pursuit of knowledge to be the highest thing a mind can do.",
+    "dwarfcraft:esteem": "{name} greatly values learning.",
+    "dwarfcraft:regard": "{name} enjoys learning something new.",
+    "dwarfcraft:disregard": "{name} sees little point in book-learning.",
+    "dwarfcraft:disdain": "{name} thinks scholars do more harm than any enemy.",
+    "dwarfcraft:abhor": "{name} would see the libraries burned and sleep soundly after."
+  }
+}

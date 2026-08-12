@@ -1,0 +1,9 @@
+# How a betrayal is told. See event_prose/battle.txt for the format and the slot convention.
+# [NAME] is the one the teller knows best, [FOE] the other party, [SITE] where it happened.
+[NAME] gave [FOE] up in the year [YEAR].
+It was at [SITE], in the year [YEAR], that the oath was broken.
+[NAME] was trusted at [SITE] until the year [YEAR].
+Whatever [FOE] was promised, it was not kept.
+An oath was broken in the year [YEAR] and the [NOUN] of it outlived everyone who swore it.
+Somebody was betrayed in the year [YEAR]. The names have gone.
+It is [YEARS_AGO] years since that [ADJ] business, and nobody speaks of it plainly.

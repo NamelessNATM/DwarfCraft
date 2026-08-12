@@ -1,0 +1,3 @@
+# Nouns for the destruction of a site. See event_noun/battle.txt for the format.
+the Razing
+the Destruction

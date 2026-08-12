@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds that a well-turned phrase can move what an army cannot.",
+    "dwarfcraft:esteem": "{name} greatly admires those who speak well.",
+    "dwarfcraft:regard": "{name} enjoys hearing a good speaker.",
+    "dwarfcraft:disregard": "{name} is unmoved by fine speech and suspicious of it.",
+    "dwarfcraft:disdain": "{name} thinks pretty words are what liars use instead of deeds.",
+    "dwarfcraft:abhor": "{name} despises oratory and everyone who traffics in it."
+  }
+}

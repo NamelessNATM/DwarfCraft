@@ -1,0 +1,7 @@
+{
+	"roles": [
+		{ "token": "SUBJECT" },
+		{ "token": "FOE", "requires": "dwarfcraft:history/lineage/war_annals" },
+		{ "token": "SITE" }
+	]
+}

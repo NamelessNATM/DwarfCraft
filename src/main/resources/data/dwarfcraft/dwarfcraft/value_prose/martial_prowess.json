@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes skill at arms is the truest measure of a person.",
+    "dwarfcraft:esteem": "{name} greatly admires prowess in battle.",
+    "dwarfcraft:regard": "{name} respects those who can handle themselves in a fight.",
+    "dwarfcraft:disregard": "{name} is unimpressed by fighters and their boasting.",
+    "dwarfcraft:disdain": "{name} thinks skill at arms is a talent for ruin.",
+    "dwarfcraft:abhor": "{name} holds warriors in utter contempt."
+  }
+}

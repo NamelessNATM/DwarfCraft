@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds the wild world sacred and will not see it broken.",
+    "dwarfcraft:esteem": "{name} has deep respect for the natural world.",
+    "dwarfcraft:regard": "{name} is fond of the wild places.",
+    "dwarfcraft:disregard": "{name} sees nature as so much material waiting to be used.",
+    "dwarfcraft:disdain": "{name} thinks the wilderness is an enemy to be cut back.",
+    "dwarfcraft:abhor": "{name} would see every wild thing put to the axe."
+  }
+}

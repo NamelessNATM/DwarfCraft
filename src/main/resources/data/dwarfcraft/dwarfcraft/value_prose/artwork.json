@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds that a life without art is no life at all.",
+    "dwarfcraft:esteem": "{name} treasures fine art and would go far out of the way to see it.",
+    "dwarfcraft:regard": "{name} enjoys a well-made piece of art.",
+    "dwarfcraft:disregard": "{name} has little patience for art and the fuss made over it.",
+    "dwarfcraft:disdain": "{name} considers art a waste of good hands and good stone.",
+    "dwarfcraft:abhor": "{name} would see every last carving smashed and thinks the world would be cleaner for it."
+  }
+}

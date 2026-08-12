@@ -1,0 +1,18 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "hammer",
+    "dwarfcraft:noun_plural": "hammers",
+    "dwarfcraft:verb": "hammer",
+    "dwarfcraft:verb_past": "hammered"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:craft",
+    "dwarfcraft:war"
+  ]
+}

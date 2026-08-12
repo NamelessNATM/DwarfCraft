@@ -1,0 +1,20 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "fire",
+    "dwarfcraft:noun_plural": "fires",
+    "dwarfcraft:adjective": "fiery",
+    "dwarfcraft:verb": "burn",
+    "dwarfcraft:verb_past": "burned"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:fire",
+    "dwarfcraft:light",
+    "dwarfcraft:war"
+  ]
+}

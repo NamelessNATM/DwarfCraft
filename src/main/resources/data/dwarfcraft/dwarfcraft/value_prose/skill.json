@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes the mastery of a craft is the finest thing a person can attain.",
+    "dwarfcraft:esteem": "{name} greatly admires mastery and expertise.",
+    "dwarfcraft:regard": "{name} respects someone who is good at what they do.",
+    "dwarfcraft:disregard": "{name} is unimpressed by expertise.",
+    "dwarfcraft:disdain": "{name} thinks the expert's polish hides a narrow little life.",
+    "dwarfcraft:abhor": "{name} holds mastery in contempt and everyone who chases it."
+  }
+}

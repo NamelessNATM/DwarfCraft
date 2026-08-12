@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "com.dwarfcraft.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"DedicatedServerPauseMixin",
+		"LevelLoadProgressTrackerMixin",
+		"SavedDataStorageAccessor",
+		"VillagerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

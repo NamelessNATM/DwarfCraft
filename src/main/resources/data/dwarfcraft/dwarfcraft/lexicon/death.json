@@ -1,0 +1,19 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "death",
+    "dwarfcraft:noun_plural": "deaths",
+    "dwarfcraft:adjective": "dead",
+    "dwarfcraft:verb": "die",
+    "dwarfcraft:verb_past": "died"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:death",
+    "dwarfcraft:dark"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} holds the law sacred and would sooner die than break it.",
+    "dwarfcraft:esteem": "{name} has deep respect for the law.",
+    "dwarfcraft:regard": "{name} thinks the law is worth keeping.",
+    "dwarfcraft:disregard": "{name} regards the law as an inconvenience.",
+    "dwarfcraft:disdain": "{name} holds the law in contempt and obeys it only when watched.",
+    "dwarfcraft:abhor": "{name} believes every law ever written deserves to be broken."
+  }
+}

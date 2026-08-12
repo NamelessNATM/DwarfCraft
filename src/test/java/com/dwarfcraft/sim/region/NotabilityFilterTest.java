@@ -1,0 +1,231 @@
+package com.dwarfcraft.sim.region;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
+import com.dwarfcraft.sim.figure.DeathCauses;
+import com.dwarfcraft.sim.figure.DeedCounts;
+import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.FigureDraft;
+import com.dwarfcraft.sim.figure.FigureLedger;
+import com.dwarfcraft.sim.figure.FigureLedgerData;
+import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.RegionId;
+import com.dwarfcraft.sim.id.SiteId;
+import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.population.PopulationPoolData;
+import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
+import com.dwarfcraft.sim.work.ContentLedger;
+import com.dwarfcraft.sim.work.CopyLedger;
+import com.dwarfcraft.sim.work.CopyLedgerData;
+import com.dwarfcraft.sim.work.ContentLedgerData;
+import com.dwarfcraft.sim.region.GeneratedRegion.PendingFigure;
+import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
+
+import net.minecraft.resources.Identifier;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+
+/**
+ * §S7.4: the pass simulates everyone and the commit step records the few who left a trace, with
+ * ancestry closed upward first (§S7.5) and the dropped left where they were — in the statistical
+ * pool, not deleted (§S7.6).
+ */
+class NotabilityFilterTest {
+	private static final long WORLD_SEED = 0x1234_5678_9ABC_DEF0L;
+
+	private static final RegionPos HOME = new RegionPos(0, 0);
+	private static final RegionId REGION = HOME.id(WORLD_SEED);
+	private static final SiteId SITE = SiteId.of(REGION, 0);
+
+	private static final Identifier DWARF = id("dwarf");
+	private static final Identifier MASON = id("mason");
+	private static final Identifier AUTHORED = id("authored_work");
+	private static final Identifier SWEPT_FLOOR = id("swept_floor");
+
+	private static final Name NAME = new Name(id("dwarvish"), id("person"),
+			List.of(new Name.Part(id("iron"), id("noun"))));
+
+	private static final int VILLAGERS = 200;
+
+	private final NotabilityFilter filter = NotabilityFilter.placeholder();
+
+	private final PopulationPoolData pools = new PopulationPoolData();
+	private final FigureLedger ledger = new FigureLedger(new FigureLedgerData(),
+			new TombstoneLedgerData(), new PooledRegionStorage(pools));
+	private final ContentLedger content = new ContentLedger(new ContentLedgerData());
+	private final RegionCommitter committer = new RegionCommitter(ledger, content,
+			new CopyLedger(content, new CopyLedgerData()),
+			new ArtifactLedger(new ArtifactLedgerData()), pools, filter);
+
+	@Test
+	void someoneStillAliveIsAlwaysKept() {
+		assertTrue(filter.leftATrace(living(0)));
+	}
+
+	@Test
+	void someoneWhoDiedLeavingNothingIsDropped() {
+		assertTrue(!filter.leftATrace(dead(0, DeedCounts.EMPTY)));
+		assertTrue(!filter.leftATrace(dead(1, DeedCounts.of(SWEPT_FLOOR, 4000))),
+			"a lifetime of unremarkable work is still unremarkable");
+	}
+
+	@Test
+	void someoneWhoDiedHavingDoneSomethingTheWorldPointsAtIsKept() {
+		assertTrue(filter.leftATrace(dead(0, DeedCounts.of(AUTHORED, 1))));
+
+		for (Identifier trace : NotabilityFilter.PLACEHOLDER_TRACES) {
+			assertTrue(filter.leftATrace(dead(1, DeedCounts.of(trace, 1))), trace + " qualifies nobody");
+		}
+	}
+
+	/** Open item 3 is tuning: which deeds qualify is data, and swapping the list swaps the outcome. */
+	@Test
+	void whichDeedsCountIsTheTuningSurface() {
+		FigureDraft sweeper = dead(0, DeedCounts.of(SWEPT_FLOOR, 1));
+
+		assertTrue(!filter.leftATrace(sweeper));
+		assertTrue(NotabilityFilter.tracingDeeds(Set.of(SWEPT_FLOOR)).leftATrace(sweeper));
+	}
+
+	/** §S7.5: a survivor's ancestry is kept transitively, however unremarkable it is. */
+	@Test
+	void ancestryClosesUpwardFromTheSurvivors() {
+		PendingFigure grandmother = pending(dead(0, DeedCounts.EMPTY));
+		PendingFigure grandfather = pending(dead(1, DeedCounts.EMPTY));
+		PendingFigure mother = pending(descendantOf(dead(2, DeedCounts.EMPTY), grandmother, grandfather));
+		PendingFigure father = pending(dead(3, DeedCounts.EMPTY));
+		PendingFigure stranger = pending(dead(4, DeedCounts.EMPTY));
+		PendingFigure survivor = pending(descendantOf(living(5), mother, father));
+
+		List<PendingFigure> kept = filter.select(
+			List.of(grandmother, grandfather, mother, father, stranger, survivor));
+
+		assertEquals(List.of(grandmother, grandfather, mother, father, survivor), kept,
+			"a living villager may have a shallow ancestry but never a broken one");
+	}
+
+	@Test
+	void ancestryOfSomeoneDroppedIsNotKeptOnTheirAccount() {
+		PendingFigure ancestor = pending(dead(0, DeedCounts.EMPTY));
+		PendingFigure nobody = pending(descendantOf(dead(1, DeedCounts.EMPTY), ancestor,
+			pending(dead(2, DeedCounts.EMPTY))));
+
+		assertEquals(List.of(), filter.select(List.of(ancestor, nobody)));
+	}
+
+	@Test
+	void aParentGeneratedByAnotherRegionIsSimplyNotThisRegionsToKeep() {
+		FigureId elsewhere = FigureId.of(new RegionPos(9, 9).id(WORLD_SEED), 0);
+		FigureDraft orphan = new FigureDraft(FigureId.of(REGION, 0), NAME, DWARF, 100,
+			OptionalInt.empty(), Optional.empty(), MASON, Optional.of(SITE),
+			Optional.of(new Figure.Parentage(elsewhere, FigureId.of(REGION, 1))), DeedCounts.EMPTY);
+
+		// The in-batch parent comes back, the out-of-batch one resolves to an absence (§S2.3); the
+		// closure neither reaches for it nor fails on it.
+		PendingFigure inBatch = pending(dead(1, DeedCounts.EMPTY));
+
+		assertEquals(List.of(inBatch, pending(orphan)),
+			filter.select(List.of(inBatch, pending(orphan))));
+	}
+
+	@Test
+	void selectionPreservesInputOrderAndIsRepeatable() {
+		List<PendingFigure> batch = new ArrayList<>();
+
+		for (int i = 0; i < 50; i++) {
+			batch.add(pending(i % 3 == 0 ? living(i) : dead(i, DeedCounts.EMPTY)));
+		}
+
+		List<PendingFigure> once = filter.select(batch);
+
+		assertEquals(17, once.size());
+		assertEquals(once, filter.select(batch));
+		assertEquals(once, new ArrayList<>(batch).stream().filter(once::contains).toList());
+	}
+
+	@Test
+	void anEmptyBatchSelectsNothing() {
+		assertEquals(List.of(), filter.select(List.of()));
+	}
+
+	/**
+	 * The done criterion, through the real commit step: a region whose pass produced two hundred
+	 * lives commits the handful that left a trace, and the rest stay exactly where they were.
+	 */
+	@Test
+	void aCaughtUpRegionCommitsOnlyTheNotableAndTheDroppedStayStatistical() {
+		List<PendingFigure> generated = new ArrayList<>();
+
+		for (int i = 0; i < 100; i++) {
+			generated.add(pending(dead(i, DeedCounts.EMPTY)));
+		}
+
+		generated.add(pending(dead(100, DeedCounts.of(AUTHORED, 1))));
+		generated.add(pending(living(101)));
+
+		CommitReport report = committer.commit(new GeneratedRegion(HOME, REGION, true,
+			OptionalInt.of(300),
+			List.of(new SiteDraft(SITE, 500, List.of(new Headcount(DWARF, VILLAGERS)))), generated));
+
+		assertEquals(2, report.figuresMinted());
+		assertEquals(100, report.figuresDropped());
+		assertEquals(2, ledger.size());
+
+		// §S7.6: the ninety-eight nobody recorded are still people. Only the two minted left the
+		// headcount (§S3.4), so the pool is short by exactly the figures that exist.
+		assertEquals(VILLAGERS - 2, pools.occupancy(SITE));
+	}
+
+	@Test
+	void reCommittingTheSameRegionDropsTheSamePeople() {
+		GeneratedRegion region = new GeneratedRegion(HOME, REGION, true, OptionalInt.of(300),
+			List.of(new SiteDraft(SITE, 500, List.of(new Headcount(DWARF, VILLAGERS)))),
+			List.of(pending(living(0)), pending(dead(1, DeedCounts.EMPTY))));
+
+		committer.commit(region);
+		CommitReport again = committer.commit(region);
+
+		assertEquals(0, again.figuresMinted());
+		assertEquals(1, again.figuresAlreadyRecorded());
+		assertEquals(1, again.figuresDropped(), "the filter must not depend on what is already there");
+		assertEquals(1, ledger.size());
+		assertEquals(VILLAGERS - 1, pools.occupancy(SITE));
+	}
+
+	private static FigureDraft living(int ordinal) {
+		return FigureDraft.living(FigureId.of(REGION, ordinal), NAME, DWARF, 100, MASON,
+			Optional.of(SITE), Optional.empty());
+	}
+
+	private static FigureDraft dead(int ordinal, DeedCounts deeds) {
+		return new FigureDraft(FigureId.of(REGION, ordinal), NAME, DWARF, 100, OptionalInt.of(160),
+			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), Optional.empty(), deeds);
+	}
+
+	private static FigureDraft descendantOf(FigureDraft draft, PendingFigure mother,
+			PendingFigure father) {
+		return new FigureDraft(draft.id(), draft.name(), draft.race(), draft.birthYear(),
+			draft.deathYear(), draft.deathCause(), draft.profession(), draft.homeSite(),
+			Optional.of(new Figure.Parentage(mother.draft().id(), father.draft().id())),
+			draft.deeds());
+	}
+
+	private static PendingFigure pending(FigureDraft draft) {
+		return new PendingFigure(SITE, draft);
+	}
+
+	private static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath("dwarfcraft", path);
+	}
+}

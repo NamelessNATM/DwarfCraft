@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes the sharp mind beats the strong arm every time.",
+    "dwarfcraft:esteem": "{name} greatly admires cunning and those who use it well.",
+    "dwarfcraft:regard": "{name} appreciates a clever solution.",
+    "dwarfcraft:disregard": "{name} distrusts cleverness and those who lean on it.",
+    "dwarfcraft:disdain": "{name} considers cunning a coward's substitute for honesty.",
+    "dwarfcraft:abhor": "{name} despises trickery utterly and would sooner fail than stoop to it."
+  }
+}

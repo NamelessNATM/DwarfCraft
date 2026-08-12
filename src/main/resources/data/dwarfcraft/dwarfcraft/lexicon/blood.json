@@ -1,0 +1,18 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "blood",
+    "dwarfcraft:adjective": "bloody",
+    "dwarfcraft:verb": "bleed",
+    "dwarfcraft:verb_past": "bled"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:death",
+    "dwarfcraft:war"
+  ]
+}

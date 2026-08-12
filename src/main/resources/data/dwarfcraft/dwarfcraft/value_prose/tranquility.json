@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes quiet is the only condition in which a mind can live.",
+    "dwarfcraft:esteem": "{name} greatly prefers a quiet, settled life.",
+    "dwarfcraft:regard": "{name} likes a bit of quiet.",
+    "dwarfcraft:disregard": "{name} finds quiet places dull.",
+    "dwarfcraft:disdain": "{name} thinks stillness is where a person starts to rot.",
+    "dwarfcraft:abhor": "{name} cannot abide quiet and will break it wherever it is found."
+  }
+}

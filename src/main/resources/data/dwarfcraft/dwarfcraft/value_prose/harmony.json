@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes a society at peace with itself is worth any sacrifice.",
+    "dwarfcraft:esteem": "{name} sets great store by harmony among people.",
+    "dwarfcraft:regard": "{name} prefers things to run smoothly between people.",
+    "dwarfcraft:disregard": "{name} is unbothered by discord.",
+    "dwarfcraft:disdain": "{name} thinks a settled society is a stagnant one.",
+    "dwarfcraft:abhor": "{name} would set everyone at everyone else's throat and call it honest."
+  }
+}

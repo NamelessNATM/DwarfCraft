@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} would not tell a lie to save a life, least of all their own.",
+    "dwarfcraft:esteem": "{name} holds the truth dear.",
+    "dwarfcraft:regard": "{name} prefers people be honest.",
+    "dwarfcraft:disregard": "{name} thinks the truth is owed to no one in particular.",
+    "dwarfcraft:disdain": "{name} regards honesty as a handicap.",
+    "dwarfcraft:abhor": "{name} lies as a matter of principle and despises those who will not."
+  }
+}

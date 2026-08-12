@@ -1,0 +1,14 @@
+# Titles for works of art. One line per title; [TOKEN] slots are filled by the caller.
+# Blank lines and lines starting with # are ignored. Add, remove and reorder freely: a stored
+# title refers to its line by what the line says, so only rewording a line retitles the books
+# that drew it — and those re-roll within this file rather than losing their phrasing.
+[NAME]
+[ADJ] [NO_ART_NAME]
+[NAME] and the [ADJ] [NOUN]
+The [ADJ] [NAME]
+The Sun Sets on [NAME]
+The [NOUN] of [NAME]
+And [ANY_PRONOUN] Sang '[NAME]!'
+[NAME], [ANY_AGE] and [ADJ]
+On the [NOUN] of [NAME]
+[NAME]: [PHRASE]

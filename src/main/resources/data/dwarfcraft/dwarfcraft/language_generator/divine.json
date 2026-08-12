@@ -1,0 +1,19 @@
+{
+  "onsets": {
+    "pool": ["th", "s", "sh", "k", "kh", "m", "n", "r", "l", "v", "z", "h", "d", "t", "g", "b", "p", "f", "y"],
+    "sample": {"min": 7, "max": 10}
+  },
+  "nuclei": {
+    "pool": ["a", "e", "i", "o", "u", "ai", "ei", "ou"],
+    "sample": {"min": 4, "max": 5}
+  },
+  "codas": {
+    "pool": ["n", "m", "r", "l", "s", "th", "sh", "k", "t"],
+    "sample": {"min": 3, "max": 4}
+  },
+  "patterns": {
+    "pool": ["CV", "CVC", "VC"],
+    "sample": {"min": 2, "max": 3}
+  },
+  "syllables": {"min": 2, "max": 3}
+}

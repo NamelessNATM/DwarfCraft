@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} would rather die free than live under any hand at all.",
+    "dwarfcraft:esteem": "{name} prizes independence highly.",
+    "dwarfcraft:regard": "{name} likes to be left to decide things alone.",
+    "dwarfcraft:disregard": "{name} is content to be told what to do.",
+    "dwarfcraft:disdain": "{name} thinks those who insist on going their own way are a danger to everyone.",
+    "dwarfcraft:abhor": "{name} holds that no one should ever be left to their own devices."
+  }
+}

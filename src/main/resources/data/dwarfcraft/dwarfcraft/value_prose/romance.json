@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes love is the one thing that makes the rest bearable.",
+    "dwarfcraft:esteem": "{name} treasures romance.",
+    "dwarfcraft:regard": "{name} is fond of a little romance.",
+    "dwarfcraft:disregard": "{name} finds romantic matters tiresome.",
+    "dwarfcraft:disdain": "{name} thinks love makes fools of otherwise sound people.",
+    "dwarfcraft:abhor": "{name} regards romance as a sickness and wants nothing to do with it."
+  }
+}

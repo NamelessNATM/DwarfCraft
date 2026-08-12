@@ -1,0 +1,19 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "deep",
+    "dwarfcraft:noun_plural": "deeps",
+    "dwarfcraft:adjective": "deep",
+    "dwarfcraft:verb": "deepen",
+    "dwarfcraft:verb_past": "deepened"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:depth",
+    "dwarfcraft:dark"
+  ]
+}

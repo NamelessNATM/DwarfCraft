@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes a person should show the world nothing at all.",
+    "dwarfcraft:esteem": "{name} greatly values keeping one's feelings to oneself.",
+    "dwarfcraft:regard": "{name} thinks it best not to make a display of feeling.",
+    "dwarfcraft:disregard": "{name} sees no reason to hide what is felt.",
+    "dwarfcraft:disdain": "{name} thinks the stone face is a coward's way of lying.",
+    "dwarfcraft:abhor": "{name} finds concealed feeling contemptible and says so."
+  }
+}

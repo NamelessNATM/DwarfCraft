@@ -1,0 +1,3 @@
+# Nouns for a betrayal. See event_noun/battle.txt for the format.
+the Betrayal
+the Treachery

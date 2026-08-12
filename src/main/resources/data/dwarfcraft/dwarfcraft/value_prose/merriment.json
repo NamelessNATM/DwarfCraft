@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes a life without revelry is barely a life.",
+    "dwarfcraft:esteem": "{name} greatly enjoys merrymaking.",
+    "dwarfcraft:regard": "{name} likes a good celebration.",
+    "dwarfcraft:disregard": "{name} has little taste for revelry.",
+    "dwarfcraft:disdain": "{name} thinks feasting and carousing are where sense goes to die.",
+    "dwarfcraft:abhor": "{name} would end every celebration and count it a service."
+  }
+}

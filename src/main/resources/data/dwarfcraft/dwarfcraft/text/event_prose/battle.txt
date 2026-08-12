@@ -1,0 +1,21 @@
+# How a battle is told, in any register no pack has written a bank for (§2.3). The narrator
+# widens to this file when event_prose/battle/<register>.txt is not shipped.
+#
+# Slots an account of a battle may bind: [NAME] (the figure the teller knows best), [FOE],
+# [SITE]. A teller who cannot name one of them never draws a line that reaches for it, so a
+# bank needs lines that name less as well as lines that name more — the ones below with no
+# slots at all are what an unlearned or secondhand teller is left with, and there must always
+# be some.
+#
+# Written in tokens like every other set here; [ADJ] and [NOUN] come from the language tables
+# and arrive lowercase, so a line supplies its own capitals.
+In the year [YEAR] there was fighting at [SITE].
+[NAME] fought at [SITE] in the year [YEAR].
+[NAME] met [FOE] in battle, and the year was [YEAR].
+It was [NAME] who stood at [SITE] that year, or so the account runs.
+[FOE] came upon [SITE] in the year [YEAR].
+Of what [NAME] did at [SITE], the accounts do not agree.
+There was a battle in the year [YEAR], and it is [YEARS_AGO] years gone.
+Fighting is remembered from the year [YEAR], though by whom is not.
+Something was fought over in the year [YEAR], and the [NOUN] of it is still argued.
+The year [YEAR] was a [ADJ] one, and men died in it.

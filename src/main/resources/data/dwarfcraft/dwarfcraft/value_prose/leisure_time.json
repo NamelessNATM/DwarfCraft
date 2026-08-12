@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes that rest is the whole point of the work.",
+    "dwarfcraft:esteem": "{name} greatly values time to rest and idle.",
+    "dwarfcraft:regard": "{name} is glad of a little time off.",
+    "dwarfcraft:disregard": "{name} is uneasy with idleness.",
+    "dwarfcraft:disdain": "{name} thinks leisure is where good people go bad.",
+    "dwarfcraft:abhor": "{name} regards a moment's rest as a moment stolen from something that mattered."
+  }
+}

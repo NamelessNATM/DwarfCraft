@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes that honest labour is the whole of virtue.",
+    "dwarfcraft:esteem": "{name} has great respect for hard work.",
+    "dwarfcraft:regard": "{name} thinks well of those who put in an honest day.",
+    "dwarfcraft:disregard": "{name} sees no particular virtue in toil.",
+    "dwarfcraft:disdain": "{name} thinks only fools work harder than they must.",
+    "dwarfcraft:abhor": "{name} regards labour as something done to people, never something to be proud of."
+  }
+}

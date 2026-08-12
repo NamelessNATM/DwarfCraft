@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} believes the willingness to give everything is what makes a life mean anything.",
+    "dwarfcraft:esteem": "{name} deeply respects those who give up much for others.",
+    "dwarfcraft:regard": "{name} thinks well of a person who puts others first.",
+    "dwarfcraft:disregard": "{name} sees no virtue in giving up what is yours.",
+    "dwarfcraft:disdain": "{name} thinks self-sacrifice is a trick played on the willing.",
+    "dwarfcraft:abhor": "{name} holds that anyone who gives themselves away deserves to lose everything."
+  }
+}

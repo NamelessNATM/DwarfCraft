@@ -1,0 +1,6 @@
+# What a battle is called when a title names the event itself rather than someone who was there
+# (§2.2). Nouns come from the event type, never from prose describing this particular battle.
+# A type with no file here has no noun of its own and always delegates to a participant.
+the Attack
+the Invasion
+the Battle

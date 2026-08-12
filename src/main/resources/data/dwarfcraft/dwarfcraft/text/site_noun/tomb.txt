@@ -1,0 +1,5 @@
+# Nouns for a tomb site. See site_noun/fortress.txt for the format.
+the Tomb
+the Catacombs
+the Barrow
+the Deep Dark

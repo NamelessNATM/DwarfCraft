@@ -1,0 +1,3 @@
+# Nouns for a revolt. See event_noun/battle.txt for the format.
+the Revolt
+the Uprising

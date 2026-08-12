@@ -1,0 +1,18 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "shield",
+    "dwarfcraft:noun_plural": "shields",
+    "dwarfcraft:verb": "shield",
+    "dwarfcraft:verb_past": "shielded"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:war",
+    "dwarfcraft:oath"
+  ]
+}

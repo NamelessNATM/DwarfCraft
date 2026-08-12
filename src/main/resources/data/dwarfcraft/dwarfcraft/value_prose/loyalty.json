@@ -1,0 +1,10 @@
+{
+  "bands": {
+    "dwarfcraft:revere": "{name} would follow an oath into the dark and never once look back.",
+    "dwarfcraft:esteem": "{name} holds loyalty dear.",
+    "dwarfcraft:regard": "{name} thinks well of those who stand by their own.",
+    "dwarfcraft:disregard": "{name} thinks loyalty is worth only what it returns.",
+    "dwarfcraft:disdain": "{name} considers loyalty a leash held by whoever asked first.",
+    "dwarfcraft:abhor": "{name} despises loyalty and everyone foolish enough to keep it."
+  }
+}

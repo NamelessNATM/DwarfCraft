@@ -1,0 +1,17 @@
+{
+  "forms": {
+    "dwarfcraft:noun": "iron",
+    "dwarfcraft:adjective": "iron"
+  },
+  "usage": [
+    "dwarfcraft:front_compound",
+    "dwarfcraft:rear_compound",
+    "dwarfcraft:the_x",
+    "dwarfcraft:of_x"
+  ],
+  "symbol_groups": [
+    "dwarfcraft:metal",
+    "dwarfcraft:craft",
+    "dwarfcraft:war"
+  ]
+}

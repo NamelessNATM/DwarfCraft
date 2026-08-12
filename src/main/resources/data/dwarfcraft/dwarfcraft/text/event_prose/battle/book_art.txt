@@ -1,0 +1,13 @@
+# A battle as a work of art tells it: the same event, another register (§2.3). Shipped so the
+# register-specific bank is a real case and not only a code path — two accounts of one battle
+# must not read the same, and the first thing that keeps them apart is which file they came from.
+#
+# Same slots as event_prose/battle.txt. See that file for the format and for why lines that
+# name nothing have to exist.
+They say the sky over [SITE] went dark in the year [YEAR].
+Sing of [NAME], who did not come home from [SITE].
+[NAME] and [FOE], and between them a field that will not grow.
+What [NAME] lost at [SITE] no [NOUN] has given back.
+[YEARS_AGO] years, and the stones of [SITE] have not been washed.
+Some griefs are [ADJ], and the grief of the year [YEAR] is one of them.
+There was a year with a battle in it, and this is the [NOUN] left of it.
