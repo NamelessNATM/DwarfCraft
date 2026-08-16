@@ -9,6 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A people: what a site's headcount is made of (§S3.1), what tongue the names of its members are
@@ -102,6 +103,19 @@ import java.util.Objects;
  * <p>A wild race may declare traits and they mix like anybody's — a beast's reproduction path is a
  * different path but a child of two beasts is still a child of two parents.
  *
+ * <h2>Founding a civilization is a block a people either declares or does not (§S3.1)</h2>
+ *
+ * <p>{@link #civilization} is the half of the template a civ dereferences: ethics, value
+ * declarations, default site type, position roster, the evil flag. It is optional because the table
+ * holds beasts as well as peoples, and a dragon has no offices — absence here means "no
+ * civilization of this race is ever founded" rather than a default nobody chose, which is the one
+ * reading the age fields could not be given without inventing numbers for a hydra.
+ *
+ * <p>{@link #language} is the translation token that block would otherwise have carried. It is
+ * declared once, out here, where the name composer already reads it by name at every generation;
+ * the civ mint asks the same field. Two fields for one tongue is the shape that lets a civ's name
+ * and its members' names come out of different languages.
+ *
  * @param minAge the earliest age at which age alone kills anybody of this people
  * @param maxAge the latest age anybody of this people reaches
  * @param adultAge the age at which a figure stops being a child
@@ -111,15 +125,25 @@ import java.util.Objects;
  * @param sex how this people's sexes are distributed, drawn against by
  *        {@link com.dwarfcraft.sim.sex.Sexes}
  * @param traits the heritable appearance this people carries, empty in everything shipped
+ * @param civilization what a civilization of this people dereferences, absent for a people that
+ *        founds none and for every beast
  */
 public record Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge,
-		boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
+		boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits,
+		Optional<CivTemplate> civilization) {
 	public Race {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(language, "language");
 		Objects.requireNonNull(orientation, "orientation");
 		Objects.requireNonNull(sex, "sex");
 		Objects.requireNonNull(traits, "traits");
+		Objects.requireNonNull(civilization, "civilization");
+
+		if (wild && civilization.isPresent()) {
+			throw new IllegalArgumentException(id + " is a wild race that declares a civilization "
+					+ "template; a beast is what a monster is made of and founds nothing (§A6.5), so "
+					+ "the block would be offices and ethics nothing can ever read");
+		}
 
 		if (minAge < 0) {
 			throw new IllegalArgumentException(id + " declares a negative min_age " + minAge);
@@ -164,6 +188,13 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 		this(id, language, minAge, maxAge, adultAge, wild, orientation, sex, Traits.EMPTY);
 	}
 
+	/** A race that founds no civilizations: every beast, and any people declaring no block. */
+	public Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge,
+			boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
+		this(id, language, minAge, maxAge, adultAge, wild, orientation, sex, traits,
+				Optional.empty());
+	}
+
 	/**
 	 * The codec for the file declaring {@code id}. The id is the filename, never the body.
 	 *
@@ -181,11 +212,12 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 				OrientationOdds.CODEC.optionalFieldOf("orientation", OrientationOdds.DEFAULT)
 						.forGetter(Race::orientation),
 				SexOdds.CODEC.optionalFieldOf("sex", SexOdds.DEFAULT).forGetter(Race::sex),
-				Traits.CODEC.optionalFieldOf("traits", Traits.EMPTY).forGetter(Race::traits))
+				Traits.CODEC.optionalFieldOf("traits", Traits.EMPTY).forGetter(Race::traits),
+				CivTemplate.CODEC.optionalFieldOf("civilization").forGetter(Race::civilization))
 				.apply(instance,
-						(language, minAge, maxAge, adultAge, wild, orientation, sex, traits) ->
+						(language, minAge, maxAge, adultAge, wild, orientation, sex, traits, civ) ->
 								new Race(id, language, minAge, maxAge, adultAge, wild, orientation,
-										sex, traits)));
+										sex, traits, civ)));
 	}
 
 	/**
@@ -207,6 +239,7 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 	public String toString() {
 		return id + " (" + (wild ? "wild, " : "") + language + ", adult at " + adultAge + ", "
 				+ minAge + "-" + maxAge + ", sex " + sex
-				+ (traits.isEmpty() ? "" : ", " + traits.size() + " traits") + ")";
+				+ (traits.isEmpty() ? "" : ", " + traits.size() + " traits")
+				+ civilization.map(civ -> ", " + civ).orElse("") + ")";
 	}
 }

@@ -1,0 +1,445 @@
+# DwarfCraft — S3: Civilizations
+
+Design document for the civilization layer. Research basis: **Entry 58** (this
+thread's binary batch), consuming Entry 7 / 24 (territory, ethics, values),
+Entry 9b / 9c / 9d (positions), Entry 34 / 34b / 34c (site types), Entry 35d
+(population caps), Entry 5c (language minting), Entry 1e (derive, don't store),
+Entry 1h / 2c (never-free and the Tombstone pattern).
+
+Status: **design only, nothing built.**
+
+---
+
+## Scope
+
+Two entity kinds are founding-time and in scope:
+
+- **Civilization** — minted at year 1, from raws, before any history stage runs.
+- **SiteGovernment** — minted atomically with a civ-founded site.
+
+Nine other kinds share the same record and are **out of scope for this entry**:
+Religion, Guild, MerchantCompany, NomadicGroup, Outcast, MigratingGroup,
+PerformanceTroupe, MilitaryUnit, VesselCrew. Eight of those mint on a live clock
+during play and belong to a later entry; VesselCrew has no mint at all in DF and
+should not be built.
+
+**Deferred, with the reason, so a later pass does not re-litigate:**
+
+| Deferred | Why | Closes with |
+|---|---|---|
+| The eight live-clock entity kinds | All mint per living figure per year, none at founding | A live-entities entry |
+| Underworld-breach civ minting | Needs a site on the ground and a resolved feature shell | Site realisation |
+| Cultural identity tier | DF snapshots it after worldgen ends; our worlds do not end (see *Divergences*) | An explicit decision, not this entry |
+| `EthicShift` rework | Pre-existing divergence, larger than this entry | Its own decision |
+| Kobold utterance naming | No kobold race exists yet; held work gets no fields and no stubs | Kobold race landing |
+| Human-dependent settlement texture | No human race exists yet (see *The three-race world*) | Human race landing |
+| Player figure binding | DF's `NO_CONTROLLABLE` reject code is its worldgen half | Player figure entry |
+
+---
+
+## 1. The record
+
+A civilization is **small**. Almost every property a civilization appears to have
+lives on the shared race template and is dereferenced at point of use.
+
+DF stores the template pointer verbatim and never clones it — confirmed
+independently, because the placement quota tallies civs by pointer equality,
+which only works on a shared pointer. Consequently `default_site_type`, spheres,
+religion and the siege triggers **cannot diverge between two civs of one race**.
+They are not per-civ state.
+
+| Property | Where it lives | Per-civ? |
+|---|---|---|
+| Race / template | Reference to the race registry entry | No — shared |
+| Ethics (stance per trigger) | Template, raw-verbatim | No — identical across civs of a race. Per-entity overrides exist in DF but every one of them is out of this entry's scope (O5/O6) |
+| Language | Template's translation token, resolved by name at use | No |
+| Default site type, spheres, siege triggers | Template | No |
+| **Values (scored alignments)** | **Rolled at mint from declared ranges** | **Yes — the only one** |
+| Id, name, ruler, sites, territory | The civ record | Yes |
+
+### 1.1 Values are the one roll
+
+The mint is a structure copy containing exactly one RNG call in 7.4 KB. Per value
+slot:
+
+- If the template declares **no range**, the value is the template's flat base —
+  identical for every civ of that race.
+- If it declares a range, the value is a uniform draw within it.
+
+This is the mechanism, and it should be copied rather than replaced with a
+separate "is this rolled" flag: **one field makes some values racial constants
+and others per-civ character.** A race that declares no range for `LAW` has every
+civ agreeing about law; a race that declares a wide one produces civs that differ.
+
+DF reserves 64 slots and its parser stops at 33, so 31 slots are permanently
+zero. We ship 33 value types already, arrived at independently. **Do not add the
+dead 31.**
+
+### 1.2 Storage: derive, do not store
+
+Ethics dereference through the template, so they are not stored. Language is
+resolved by string at every name generation, so it is not stored. Values are the
+open case:
+
+- **If nothing writes values after mint** (open question O2), they derive from
+  `(civId, worldSeed)` and the civ record stores *nothing* beyond identity,
+  ruler, and links. This is the existing derive-then-overwrite pattern from
+  0.2.0.
+- **If something does write them**, values are stored and ethics and language
+  still are not.
+
+Build behind that answer. Do not store defensively.
+
+**The late-bound language lookup is deliberate.** Resolving the translation
+token by name at each generation means nothing is cached and nothing can go
+stale. The obvious optimisation — resolve once at mint, keep the index — is
+exactly the cache that outlives its source. Note this at the resolver or someone
+will "fix" it.
+
+---
+
+## 2. How many, and placement
+
+### 2.1 The count is a dial, not a density
+
+`REGIONS_PER_CIVILIZATION` is **deleted, not retuned.** DF has no civs-per-region
+ratio anywhere; its realised density varies ~29x across world sizes, and it
+divides by world tiles rather than by regions — the one quantity our constant
+uses.
+
+What ships instead:
+
+- A worldgen dial, player-facing, range `{0, 300}`.
+- A size-derived default with the same shape as DF's: a linear term bounded by a
+  floor at the small end and a cap at the large end, saturating from mid-size
+  upward. DF's is `min(40, 160 * tiles / 66049)` with floors 5 / 10 / 24, giving
+  5, 5, 10, 40, 40 across its five sizes.
+- **The constant itself is a measurement, not a decision.** DF's denominator is
+  world tiles; ours is regions, and they are not the same unit. Pick the number
+  by census against our own world sizes, in the AR15 pattern. Do not port 40.
+
+**Copy the narrow band.** Three distinct values across five sizes, with the top
+two-thirds flat, is deliberate. A smooth curve is exactly the improvement the
+standing rule exists to prevent.
+
+### 2.2 A second, dormant cap
+
+A per-template quota erases a race from the placement pool once that many civs of
+it exist. In DF it is inert — 100 per template against a budget of at most 300,
+and the shipped raws say so in their own margin.
+
+Build it anyway, at DF's raws value, because the mechanism it implies **is** the
+placement architecture (2.3), and because it makes an all-goblin world a data
+configuration rather than a special case.
+
+### 2.3 Placement is a loop over a refillable pool
+
+```
+seed civsLeftToPlace from the dial
+snapshot = -1
+while civsLeftToPlace > 0:
+    if pool is empty:
+        if civsLeftToPlace == snapshot:   # a whole refill cycle placed nothing
+            -> fail (2.4)
+        snapshot = civsLeftToPlace
+        rebuild pool from the race registry
+        continue
+    draw a template from the pool
+    place a civ (section 3)
+    civsLeftToPlace -= 1                  # same block as the mint; see below
+```
+
+Two properties to preserve:
+
+- **The stall detector is the termination rule.** Not an attempt limit — snapshot
+  the countdown at each refill and compare at the next. "The terrain cannot
+  support it" is defined operationally as one complete refill cycle that placed
+  nothing. It scales with the world instead of with a guessed bound. Same class
+  as Entry 1e's RNG-scoping trick: copy it exactly.
+- **The decrement is in the same block as the mint.** A slot is spent only on a
+  completed civ; every upstream failure loops back undecremented. There is
+  therefore **no partial or aborted civ object**, and none should be
+  representable.
+
+**This path matters more for us than for DF.** With three race templates instead
+of five, the pool empties sooner, so refill-and-retry is an ordinary case rather
+than an edge case. Build and test it as one.
+
+### 2.4 Failure is a world-scale outcome, and a player setting
+
+Three failure reasons: no placement locations, no entity definitions, no
+*controllable* entity definitions. Each has a Reject / Ignore toggle, defaulting
+to Reject.
+
+- **Reject** → discard the whole world and regenerate. Available to us, because
+  our founding also runs before the player sees anything — **but only if the
+  re-roll is derived.** A Minecraft player enters a seed and expects that seed's
+  world. Derive attempt *N* from `(worldSeed, attemptIndex)` so the same seed
+  always produces the same accepted world. Founding costs ~8s, so a handful of
+  attempts is seconds; measure rather than assume.
+- **Ignore** → history starts with fewer civs.
+
+**The silence is not copied, and this is not a divergence.** DF's Ignore branch
+zeroes the countdown, returns success, and does not even bump its own counter.
+Copying the mechanic means falling short when the toggle says fall short;
+logging that it happened changes no simulation outcome. It is observability, not
+behaviour. A founding that quietly produces fewer civs than the readout promised
+is precisely the failure this project has recorded twice.
+
+The third reason — no controllable entity — is the worldgen half of player figure
+binding. **Build the slot, leave it unsatisfiable-by-construction for now.**
+
+---
+
+## 3. What a civilization gets at founding
+
+Every founding civ, in order, all before year 1's first history stage:
+
+1. **A template**, drawn from the pool, stored by reference.
+2. **Values**, rolled (1.1).
+3. **A name**, generated from the template's translation.
+4. **A founding site**, and a `SiteGovernment` on it (section 5).
+5. **Territory**, stamped (section 4).
+6. **A ruler**, seated (section 3.1).
+
+### 3.1 There is a ruler from day one, and it bypasses the position latch
+
+A real named figure holding the law-making office at link strength 100,
+registered as a civ actor, cull-immune, profession reset.
+
+**Unconditional.** Civ placement contains zero reads of the position population
+requirement — the latch Entries 9b and 9c resolved governs *later* offices only.
+So a civilization is never headless, and the bootstrapping problem that would
+otherwise exist does not.
+
+The incumbent is chosen by scanning the position roster **backwards**, so which
+law-making position fills is registry order rather than precedence. Copy it, and
+**note at the registry that its ordering is load-bearing** — otherwise a
+reordering that looks cosmetic changes who rules.
+
+### 3.2 Offices exist; incumbents do not
+
+The derived-entity copy carries the position roster and never the assignments.
+Every seat starts vacant except the one seated in 3.1.
+
+This closes a loop with Entry 9d: the `possible_claimable` work-list that
+actually drains is what fills them. Offices-without-incumbents at creation and a
+claim work-list at runtime are two halves of one mechanism.
+
+---
+
+## 4. Territory
+
+Much smaller than Entry 7 implied. **Entry 7's "independent of settlement" is
+falsified** — the claim is computed purely from where sites are.
+
+Three stores, and they are not three radii of one thing:
+
+| Store | Holds | Maintained? |
+|---|---|---|
+| Areas | Coarse block coords — an index into a full-map influence bitmap | Append-only, no erase |
+| Territory | Coarse block coords — an index into a full-map ownership bitmap | Append-only, no erase |
+| Frontier | World-tile coords, **derived**: claimed tiles with an unclaimed neighbour | Re-tested yearly, erased when no longer on an edge |
+
+The mechanism, entire:
+
+- **Per-site stamping at a fixed radius.** DF uses 16 world tiles, hardcoded, at
+  all seventeen call sites. Every stamp is preceded by a history event carrying
+  the site id.
+- **No diffusion, no contest, no border pressure.** No such step exists anywhere
+  in the binary.
+- **One yearly pass** re-tests stored frontier tiles and drops those no longer on
+  an edge.
+
+That is the whole system. Do not design around growth, pressure, or contested
+borders — there are none to model.
+
+Our radius is a **measurement**, not a port: DF's 16 is in world tiles and ours
+would be in regions.
+
+---
+
+## 5. Site governments
+
+A site government is a **separate entity derived from the civilization**, not a
+field on the site.
+
+- **Minted atomically with founding** — found site, mint government, mint event,
+  in one block.
+- **Not every site gets one.** Ten site-creating paths cannot mint one at all; the
+  raws `default_site_type` path is governed, the seventeen hardcoded site types
+  (camp, monument, lair, shrine, cave…) are not.
+- **Conquest mints a fresh government rather than transferring the existing one.**
+  Governments therefore accumulate; count is not a function of site count in
+  either direction.
+- **A government seated at a fortress inherits no offices at all** — a conditional
+  arm in the copy, worth reproducing rather than smoothing.
+
+### 5.1 Derivation is a one-shot snapshot
+
+The copy has **no back-reference**: the parent is a parameter, used and
+discarded. What an entity inherited is unrecoverable from the entity afterwards.
+A separate parent link exists and is written by some callers; whether we write it
+is open (O3).
+
+**Copied:** template pointer (shared, not deep-copied), race, **exactly three flag
+bits**, performed forms, ethics, values, scholar flag, permitted skills.
+
+Flag inheritance is **opt-in per bit**: the snapshot masks down to three bits and
+drops the rest, then a separate block re-adds specific ones — the dead bit among
+them — as independent tests. Two steps, not one wider mask.
+
+**Copied conditionally:** deities and worship are copied *unless* the child is a
+Religion — a religion does **not** inherit its parent civ's gods. Positions are
+deep-copied only for site governments not seated at a fortress.
+
+**Not copied:** belief systems (inherits the gods, not the theology), the entire
+resources block, position assignments, law, diplomacy, honors, artifact claims,
+site links, entity links, id, name.
+
+> A derived entity begins as its parent's worldview, never its estate.
+
+---
+
+## 6. Death
+
+### 6.1 The predicate
+
+Once a year, over the civ list:
+
+```
+dissolve iff  no roster figure is alive
+        and   every owned population counts zero
+```
+
+No defeat term, no timer, no roll. **Stateless and recomputable** — a civ can be
+re-evaluated from its own stored aggregates at any time, with no requirement that
+anything notified it. That property is why this transfers cleanly to
+region-on-demand, and it should be preserved rather than optimised into an
+event-driven update.
+
+### 6.1a Dead gates the simulation, everywhere
+
+Not a label. The flag is read at 62 sites across 43 functions with uniform
+polarity — **dead means the work is skipped**, either by returning at the function
+head or by continuing the loop. It gates worldgen stages 8, 9, 10 and 12, the
+global entity sweep, the birth and marriage scheduler, intrigue, gang formation,
+conversation, and site realization.
+
+For us most of this is free, because a tombstoned civ leaves the live collection
+and iterating passes skip it without a gate. The sites that still need one are
+those resolving an entity **by id**, since an id resolves across dissolution. Assert
+the free case rather than assuming it.
+
+### 6.2 Dead is a one-way latch, and it is inherited
+
+Six set sites, zero clear sites. Same posture as cull-immunity and artifact
+status.
+
+**An entity split from a dead parent is born dead**, permanently — creation-time
+propagation, not dissolution. A real mechanic; reproduce it. Direction is
+**confirmed**, not inferred: five propagation reads with source and destination
+registers distinct.
+
+A second creation-inherited bit rides alongside in every one of those blocks and is
+unidentified (O4). Do not model the lifecycle as a single flag until it is.
+
+### 6.3 We tombstone; DF never frees
+
+DF's teardown path exists and is unreachable — the destructor's only caller has
+no callers itself. A dissolved civ stays in the registry forever, flagged, ids
+still resolvable, paying twice: the live record and a permanent event.
+
+**This does not transfer.** DF affords it because a world is bounded (~10,911
+figures, 66 MB). Ours is not. Tombstone the record: ids stay resolvable, the
+struct goes. This is the pattern Entry 2c validated against a concrete failure
+DF has and we do not want, now applied at entity scale.
+
+**But the two choices are coupled, and this was not visible when 6.3 was first
+written.** DF's never-free posture is exactly what makes a one-instruction flag
+test the right gate: the record is always resident, so 62 consumers each pay a test
+rather than the engine paying for referential repair. Dropping the posture drops
+that affordance. **The tombstone must therefore be resolvable and must answer
+"dead" — not merely be absent.** A tombstone that reads as a missing entity
+converts 62 uniform skip sites into 62 error paths, which is a worse trade than the
+memory we saved.
+
+### 6.4 Derive the dissolution event from the flag
+
+DF maintains the dead flag and the dissolution event **separately**, so legends
+and game logic read two records of one fact and can disagree. Do not copy this.
+Derive one from the other.
+
+---
+
+## 7. The three-race world
+
+We have dwarf, elf and goblin. Vanilla has five.
+
+**There is no civilization tier, and none should be built.** The discriminator has
+one value for Civilization. Goblins are drawn from the same pool, spend from the
+same budget, take the same mint, and get the same ruler at strength 100. What
+makes them primitive is **entirely raws data on the template** — a different
+default site type, a permissive ethics block, a different position roster, the
+evil flag. Same code path, different data. A tier field would be an original
+design decision where DF has a mechanic.
+
+Consequences of the two missing races, to be accepted knowingly:
+
+- **No humans means no Towns**, and Entry 34 established that hamlet / village /
+  city / metropolis are flavour text on one market boolean over the Town category
+  alone. **The settlement-size texture is a human mechanic.** With three races the
+  world has mountain halls, forest retreats and dark fortresses, and no hamlets.
+- **No Towns means no bandit targets** — Entry 10b found banditry's filter is
+  Town-only. Two systems go quiet from one absent race.
+- **No kobolds means the utterance naming arm has no user.** The registry needs
+  the translation token; it does not need the utterance arm. No fields, no stubs.
+
+The evil flag ships now as **data with no consumer** — it is what the held
+underworld-breach mechanic will read.
+
+---
+
+## 8. Divergences from DF
+
+Each needs an untranslatability argument or gets reworked.
+
+| Divergence | Argument |
+|---|---|
+| **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound. |
+| **Cultural identity tier** | DF mints it in a finalizing phase *after all history*, from an entity immutable since mint — a terminal snapshot that exists because worldgen ends. Ours never ends, so there is no moment at which it could be taken. Genuinely untranslatable; the tier needs an explicit decision, not a port. Note that DF's "cultural drift" is representable in its schema and **never happens**. |
+| **Logging the Ignore short-fall** | Observability, not behaviour. Not a divergence at all — stated so a reader does not record one. |
+| **Derived world re-roll on reject** | DF regenerates from a fresh world; a Minecraft seed is a promise. Deriving attempt *N* from `(worldSeed, attemptIndex)` preserves the mechanic and the promise. Sound. |
+| **Deriving the dissolution event from the flag** | DF's split lets two records of one fact disagree. Same defect class as stale cross-file assertions. Sound. |
+| **A bound on live-clock minting** | Out of scope here, but flagged: eight entity kinds mint per living figure per year with nothing ever removed. DF affords it for the same reason it affords the unbounded live composition roll. **One mechanism for all of them**, not three separately-invented gates. |
+
+---
+
+## 9. Open questions
+
+Three, none of which changes the shape above.
+
+| Id | Question | What it decides |
+|---|---|---|
+| ~~**O1**~~ | ~~Does anything read the dead flag besides the idempotency check?~~ **ANSWERED: read at 62 sites across 43 functions, uniform polarity, dead means skip.** Extinction is mechanism. The prior "only one read" claim was made with a census net that covered write forms only and could not have found reads — coverage narrower than its apparent scope, again. | Closed. Section 6 is mechanism. |
+| ~~**O4**~~ | ~~Bit 26 rides with the dead bit — what is it?~~ **ANSWERED: a might-have optimisation hint, not a lifecycle state.** Co-occurrence was the inheritance mask, not shared meaning. Not built — it gates curse-checking during muster and we have neither. | Closed. No collapse risk. |
+| ~~**O5**~~ | ~~Other creation-time ethic overrides?~~ **ANSWERED: seven non-canonical writers, all at `KILL_NEUTRAL`/`KILL_ENEMY`.** One is inside civ placement, on a site government, after the raws copy. Two are live-play runtime toggles on a personality-facet threshold. No writer targets a Civilization. | Ethics need a sparse per-entity override; §1's "never on the entity" was wrong for derived entities. |
+| ~~**O6**~~ | ~~Which site government gets the militant override?~~ **ANSWERED: a guardian government that takes over a site it did not found, drawn from a template pool no vanilla entity declares and no generator fills.** Unconditional on its path, but the path is unreachable. | Closed. Founding governments are not militant; the override is not built, and neither is the entity-level override field. |
+| **O2** | Does anything write entity values after mint? | Whether the civ record stores anything at all (1.2). |
+| **O3** | At the underworld breach, which entity holds the parent link — parent's or child's? | Edge direction. The only place the parent edge is seen being written. |
+
+Two smaller settle-bys carried from research: whether a same-year founding-and-death is ever reachable (the seated ruler should prevent it), and whether the no-translation-no-utterances template arm behaves as the resolver's miss path implies.
+
+---
+
+## 10. What this unblocks
+
+- **Deities (Entry 6).** A religion is the same record with a different
+  discriminator value; the pointer every deity path needs is a Religion, not a
+  Civilization. Both entries were blocked on the shared substrate, not on each
+  other. **Correction carried forward:** a religion does not inherit its parent
+  civ's gods (5.1) — design Entry 6 accordingly.
+- Subject choice, repatriation, artifact claims, the civ-keyed ethics layer, and
+  the CIV work-list stages — the five consumers already waiting.
+- Site realisation gains a civ to attach to, which in turn unblocks the
+  underworld breach and holy relic minting.

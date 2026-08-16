@@ -706,6 +706,101 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the race template's civ-founding fields
+
+T1.1. The race registry gains the block a civilization dereferences rather than
+stores (§S3.1), populated for dwarf, elf and goblin. **Built, suite green** — the
+eight standing `fail(...)` markers from earlier entries are unchanged and none of
+them is new here. No civilization is minted yet; this entry ships the data a mint
+will read and nothing that reads it.
+
+### Scope
+
+*Shipping:* `CivTemplate` on `Race` as an optional block, `EthicBlock`,
+`ValueDeclaration` / `ValueDeclarations`, the loader's typo guards for all three,
+and elf and goblin race files — which did not exist, so the two entity models
+shipped in the races entry had no people behind them until now.
+
+*Held, and not to be re-litigated:* the mint itself, the placement loop, site
+governments, territory. A human and a kobold template, having no race. The
+utterance-naming arm, which no shipped race carries (§S3.7).
+
+**The entity-level ethic override added one entry earlier is reverted, and the
+reversal is the point.** O5 found seven non-canonical ethic writers and one looked
+like a governed path, so a sparse per-entity override was added. O6 then showed
+that writer is a guardian-government takeover on a path no vanilla world reaches.
+Every surviving writer is out of scope here — five are warbands, which mint on a
+live clock, and two are live-play per-tick toggles. No entity this registry mints
+can carry an override, so the field would be held work with a stub. **It reopens
+with the first live-clock entity kind or the live-play ethic toggle, whichever
+lands first.** It was not kept "to save a migration later": a field nothing writes
+is indistinguishable from a field someone forgot.
+
+### Added
+
+- **`CivTemplate`, an optional block on a race file.** Default site type, ethics,
+  value declarations, position roster, evil flag. Optional because the race table
+  holds beasts as well as peoples — a dragon has no offices, and a wild race that
+  declares the block is refused rather than carrying data no path reaches.
+- **`EthicBlock` — stance per trigger, raw-authored, template-only.** Unresolved
+  at load and dereferenced at use: `EthicsLoader` and `RaceLoader` are separate
+  reload listeners with no ordering between them, so resolving at load would be a
+  guess about which ran first. The token fails at the loader; the *reference* fails
+  at `EthicBlock.layer(Ethics)`, which is where §E3's completeness over every
+  registered trigger is already enforced and where the file is still attributable.
+- **`ValueDeclaration` — a base and an optional range, per value type.** The
+  absent range is the mechanism and not a special case (§S3.1.1): no range is a
+  racial constant, a range is per-civ character. **One field with an absent state,
+  never a base plus an `is_rolled` boolean** — two fields can disagree, and the
+  pair where the flag is set and the band is missing means nothing anybody chose.
+  A base outside its own range is refused; it is a number that can never be
+  produced and never read.
+- **Nothing rolls yet.** No `roll(RandomSource)` on the declaration. The single
+  RNG call §S3.1.1 describes belongs to the mint, and a draw method with no caller
+  is the stub this entry spent its scope note refusing.
+- **Dwarf, elf and goblin templates: 22 ethics and all 33 value types each.**
+  Goblins differ in every one of them — `dark_fortress` against `mountain_hall`
+  and `forest_retreat`, a roster of demon / warlord / lasher / snatcher, a block
+  that is `acceptable` almost everywhere and `required` for torture-as-example,
+  and the evil flag. **There is no tier field and none should be added** (§S3.7):
+  a file declaring `tier` fails the reload, as does one declaring `ethics_override`.
+- **The evil flag ships as data with no consumer**, which is what the held
+  underworld-breach mechanic will read. Nothing was added to justify it.
+
+### Changed
+
+- **Roster order is load-bearing and the list is not sorted.** A civilization's
+  first ruler is found by scanning the roster backwards, so declaration order
+  decides who rules; sorting it would be the cosmetic-looking change that seats a
+  different figure. Noted on the record and guarded by a test that writes a roster
+  in non-alphabetical order and asserts it comes back that way.
+- **`RaceLoader`'s typo whitelist extends to the new nested blocks** — the civ
+  block's own fields, a value declaration's `base` / `range`, a range's `min` /
+  `max`. The value rows get the same treatment a trait row already had, for the
+  same reason: a misspelled `range` is not a codec failure, it is a value that
+  quietly stops being per-civ character, which reads as a world where every civ of
+  a people happens to agree.
+
+### Notes
+
+- **The translation token is `Race.language`, not a second field.** §S3.1 lists it
+  on the template and it is already there, already resolved by name at every
+  generation rather than cached. Two fields for one tongue is the shape that lets a
+  civ's name and its members' names come out of different languages.
+- **Elf and goblin are now peoples the world can found sites out of**, where
+  before the shipped table held dwarves and four beasts. Their tongues do not ship,
+  so their names render through the English fallback (§S10.4) until T1.4 — a
+  degrading state the race loader already documents as legal, not a gap.
+- **Goblin ages are a provisional divergence.** DF goblins have no `MAXAGE` and do
+  not die of old age; our schema has no immortal case, and the age band is what the
+  natural-death draw reads. 250–300 stands in. Elf ages are DF's.
+- **Site type and office ids are unregistered references.** There is no site-type
+  table and no position table yet, so nothing checks them — the same posture
+  `language` already has. They are what site realisation and the claim work-list
+  will read.
+
+---
+
 ## [Unreleased] — Races: entity models for dwarf, elf and goblin
 
 Three custom races modelled, textured and rendering in game, summonable by command.
@@ -3557,11 +3652,23 @@ and artifact ledgers. Entry 53 covers the first; the second is undesigned.
 
 **The one recorded founding produced nothing.** ~~0 figures and 0 sites across
 126 regions.~~ **Does not reproduce.** A fresh founding on the current tree at
-small/normal/200y gives 130 regions, 130 sites, 3 civilizations, **2,600
+small/normal/200y gives 130 regions, 130 sites, ~~3 civilizations,~~ **2,600
 figures**, 1,295 written works and 1,126 copy events — persisted and queryable
 rather than logged — in 7.9s total, 1.0s of it in the history pass over 26,200
 scope-years. The zero was stale. What the 2,600 turns out to be is under
 *Measured* in Unreleased.
+
+**The civilization count in that line was never measured.** It is `SizingEstimate`,
+the sizing readout, not a founding result: `max(1, round(civilized / REGIONS_PER_CIVILIZATION))`
+over the constant 40, which counts nothing and has no elements — `round(130/40)` = 3. The
+200-year dial does not enter the term. A real founding produces **zero** civilizations,
+which is what the Open row below says, and the two only appeared to disagree because an
+estimate was quoted inside a measurement. **The regions and sites in this line cannot be
+told apart from the readout either** — `SizingEstimate` gives civilized ≈ 130 and, at a
+`NORMAL` sites-per-region of 1.0, sites = 130, the same two numbers. Agreement under
+current data is not identity, the same trap this file has recorded before; whether those
+two were read from the run is unestablished, so the only number here confirmed measured is
+the 2,600.
 
 Also open from earlier versions:
 
@@ -3606,7 +3713,7 @@ and `int quality` against a record that carries `Judgement`.
 |---|---|
 | Figures per site-year | **Measured and falsified.** 0.067 against a 0.5–19.2 band. Not a number to correct — nothing puts people back, so a site's founding headcount is its ceiling forever. Births are the fix; the constant is meaningless until then |
 | Zero bonds in 300 years | The actor step needs two civilized actors alive at once, and ramped hero floors plus beasts drain the pool. Floors were marked as tuning awaiting a running pass — there is one now |
-| The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive |
+| The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive. **Second instance, and it is the general form.** The menu also prints a civilization count from `REGIONS_PER_CIVILIZATION`, a system nothing has built, and that number reached this file as a founding measurement. The readout mixes promises about unbuilt systems with numbers read back from a run and marks neither, so any of its terms can be quoted as measured by someone reading in good faith. The fix is a marker separating the two, not a correction to any one term |
 | Adjective pool depth | **Fourteen adjective-capable concepts, thirteen of them at the same ordering value.** §7.2's frequency estimates use DF's 849-word histogram and do not hold here: at this depth almost every adjective pair ties, so the ordering swap is close to inert on shipped data even by its own rare standards. Not a defect — the mechanism is correct and tested — but the layer it garnishes is thin, and the mitigation is authoring volume rather than code. Also the reason `deep` should not be flattened to 2 |
 | Sentence bank depth | 7–10 lines per event type is seed depth. Two books about one battle reading alike is the failure that kills the layer, and the mitigation is authoring volume |
 | Which works get a proxy | **Closed.** Every composed work is proxied in DF too — the mint is straight-line, with no fame or quality gate — and *both* clocks mint one, so the worldgen/live asymmetry we recorded was ours. Findability is no longer the question; **where a work ended up** is, and that is the `Whereabouts` slot with death as its second writer |
@@ -3620,13 +3727,14 @@ and `int quality` against a record that carries `Judgement`.
 | 126 vs 121 regions | Estimate vs actual; the Skeleton is a pure function and could be asked |
 | Region-scope history writes | Fails loudly; unimplemented |
 | Menu layout unverified | 6–8 lines, 13 with Advanced. Never seen rendered |
-| Standing divergences re-audit | Under the stricter DF rule, each divergence needs an untranslatability argument or gets reworked. Shuffled sweep order is one. The other was filed as contact-minting and is **restated**: DF's worldgen has no promotion at all, so both our minting doors diverge, and quota top-up is the one that has to justify itself once births exist |
+| Standing divergences re-audit | Under the stricter DF rule, each divergence needs an untranslatability argument or gets reworked. Shuffled sweep order is one. The other was filed as contact-minting and is **restated**: DF's worldgen has no promotion at all, so both our minting doors diverge, and quota top-up is the one that has to justify itself once births exist. **`EthicShift` is a third, and it is larger than it looks.** 0.2.0 shipped a write path where events move a stance, recorded as dated claims. DF has no such path at any tier: an exhaustive .text census finds every access to `historical_entity.ethic` is a read, with no indexed write anywhere, and at mint the ethic block is a 44-byte raw-verbatim copy — so ethics are not merely immutable, they are **template-level rather than per-civ**, identical across every civ of a race from creation. Two claims in this file fall with it: the drift of cultural identity from the civ baseline was inference from struct shape, never verified, and the source records no reader of it at all. `EthicShift` is also one of only two main-source writers into the claim ledger, so removing it leaves the ledger nearly writerless and pulls the belief layer with it — **decide this deliberately rather than letting the civilization entry absorb it**, and note that a world running indefinitely is a reason a stance might want to move, not an untranslatability argument for DF's mechanism |
 | What decides whether a site keeps books | Held with a trigger. The rule is holdings-derived and therefore self-referential: it opens the carried branch exactly once per site, so a region's whole mobile literature is one volume. Measured, not assumed. DF asks whether the site has a library *building* — structural, independent of contents. Closes with site realisation and population, and **must not be closed by a population threshold before then**, since population is itself measured broken and about to move |
 | D11 — do editions occur | Blocked on event-log writers, not on literature. D10 measured the current answer as zero and asserts its own premise, so the day the log gains a writer the founding test fails and names this row. No work is held waiting for it |
 | The subject pool outlives the event log | Pools and cursors persist; the log does not. Today both are empty so nothing shows. **Whatever gives the event log writers must give it persistence in the same change** — otherwise a reload leaves every author holding dangling ids behind an advanced cursor that says those events were already read, and the pool cannot refill. Worse than empty, and silent |
-| The live composition gate | The cap is deleted and generation is bounded by the profession gate — but **live composition has no bound at all.** DF's eligibility rule sits on its generation wrappers only, and no test was found above its live per-tick roll. DF can afford that because its histories end; a save does not. The one bound in this section with nothing to adopt |
+| The live composition gate | The cap is deleted and generation is bounded by the profession gate — but **live composition has no bound at all.** DF's eligibility rule sits on its generation wrappers only, and no test was found above its live per-tick roll. DF can afford that because its histories end; a save does not. ~~The one bound in this section with nothing to adopt.~~ **Not the only one, and not a literature problem — the general case.** Eight of the eleven entity types (Religion, MerchantCompany, Guild, NomadicGroup, Outcast, MigratingGroup, PerformanceTroupe, MilitaryUnit) mint on a byte-identical live-clock idiom: a 1-in-48 roll per eligible living figure per simulated year, gated only on profession. Nothing is ever removed — `dead` has six set sites and zero clear sites, and `~historical_entity`'s only caller itself has no callers. So entity population grows as living figures x years without bound, and DF affords it for the same reason it affords the unbounded live composition roll: **its histories end and a save does not**. Same argument, same shape, three places now. Whatever bound we adopt should be one mechanism applied to all of them rather than three separately-invented gates |
 | Displacement producers | **Three of five, as of AR7.** Death, hand-over and finding all write the slot with their own dated event, composing as one fold over the years. Repatriation and sacking do not exist: repatriation is blocked on the civilization layer below, and sacking on a conquest outcome in the history plus a destruction event type (the latter is AR10's). Nothing is stubbed for either |
-| The civilization layer | **Not built, and the settlement plan said it was.** No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages. **The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run. **Research is already on file: Entry 7 (Category 2), confirmed in full by Entry 24** — territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations, which is the partition question answered before it was asked. Whichever entry takes this on should start there rather than from scratch |
+| The civilization layer | **Not built, and the settlement plan said it was.** No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages. ~~**The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run.~~ **The fork is closed, and it dissolves rather than resolving.** DF places every founding civilization at year 1, behind the stage driver's first branch and ahead of the dispatch, so the whole placement path is unreachable from year 2 onward. A roster fixed before one stage of history steps is seed-time data, which any worker can read without holding a chronicle — the constraint that made this a fork never applies to it. **One exception, and it is held with a trigger, not a counter-example:** stage 12 mints a live type-0 civilization when a site breaches the underworld, drawn from races flagged EVIL (GOBLIN alone in vanilla raws). It needs a site on the ground and a resolved feature shell, so it blocks on site realisation exactly as holy relic minting does, and lands in the same held-with-a-trigger row shape rather than being stubbed. **Research is on file — Entry 7 (Category 2), confirmed by Entry 24 — but its territory finding is now falsified and must not be built from.** ~~Territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations.~~ The bitmap is computed **purely from where sites are**, and the tiers are not three radii of one thing: `areas` and `territory` hold block coords (world tile >> 4) and are indexes into two full-map bitmaps on `world_data`, while only `territory_frontier` holds world-tile coords and is derived as claimed tiles having an unclaimed neighbour. All three exist at year 0. Claiming is **per-site stamping at a hardcoded radius of 16 world tiles** across all 17 call sites, never diffusion, and **no contest or border-pressure step exists anywhere**. `areas` and `territory` are append-only with no erase; the frontier alone is maintained, re-tested yearly in stage 8 and erased where a tile is no longer on an edge. So territory is not a partition question and never was — it is a stamp per site plus one yearly edge sweep |
+| `REGIONS_PER_CIVILIZATION = 40` | **An anchored constant nobody derived.** Its javadoc says nothing founds civilizations yet and the founding system will honour it, so the civilization entry inherits a density decision made before any research — one civ per forty civilized regions. Under the stricter DF rule that needs DF's number or an untranslatability argument. **Answered, and the shape is wrong rather than the number.** DF has no regions-per-civ ratio anywhere. It carries `TOTAL_CIV_NUMBER`, a player-facing worldgen dial ranged {0, 300}, defaulting to `min(40, 160*tiles/66049)` with floors 5/10/24 — 5 at pocket and smaller, 10 at small, 40 from medium up, saturating at the cap. A count derived from world size and exposed to the player, not a density derived from region count and hidden in a constant. Separately there is a per-template quota, `MAX_STARTING_CIV_NUMBER` (entity raws, engine default 3, vanilla raws 100 on all six entities), which erases a template from the placement pool once that many civs of it exist — **inert in vanilla**, since 100 per template cannot bind against a budget of at most 300, and entity_default.txt says so in its own margin. So two numbers, one live and one dormant, and we have neither. **Entry 35d is corrected in passing:** the civ cap is `MAX_STARTING_CIV_NUMBER` at entity_raw+0x3af0, not `MAX_POP_NUMBER` at +0x3aec — the adjacent int32. `MAX_POP_NUMBER` is a real population cap with one reader, a min() in stage 8's per-civ pass. Right mechanism, wrong field, and the previous line of this row repeated the error |
 | Vanilla villager breeding | Villagers become the custom races, so their bed-and-food breeding gate is on the path. DF gates on marriage, shared location and a cooldown. Decide whether vanilla's gate is replaced or left running alongside — two breeding systems on one creature is the failure mode |
 | Heirloom claims | **Held with a trigger — the races rework.** A claim is a family heirloom if the claimant's kind breeds in mated pairs and can learn, and a personal treasure otherwise. The rule is derived at claim time from race and caste, never stored, so it is not a migration when it lands. Held rather than hard-coded because "our figures have families" is exactly the answer the races rework exists to give, and hard-coding it now would make the branch look settled. Until then every claim is Treasure — which loses nothing mechanically, since Heirloom and Treasure both generate theft plots and only Heirloom routes to the family registry. **Do not close this with a blanket "all figures have families" flag before races land.** Note the DF branch may itself be dead in vanilla: `MATES_TO_BREED` appears in no shipped raws and sits in an engine-derived block, so whether the heirloom arm ever fires there is unproven |
 | Holy relic minting | **Held with a trigger — site realisation.** DF's condition is physical: at least twenty-five points of religious infrastructure at a site, devoted to the claiming entity, checked in the yearly worldgen sweep. Nothing on the ground means nothing to count. The other seven worldgen artifact triggers are unaffected and can ship without it. **A substitute condition was considered and rejected** — any proxy available today (civ has deities, site has a temple in its abstract layer) drops the part that makes the mechanic worth having, which is that a relic appears where worship physically accumulated rather than where a civ is nominally religious. Holy relics are also the one claim type that generates no motivation, so their absence costs no downstream behaviour |
