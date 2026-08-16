@@ -122,12 +122,28 @@ public final class ClaimLedger {
 	 * Never an error, and never written back.
 	 */
 	public <T> Optional<Claim<T>> belief(HolderId holder, ClaimSubject<T> subject) {
+		return standing(holder, subject).filter(Claim.class::isInstance).map(ClaimLedger::cast);
+	}
+
+	/**
+	 * The same composition as {@link #belief}, one step earlier: the statement that stands for
+	 * {@code holder} about {@code subject}, <b>a withdrawal returned as itself</b> rather than as an
+	 * absence.
+	 *
+	 * <p>For a caller that has a floor of its own underneath this ledger — the artifact census
+	 * (Artifacts §6.3) is the one that exists — and therefore has to tell <em>this holder has
+	 * stopped answering</em> from <em>nobody ever spoke to this</em>. {@link #belief} collapses the
+	 * two into an empty, which is right for a caller with nothing beneath it and would silently turn
+	 * every retraction back into the floor for a caller that has one.
+	 *
+	 * <p>Still composed and still never written back. It is the same private walk both methods use,
+	 * exposed at the point where the two answers still differ.
+	 */
+	public Optional<Statement> standing(HolderId holder, ClaimSubject<?> subject) {
 		Objects.requireNonNull(holder, "holder");
 		Objects.requireNonNull(subject, "subject");
 
-		return compose(holder, subject.about(), subject.aspect().id())
-				.filter(Claim.class::isInstance)
-				.map(ClaimLedger::cast);
+		return compose(holder, subject.about(), subject.aspect().id());
 	}
 
 	/**

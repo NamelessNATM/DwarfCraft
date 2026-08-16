@@ -83,6 +83,7 @@ Shipped lists, following DF's naming:
 | `civ_actor` | civilized actors | actor step |
 | `plotter` | plotters | actor step |
 | `scribe` | the living, minus everyone at the per-author cap (§2.4) | composition step |
+| `single` | the living residents of a site in scope who hold no spouse (§3.1) | proposal, finalisation |
 
 **Lists are rebuilt every year, not assigned at mint.** DF's night-creature
 promotion moves a figure out of `hf_civ_actors` and into `hf_beast_actors` — actor
@@ -97,9 +98,13 @@ yearly snapshot of that state within scope.
 
 ## §A4 — The stages
 
-Twelve, in five phases. DF's seventeen minus what dissolves (§A9), with the year
+Fifteen, in five phases. DF's seventeen minus what dissolves (§A9), with the year
 increment moved to the end (§A4.2), plus composition (§2.4) — which DF runs inside
-its per-site step and which is separate here because its cap is per author.
+its per-site step and which is separate here because its cap is per author —
+marriage's two phases (§3.1), which are separate stages for the reason the phases
+are two: a whole year of the cycle runs between a promise and the marriage that
+honours it — and the site sweep (§4), which is separate from the per-site step
+because what it steps is a pool of couples and the per-site step has a site.
 
 **Build**
 1. **Build entity lists** — `civ`, `site`, `religion` for the scope.
@@ -116,6 +121,33 @@ its per-site step and which is separate here because its cap is per author.
 6b. **Composition** — **live**: a scribe writes something, content and carrier
    settled together (§2.4). Steps the `scribe` list, which is where the
    three-works-per-author cap is applied — production is bounded, not filtered.
+6c. **Proposal** — **live**: each site takes roughly a one-in-three chance to
+   match two of its own residents, and schedules the marriage for the coming year
+   (§3.1, §3.1a). Steps the `single` list, whose membership —
+   living, unmarried, resident of a site in scope — is what keeps the beasts out
+   without anything checking a category.
+6d. **Finalisation** — **live**: drains the matches this scope owes in its own
+   year, re-validates each pair from scratch — still alive, still co-located,
+   still unmarried, still past the gate — and only then writes the spouse link
+   (§3.1, §10.8). Rows are **selected by scope**: it reads only the ones both of
+   whose figures it can see, because §A8.4 lets no bond reach out of scope and
+   catching that throw would be tolerating a violation rather than avoiding one.
+   A promise is spent by the pass it was owed to whether or not it becomes a
+   marriage. **After the proposal, not before**: both stages read the same
+   build-phase `single` list, and the drain is the only thing in the cycle that
+   writes a spouse link, so running it first would hand the proposal a pool of
+   people it had just married.
+6e. **Site sweep** — **live**: each site turns a quota — its capacity minus the
+   people it already tracks, floored at zero (§4.1) — into booked conceptions,
+   drawing uniformly and without replacement from a pool rebuilt from scratch
+   every pass (§4.2). Steps the `resident` list, which holds everyone alive
+   living at a site in scope: one list for both halves, because the pool is a
+   subset of the headcount the quota closes against. Enrolment is a pair
+   question — a spouse link that resolves, both alive, both at one settlement,
+   she female and he male — so it lives beside the sweep rather than in the
+   list's membership rule. **After both marriage phases**, so a marriage made
+   this year can conceive this year; nothing it does can affect either phase,
+   because it writes no link and a booking reserves nobody (§4.3).
 7. **Per-religion** — *deferred*. Slot exists, empty.
 8. **Actor step** — the expensive one. War, intrigue, relics, outcasts are all
    deferred; what is live now is relationships, deeds, and §E3's cultural drift.
@@ -192,6 +224,56 @@ top-up. The structural test changes from one call site to two named ones and
 remains enforceable. This is a deliberate amendment, not a workaround — the
 alternative was routing quota mints through a profession they did not take.
 
+**§A6.5 — A beast's body comes out of the wilds, not out of a settlement.**
+
+The top-up drew every actor out of a site's generated headcount, beasts included.
+A founding census at the shipped dials read the result: 11,220 of 12,280 figures
+had stood as a beast, every one of the world's 614 sites was exhausted, and the
+civilized population of a three-century world was 1,060 people — under two per
+site. Marriage needs two civilized adults alive at one site and births need a
+married couple; neither had a population to run on. The world had converted
+itself into its own monsters.
+
+**This is a DF alignment, not a new feature.** DF's boss-tier creatures are
+creature-definition instances placed in lairs. They are never drawn from a civ's
+headcount, and drawing them from one was a divergence nobody chose — it followed
+from there being exactly one place a person could come from.
+
+**So a beast has no origin site, and nothing pays for it.** No site, no debit, no
+home village on the record. §S3.4's rule is that a person and the headcount they
+leave arrive together; a beast leaves none, because it was never in one. The
+absence travels with the draft to the commit stage, which is what makes this
+checkable rather than a convention: a *civilized* figure that lost its origin is
+still refused, because the buffer records which of the two an absent origin means.
+
+**Not a per-region beast pool.** The obvious alternative keeps §S3.4 literally
+true by establishing a bounded wilds headcount per region and debiting that. It
+was rejected: it caps how many beasts a region can ever produce, so a long-lived
+region eventually cannot fill its floor and stops having monsters for a reason
+nobody can see from inside the game. DF does not bound the wilds and neither does
+this. The bound on beasts is the floor and the heroes who kill them.
+
+**And not the second door made third.** A beast is minted through the quota door
+(§A6.4) with an absent site, because it is the same event — the region fell below
+its floor and the world supplied somebody. Only who pays differs. The structural
+test still enumerates two doors, and gains one that pins the debit-free shape to
+the beasts specifically.
+
+**The race table splits in two.** A wild race — `dragon`, `roc`, `hydra`,
+`minotaur` ship — is flagged in its own file and is never founded into a site's
+headcount, and a people is never drawn as a beast's body. A flag rather than a
+second registry because everything downstream of a mint holds a race *id*: the
+natural-death band, the name composer, the personality digest. Their declared age
+ranges are read by nothing, since a beast is routed out of the natural-death
+branch entirely (§A7.2) and has no settlement to marry into.
+
+**Consequence, recorded rather than fixed.** The top-up still asks for a site
+before it mints anything, so a region holding no settlement gets no beasts —
+which is the wilderness, and exactly where monsters belong. Every civilized region
+holds a site at the shipped dials, so nothing is short today. Reopening it means
+giving the stage a way to place an actor with no site at all, which is the same
+change as §A10.3's.
+
 ---
 
 ## §A7 — Two granularities
@@ -213,11 +295,62 @@ for everything. Founding commits all of it; where the commit filter is used at a
 (§S7.4) it discards most of the cheap half, which is acceptable because it was
 cheap.
 
-**§A7.1 — Aging derives; death is rolled.** Age is `year − birthYear` and needs no
-sweep. Death is decided during the universal pass, from the figure's state that
-year. It is not a lifespan rolled at mint: most figures die of causes unknowable
-at birth — war, murder, beasts — so a pre-rolled span would be a ceiling that real
-causes override, two mechanisms doing one job.
+**§A7.1 — Aging derives; death is rolled. AMENDED BY §A7.2.** Age is
+`year − birthYear` and needs no sweep. Death is decided during the universal pass,
+from the figure's state that year. It is not a lifespan rolled at mint: most
+figures die of causes unknowable at birth — war, murder, beasts — so a pre-rolled
+span would be a ceiling that real causes override, two mechanisms doing one job.
+
+The first sentence stands unchanged: age is still a subtraction and nothing
+sweeps to maintain it. What §A7.2 replaces is the second half — how death by age
+is decided. The original text is kept rather than rewritten, because the argument
+against it is only readable next to it.
+
+**§A7.2 — §A7.1 is amended: death by age is a derived year, not an annual roll.**
+Three things, and they are the whole amendment:
+
+1. **A derived death year is permitted.** For each figure, the year age alone
+   would kill them is a pure function of that figure's identity and the world
+   seed, drawn uniformly across the range its race declares. It is derived at the
+   point of asking, exactly as personality and orientation are.
+2. **A real cause landing first wins, unconditionally and immediately.** A figure
+   killed by anything else dies then, of that. Nothing is written back, nothing is
+   corrected, and nothing was ever recorded as a prediction — the derived year is
+   not a ceiling, a reservation or a plan, and no code path reconciles it with
+   what happened.
+3. **The derived year is consulted only for a figure still alive.** Nothing asks
+   it of the dead, which is why point 2 needs no machinery to enforce.
+
+**Why this is not the ceiling §A7.1 rejected.** §A7.1's objection is that a
+pre-rolled span and a real cause are two mechanisms doing one job. They are two
+mechanisms doing two jobs: one answers *when would age alone kill this figure*,
+the other answers *did something kill them first*. A figure speared at 34 has no
+year overridden, because nothing ever asked the question of them again and
+nothing ever recorded an answer. DF runs exactly this pair and it is not a
+conflict there either.
+
+**And the two mechanisms already coexist in this tree.** §A7.1 predicted a
+collision; the collision has had somewhere to happen and has not happened. The
+actor step records a slaying — a hero puts down a beast, and beasts are figures —
+while the universal sweep records a death by age, and both arrive at the same
+`recordDeath`, which branches on whether the figure already has a death year and
+never on what killed them. Neither needed an overwrite path and neither needed
+reconciling with the other. Evidence beats prediction: this is not an argument
+that the ceiling has nothing to press against, it is two mechanisms running side
+by side without one.
+
+**Under the standing rule this was always re-openable.** §A7.1 diverged from DF on
+a design preference rather than an untranslatability claim: the DF mechanic
+translates perfectly, it was judged worse. A divergence without an
+untranslatability argument is provisional. This is the re-opening, and it lands
+where §A6.4 lands — an amendment on the record, not a quiet rewrite.
+
+**What enforces it.** Two structural guards, replacing the source scan that
+forbade the word *lifespan*: nothing persists a death year, and nothing outside
+the natural-death check reads one. The second is the load-bearing one — it is
+what keeps a derived year out of prose, planning, commands and anything else a
+player can see. The universal pass consequently takes no draw at all: it compares
+years.
 
 ---
 
@@ -245,6 +378,26 @@ spans — one mechanism, not two.
 hard-fails on self-referential state. A pass running unattended for centuries
 should assert its own invariants. Cheap insurance, and it fits the structural-test
 discipline used elsewhere.
+
+**§A8.4 — How far a bond may reach out of scope. AMENDED by C3, and the amendment
+withdrawn by C3b. The original rule stands: both parties of a relationship are in
+scope, whatever the kind.**
+
+C3 narrowed it, on the reading that a marriage was cross-site by design — one half
+of every pair drawn from a pool wider than the site — so at least one party in
+scope, and the second absent only for the two marriage kinds. C3b removed the
+world pool: §3.1a draws both candidates from the proposing site's own populace,
+because §4.2 gates births on the couple living together and nothing moves a spouse
+to their partner, so cross-site marriages would have been barren ones. With both
+parties resident in one settlement, no pass writes a marriage it cannot see both
+ends of.
+
+The exemption is therefore deleted rather than left standing. A permission nothing
+exercises is not free: it is a hole a later caller finds and uses, and the check
+it weakens is the one that stops a region reaching into another's residency.
+`LinkKind.mayReachOutOfScope` is gone with it. Should a link kind ever genuinely
+need to cross — a marriage that follows a migration, say — the amendment is made
+again, with a writer to point at.
 
 ---
 

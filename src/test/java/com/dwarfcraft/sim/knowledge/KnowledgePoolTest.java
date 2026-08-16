@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** What a reader ends up holding (§2.5), and what the file that holds it may not say. */
@@ -125,6 +126,48 @@ class KnowledgePoolTest {
 
 		assertEquals(KnowledgePool.EMPTY, pools.pool(FigureId.of(REGION, 99)));
 		assertEquals(0, pools.size());
+	}
+
+	/**
+	 * The distinction §2.4 refuses on: a stranger and a figure who has learned nothing know exactly
+	 * the same amount, and only one of them composes.
+	 */
+	@Test
+	void anAbsentRecordIsNotAnEmptyOne() {
+		KnowledgePoolData pools = new KnowledgePoolData();
+		FigureId stranger = FigureId.of(REGION, 99);
+
+		assertEquals(KnowledgePool.EMPTY, pools.pool(READER));
+		assertTrue(pools.record(READER).isEmpty(), "nobody has opened a record for them");
+
+		assertTrue(pools.enroll(READER));
+		assertFalse(pools.enroll(READER), "enrolment is idempotent");
+
+		assertEquals(Optional.of(KnowledgePool.EMPTY), pools.record(READER));
+		assertEquals(pools.pool(READER), pools.pool(stranger), "the pools are indistinguishable");
+		assertTrue(pools.record(stranger).isEmpty(), "the records are not");
+	}
+
+	/** Enrolling somebody who already knows something must not forget what they know. */
+	@Test
+	void enrolmentNeverClobbersAPool() {
+		KnowledgePoolData pools = new KnowledgePoolData();
+
+		assertTrue(pools.grant(READER, BONE.grant()));
+		assertFalse(pools.enroll(READER));
+		assertTrue(pools.holds(READER, BONE));
+	}
+
+	/** An empty record is a state the save has to keep, or enrolment ends at the next world load. */
+	@Test
+	void anEmptyRecordSurvivesTheSave() {
+		KnowledgePoolData pools = new KnowledgePoolData();
+		pools.enroll(READER);
+
+		Tag written = KnowledgePoolData.CODEC.encodeStart(NbtOps.INSTANCE, pools).getOrThrow();
+		KnowledgePoolData loaded = KnowledgePoolData.CODEC.parse(NbtOps.INSTANCE, written).getOrThrow();
+
+		assertEquals(Optional.of(KnowledgePool.EMPTY), loaded.record(READER));
 	}
 
 	private static KnowledgeFlag flag(String id) {

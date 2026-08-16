@@ -1,10 +1,13 @@
 package com.dwarfcraft.command;
 
 import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.figure.Descent;
 import com.dwarfcraft.sim.figure.Figure;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureView;
+import com.dwarfcraft.sim.figure.RelationLedgerStorage;
+import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.figure.Tombstone;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -174,6 +177,11 @@ final class FigureCommand {
 			case Tombstone stub -> stubRecord(stub);
 		});
 
+		// Outside the branch, because descent is not on either shape. It is a link, so a stripped
+		// figure keeps every one of their parents and children — losing a record is not losing a
+		// lineage (§5.2, §S2.3).
+		lines.addAll(descent(server, ledger, figure.id()));
+
 		lines.add("  personality (derived, never stored, §S8.2):");
 		lines.addAll(personality(figure.id()));
 		return lines;
@@ -187,16 +195,6 @@ final class FigureCommand {
 		lines.add("  site: " + figure.homeSite()
 				.map(site -> site.display() + " — headcount " + headcount(server, site))
 				.orElse("none recorded"));
-
-		if (figure.parentage().isEmpty()) {
-			lines.add("  lineage: none — at least one parent was statistical, so no descent was "
-					+ "recorded (§S3.2)");
-		} else {
-			Figure.Parentage parentage = figure.parentage().get();
-			lines.add("  lineage:");
-			lines.add("    mother: " + parent(ledger, parentage.mother()));
-			lines.add("    father: " + parent(ledger, parentage.father()));
-		}
 
 		if (figure.deeds().isEmpty()) {
 			lines.add("  deeds: none tallied");
@@ -226,6 +224,31 @@ final class FigureCommand {
 	 * A parent resolves through the same contract as its child, so a lineage that walks into a
 	 * stripped or unrecorded ancestor prints a shallow ancestry rather than a broken one (§S7.5).
 	 */
+	/**
+	 * Their descent, as sentences (§5.2). Each line is one link rendered from this figure's end —
+	 * <em>was born to</em> looking up, <em>gave birth to</em> or <em>sired</em> looking down — so
+	 * there is one row on disk per fact and the direction decides how it reads.
+	 */
+	private static List<String> descent(MinecraftServer server, FigureLedger ledger, FigureId id) {
+		List<String> sentences = new ArrayList<>();
+
+		for (Relationship link : RelationLedgerStorage.ledger(server).of(id)) {
+			if (link.kind().parental()) {
+				sentences.add("    " + Descent.phrase(link, id) + " " + parent(ledger, link.other(id)));
+			}
+		}
+
+		if (sentences.isEmpty()) {
+			return List.of("  descent: none recorded — no link names them a parent or a child, which "
+					+ "for a figure with a statistical parent is the ordinary case (§S3.2)");
+		}
+
+		List<String> lines = new ArrayList<>(sentences.size() + 1);
+		lines.add("  descent (links, never a field on the record — §5.2):");
+		lines.addAll(sentences);
+		return List.copyOf(lines);
+	}
+
 	private static String parent(FigureLedger ledger, FigureId id) {
 		Optional<FigureView> view = ledger.resolve(id);
 

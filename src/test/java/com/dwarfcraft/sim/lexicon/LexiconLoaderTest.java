@@ -73,6 +73,7 @@ class LexiconLoaderTest {
 		writeConcept(generated, "example", "khazad", """
 				{
 				  "forms": {"dwarfcraft:noun": "khazad", "dwarfcraft:adjective": "khazadic"},
+				  "adj_dist": 2,
 				  "usage": ["dwarfcraft:front_compound"],
 				  "symbol_groups": ["dwarfcraft:oath"]
 				}""");
@@ -134,6 +135,65 @@ class LexiconLoaderTest {
 	@Test
 	void anEmptyLexiconIsRejected() {
 		assertThrows(IllegalArgumentException.class, () -> Lexicon.of(java.util.Map.of()));
+	}
+
+	/**
+	 * <b>§S10.13 — an empty adjective pool fails at load.</b> DF's picker falls back to a random word
+	 * and a random part of speech, logs, and carries on, so the failure surfaces as slightly-wrong
+	 * output rather than as a failure. The divergence is about where the condition can arise: DF
+	 * ships one canonical raws set in which it looks unreachable, and this ships a registry a third
+	 * party can cull a pool empty in.
+	 */
+	@Test
+	void aPackWithNoAdjectiveAtAllFailsTheLoad(@TempDir Path pack) throws IOException {
+		writeConcept(pack, "example", "silence", """
+				{
+				  "forms": {"dwarfcraft:noun": "silence"},
+				  "usage": ["dwarfcraft:name_noun"],
+				  "symbol_groups": ["dwarfcraft:quiet"]
+				}""");
+
+		assertThrows(IllegalStateException.class, () -> load(pack),
+				"a pack with nothing to put in an adjective slot must not load");
+	}
+
+	/**
+	 * Both halves are required of the same concept. A pack whose adjective-capable words never
+	 * declare the slot leaves the pool the composer draws from empty, and §S10.4's widening then
+	 * fills it with nouns — the same garbage the fallback above produces, by a different route.
+	 */
+	@Test
+	void anAdjectiveNoConceptDeclaresIsNotAPool(@TempDir Path pack) throws IOException {
+		writeConcept(pack, "example", "grim", """
+				{
+				  "forms": {"dwarfcraft:noun": "grimness", "dwarfcraft:adjective": "grim"},
+				  "adj_dist": 2,
+				  "usage": ["dwarfcraft:name_noun"],
+				  "symbol_groups": ["dwarfcraft:quiet"]
+				}""");
+
+		assertThrows(IllegalStateException.class, () -> load(pack),
+				"an adjective form no concept offers to the adjective slot is not a pool");
+	}
+
+	/** And the same pack with the slot declared loads, so the refusal is the rule and not the pack. */
+	@Test
+	void oneAdjectiveCapableConceptIsEnough(@TempDir Path pack) throws IOException {
+		writeConcept(pack, "example", "grim", """
+				{
+				  "forms": {"dwarfcraft:noun": "grimness", "dwarfcraft:adjective": "grim"},
+				  "adj_dist": 2,
+				  "usage": ["dwarfcraft:name_noun", "dwarfcraft:adjective"],
+				  "symbol_groups": ["dwarfcraft:quiet"]
+				}""");
+
+		assertEquals(1, load(pack).size());
+	}
+
+	private static Lexicon load(Path pack) {
+		try (CloseableResourceManager resources = manager(List.of(pack))) {
+			return new LexiconLoader().reloadFrom(resources);
+		}
 	}
 
 	private static void writeConcept(Path packRoot, String namespace, String concept, String json)

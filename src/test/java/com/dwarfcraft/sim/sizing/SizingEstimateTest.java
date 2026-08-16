@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.sizing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,8 +41,8 @@ class SizingEstimateTest {
 				fiveHundred.describeWorldData(), fiveHundred.describeFigures());
 
 		// Ten times the history is ten times the people, and ten times the file.
-		assertEquals(10.0, (double) fiveHundred.figuresHigh() / fifty.figuresHigh(), 0.01);
-		assertTrue(fiveHundred.bytesHigh() > fifty.bytesHigh() * 9,
+		assertEquals(10.0, (double) fiveHundred.figures() / fifty.figures(), 0.01);
+		assertTrue(fiveHundred.bytes() > fifty.bytes() * 9,
 				"pre-history length barely moved the save size, which cannot be right");
 
 		// And the boundary is untouched by it: years are people, not ground.
@@ -57,16 +58,17 @@ class SizingEstimateTest {
 	void aWorldWithNoPreHistoryEstimatesToNoPeople() {
 		SizingEstimate estimate = new WorldShape(WorldSize.LARGE, CivDensity.CROWDED).over(0).estimate();
 
-		assertEquals(0, estimate.figuresLow());
-		assertEquals(0, estimate.figuresHigh());
+		assertEquals(0, estimate.figures());
 		assertEquals(0, estimate.scopeYears());
 		assertEquals(GenerationTime.SECONDS, estimate.generationTime());
 		assertTrue(estimate.civilizedRegions() > 1, "the map still exists; only its history does not");
 	}
 
 	/**
-	 * §S7.1b: cost scales with site count, not area. A small dense world and a large sparse one can
-	 * cost the same, which is the whole reason the two dials are separate.
+	 * §S7.1b: cost scales with population, not area — and the population it scales with is sites
+	 * <em>and</em> civilized regions, which is what the beast measurement changed (§E6). A small
+	 * dense world and a large sparse one are no longer the same cost, but they are far closer to
+	 * each other than their maps are, which is the reason the two dials are separate.
 	 */
 	@Test
 	void costFollowsSitesRatherThanArea() {
@@ -80,26 +82,55 @@ class SizingEstimateTest {
 		// Wildly different maps...
 		assertTrue(largeSparse.blocksAcross() > smallCrowded.blocksAcross() * 2);
 
-		// ...and the byte cost tracks sites, not the ground between them.
-		double perSiteSmall = (double) smallCrowded.bytesHigh() / smallCrowded.sites();
-		double perSiteLarge = (double) largeSparse.bytesHigh() / largeSparse.sites();
-		assertEquals(perSiteSmall, perSiteLarge, perSiteSmall * 0.05);
+		// ...and the byte cost tracks the population, not the ground between them. Per *site* it no
+		// longer matches, and that is the measurement rather than a regression: a sparse world runs
+		// half a settlement to a region and pays for every region's beasts anyway (§A6.5).
+		//
+		// Per *recorded* figure, because that is the denominator the per-figure cost was measured
+		// over (F2b). Per simulated figure the two worlds genuinely differ, and it is not the
+		// estimate drifting: a sparse world's population is nearly all beasts and fewer than a third
+		// of those are ever written down, so it simulates far more people per byte than a crowded
+		// one does. Asserting equality there would be asserting that the two shares are one share.
+		double perFigureSmall = (double) smallCrowded.bytes() / smallCrowded.recordedFigures();
+		double perFigureLarge = (double) largeSparse.bytes() / largeSparse.recordedFigures();
+		assertEquals(perFigureSmall, perFigureLarge, perFigureSmall * 0.05);
+
+		assertTrue(largeSparse.recordedFigures() < largeSparse.figures(),
+				"a founding recorded everything it simulated, which no cut does (§S7.4)");
+
+		// The two are no longer the same cost, and that is the measurement: a sparse world's regions
+		// each pay for their beasts whether or not they hold a settlement, so cost follows regions
+		// as well as sites. It still does not follow area — the map is 13 times the ground and 3
+		// times the file, which is the separation §S7.1b is really about.
+		double area = Math.pow(largeSparse.blocksAcross() / (double) smallCrowded.blocksAcross(), 2);
+		double cost = largeSparse.bytes() / (double) smallCrowded.bytes();
+		assertTrue(cost < area / 3.0,
+				() -> "a map " + area + " times the ground cost " + cost + " times as much; cost "
+						+ "has started following area");
 	}
 
 	/**
-	 * The size estimate carries its uncertainty rather than hiding it. The population model spans
-	 * the census figure and the hottest region-scale run observed, and a single number would be a
-	 * claim the mod cannot support.
+	 * The estimate is a number, and it is the number a founding actually produces (§E6).
+	 *
+	 * <p>It used to be a range, because the population model was a census guess and one hot run
+	 * forty times apart. Both are gone. This is not a golden-number test — the constants may be
+	 * re-measured — but the menu's figure must stay within the same order of magnitude as the
+	 * founding it claims to describe, or the estimate has been edited away from its measurement.
 	 */
 	@Test
-	void theSizeEstimateIsARangeAndSaysSoWidely() {
+	void theEstimateIsTheMeasuredPopulationRatherThanABand() {
 		SizingEstimate estimate = new WorldShape(WorldSize.MEDIUM, CivDensity.NORMAL).over(300).estimate();
 
-		assertTrue(estimate.figuresHigh() > estimate.figuresLow(),
-				"a single-valued population estimate is a precision claim nothing supports");
-		assertTrue(estimate.bytesHigh() > estimate.bytesLow() * 5,
-				"the band collapsed; either it was narrowed without measuring, or the anchors moved");
-		assertTrue(estimate.describeWorldData().contains("–"), "the menu must show a range");
+		assertFalse(estimate.describeWorldData().contains("–"),
+				"the menu is still showing a range; the population model is measured now");
+
+		// The census this was measured from: ~614 sites, one to a region, ~48,000 figures over
+		// three centuries. The menu is over its own expected region count rather than that seed's,
+		// so this is a shape check, not an equality one.
+		double perSiteYear = estimate.figures() / (double) estimate.sites() / 300.0;
+		assertTrue(perSiteYear > 0.15 && perSiteYear < 0.45,
+				() -> "the menu estimates " + perSiteYear + " figures per site-year against a "
+						+ "founding that measured 0.26; the estimate has drifted from its census");
 	}
 
 	/** Both dials move the world, and they move different parts of it. */

@@ -3,7 +3,7 @@
 The layer beneath history. Defines how things exist, how they are referred to,
 when they are paid for, and what happens when nothing is watching them.
 
-Sources: Entries 1, 1b, 1c, 1d, 1e, 1g, 2, 5, 5c.
+Sources: Entries 1, 1b, 1c, 1d, 1e, 1g, 2, 5, 5b, 5c, plus one rule folded from 5d.
 
 Marked **DIVERGENCE** where DwarfCraft departs from the reference implementation.
 Every such point is one where no prior art exists and the design is ours alone.
@@ -120,6 +120,16 @@ conserved. Any aggregate summing both tiers stays correct.
 This must be structurally impossible to forget. The debit and the mint are one
 call, not two — a promotion path that can return without debiting is a defect,
 not a caller's responsibility.
+
+**Amended by §A6.5: a beast has no source pool.** The rule above is about a person
+leaving a settlement, and a beast was never in one — its body comes out of the
+wilds, which is not a headcount this world keeps. So the one mint that debits
+nothing is the one whose origin site is absent, the absence is expressible only by
+the quota door, and a *civilized* draft that arrives without an origin is still
+refused. What §S3.4 protects is that nobody can be produced out of a settlement
+for free, which is unchanged; what it turned out to also be asserting was that a
+settlement is the only place anybody can come from, and that emptied every village
+in the world.
 
 **§S3.5 — One-way and one-shot.**
 Nothing demotes. A villager who later loses their profession stays a figure —
@@ -456,6 +466,231 @@ nothing. A filter that can produce an empty candidate table is a defect.
 **§S10.5 — Rendering is shared, not duplicated.**
 A figure's title-noun is its rendered name. Work titles, artifact names and
 character names run through one renderer rather than three string builders.
+
+**§S10.6 — Seven slots, and the order they occupy.**
+
+| slot | pool | role |
+|---|---|---|
+| 0 | front compound | compound head |
+| 1 | rear compound | compound tail |
+| 2 | adjectives | outer adjective — the **higher** ordering value |
+| 3 | adjectives, second draw | inner adjective |
+| 4 | the-X | hyphenated prefix |
+| 5 | head nouns | head noun |
+| 6 | of-X | of-phrase object |
+
+Seven slots, six pools; the adjective pool is drawn twice. A name is a
+**slot-tagged list, not an indexed tuple** — roles are carried by the slot
+identifier, which is also the palette key and the part-of-speech tag, and an
+omitted part *is* the representation of an absent slot. So the table is read as the
+canonical order parts occupy when present, adding a slot is an append rather than a
+save migration, and a fixed-arity sentinel has nothing to guard.
+
+**The two adjectives are distinguished by list position alone** — same slot id, same
+part of speech — so ordering them is a reorder of two adjacent parts, not an
+assignment across two named fields. Drawn alone, an adjective takes the outer
+position.
+
+**§S10.7 — Name type selects the grammar; culture selects the words.**
+Two independent ids, neither derived from the other: the name type picks the grammar
+body, the palette set picks which table each slot draws from (§S10.3). A category
+never selects a probability.
+
+The grammar is **two independent booleans** — carries a compound, carries the full
+descriptive form — not one three-way choice:
+
+| class | compound | full form |
+|---|---|---|
+| A | always | never |
+| B | 2/3 | 2/3 |
+| C | never | always |
+
+Class B is a uniform three-way draw over compound-only, both, and full-form-only;
+A and C are the degenerate corners of the same table. Our objects: Figure and Site
+are A, artifacts and written works B, regions, civilizations, beasts and deities C.
+**A settlement's own name is a bare compound, and the polity that owns it takes the
+descriptive form** — *The Lost Black Door* is a civilization or a region, never a
+town. The rows are a data-driven registry; the two booleans are the architecture.
+
+**§S10.8 — The head noun and its adjective are forced to opposite tables.**
+A category carries two word tables: table 0 unioned from its select groups, table 1
+from its subselect groups or — where none is declared — the whole lexicon (§S10.4),
+with the cull list subtracted from both. One coin picks which table supplies the head
+noun; **the adjective takes the complement, computed rather than rolled.** The second
+adjective is always table 1.
+
+Same-table draws produce *The Bloody Iron Anvil*, on-theme to the point of parody.
+Complementarity produces *The Lost Anvil*, where the noun holds the culture and the
+modifier reaches anywhere. No culture supplies a palette set yet, so both tables are
+the same lexicon and the rule has no observable effect — which is why what is
+asserted is that the complement is *computed from the noun's coin*, and not that
+output straddles two pools. That assertion would be green for the wrong reason.
+
+**§S10.9 — Glue belongs to a group of slots, not to a slot.**
+English walks slot order 0→6: `"the "` once before the first non-empty slot of
+{2,3,4,5}, a single space between consecutive non-empty slots, `-` only between 4
+and 5, `"of "` before 6 — *Ironfist the Lost Black Gate-Door of Mountainhome*. The
+native cipher emits three space-separated groups with **no separator inside a
+group**: `[0 1] [2 3 4 5] [6]`. The hyphen, the article and `of` are English syntax
+only.
+
+Per-part glue agrees with the group latch only while exactly one slot of a group is
+filled. Two adjectives is the first case where two are, so **grouping is structural
+and the article is a property of the phrase**, not of whichever slot happened to be
+drawn first. Ordering happens in the tuple rather than in a renderer, so a reordered
+pair reorders the native fusion too — the trade already accepted when every language
+became a cipher over one shared lexicon, recorded here so a later audit does not file
+it as a defect.
+
+**§S10.10 — The epithet layer is drawn, not earned.**
+Dice inside one helper, taking the name kind and the RNG and nothing else: 40% a
+descriptive layer over the compound, 10% epithet only. The layer appends slots 2–6
+and has no path to slots 0/1, which are never re-drawn; the epithet-only arm wipes
+them outright, giving *the Blessed Sword of Legends* with nothing in front of it.
+That is intended — a beast whose name is only an epithet reads as a beast rather than
+a person — and is recorded with its rate beside it because it will look like a bug
+the first time a founding produces one.
+
+~~A person acquires an adjective by becoming legendary.~~ **Struck: no fame test, no
+stored flag, no caller decision exists.** The shape was right and the story about how
+it is reached was invented. It stays visible because it is the more attractive design
+and will be re-derived otherwise.
+
+The layering happens once, at creation, and is stored. Per-render variation — the
+same legend told differently by different tellers — is a proposal on the rumour work,
+not a naming decision; the tuple/render split means storing it now forecloses
+nothing.
+
+**§S10.11 — The ordering key is required, paired, signed, and private.**
+A signed value per concept, 1 to 7, higher sitting farther from the noun: colour and
+direction at 1, abstract and temporal at 7, and **absent a reason, 2**. It lives on
+the concept, not on a language, so every language in a world inherits the same value
+and there is no per-language ordering table to build. On a tie there is no swap and
+draw order stands; draws are seeded and scoped, so that is deterministic without a
+further rule. Comparison is signed, and both parts are checked present before either
+value is read — widening (§S10.4) can place a concept with no adjective form, and
+therefore no ordering value, in the slot.
+
+**A concept with an adjective form must carry a value and a concept without must
+not.** Both directions fail at load, naming the concept. The rule is required rather
+than defaulted because it fires in well under one name per world (§S10.12) and
+nothing else reads the field: a value that should have been 7 and silently reads as 2
+produces a slightly-wrong name that looks ordinary to anyone who does not already
+know the rule, and is never reported. **The same rarity that makes the mechanic feel
+like a discovery makes a wrong default permanently undetectable.**
+
+~~The key generalises well past names — one scalar buying correct modifier order
+anywhere we stack descriptors.~~ **Struck: falsified by census.** Four read
+instructions binary-wide in two functions, one of them an export with no consumer at
+all; item and artifact naming runs through the same generator and never touches it.
+The rule stays **private to the name generator**, guarded by a source scan, and a use
+elsewhere is an original proposal needing its own argument rather than an adoption.
+Worth keeping beside the other instances: a well-formed, correctly-serialised,
+externally-exported field with zero readers, in the one place that looks most like
+proof of use.
+
+**§S10.12 — Rarity decides verification, and a rate presumes a denominator.**
+Per descriptive name: an adjective slot fills ~50% of the time, a second adjective
+~0.5%, the two values tie ~44% — so the swap visibly changes an output in **~0.14%**
+of them, well under once per founding. This cannot be verified by generating worlds
+and looking: ten worlds would show nothing unusual, and a working rule is
+indistinguishable there from one that never runs. The mechanic closes on forced
+seeded tests (§S10.16).
+
+The estimate is also arithmetically correct and was, for a while, actively harmful.
+Every figure in it presumes descriptive names are being composed; until beasts were
+wired the only production caller was class A, the adjective slots were unreachable,
+and the true rate was zero. The rarity was read as an explanation for seeing nothing,
+when it should have prompted the check. **Any frequency estimate in this project
+names its denominator and says what makes it nonzero.**
+
+**§S10.13 — An empty adjective pool fails at load. DIVERGENCE.**
+The reference implementation's picker falls back to a random concept and a *random
+part of speech*, logs an error and continues — a name that is structurally valid and
+semantically garbage, with the ordering key then reading whatever those ids happen to
+carry. The failure surfaces as slightly-wrong output rather than as a failure.
+
+It ships one canonical data set where the condition looks unreachable; we ship an
+extensible datapack registry a third party can cull a pool empty in. The generating
+condition is absent there and present here. The route that actually reaches it is
+narrower and worse than culling: a pack declaring an adjective **form** without
+declaring the adjective **slot** leaves the pool empty, and §S10.4's widening then
+fills the slot with nouns. Both halves are required of the same concept, and one
+guard covers both routes.
+
+Requiring the ordering key (§S10.11) is **not** a divergence: there is no behaviour
+to adopt, only an uninitialised field, a parser truncating to a low byte, and heap
+garbage where the token is omitted. Specifying a mechanic where none exists is not
+departing from one.
+
+**§S10.14 — The shape is one weighted draw; each rate is stated once.**
+The reference implementation nests three selections; one weighted draw has the
+identical distribution, and the nesting is an artifact of how the branches were
+written. **One thing survives the collapse:** the arm carrying both shapes draws a
+*fresh coin* for the of-phrase's word table, which is a real effect on output and
+stays its own draw.
+
+The rates are stated once in code rather than authored per name type. The objection
+is to sixteen replicated immediates, not to their being in code — a datapack row is
+settable per name type, and the rates are keyed on nothing, so a row would author a
+distinction the generator does not make. *Revisit if confirmation shows the rates
+differ by name type;* then the distinction is real and the row becomes correct.
+
+**§S10.15 — ~~The first name is stored as a word id. Shipped.~~ Struck: not built.**
+No first-name concept exists in source or lexicon data. A person's whole name is the
+two compound halves, rendered joined — *Ironoath*, and no *Urist*. Entry 5's
+translation described the slot; only the compounds were built, so the divergence
+recorded as made had not been made, because there is nothing yet to diverge from.
+
+The argument still holds and travels with the given name to whichever entry takes it:
+the reference implementation draws the pool into a temp and bakes the native string,
+destroying translatability permanently (§S10.1); we can express the id; no mechanic
+is lost. The reflective scan refusing text in any slot already exists and will catch
+a baked given name if one lands. It is filed rather than folded in because it changes
+what **every person in the game is called**, which is a visible product decision and
+must not arrive as a rider on an entry about adjective ordering.
+
+*Recorded struck rather than deleted*, because a divergence register that quietly
+loses rows is worse than one carrying a wrong row visibly.
+
+**§S10.16 — What holds this.** Not observation; §S10.12 is why.
+
+1. A seeded test forcing both adjective draws, asserting the outer slot holds the
+   higher value. Mutation-checked: revert the swap, confirm it fails.
+2. A data test over the shipped lexicon asserting the pairing invariant in both
+   directions, and that a named pair orders correctly end to end.
+3. A render test for the full-form glue: the article appears exactly once with both
+   adjectives present, the hyphen only between slots 4 and 5, and the native form
+   fuses slots 2–5 with no separator.
+4. A load-failure test in both directions for §S10.11's pairing, asserting the
+   concept's name is in the message.
+5. A test that the reorder changes **nothing but order** — same concepts, same
+   count, same everything else. The defect available here is a reorder that drops or
+   duplicates a part, not one that splits a pair; §S10.6 makes the latter
+   unrepresentable.
+6. A source scan that no ordering read exists outside the name generator (§S10.11),
+   **written before the field it fences** — a scan naming a package that does not yet
+   exist means the package lands already unreachable, rather than someone wiring in a
+   second reader later for good reasons.
+7. A test that the adjective's table is computed from the noun's coin rather than
+   rolled (§S10.8). Output-level assertions cannot see this until cultures land.
+
+**§S10.17 — Held, and not confirmed.**
+
+- **The shape rates are inferred.** They were measured on one name type that later
+  turned out to be a separate false-identity mechanism, quarantined throughout. The
+  immediate census makes it very likely the gates are identical across branches, but
+  *"the rates are uniform everywhere"* is an inference and is not to be stated as a
+  conclusion. One confirmation on a class-C type closes it; until then §S10.12's
+  figures carry the caveat and the constants stay somewhere cheap to change.
+- **Civilizations have no live consumer.** None is created outside a test, so class
+  C's flagship object cannot exercise any of this. Regions and beasts can.
+- **Written works take their own path.** Whether a work title is a name tuple under
+  §S10.7 or stays a separate mechanism lands with subject resolution, which has never
+  run in production.
+- **The epithet path has a residual.** Two callers were not identified, and the
+  generator is not *intrinsically* creation-only even though every traced path uses it
+  that way.
 
 ---
 

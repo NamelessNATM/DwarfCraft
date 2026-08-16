@@ -1,13 +1,23 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.DeedCounts;
-import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.Deeds;
+import com.dwarfcraft.sim.figure.ShippedCounters;
+import com.dwarfcraft.sim.figure.Descent;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
@@ -25,6 +35,9 @@ import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
 import com.dwarfcraft.sim.region.GeneratedRegion.PendingFigure;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
+import com.dwarfcraft.sim.figure.RelationBook;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
 
 import net.minecraft.resources.Identifier;
 
@@ -50,15 +63,20 @@ class NotabilityFilterTest {
 
 	private static final Identifier DWARF = id("dwarf");
 	private static final Identifier MASON = id("mason");
-	private static final Identifier AUTHORED = id("authored_work");
 	private static final Identifier SWEPT_FLOOR = id("swept_floor");
+
+	/** The registry the filter reads. Loaded once: {@code leftATrace} asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
 
 	private static final Name NAME = new Name(id("dwarvish"), id("person"),
 			List.of(new Name.Part(id("iron"), id("noun"))));
 
 	private static final int VILLAGERS = 200;
 
-	private final NotabilityFilter filter = NotabilityFilter.placeholder();
+	private final NotabilityFilter filter = NotabilityFilter.declaredBy(() -> DECLARED);
+
+	/** Descent lives in the links and only there (§5.2), so the closure is given the pass's web. */
+	private final RelationBook descent = new RelationBook();
 
 	private final PopulationPoolData pools = new PopulationPoolData();
 	private final FigureLedger ledger = new FigureLedger(new FigureLedgerData(),
@@ -66,7 +84,10 @@ class NotabilityFilterTest {
 	private final ContentLedger content = new ContentLedger(new ContentLedgerData());
 	private final RegionCommitter committer = new RegionCommitter(ledger, content,
 			new CopyLedger(content, new CopyLedgerData()),
-			new ArtifactLedger(new ArtifactLedgerData()), pools, filter);
+			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
+			new MarriageQueue(new MarriageQueueData()),
+			new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools, filter);
 
 	@Test
 	void someoneStillAliveIsAlwaysKept() {
@@ -82,11 +103,30 @@ class NotabilityFilterTest {
 
 	@Test
 	void someoneWhoDiedHavingDoneSomethingTheWorldPointsAtIsKept() {
-		assertTrue(filter.leftATrace(dead(0, DeedCounts.of(AUTHORED, 1))));
-
-		for (Identifier trace : NotabilityFilter.PLACEHOLDER_TRACES) {
+		for (Identifier trace : DECLARED.ids()) {
 			assertTrue(filter.leftATrace(dead(1, DeedCounts.of(trace, 1))), trace + " qualifies nobody");
 		}
+	}
+
+	/**
+	 * The regression F2 exists for: writing a book is a trace.
+	 *
+	 * <p>The filter used to name {@code authored_work}, which no system has ever written — the
+	 * composition stage tallies {@link Deeds#COMPOSED_WORK}. A dead author was therefore dropped by
+	 * the cut that decides who a world remembers, in a mod whose premise is recorded history. Named
+	 * explicitly rather than left to the loop above, because the loop would keep passing if the
+	 * registry stopped declaring it.
+	 */
+	@Test
+	void theAuthorOfABookIsRemembered() {
+		assertTrue(filter.leftATrace(dead(0, DeedCounts.of(Deeds.COMPOSED_WORK, 1))));
+	}
+
+	/** A trace the filter reads is a counter something writes, which is what makes it non-empty. */
+	@Test
+	void everyTraceIsADeclaredCounter() {
+		assertEquals(Set.copyOf(DECLARED.ids()), filter.traces());
+		assertTrue(!filter.traces().isEmpty());
 	}
 
 	/** Open item 3 is tuning: which deeds qualify is data, and swapping the list swaps the outcome. */
@@ -109,7 +149,7 @@ class NotabilityFilterTest {
 		PendingFigure survivor = pending(descendantOf(living(5), mother, father));
 
 		List<PendingFigure> kept = filter.select(
-			List.of(grandmother, grandfather, mother, father, stranger, survivor));
+			List.of(grandmother, grandfather, mother, father, stranger, survivor), descent.all());
 
 		assertEquals(List.of(grandmother, grandfather, mother, father, survivor), kept,
 			"a living villager may have a shallow ancestry but never a broken one");
@@ -121,22 +161,23 @@ class NotabilityFilterTest {
 		PendingFigure nobody = pending(descendantOf(dead(1, DeedCounts.EMPTY), ancestor,
 			pending(dead(2, DeedCounts.EMPTY))));
 
-		assertEquals(List.of(), filter.select(List.of(ancestor, nobody)));
+		assertEquals(List.of(), filter.select(List.of(ancestor, nobody), descent.all()));
 	}
 
 	@Test
 	void aParentGeneratedByAnotherRegionIsSimplyNotThisRegionsToKeep() {
 		FigureId elsewhere = FigureId.of(new RegionPos(9, 9).id(WORLD_SEED), 0);
 		FigureDraft orphan = new FigureDraft(FigureId.of(REGION, 0), NAME, DWARF, 100,
-			OptionalInt.empty(), Optional.empty(), MASON, Optional.of(SITE),
-			Optional.of(new Figure.Parentage(elsewhere, FigureId.of(REGION, 1))), DeedCounts.EMPTY);
+			OptionalInt.empty(), Optional.empty(), MASON, Optional.of(SITE), DeedCounts.EMPTY,
+			Genome.EMPTY);
 
 		// The in-batch parent comes back, the out-of-batch one resolves to an absence (§S2.3); the
 		// closure neither reaches for it nor fails on it.
 		PendingFigure inBatch = pending(dead(1, DeedCounts.EMPTY));
+		Descent.record(descent, orphan.id(), elsewhere, inBatch.draft().id(), orphan.birthYear());
 
 		assertEquals(List.of(inBatch, pending(orphan)),
-			filter.select(List.of(inBatch, pending(orphan))));
+			filter.select(List.of(inBatch, pending(orphan)), descent.all()));
 	}
 
 	@Test
@@ -147,16 +188,16 @@ class NotabilityFilterTest {
 			batch.add(pending(i % 3 == 0 ? living(i) : dead(i, DeedCounts.EMPTY)));
 		}
 
-		List<PendingFigure> once = filter.select(batch);
+		List<PendingFigure> once = filter.select(batch, descent.all());
 
 		assertEquals(17, once.size());
-		assertEquals(once, filter.select(batch));
+		assertEquals(once, filter.select(batch, descent.all()));
 		assertEquals(once, new ArrayList<>(batch).stream().filter(once::contains).toList());
 	}
 
 	@Test
 	void anEmptyBatchSelectsNothing() {
-		assertEquals(List.of(), filter.select(List.of()));
+		assertEquals(List.of(), filter.select(List.of(), List.of()));
 	}
 
 	/**
@@ -171,7 +212,7 @@ class NotabilityFilterTest {
 			generated.add(pending(dead(i, DeedCounts.EMPTY)));
 		}
 
-		generated.add(pending(dead(100, DeedCounts.of(AUTHORED, 1))));
+		generated.add(pending(dead(100, DeedCounts.of(Deeds.COMPOSED_WORK, 1))));
 		generated.add(pending(living(101)));
 
 		CommitReport report = committer.commit(new GeneratedRegion(HOME, REGION, true,
@@ -205,20 +246,22 @@ class NotabilityFilterTest {
 
 	private static FigureDraft living(int ordinal) {
 		return FigureDraft.living(FigureId.of(REGION, ordinal), NAME, DWARF, 100, MASON,
-			Optional.of(SITE), Optional.empty());
+			Optional.of(SITE), Genome.EMPTY);
 	}
 
 	private static FigureDraft dead(int ordinal, DeedCounts deeds) {
 		return new FigureDraft(FigureId.of(REGION, ordinal), NAME, DWARF, 100, OptionalInt.of(160),
-			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), Optional.empty(), deeds);
+			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), deeds, Genome.EMPTY);
 	}
 
-	private static FigureDraft descendantOf(FigureDraft draft, PendingFigure mother,
-			PendingFigure father) {
-		return new FigureDraft(draft.id(), draft.name(), draft.race(), draft.birthYear(),
-			draft.deathYear(), draft.deathCause(), draft.profession(), draft.homeSite(),
-			Optional.of(new Figure.Parentage(mother.draft().id(), father.draft().id())),
-			draft.deeds());
+	/**
+	 * The draft unchanged, plus the two links that are the whole record of its descent (§5.2). The
+	 * closure reads the links, so this writes nothing onto the person.
+	 */
+	private FigureDraft descendantOf(FigureDraft draft, PendingFigure mother, PendingFigure father) {
+		Descent.record(descent, draft.id(), mother.draft().id(), father.draft().id(),
+			draft.birthYear());
+		return draft;
 	}
 
 	private static PendingFigure pending(FigureDraft draft) {

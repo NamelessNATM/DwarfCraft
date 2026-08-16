@@ -45,11 +45,11 @@ class ProxyMintCallSiteTest {
 	 * mod is in this test's position, able to name the types and unable to make one.
 	 */
 	@Test
-	void theLedgersArgumentIsBuiltOnlyByTheWorldgenMint() {
+	void theLedgersArgumentIsBuiltOnlyByTheWorldgenMints() {
 		assertEquals(
-				Set.of("WorldgenProxyMint.java"),
+				Set.of("WorldgenProxyMint.java", "CopyMint.java"),
 				filesMatching(Pattern.compile("Proxied\\.of\\(")),
-				"something other than the worldgen mint can enter a locatable proxy (§2.4)");
+				"something other than the worldgen mints can enter a locatable proxy (§2.4)");
 	}
 
 	/**
@@ -114,8 +114,89 @@ class ProxyMintCallSiteTest {
 	@Test
 	void onlyTheMintAndTheLedgerLiveInTheArtifactPackage() {
 		assertEquals(
-				Set.of("ArtifactLedger.java", "ArtifactLedgerData.java", "ArtifactLedgerStorage.java",
-						"ArtifactRecord.java", "Proxied.java", "WorldgenProxyMint.java"),
+				// Whereabouts is a value type on the record and names nothing in this package. It
+				// lives here because it is meaningless outside a locatable object, and it is on the
+				// list because membership is minting rights whatever the file turns out to hold.
+				// Displacement is here for the same reason and passes the same review: it is a value
+				// type on the log, it builds no token, and it is meaningless outside a locatable
+				// object. What it does add is a second writer of the slot — the ledger's displace —
+				// which is a way for the world to move a thing, never a way to decide one exists.
+				// Claimants and Census join on the same terms: value types the record owns, built by
+				// nobody in particular, meaningless outside a named object. Neither can name a
+				// claimant or a place except by id, so neither adds a way to decide a thing exists.
+				// ArtifactMint is the second door and is meant to be one: it is the live half of
+				// Artifacts §1, the only writer of the flag on an item, and it holds no privilege
+				// this package does not already grant every file in it. Named joins on the terms
+				// Whereabouts and Claimants did — a value type the record owns, meaningless outside a
+				// named object, building no token and naming nothing but an id and a carrier.
+				// ArtifactNames is the newest and takes the same review. It names an object and
+				// nothing else: it builds no token, reaches no ledger, and holds datapack text
+				// rather than world state — what it decides is which register a name is drawn
+				// from, never that a thing exists. It is here rather than in sim.title because
+				// choosing the register is the artifact layer's business, the way choosing a
+				// work's is the book layer's (GeneratedTitles), and the generator below both must
+				// not learn which one asked.
+				// Creation joins on the same terms as Displacement, and is the narrower of the two:
+				// a value type the record owns, naming a figure and a site by id and nothing else,
+				// meaningless outside a named object. It adds no writer at all — it is stamped by
+				// the two mints that already decide a thing exists and is never rewritten after —
+				// so it is an account of a decision rather than a way to make one.
+				// ClaimKind, ClaimantId and ArtifactClaim are the claimant side of a claim, and they
+				// take the review together. None of them builds a token or reaches a ledger: the
+				// first is a sealed set of four reasons, the second is a key, and the third is the
+				// pair plus the years it held. What they add is a second two-sided writer — the
+				// ledger's claim and renounce — which is a way for somebody to want a thing that
+				// already exists, never a way to decide one does. They are here rather than in
+				// sim.claim because that package is what somebody believes about the world and this
+				// is a fact of it: the two share a word and nothing else (Artifacts §4).
+				// CensusPass is the first file here that is a pass rather than a value type, and it
+				// takes the review on those terms. It builds no token and reaches no mint: it walks
+				// records that already exist and writes one field on each of them, once, at the end
+				// of the founding. What it adds is a writer — the ledger's stamp — which is a way
+				// for the world to write down what it believes about a thing that exists, never a
+				// way to decide one does. It is here rather than in sim.history because it is a
+				// query over the provenance log and the location slot, and both of those are this
+				// package's (Artifacts §6.1).
+				// LastSeen is the second file here that is not a value type of the record, and it is
+				// the first that stores nothing at all: it is the composition §6.2 describes, and it
+				// has no codec precisely so that an answer assembled per ask cannot be persisted. It
+				// builds no token, reaches no mint and writes nothing — it reads the census off a
+				// record and a knower's statement off the claim ledger, and it is here because both
+				// the snapshot and the object are this package's, the way CensusPass is.
+				// Destruction takes Creation's review and reaches the same answer from the far end of
+				// an object's life: a value type the record owns, naming a figure and a site by id
+				// and nothing else, meaningless outside a named object. What it adds is a writer —
+				// the ledger's destroy — and that writer is the one this whole list is about, so it
+				// is worth saying plainly: it ends an object and it never removes one. A record is
+				// what an artifact has instead of immunity (§7.2), so a file here that could delete
+				// an entry would be a way for the world to decide a thing never existed, which is
+				// strictly worse than a way to decide one does.
+				// CopyMint is the newest name here and takes the same review as the rest. It builds no
+				// token the package does not already build and reaches no ledger: it is a pure
+				// function from an act of copying to the record of the book that act made, which is
+				// WorldgenProxyMint's shape applied to the other thing a pass does with literature
+				// (Artifacts §8.1). What it adds is objects — many of them, one per copy — and that
+				// is a cost to the resident set rather than a new way for one to come into existence.
+				// Transformation takes Displacement's review and reaches the same answer: a value
+				// type on a log, building no token, meaningless outside a named object. What it adds
+				// is a writer of the record's other rewritable slot — the ledger's transform — which
+				// is a way for a thing that exists to become another form of itself, never a way to
+				// decide one exists. §8.2 is the whole of it: the id, the name and the record are
+				// the ones that were already there.
+				// SmithingHook is the first file here driven by a player rather than by a pass, and
+				// it takes the review on that basis. It is a caller and not a member in everything
+				// but the package statement: it builds no token, enters no record, and its body is a
+				// server-side check and one call to the transform door. It is here rather than
+				// beside the mixin because a mixin cannot be tested without a game and this can —
+				// the split sim.profession made for WorkstationHook — and it holds no privilege it
+				// uses, which is what the scans in OneMintingDoorTest go on proving.
+				Set.of("ArtifactClaim.java", "ArtifactLedger.java", "ArtifactLedgerData.java",
+						"ArtifactLedgerStorage.java", "ArtifactMint.java", "ArtifactNames.java",
+						"ArtifactRecord.java", "Census.java", "CensusPass.java", "ClaimKind.java",
+						"CopyMint.java", "SmithingHook.java", "Transformation.java",
+						"ClaimantId.java", "Claimants.java", "Creation.java", "Destruction.java",
+						"Displacement.java", "LastSeen.java", "Named.java", "Proxied.java",
+						"Whereabouts.java", "WorldgenProxyMint.java"),
 				names(ARTIFACT));
 	}
 

@@ -4,6 +4,7 @@ import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.ethics.EthicShifts;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SimIdCodecs;
+import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.recall.Testimony;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -38,6 +39,20 @@ public final class ClaimTypes {
 	 * thing moved, and unchanged either way until something physically carries the news (§S12.4).
 	 */
 	public static final ClaimType<Place> LOCATION = register("location", Place.CODEC);
+
+	/**
+	 * Where a named object was last seen, by site (Artifacts §6.2). The census seeds this aspect and
+	 * every rumour about an artifact's whereabouts refines it, which is why it is filed against the
+	 * artifact rather than the work it carries — where a famous book lies is a question about the
+	 * object, and who wrote it is a question about the text ({@link #AUTHORSHIP}).
+	 *
+	 * <p><b>A site, not a {@link Place}.</b> The two are not the same question at a different
+	 * precision: the census, every mover and every claim about an object name a settlement, and
+	 * where inside one a thing lies is decided when the place is realised and decided again the next
+	 * time (§S6.2). A block position here would be region state in a belief, and it would be a
+	 * belief nothing could ever produce.
+	 */
+	public static final ClaimType<SiteId> LAST_SEEN_AT = register("last_seen_at", SimIdCodecs.SITE);
 
 	/**
 	 * Who someone is — which figure the holder thinks a subject actually is. Mistaken identity is

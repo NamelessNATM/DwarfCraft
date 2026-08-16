@@ -22,6 +22,7 @@ import com.dwarfcraft.sim.knowledge.KnowledgeFlag;
 import com.dwarfcraft.sim.knowledge.KnowledgeFlags;
 import com.dwarfcraft.sim.knowledge.KnowledgePoolData;
 import com.dwarfcraft.sim.knowledge.ShippedKnowledge;
+import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.name.NameRenderer;
 import com.dwarfcraft.sim.narrate.BankedNarrator;
 import com.dwarfcraft.sim.recall.Recollection;
@@ -38,6 +39,7 @@ import com.dwarfcraft.sim.title.TitleTuple;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.component.WrittenBookContent;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -97,6 +99,19 @@ class PagesTest {
 
 	private static final Subjects SUBJECTS = who -> Optional.ofNullable(NAMEABLE.get(who));
 
+	/** A set whose one line is the bare subject, so the rendered title is the name and nothing else. */
+	private static final Identifier TEST_TITLES = Identifier.parse("dwarfcraft:test_title/plain");
+
+	private static final TitleTuple LONG_TITLE = new TitleTuple(TEST_TITLES,
+			TextSet.keyOf("[NAME]"),
+			new Binding.OfName(new Name(Identifier.parse("dwarfcraft:dwarvish"),
+					Identifier.parse("dwarfcraft:work"),
+					List.of(part("averyconsiderablylongwinded"), part("chronicle")))),
+			7L);
+
+	/** Thirty-seven characters, which vanilla's thirty-two-wide field cannot hold. */
+	private static final String LONG_TITLE_TEXT = "Averyconsiderablylongwinded Chronicle";
+
 	/**
 	 * <b>Page one is the title page.</b> Every signal §2.6 asks a player to weigh is on it, in words
 	 * rather than as a number out of a system they cannot see.
@@ -111,6 +126,31 @@ class PagesTest {
 			assertTrue(front.contains("In the year " + COMPOSED), front);
 			assertTrue(front.contains("Poorly made"), "quality is not on the title page: " + front);
 			assertTrue(front.contains("pages"), "length is not on the title page: " + front);
+		});
+	}
+
+	/**
+	 * <b>A title too long for the item is not a title the reader loses.</b> Vanilla's field is
+	 * thirty-two characters and the cover is cut to fit it; page one is this system's own page and is
+	 * not, so the whole title is one page turn away.
+	 *
+	 * <p>The alternative is a {@code custom_name} component, which has no cap — and which would bake
+	 * a second rendered English string into the save, the thing {@link TitleTuple} exists to prevent.
+	 */
+	@Test
+	void aTitleTooLongForTheItemIsWholeOnPageOne() {
+		withWorld(world -> {
+			world.compose(WORK, SCHOLAR, Optional.of(LONG_TITLE));
+
+			String cover = new BookProjection(world.content, world.figures, world.titles(),
+					world.beliefs, world.pages())
+					.cover(WorkCarrier.of(WORK, 1)).title().raw();
+			String front = world.pages().of(WORK).getFirst().getString();
+
+			assertEquals(WrittenBookContent.TITLE_MAX_LENGTH, cover.length());
+			assertTrue(cover.endsWith("…"), () -> "cut without saying so: " + cover);
+			assertTrue(front.startsWith(LONG_TITLE_TEXT),
+				"page one carries the cut title rather than the whole one: " + front);
 		});
 	}
 
@@ -221,8 +261,12 @@ class PagesTest {
 			this.sets = sets;
 		}
 
+		private TitleRenderer titles() {
+			return new TitleRenderer(NAMES, WordTables.NONE, sets);
+		}
+
 		private Pages pages() {
-			return new Pages(content, figures, new TitleRenderer(NAMES, WordTables.NONE, sets),
+			return new Pages(content, figures, titles(),
 					beliefs, pools,
 					new Recollection(ShippedEventShapes.load(List.of(TestPacks.SHIPPED, root())),
 							FLAGS, SUBJECTS),
@@ -243,7 +287,11 @@ class PagesTest {
 		}
 
 		private void compose(WorkId work, FigureId author) {
-			content.register(new WrittenContent(work, Optional.<TitleTuple>empty(),
+			compose(work, author, Optional.empty());
+		}
+
+		private void compose(WorkId work, FigureId author, Optional<TitleTuple> title) {
+			content.register(new WrittenContent(work, title,
 					Optional.of(author), CHRONICLE,
 					List.of(new ContentReference(new ReferenceTarget.OfEntity(BATTLE),
 							ReferenceRole.SUBJECT)),
@@ -284,6 +332,8 @@ class PagesTest {
 
 		write(data, "text/test_noun/subject.txt", List.of("the King", "the Rival", "the Fortress"));
 
+		write(data, "text/test_title/plain.txt", List.of("[NAME]"));
+
 		write(data, "text/event_prose/test_event.txt", List.of(
 				"[NAME] met [FOE] at [SITE] in [YEAR]",
 				"[NAME] was at [SITE] in [YEAR]",
@@ -295,6 +345,11 @@ class PagesTest {
 			world.packs = packs;
 			body.accept(world);
 		});
+	}
+
+	private static Name.Part part(String concept) {
+		return new Name.Part(Identifier.parse("dwarfcraft:" + concept),
+				Identifier.parse("dwarfcraft:noun"));
 	}
 
 	private static void write(Path data, String file, List<String> lines) {

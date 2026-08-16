@@ -5,10 +5,13 @@
     "dwarfcraft:verb": "bleed",
     "dwarfcraft:verb_past": "bled"
   },
+  "adj_dist": 2,
   "usage": [
     "dwarfcraft:front_compound",
     "dwarfcraft:rear_compound",
+    "dwarfcraft:adjective",
     "dwarfcraft:the_x",
+    "dwarfcraft:name_noun",
     "dwarfcraft:of_x"
   ],
   "symbol_groups": [

@@ -4,14 +4,18 @@ import com.dwarfcraft.DwarfCraft;
 
 import net.minecraft.resources.Identifier;
 
-import java.util.Set;
-
 /**
- * The deeds the shipped systems can tally (§S8.1).
+ * The names the shipped systems tally under (§S8.1).
  *
- * <p>One naming site, and stored as plain {@link Identifier}s: a deed is a label on a tally, and a
- * datapack adding one costs no code. An unrecognised deed read from a save is a count under a name
- * this build does not render, which is a display problem and not a broken record.
+ * <p>One naming site for the writers, and stored as plain {@link Identifier}s: a deed is a label on
+ * a tally, and a datapack adding one costs no code. An unrecognised deed read from a save is a count
+ * under a name this build does not render, which is a display problem and not a broken record.
+ *
+ * <p><b>This is not the registry.</b> Which counters a world declares is datapack content, loaded
+ * into {@link Counters}; what lives here is the constant each live writer names its counter by, so
+ * that a call site and a JSON file cannot disagree by a typo. Every constant here is written
+ * somewhere, and every shipped declaration has a constant — {@code CounterProducerTest} reads the
+ * source and the data and fails the build when either half stops being true.
  */
 public final class Deeds {
 	/** Put down a beast. What makes a hero a hero, and the actor step's one deed today. */
@@ -30,10 +34,5 @@ public final class Deeds {
 	public static final Identifier COMPOSED_WORK = DwarfCraft.id("composed_work");
 
 	private Deeds() {
-	}
-
-	/** Every deed the shipped systems produce. */
-	public static Set<Identifier> shipped() {
-		return Set.of(SLEW_BEAST, COMPOSED_WORK);
 	}
 }

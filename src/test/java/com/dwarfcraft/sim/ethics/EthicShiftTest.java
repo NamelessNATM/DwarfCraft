@@ -14,6 +14,7 @@ import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.FigureView;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.id.EventId;
 import com.dwarfcraft.sim.id.FigureId;
@@ -381,8 +382,7 @@ class EthicShiftTest {
 		private Figure mint(int ordinal) {
 			return new ProfessionMint(figures).professionTaken(ORIGIN, FigureDraft.living(
 					FigureId.of(REGION, ordinal), NAME, DWARF, 1102,
-					Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN),
-					Optional.empty()));
+					Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN), Genome.EMPTY));
 		}
 
 		private Tag encodeFigures() {

@@ -8,6 +8,7 @@ import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
 import com.dwarfcraft.sim.artifact.WorldgenProxyMint;
 import com.dwarfcraft.sim.id.ArtifactId;
+import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
@@ -17,6 +18,7 @@ import com.dwarfcraft.sim.work.CopyEvent;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.Judgement;
+import com.dwarfcraft.sim.work.SiteShelf;
 import com.dwarfcraft.sim.work.Volumes;
 import com.dwarfcraft.sim.work.WorkCarrier;
 import com.dwarfcraft.sim.work.WrittenContent;
@@ -52,20 +54,22 @@ class SiteBooksTest {
 	private static final WorkId PSALTER = WorkId.of(REGION, 0);
 	private static final WorkId CHRONICLE = WorkId.of(REGION, 1);
 
+	private static final FigureId SCRIBE = FigureId.of(REGION, 900);
+
 	/** Long enough to bind into three volumes, so "volume two of three" is a case that can occur. */
 	private static final int LONG_WORK = Volumes.PAGES_PER_VOLUME * 2 + 1;
 
 	/**
-	 * <b>Proxied originals come from the ledger, and only where the work was composed.</b> The ledger
-	 * says the object exists and which work it carries; which room it ends up in is the realisation's
-	 * to derive, and nothing here hands out a position.
+	 * <b>Proxied originals come from the ledger, and only where the object lies.</b> The ledger says
+	 * the object exists, which work it carries and which place holds it; which room it ends up in is
+	 * the realisation's to derive, and nothing here hands out a position.
 	 */
 	@Test
-	void anOriginalIsPlacedWhereItsWorkWasWritten() {
+	void anOriginalIsPlacedWhereItLies() {
 		World world = new World();
 		world.compose(PSALTER, MONASTERY, 1);
 		world.compose(CHRONICLE, TOWN, 1);
-		world.proxy(PSALTER, 0);
+		world.shelve(PSALTER, 0);
 
 		List<WorkCarrier> originals = world.books.originals(MONASTERY);
 
@@ -78,6 +82,37 @@ class SiteBooksTest {
 	}
 
 	/**
+	 * <b>A work its author carried off is not laid out in the place that wrote it.</b> The village
+	 * with nowhere to shelve its one manuscript keeps a content record saying the book was composed
+	 * there forever — that is provenance, and it is true. What a realisation lays out is what is
+	 * <em>there</em>, which is the ledger's location slot, and the two stopped agreeing the moment
+	 * the mint could hand a book to its author (§2.4).
+	 *
+	 * <p>Asked of the carriers rather than of how many came back: a count would pass just as well if
+	 * this place had been handed some other site's original by mistake, and the claim is about which
+	 * book, not how many.
+	 */
+	@Test
+	void aWorkItsAuthorCarriedOffIsNotLaidOutWhereItWasWritten() {
+		World world = new World();
+		world.compose(PSALTER, MONASTERY, 1, SCRIBE);
+		world.compose(CHRONICLE, MONASTERY, 1, SCRIBE);
+		world.carryOff(PSALTER, 0);
+		world.shelve(CHRONICLE, 1);
+
+		for (WorkCarrier laid : world.books.originals(MONASTERY)) {
+			assertFalse(laid.carries(PSALTER),
+				"a manuscript its author walked away with was laid out in the ruin that wrote it; "
+						+ "placement read the composing site instead of where the object is (§2.4)");
+		}
+
+		// And the shelved one still is, so the assertion above is not passing on an empty list.
+		assertEquals(List.of(true), world.books.originals(MONASTERY).stream()
+				.map(carrier -> carrier.carries(CHRONICLE)).toList(),
+			"the original that stayed on the monastery's shelf was not laid out there");
+	}
+
+	/**
 	 * <b>The original is not also in the chest.</b> A work proxied out of this site has one copy
 	 * accounted for by the original, and a site holding nothing else gives a chest nothing at all —
 	 * the book is already in the room.
@@ -86,7 +121,7 @@ class SiteBooksTest {
 	void aChestCannotRollTheOriginal() {
 		World world = new World();
 		world.compose(PSALTER, MONASTERY, 1);
-		world.proxy(PSALTER, 0);
+		world.shelve(PSALTER, 0);
 
 		assertEquals(Optional.empty(), world.books.copy(MONASTERY, RandomSource.create(SEED)),
 			"a chest rolled the one copy the proxied original accounts for; that would put one "
@@ -200,15 +235,41 @@ class SiteBooksTest {
 				work -> lengths.getOrDefault(work, 1));
 
 		private void compose(WorkId id, SiteId site, int pages) {
+			compose(id, site, pages, Optional.empty());
+		}
+
+		private void compose(WorkId id, SiteId site, int pages, FigureId author) {
+			compose(id, site, pages, Optional.of(author));
+		}
+
+		private void compose(WorkId id, SiteId site, int pages, Optional<FigureId> author) {
 			lengths.put(id, pages);
-			content.register(new WrittenContent(id, Optional.empty(), Optional.empty(),
+			content.register(new WrittenContent(id, Optional.empty(), author,
 					Identifier.fromNamespaceAndPath("dwarfcraft", "manuscript"), List.of(), site, 40,
 					new Judgement(3)));
 		}
 
-		private void proxy(WorkId work, long ordinal) {
+		/**
+		 * A place that already kept books when this one was minted, so the mint leaves the original on
+		 * its shelf (§2.4).
+		 */
+		private void shelve(WorkId work, long ordinal) {
+			proxy(work, ordinal, (site, year) -> 2);
+		}
+
+		/**
+		 * A place whose whole literature was this one manuscript when it was minted, so it had nowhere
+		 * to put it and the author walked away with it. The ordinary origin of a book that is not in
+		 * the ruin that wrote it, and the reason placement cannot be re-derived from where a work was
+		 * composed.
+		 */
+		private void carryOff(WorkId work, long ordinal) {
+			proxy(work, ordinal, (site, year) -> 1);
+		}
+
+		private void proxy(WorkId work, long ordinal, SiteShelf shelf) {
 			artifacts.register(WorldgenProxyMint.forWorldgen(content.resolve(work).orElseThrow(),
-					ArtifactId.of(REGION, ordinal)));
+					ArtifactId.of(REGION, ordinal), shelf));
 		}
 	}
 }

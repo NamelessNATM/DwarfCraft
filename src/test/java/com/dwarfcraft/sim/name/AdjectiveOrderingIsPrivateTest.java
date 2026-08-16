@@ -20,31 +20,32 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * <b>Entry 5b §10.6, written before the field it fences.</b> The adjective-ordering value is read in
+ * <b>§S10.16(6), written before the field it fences.</b> The adjective-ordering value is read in
  * the name generator and nowhere else.
  *
- * <p>Entry 5b opened by claiming the ordering key "generalises well past names" — one scalar buying
- * correct modifier order anywhere descriptors stack — and closed with <i>take this verbatim</i>.
- * §7.1 censused that claim against DF and falsified it: four read instructions binary-wide, in two
- * functions, one of which is a Lua export with no consumer. No item description, no artifact
- * descriptor, no engraving, no announcement — DF's item and artifact naming runs through the same
- * generator and never touches the value. The generalisation was the part that did not survive.
+ * <p>The design opened by claiming the ordering key "generalises well past names" — one scalar
+ * buying correct modifier order anywhere descriptors stack — and closed with <i>take this
+ * verbatim</i>. §S10.11 censused that claim against DF and falsified it: four read instructions
+ * binary-wide, in two functions, one of which is a Lua export with no consumer. No item
+ * description, no artifact descriptor, no engraving, no announcement — DF's item and artifact
+ * naming runs through the same generator and never touches the value. The generalisation was the
+ * part that did not survive.
  *
  * <p>So the rule is private to {@code sim.name}, and this test is written <em>first</em>, ahead of
  * the field. A fence built after the fact has to remove a reader somebody already needed; a fence
  * built before means the field lands already unreachable, and the second reader is refused on the
  * commit that proposes it rather than argued about later. The reader who would add one is not being
  * careless — a modifier-ordering key is genuinely the right shape for a title or an artifact
- * descriptor, which is exactly why the claim was believed in the first place. What §7.1 establishes
- * is that DF's value is not evidence for it, and the falsified generalisation is what this refuses
- * to have quietly reinstated.
+ * descriptor, which is exactly why the claim was believed in the first place. What §S10.11
+ * establishes is that DF's value is not evidence for it, and the falsified generalisation is what
+ * this refuses to have quietly reinstated.
  *
  * <h2>What is allowed to name it</h2>
  *
- * <p>Two places. {@link #GENERATOR} reads it — the swap in §6.4 is the one consumer there will ever
- * be. {@link #DECLARATION} carries it: §6.1 puts the value on the concept rather than the language,
- * so {@code LexiconEntry} declares the field, serialises it, and holds §6.2's pairing check in both
- * directions. Declaring is not reading, and the rest of the lexicon package is not covered by
+ * <p>Two places. {@link #GENERATOR} reads it — the swap in §S10.11 is the one consumer there will
+ * ever be. {@link #DECLARATION} carries it: §S10.11 puts the value on the concept rather than the
+ * language, so {@code LexiconEntry} declares the field, serialises it, and holds its pairing check
+ * in both directions. Declaring is not reading, and the rest of the lexicon package is not covered by
  * either — being in the same package as the declaration is not permission.
  *
  * <p>The scan is crude on purpose, and matches a family of spellings rather than one: it sees the
@@ -53,18 +54,18 @@ import java.util.stream.Stream;
  * because prose explaining why there is no second reader is the opposite of adding one.
  *
  * <p>Its one blind spot, stated rather than papered over: a foreign file could read the JSON key off
- * a raw {@code JsonElement} without ever spelling the identifier. Nothing in the mod parses lexicon
- * JSON by hand — {@link com.dwarfcraft.sim.lexicon.LexiconLoader} is the only door (§S11.1) — so the
- * path does not exist to walk, and inventing it would be a more deliberate act than this guard is
- * aimed at.
+ * a raw {@code JsonElement} without ever spelling the identifier, and no source scan catches that.
+ * It is uncovered, and that is the whole of what is claimed about it — a javadoc asserting that some
+ * other file is the only parser would go on reading as reassurance the day a second parser lands,
+ * and a scan is the only form such a claim can take without going stale silently.
  */
 class AdjectiveOrderingIsPrivateTest {
 	private static final Path MAIN = Path.of("src/main/java");
 
-	/** The one reader: the name generator, where §6.4's swap lives. */
+	/** The one reader: the name generator, where §S10.11's swap lives. */
 	private static final Path GENERATOR = MAIN.resolve("com/dwarfcraft/sim/name");
 
-	/** The one declaration: the concept carries the value (§6.1) and validates the pairing (§6.2). */
+	/** The one declaration: the concept carries the value and validates the pairing (§S10.11). */
 	private static final Path DECLARATION = MAIN.resolve("com/dwarfcraft/sim/lexicon/LexiconEntry.java");
 
 	/**
@@ -81,11 +82,11 @@ class AdjectiveOrderingIsPrivateTest {
 	@Test
 	void nothingOutsideTheNameGeneratorReadsTheOrderingValue() {
 		assertEquals(List.of(), offenders(mainSources()),
-				"the adjective-ordering value is read outside the name generator. §7.1 censused that "
+				"the adjective-ordering value is read outside the name generator. §S10.11 censused that "
 						+ "generalisation and falsified it — DF's own item and artifact naming never "
 						+ "touches the field — so a second consumer here is original work being "
 						+ "justified by a precedent that does not exist. Build the ordering it needs "
-						+ "on its own terms, or amend §7.1 and rewrite this guard on purpose");
+						+ "on its own terms, or amend §S10.11 and rewrite this guard on purpose");
 	}
 
 	/**
@@ -139,7 +140,7 @@ class AdjectiveOrderingIsPrivateTest {
 						+ "rather than leaving the allowance pointed at a directory that is gone");
 
 		assertTrue(Files.exists(DECLARATION),
-				"the concept record is not at " + DECLARATION + " any more. §6.1 puts the ordering "
+				"the concept record is not at " + DECLARATION + " any more. §S10.11 puts the ordering "
 						+ "value on the concept, so whatever declares one is what this guard exempts");
 
 		// The walk reaches both allowed places and would have reported them if they were not exempt:
@@ -173,7 +174,7 @@ class AdjectiveOrderingIsPrivateTest {
 				}
 				""")),
 				"the guard fires on an ordinary adjective draw. It is meant to fence one ordering "
-						+ "scalar (§7.1), not the adjective slot, which every name and title uses");
+						+ "scalar (§S10.11), not the adjective slot, which every name and title uses");
 	}
 
 	/** Which of {@code sources} name the ordering value in code, outside the two places allowed. */

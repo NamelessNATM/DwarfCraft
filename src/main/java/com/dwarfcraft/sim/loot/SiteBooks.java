@@ -59,7 +59,11 @@ public final class SiteBooks {
 		this.content = Objects.requireNonNull(content, "content");
 		this.artifacts = Objects.requireNonNull(artifacts, "artifacts");
 		this.lengths = Objects.requireNonNull(lengths, "lengths");
-		this.shelf = new SiteLibrary(content, Objects.requireNonNull(copies, "copies"));
+		// The shelf reads the same slots this class does, through the ledger's own seam: what a chest
+		// may hold and what lies in the room are one question (§2.4), and a shelf built here without
+		// the slots would be a second answer to it.
+		this.shelf = new SiteLibrary(content, Objects.requireNonNull(copies, "copies"),
+				this.artifacts.originals());
 	}
 
 	/**
@@ -70,6 +74,10 @@ public final class SiteBooks {
 	 * the realisation's to decide from its own seed — this says which, not where, because a position
 	 * decided here would be one the ledger then had to keep.
 	 *
+	 * <p><b>Which books those are is the ledger's slot, not the works' birthplaces.</b> A manuscript
+	 * its author carried off is somewhere else and is not laid out here, and asking where books
+	 * <em>are</em> is the only way to get that right (§2.4).
+	 *
 	 * <p>Empty for almost every place, and that is the design rather than a gap. Only worldgen
 	 * composition mints proxies, so a site whose literature is ordinary has no originals to lay out
 	 * and its whole shelf arrives through {@link #copy}.
@@ -77,8 +85,9 @@ public final class SiteBooks {
 	public List<WorkCarrier> originals(SiteId site) {
 		List<WorkCarrier> carriers = new ArrayList<>();
 
-		for (ArtifactRecord original : artifacts.originalsFrom(site, content)) {
-			carriers.add(original.item());
+		for (ArtifactRecord original : artifacts.originalsAt(site)) {
+			// Texts only. A named thing shelved here is not a book and has no carrier to lay out.
+			original.item().carried().ifPresent(carriers::add);
 		}
 
 		return List.copyOf(carriers);
@@ -93,11 +102,12 @@ public final class SiteBooks {
 	 * civilization did over three centuries is what a ruin's contents read like — no rarity flag, no
 	 * curated table, the same events the fame count folds (§2.1).
 	 *
-	 * <p><b>The original is not in the draw.</b> A work proxied out of this site has one of its
+	 * <p><b>The original is not in the draw.</b> A work whose original is shelved here has one of its
 	 * copies accounted for by {@link #originals}, and letting a chest roll it too would put the same
 	 * locatable object in two places — which is exactly the ambiguity a proxy exists to prevent. A
 	 * site holding <em>only</em> the original gives a chest nothing, and that is right: the book is
-	 * already in the room.
+	 * already in the room. A work written here whose original has since left is not deducted, because
+	 * there is no original in the room for a chest to collide with.
 	 *
 	 * <p><b>Which volume is part of the draw.</b> A long work is several numbered volumes, and a
 	 * chest holds one of them rather than the set — volume two of three in a ruin, with nobody alive
@@ -112,7 +122,17 @@ public final class SiteBooks {
 	}
 
 	/**
-	 * What a chest here may hold: the shelf, less the copy each proxied original accounts for.
+	 * What a chest here may hold: the shelf, less the copy each original <em>lying here</em> accounts
+	 * for — the same slot {@link #originals} reads, so the two cannot disagree about which book is
+	 * already in the room.
+	 *
+	 * <p>An original that arrived from elsewhere is on this shelf too — the shelf is folded over the
+	 * same slots — and deducts itself for the same reason the home-grown one does: it is in the room,
+	 * so a chest here must not roll it as well.
+	 *
+	 * <p>{@code computeIfPresent} rather than a plain decrement, because the one case where an
+	 * original lies here and the shelf does not count it is a work an operator removed (§2.7): the
+	 * proxy stays, the record is gone, and there is nothing to deduct from.
 	 *
 	 * <p>Zero-count works are dropped rather than kept at zero, so the draw never has to know that
 	 * some of its candidates cannot be chosen.
@@ -120,9 +140,9 @@ public final class SiteBooks {
 	private Map<WorkId, Integer> available(SiteId site) {
 		Map<WorkId, Integer> shelved = new LinkedHashMap<>(shelf.holdings(site));
 
-		for (ArtifactRecord original : artifacts.originalsFrom(site, content)) {
-			shelved.computeIfPresent(original.proxies(),
-					(work, held) -> held > 1 ? held - 1 : null);
+		for (ArtifactRecord original : artifacts.originalsAt(site)) {
+			original.proxies().ifPresent(work -> shelved.computeIfPresent(work,
+					(shelved_, held) -> held > 1 ? held - 1 : null));
 		}
 
 		return shelved;

@@ -1,14 +1,23 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.DeedCounts;
+import com.dwarfcraft.sim.figure.ShippedCounters;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
@@ -27,6 +36,8 @@ import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -56,6 +67,9 @@ class RegionFoundingTest {
 
 	/** Short, because the count under test is regions, not years — the extent is a hundred-odd. */
 	private static final int FOUNDED = 12;
+
+	/** The registry the filter reads. Loaded once: {@code leftATrace} asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
 
 	private static final Identifier DWARF = id("dwarf");
 
@@ -118,7 +132,7 @@ class RegionFoundingTest {
 		World founded = new World();
 		founded.found(FOUNDED);
 
-		World filtered = new World(NotabilityFilter.placeholder());
+		World filtered = new World(NotabilityFilter.declaredBy(() -> DECLARED));
 		filtered.found(FOUNDED);
 
 		assertTrue(filtered.ledger.size() > 0, "the filtered world kept nobody, which proves nothing");
@@ -281,7 +295,10 @@ class RegionFoundingTest {
 			ContentLedger content = new ContentLedger(new ContentLedgerData());
 			this.committer = new RegionCommitter(ledger, content,
 					new CopyLedger(content, new CopyLedgerData()),
-					new ArtifactLedger(new ArtifactLedgerData()), pools, filter);
+					new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
+					new MarriageQueue(new MarriageQueueData()),
+					new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools, filter);
 		}
 
 		/** The founding, over the real extent, driven through the seam the server entry point uses. */
@@ -380,7 +397,7 @@ class RegionFoundingTest {
 					FigureId.of(region.id(), (long) year * PER_YEAR + index),
 					NAME, DWARF, year, died,
 					died.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(),
-					MASON, Optional.of(site), Optional.empty(), DeedCounts.EMPTY);
+					MASON, Optional.of(site), DeedCounts.EMPTY, Genome.EMPTY);
 		}
 	}
 }

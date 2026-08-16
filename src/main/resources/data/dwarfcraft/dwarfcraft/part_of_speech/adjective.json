@@ -1,3 +1,5 @@
 {
-  "form": "dwarfcraft:adjective"
+  "form": "dwarfcraft:adjective",
+  "glue": "the",
+  "group": "dwarfcraft:descriptive"
 }

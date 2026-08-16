@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.sim.birth.Birth;
 import com.dwarfcraft.sim.figure.Figure;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -82,8 +84,8 @@ class MintChokepointTest {
 
 	/**
 	 * The other half: of everything the ledger exposes, every method that hands back a figure is
-	 * called {@code mint}. Two of them now (§A6.4), distinguished by which door's token they take —
-	 * a producer under any other name is a third way in that skipped the review.
+	 * called {@code mint}. Three of them now (§A6.4, §7.1), distinguished by which door's token they
+	 * take — a producer under any other name is a fourth way in that skipped the review.
 	 */
 	@Test
 	void theLedgersOnlyProducerIsTheMint() {
@@ -95,7 +97,7 @@ class MintChokepointTest {
 			}
 		}
 
-		assertEquals(List.of("mint", "mint"), producers);
+		assertEquals(List.of("mint", "mint", "mint"), producers);
 	}
 
 	/**
@@ -103,8 +105,8 @@ class MintChokepointTest {
 	 * outside {@code com.dwarfcraft.sim.profession}, which is where every encounter, trade, combat
 	 * and proximity path in the mod also sits — so if a {@link ProfessionTaken} were obtainable
 	 * here, it would be obtainable from all of them, and a trigger would stop being what mints. The
-	 * mint is not merely the only producer; it is the only producer that only its two named doors
-	 * can call (§A6.4).
+	 * mint is not merely the only producer; it is the only producer that only its three named doors
+	 * can call (§A6.4, §7.1).
 	 */
 	@Test
 	void theMintCannotBeCalledFromOutsideTheTrigger() {
@@ -134,7 +136,21 @@ class MintChokepointTest {
 							+ "reachable without going through the quota top-up (§A6.4)");
 		}
 
-		// And there is no third way in: the mint takes those two tokens and nothing else (§A6.4).
+		assertEquals(0, Birth.class.getConstructors().length,
+				"Birth has a public constructor; anything can now claim a child was born and mint "
+						+ "on it");
+
+		for (Method method : Birth.class.getDeclaredMethods()) {
+			boolean isFactory = Modifier.isStatic(method.getModifiers())
+					&& Birth.class.isAssignableFrom(method.getReturnType());
+
+			assertTrue(!isFactory || !Modifier.isPublic(method.getModifiers()),
+					() -> "Birth." + method.getName() + " is a public factory; the mint is reachable "
+							+ "without going through a birth (§7.1)");
+		}
+
+		// And there is no fourth way in: the mint takes those three tokens and nothing else (§A6.4,
+		// §7.1).
 		List<Class<?>> accepted = new ArrayList<>();
 
 		for (Method method : FigureLedger.class.getDeclaredMethods()) {
@@ -148,8 +164,8 @@ class MintChokepointTest {
 
 		accepted.sort(java.util.Comparator.comparing(Class::getSimpleName));
 
-		assertEquals(List.of(ProfessionTaken.class, QuotaTopUp.class), accepted,
-				"FigureLedger.mint accepts something other than the two named doors (§A6.4)");
+		assertEquals(List.of(Birth.class, ProfessionTaken.class, QuotaTopUp.class), accepted,
+				"FigureLedger.mint accepts something other than the three named doors (§A6.4, §7.1)");
 	}
 
 	/**
@@ -257,7 +273,7 @@ class MintChokepointTest {
 
 	private static FigureDraft draft(int ordinal, Identifier race) {
 		return FigureDraft.living(FigureId.of(REGION, ordinal), NAME, race, 1102,
-				Identifier.withDefaultNamespace("weaponsmith"), Optional.empty(), Optional.empty());
+				Identifier.withDefaultNamespace("weaponsmith"), Optional.empty(), Genome.EMPTY);
 	}
 
 	private static long statisticalTotal(PopulationPoolData pools) {

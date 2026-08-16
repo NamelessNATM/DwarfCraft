@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.quota;
 
+import com.dwarfcraft.sim.actor.ActorCategories;
 import com.dwarfcraft.sim.actor.ActorCategory;
 import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.figure.Figure;
@@ -48,7 +49,13 @@ public final class LedgerActorMint implements ActorMint {
 			return Optional.empty();
 		}
 
-		Figure actor = mint.toppedUp(site, draft.get());
+		// Where the body came from, which is the only thing the category decides here (§A6.5): a
+		// beast is roused out of the wilds and costs nobody, everyone else leaves the site that
+		// supplied them. The region-scope twin makes the same one branch, in the same place.
+		Figure actor = category.equals(ActorCategories.BEAST)
+				? mint.rousedFromTheWilds(draft.get())
+				: mint.toppedUp(site, draft.get());
+
 		roster.assign(actor.id(), category, year);
 		return Optional.of(actor.id());
 	}

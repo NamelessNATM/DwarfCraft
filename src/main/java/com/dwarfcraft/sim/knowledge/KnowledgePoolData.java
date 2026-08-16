@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -30,10 +31,14 @@ import java.util.Set;
  * persists whether or not you still hold the book, and a region-scoped pool would lose it the first
  * time the reader walked away.
  *
- * <p><b>Only readers are stored.</b> A figure who has learned nothing has no entry, and
- * {@link #pool} answers {@link KnowledgePool#EMPTY} for them — which is the same answer as for a
- * figure nobody has ever heard of. Nothing needs the two told apart, and storing an empty pool per
- * minted figure would put a row in this file for every person the world ever produced.
+ * <p><b>A row is a record, and a record can be empty.</b> Most figures have no row: nothing is
+ * stored for someone until they are taught something or somebody opens a record for them
+ * ({@link #enroll}), because storing an empty pool per minted figure would put a row in this file
+ * for every person the world ever produced. But <em>having no record</em> and <em>having an empty
+ * one</em> are two states, not one, and §2.4 refuses composition on the first while the second
+ * writes essays. {@link #record} is the question that tells them apart and {@link #enroll} is what
+ * puts the world in the second; {@link #pool} collapses them deliberately, for the readers —
+ * {@link #holds}, page generation, dialogue gates — that only ever ask what somebody knows.
  *
  * <p><b>No tombstone interaction.</b> Nothing here is cleaned up when a figure is tombstoned. A
  * pool is a few bytes, there is no repair pass anywhere in §2, and a dead author's pool is what the
@@ -68,9 +73,53 @@ public class KnowledgePoolData extends SavedData {
 		}
 	}
 
-	/** What {@code reader} knows. Empty for someone who has read nothing; never null, never a load. */
+	/**
+	 * What {@code reader} knows. Empty for someone who has read nothing; never null, never a load.
+	 *
+	 * <p><b>Answers {@link KnowledgePool#EMPTY} for a figure with no record at all</b>, which is the
+	 * right answer to <em>what do they know</em> and the wrong one to <em>does the world hold a
+	 * record for them</em>. Ask {@link #record} if the difference is one you act on; §2.4's form
+	 * choice is the caller that does.
+	 */
 	public KnowledgePool pool(FigureId reader) {
 		return readers.getOrDefault(Objects.requireNonNull(reader, "reader"), KnowledgePool.EMPTY);
+	}
+
+	/**
+	 * {@code reader}'s record, or empty if the world holds none for them — the distinction §2.4
+	 * refuses on, made here rather than left to whoever reads {@link #pool}.
+	 *
+	 * <p>A present record may itself be {@link KnowledgePool#EMPTY}: that is somebody the world
+	 * knows of who has learned nothing, and they compose as readily as a scholar does.
+	 */
+	public Optional<KnowledgePool> record(FigureId reader) {
+		return Optional.ofNullable(readers.get(Objects.requireNonNull(reader, "reader")));
+	}
+
+	/**
+	 * Opens an empty record for {@code reader}, and answers whether that was new.
+	 *
+	 * <p>The only producer of a record that is present and empty, and the counterpart to
+	 * {@link #record}: a store that could report a state it can never be put in would be reporting a
+	 * distinction it does not really hold. Whoever decides that a figure is somebody the world has
+	 * heard of calls this — it is a decision about people, not about knowledge, so it is not made
+	 * here and not made per mint.
+	 *
+	 * <p>{@code Reading.read} is that caller, and the only honest one: having read published
+	 * literature is what the world has heard of you for. DF gets the same relation for free by
+	 * keeping readership inside the profile; we call this instead.
+	 *
+	 * <p>Never clobbers: a reader who already knows something keeps what they know.
+	 */
+	public boolean enroll(FigureId reader) {
+		Objects.requireNonNull(reader, "reader");
+
+		if (readers.putIfAbsent(reader, KnowledgePool.EMPTY) != null) {
+			return false;
+		}
+
+		setDirty();
+		return true;
 	}
 
 	/**
@@ -101,7 +150,7 @@ public class KnowledgePoolData extends SavedData {
 		return pool(reader).holds(flag);
 	}
 
-	/** How many figures have learned anything at all. */
+	/** How many figures the world holds a record for, learned or empty. */
 	public int size() {
 		return readers.size();
 	}

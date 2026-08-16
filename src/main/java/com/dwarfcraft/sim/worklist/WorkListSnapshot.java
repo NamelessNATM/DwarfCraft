@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.worklist;
 import net.minecraft.resources.Identifier;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -25,12 +26,19 @@ import java.util.Set;
 public final class WorkListSnapshot {
 	private final String scope;
 	private final int year;
+
+	/**
+	 * The built lists, in build order. Ordered rather than {@code Map.copyOf} (§S7.7): the shuffle
+	 * stage walks these in the order they arrive and draws all of them from one stream, so an
+	 * iteration order salted per JVM run would hand the actors a different permutation in every
+	 * process the same seed was founded in.
+	 */
 	private final Map<Identifier, WorkList<?>> lists;
 
 	WorkListSnapshot(String scope, int year, Map<Identifier, WorkList<?>> lists) {
 		this.scope = Objects.requireNonNull(scope, "scope");
 		this.year = year;
-		this.lists = Map.copyOf(new LinkedHashMap<>(lists));
+		this.lists = new LinkedHashMap<>(lists);
 	}
 
 	/** Which scope these were built for. A tag for logs; stages do not branch on it (§A1). */
@@ -45,12 +53,12 @@ public final class WorkListSnapshot {
 
 	/** The lists that were built, which is the lists somebody consumes. */
 	public Set<Identifier> built() {
-		return lists.keySet();
+		return Collections.unmodifiableSet(lists.keySet());
 	}
 
 	/** Every built list, in the order they were built. For a caller copying them somewhere. */
 	public Collection<WorkList<?>> lists() {
-		return lists.values();
+		return Collections.unmodifiableCollection(lists.values());
 	}
 
 	public boolean has(WorkListKey<?> key) {

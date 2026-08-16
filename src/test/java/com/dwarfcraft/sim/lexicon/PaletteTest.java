@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.lexicon;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.resources.Identifier;
@@ -14,6 +15,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 
@@ -50,6 +52,53 @@ class PaletteTest {
 		assertEquals(LEXICON.concepts(), culture.forSlot(id("dwarfcraft:of_x")).candidates(LEXICON));
 		assertEquals(concepts("cinder", "ember"),
 				culture.forSlot(id("dwarfcraft:front_compound")).candidates(LEXICON));
+	}
+
+	/**
+	 * <b>§S10.8 — the two tables.</b> Table 0 is the select groups, table 1 the subselect groups,
+	 * each widening to the whole lexicon where the palette declares none, and the cull subtracted
+	 * from both. Table 1 is deliberately <em>not</em> the intersection {@link Palette#resolve(Lexicon)}
+	 * builds: the pool rule forces the head noun and its adjective to opposite tables, and a table
+	 * that is a narrowing of the other cannot be an opposite.
+	 */
+	@Test
+	void theTwoTablesAreIndependentReadingsOfTheSamePalette() {
+		Palette palette = new Palette(List.of(FIRE), List.of(EARTH), List.of());
+
+		assertEquals(concepts("cinder", "ember"), palette.candidates(LEXICON, Palette.SELECT_TABLE));
+		assertEquals(concepts("basalt", "granite"), palette.candidates(LEXICON, Palette.SUBSELECT_TABLE));
+
+		// The one-table reading of the same palette is the intersection, which is empty here and
+		// therefore widens. Two readings, two answers, and the pool rule needs the second.
+		assertEquals(concepts("cinder", "ember"), palette.candidates(LEXICON));
+		assertTrue(palette.resolve(LEXICON).widenings().contains(Palette.Widening.SUBSELECT));
+	}
+
+	/** The cull applies to both, so a culture cannot smuggle a word back in through the complement. */
+	@Test
+	void theCullIsSubtractedFromBothTables() {
+		Palette palette = new Palette(List.of(), List.of(), List.of(WAR));
+
+		assertEquals(concepts("ember", "granite"), palette.candidates(LEXICON, Palette.SELECT_TABLE));
+		assertEquals(concepts("ember", "granite"), palette.candidates(LEXICON, Palette.SUBSELECT_TABLE));
+	}
+
+	/**
+	 * §S10.8's "no observable effect today": no culture supplies a palette set, so both production
+	 * callers pass the unrestricted one and the complement of either table is the other. This is why
+	 * the pool rule is asserted as a computation and not as an output.
+	 */
+	@Test
+	void anUnrestrictedPalettesTwoTablesAreTheSameLexicon() {
+		assertEquals(LEXICON.concepts(), Palette.UNRESTRICTED.candidates(LEXICON, Palette.SELECT_TABLE));
+		assertEquals(LEXICON.concepts(),
+				Palette.UNRESTRICTED.candidates(LEXICON, Palette.SUBSELECT_TABLE));
+	}
+
+	@Test
+	void aTableThatIsNeitherOfTheTwoThrows() {
+		assertThrows(IllegalArgumentException.class,
+				() -> Palette.UNRESTRICTED.candidates(LEXICON, Palette.TABLES));
 	}
 
 	@Test
@@ -218,7 +267,8 @@ class PaletteTest {
 		Map<Identifier, LexiconEntry> entries = new HashMap<>();
 
 		conceptGroups.forEach((concept, groups) -> entries.put(id("dwarfcraft:" + concept),
-				new LexiconEntry(Map.of(id("dwarfcraft:noun"), concept), Set.of(), Set.copyOf(groups))));
+				new LexiconEntry(Map.of(id("dwarfcraft:noun"), concept), Set.of(), Set.copyOf(groups),
+						Optional.empty())));
 
 		return Lexicon.of(entries);
 	}

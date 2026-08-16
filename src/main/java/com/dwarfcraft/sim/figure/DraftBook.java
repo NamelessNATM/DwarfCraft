@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.FigureId;
 
 import net.minecraft.resources.Identifier;
@@ -62,7 +63,7 @@ public final class DraftBook implements FigureBook {
 
 		for (FigureDraft draft : drafts.values()) {
 			if (!draft.isDead()) {
-				living.add(new Life(draft.id(), draft.birthYear()));
+				living.add(new Life(draft.id(), draft.race(), draft.birthYear(), draft.homeSite()));
 			}
 		}
 
@@ -105,6 +106,12 @@ public final class DraftBook implements FigureBook {
 	public DeedCounts deeds(FigureId figure) {
 		FigureDraft draft = drafts.get(Objects.requireNonNull(figure, "figure"));
 		return draft == null ? DeedCounts.EMPTY : draft.deeds();
+	}
+
+	@Override
+	public Genome genes(FigureId figure) {
+		FigureDraft draft = drafts.get(Objects.requireNonNull(figure, "figure"));
+		return draft == null ? Genome.EMPTY : draft.genes();
 	}
 
 	public int size() {

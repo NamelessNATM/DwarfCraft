@@ -1,0 +1,7 @@
+{
+  "language": "dwarfcraft:primeval",
+  "min_age": 400,
+  "max_age": 900,
+  "adult_age": 30,
+  "wild": true
+}

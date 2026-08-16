@@ -1,13 +1,20 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.DeedCounts;
-import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.Descent;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
@@ -28,6 +35,11 @@ import com.dwarfcraft.sim.seed.RegionSeeds;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
 import com.dwarfcraft.sim.sizing.WorldShape;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
+import com.dwarfcraft.sim.figure.ShippedCounters;
+import com.dwarfcraft.sim.figure.Deeds;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -83,6 +95,9 @@ import java.util.concurrent.TimeUnit;
  * commit boundary and hand the same person two identities.
  */
 class SubstrateMilestoneTest {
+	/** The registry the notability cut reads (§S8.1). Loaded once: it asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
+
 	private static final long WORLD_SEED = 0x1234_5678_9ABC_DEF0L;
 
 	private static final Skeleton SKELETON = SkeletonGenerator.generate(WORLD_SEED, WorldShape.DEFAULT.over(300));
@@ -332,7 +347,11 @@ class SubstrateMilestoneTest {
 		private final ContentLedger content = new ContentLedger(new ContentLedgerData());
 		private final RegionCommitter committer = new RegionCommitter(ledger, content,
 			new CopyLedger(content, new CopyLedgerData()),
-			new ArtifactLedger(new ArtifactLedgerData()), pools);
+			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
+			new MarriageQueue(new MarriageQueueData()),
+			new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools,
+			NotabilityFilter.declaredBy(() -> DECLARED));
 
 		private final Set<FigureId> recorded = new HashSet<>();
 
@@ -404,7 +423,6 @@ class SubstrateMilestoneTest {
 		private static final int CAPACITY = 5000;
 
 		private static final Identifier MASON = id("mason");
-		private static final Identifier AUTHORED = id("authored_work");
 		private static final Identifier SWEPT = id("swept_floor");
 
 		private static final Name NAME = new Name(id("dwarvish"), id("person"),
@@ -424,14 +442,14 @@ class SubstrateMilestoneTest {
 			}
 
 			for (int index = 0; index < COHORT; index++) {
-				region.addFigure(site, person(region.id(), site, year, index, OptionalInt.empty()));
+				region.addFigure(site, person(region, site, year, index, OptionalInt.empty()));
 			}
 
 			for (int born = Math.max(1, year - MAX_LIFE); born <= year - MIN_LIFE; born++) {
 				for (int index = 0; index < COHORT; index++) {
 					if (born + life(born, index) == year) {
 						region.addFigure(site,
-							person(region.id(), site, born, index, OptionalInt.of(year)));
+							person(region, site, born, index, OptionalInt.of(year)));
 					}
 				}
 			}
@@ -459,14 +477,19 @@ class SubstrateMilestoneTest {
 		private record Person(int born, int died) {
 		}
 
-		private static FigureDraft person(RegionId region, SiteId site, int born, int index,
+		private static FigureDraft person(RegionScratch scratch, SiteId site, int born, int index,
 				OptionalInt died) {
+			RegionId region = scratch.id();
 			DeedCounts deeds = died.isEmpty() ? DeedCounts.EMPTY
-					: DeedCounts.of(notable(born, index) ? AUTHORED : SWEPT, 1);
+					: DeedCounts.of(notable(born, index) ? Deeds.COMPOSED_WORK : SWEPT, 1);
+
+			// Their descent, into the pass's own link book, because that is the only place it goes
+			// (§5.2) — the closure the milestone measures reads it from there.
+			descend(scratch, region, born, index);
 
 			return new FigureDraft(figureId(region, born, index), NAME, DWARF, born, died,
 				died.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(), MASON,
-				Optional.of(site), parentage(region, born, index), deeds);
+				Optional.of(site), deeds, Genome.EMPTY);
 		}
 
 		/**
@@ -480,25 +503,26 @@ class SubstrateMilestoneTest {
 
 		/**
 		 * Recorded descent is the exception, not the rule (§S3.2): only the two who happen to have
-		 * had two figures for parents carry a lineage, and it names a specific pair rather than the
+		 * had two figures for parents get a pair of parent links, and it names a specific pair rather than the
 		 * whole cohort — otherwise every generation would be everyone's ancestor and the upward
 		 * closure would keep the entire world, which is a property of a toy chronicle rather than of
 		 * the Substrate.
 		 */
-		private static Optional<Figure.Parentage> parentage(RegionId region, int born, int index) {
+		private static void descend(RegionScratch scratch, RegionId region, int born, int index) {
 			if (born - GENERATION < 1 || index >= 2) {
-				return Optional.empty();
+				return;
 			}
 
 			int mother = (int) (mix(born, index + 91) % COHORT);
 			int father = (int) (mix(born, index + 57) % COHORT);
 
 			if (mother == father) {
-				return Optional.empty();
+				return;
 			}
 
-			return Optional.of(new Figure.Parentage(figureId(region, born - GENERATION, mother),
-				figureId(region, born - GENERATION, father)));
+			Descent.record(scratch.scope().relations(), figureId(region, born, index),
+				figureId(region, born - GENERATION, mother),
+				figureId(region, born - GENERATION, father), born);
 		}
 
 		private static int life(int born, int index) {

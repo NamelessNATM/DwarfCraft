@@ -3,6 +3,10 @@ package com.dwarfcraft.sim.region;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
+import com.dwarfcraft.sim.figure.RelationLedgerStorage;
+import com.dwarfcraft.sim.birth.ConceptionQueueStorage;
+import com.dwarfcraft.sim.birth.PregnancyQueueStorage;
+import com.dwarfcraft.sim.marriage.MarriageQueueStorage;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
 import com.dwarfcraft.sim.population.PopulationRegionStorage;
 import com.dwarfcraft.sim.seed.RegionSeedStorage;
@@ -11,6 +15,7 @@ import com.dwarfcraft.sim.skeleton.SkeletonStorage;
 import com.dwarfcraft.sim.work.ContentLedgerStorage;
 import com.dwarfcraft.sim.work.CopyLedgerStorage;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -20,6 +25,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -56,7 +62,8 @@ public final class RegionFounding {
 	public static final int WINDOW = RegionGenerationPool.MAX_WORKERS * 2;
 
 	private static final RegionCommitter.CommitReport NOTHING_COMMITTED =
-			new RegionCommitter.CommitReport(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+			new RegionCommitter.CommitReport(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Map.of(), 0, 0,
+					0, 0, 0, 0, 0, 0, 0, 0);
 
 	private RegionFounding() {
 	}
@@ -87,10 +94,17 @@ public final class RegionFounding {
 			return regions == 0;
 		}
 
+		/**
+		 * <p>The named objects are reported by trigger rather than as a total (Artifacts §9.1). This
+		 * is the one line an operator sees of a founding's whole artifact layer, and a world holding
+		 * three hundred named things says nothing about why any of them is one.
+		 */
 		@Override
 		public String toString() {
 			return "RegionFounding[" + regions + " regions through year " + throughYear + ", "
-					+ commits.figuresMinted() + " figures, " + commits.sitesEstablished() + " sites]";
+					+ commits.figuresMinted() + " figures, " + commits.sitesEstablished() + " sites, "
+					+ commits.proxiesRecorded() + " named objects " + commits.proxiesByOccasion()
+					+ "]";
 		}
 	}
 
@@ -135,6 +149,8 @@ public final class RegionFounding {
 		// play, and the two must not share one, or the setting would depend on which ran first.
 		RegionCommitter committer = new RegionCommitter(ledger, ContentLedgerStorage.ledger(server),
 				CopyLedgerStorage.ledger(server), ArtifactLedgerStorage.ledger(server),
+				RelationLedgerStorage.ledger(server), MarriageQueueStorage.queue(server),
+				ConceptionQueueStorage.queue(server), PregnancyQueueStorage.queue(server),
 				PopulationPoolStorage.get(server), NotabilityFilter.everyone());
 
 		RegionGenerationPool pool = new RegionGenerationPool(skeleton, RegionTables::current);
@@ -353,12 +369,39 @@ public final class RegionFounding {
 				running.sitesEstablished() + one.sitesEstablished(),
 				running.sitesShared() + one.sitesShared(),
 				running.figuresMinted() + one.figuresMinted(),
+				running.beastsMinted() + one.beastsMinted(),
+				running.figuresBorn() + one.figuresBorn(),
 				running.figuresAlreadyRecorded() + one.figuresAlreadyRecorded(),
 				running.figuresDropped() + one.figuresDropped(),
 				running.worksRecorded() + one.worksRecorded(),
 				running.worksAlreadyRecorded() + one.worksAlreadyRecorded(),
 				running.copiesRecorded() + one.copiesRecorded(),
 				running.copiesAlreadyRecorded() + one.copiesAlreadyRecorded(),
-				running.proxiesRecorded() + one.proxiesRecorded());
+				running.proxiesRecorded() + one.proxiesRecorded(),
+				mergeCounts(running.proxiesByOccasion(), one.proxiesByOccasion()),
+				running.worksDisplaced() + one.worksDisplaced(),
+				running.worksAlreadyDisplaced() + one.worksAlreadyDisplaced(),
+				running.bondsRecorded() + one.bondsRecorded(),
+				running.bondsAlreadyRecorded() + one.bondsAlreadyRecorded(),
+				running.matchesScheduled() + one.matchesScheduled(),
+				running.matchesAlreadyScheduled() + one.matchesAlreadyScheduled(),
+				running.conceptionsBooked() + one.conceptionsBooked(),
+				running.conceptionsAlreadyBooked() + one.conceptionsAlreadyBooked(),
+				running.conceived() + one.conceived(),
+				running.alreadyConceived() + one.alreadyConceived());
+	}
+
+	/**
+	 * Two regions' per-trigger counts, added key by key.
+	 *
+	 * <p>A union rather than a fixed set of columns: a region that composed nothing names no
+	 * composition trigger, and a founding is the sum of what its regions actually did. That is also
+	 * what lets Artifacts §9.1 gain a trigger without this method learning about it.
+	 */
+	private static Map<Identifier, Integer> mergeCounts(Map<Identifier, Integer> running,
+			Map<Identifier, Integer> one) {
+		Map<Identifier, Integer> merged = new TreeMap<>(running);
+		one.forEach((occasion, count) -> merged.merge(occasion, count, Integer::sum));
+		return merged;
 	}
 }

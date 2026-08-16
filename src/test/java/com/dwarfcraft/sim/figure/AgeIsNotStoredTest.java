@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.harness.SourceScan;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -18,38 +20,34 @@ import net.minecraft.resources.Identifier;
 
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * <b>A4's done criterion.</b> Age is nowhere stored, only computed; and a death carries the year and
- * cause it was decided with, never a span rolled at mint.
+ * cause it was decided with.
  *
- * <p>Both halves are the same argument. A stored age is wrong in every year but the one it was
- * written in, so keeping one means a write per figure per year — {@code figures × years} of writes
- * across a catch-up — to maintain a number that a subtraction already answers. A pre-rolled lifespan
- * is the same mistake pointed at the future: it is a ceiling that war, murder and beasts would then
- * override, so two mechanisms would be deciding one thing (§A7.1).
+ * <p>A stored age is wrong in every year but the one it was written in, so keeping one means a write
+ * per figure per year — {@code figures × years} of writes across a catch-up — to maintain a number
+ * that a subtraction already answers.
+ *
+ * <p><b>The lifespan guard used to live here and now lives in {@code DeathYearIsDerivedTest}.</b>
+ * §A7.2 amended §A7.1: a derived death year is permitted, so a scan for the word {@code lifespan}
+ * would now be forbidding the spelling of something the design allows while catching none of what
+ * actually matters about it. The two guards that replaced it are stronger and are about values
+ * rather than words — nothing persists a death year, and nothing outside the natural-death check
+ * reads one.
  *
  * <p>The scans are crude on purpose. Reflection catches a field added to a record; the byte check
- * catches one that reaches a save under another name; the source scan catches the concept coming
- * back at all.
+ * catches one that reaches a save under another name.
  */
 class AgeIsNotStoredTest {
-	private static final Path MAIN = Path.of("src/main/java");
-
 	private static final long SEED = 0x1234_5678_9ABC_DEF0L;
 	private static final RegionId REGION = RegionId.of(SEED, 3, -2);
 
@@ -103,21 +101,10 @@ class AgeIsNotStoredTest {
 		}
 	}
 
-	/**
-	 * Nothing anywhere rolls a span at mint. The word is the concept, and the concept coming back
-	 * is what this catches — a {@code lifespan} field would be the ceiling §A7.1 rejects.
-	 */
-	@Test
-	void nothingRollsALifespan() {
-		assertEquals(Set.of(), filesMatching(Pattern.compile("(?i)lifespan")),
-			"something reintroduced a lifespan; death is rolled each year from that year's state "
-					+ "(§A7.1), because most figures die of causes unknowable at birth");
-	}
-
 	/** No codec anywhere writes an age field, whatever type declares it. */
 	@Test
 	void noCodecWritesAnAgeField() {
-		assertEquals(Set.of(), filesMatching(Pattern.compile("fieldOf\\(\"age")),
+		assertEquals(Set.of(), SourceScan.filesMatching(Pattern.compile("fieldOf\\(\"age")),
 			"a codec persists an age; it is derived from birthYear and the year being asked about");
 	}
 
@@ -135,7 +122,7 @@ class AgeIsNotStoredTest {
 
 		Figure minted = Figure.restore(draft.id(), draft.name(), draft.race(), draft.birthYear(),
 				OptionalInt.of(1160), Optional.of(DeathCauses.OLD_AGE), draft.profession(),
-				draft.homeSite(), draft.parentage(), draft.deeds());
+				draft.homeSite(), draft.deeds(), Genome.EMPTY);
 
 		assertEquals(58, minted.ageIn(minted.deathYear().getAsInt()), "age at death is a subtraction");
 		assertTrue(minted.ageIn(1402) > minted.ageIn(minted.deathYear().getAsInt()),
@@ -150,15 +137,13 @@ class AgeIsNotStoredTest {
 
 	private static FigureDraft dead() {
 		return FigureDraft.living(FigureId.of(REGION, 1), NAME, id("dwarf"), 1102,
-				Identifier.withDefaultNamespace("mason"), Optional.of(SiteId.of(REGION, 0)),
-				Optional.empty())
+				Identifier.withDefaultNamespace("mason"), Optional.of(SiteId.of(REGION, 0)), Genome.EMPTY)
 				.died(1160, DeathCauses.OLD_AGE);
 	}
 
 	private static FigureDraft living() {
 		return FigureDraft.living(FigureId.of(REGION, 0), NAME, id("dwarf"), 1102,
-				Identifier.withDefaultNamespace("mason"), Optional.of(SiteId.of(REGION, 0)),
-				Optional.empty());
+				Identifier.withDefaultNamespace("mason"), Optional.of(SiteId.of(REGION, 0)), Genome.EMPTY);
 	}
 
 	private static String encode(Codec<?> codec, FigureLedgerData ledger,
@@ -167,50 +152,6 @@ class AgeIsNotStoredTest {
 		Codec<Object> untyped = (Codec<Object>) codec;
 		Object value = codec == FigureLedgerData.CODEC ? ledger : tombstones;
 		return untyped.encodeStart(NbtOps.INSTANCE, value).getOrThrow().toString();
-	}
-
-	/**
-	 * Which files match, looking at the code only.
-	 *
-	 * <p>Comments and string literals are stripped first, so that documenting why there is no
-	 * lifespan does not read as one. The scan is about what the build does, and prose explaining a
-	 * rejected design is the opposite of reintroducing it — a guard that fired on its own rationale
-	 * would train everyone to stop writing the rationale down.
-	 */
-	private static Set<String> filesMatching(Pattern pattern) {
-		Set<String> matched = new TreeSet<>();
-
-		for (Path source : sources()) {
-			if (pattern.matcher(code(read(source))).find()) {
-				matched.add(source.getFileName().toString());
-			}
-		}
-
-		return matched;
-	}
-
-	/** {@code source} with block comments, line comments and string literals removed. */
-	private static String code(String source) {
-		return source
-				.replaceAll("(?s)/\\*.*?\\*/", " ")
-				.replaceAll("(?m)//.*$", " ")
-				.replaceAll("\"(\\\\.|[^\"\\\\])*\"", "\"\"");
-	}
-
-	private static List<Path> sources() {
-		try (Stream<Path> files = Files.walk(MAIN)) {
-			return files.filter(path -> path.toString().endsWith(".java")).toList();
-		} catch (IOException failure) {
-			throw new UncheckedIOException("cannot walk " + MAIN.toAbsolutePath(), failure);
-		}
-	}
-
-	private static String read(Path path) {
-		try {
-			return Files.readString(path);
-		} catch (IOException failure) {
-			throw new UncheckedIOException("cannot read " + path.toAbsolutePath(), failure);
-		}
 	}
 
 	private static Identifier id(String path) {

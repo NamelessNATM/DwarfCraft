@@ -24,6 +24,3109 @@ brought into line afterwards, so drift is the expected failure mode.
 
 ---
 
+## How this file is numbered
+
+One version per body of work, cut **when the work is built and its suite passes**,
+not when it is designed. Unbuilt work sits under `[Unreleased]` and takes the next
+number on the day it ships.
+
+Section shape is fixed: **Added, Changed, Fixed, Removed, Notes, Research,
+Measured** — omit any that are empty, never invent a new one, and never repeat one within an entry.
+
+**A version may be cut with deliberate failures**, provided each is a `fail(...)` naming what closes
+it and the entry lists them at the top. A suite red on purpose is a record; a suite red by accident
+is a defect, and the difference has to be legible on a first build without reading the code. Scope belongs at the
+top of an entry, above the sections, along with any decision deferred to a later
+entry so the later pass does not re-litigate it.
+
+*0.7.0 was cut retroactively.* It sat under `[Unreleased]` carrying the line
+"design and research only — nothing built" above three hundred lines of shipped
+code, a duplicated `### Measured` heading, and its sections in an order no other
+entry uses. The number is what makes a body of work closed; without it, finished
+work keeps accumulating in the same open section and the entry stops being
+readable at exactly the point it becomes the record.
+
+`mod_version` in `gradle.properties` is the counterpart and is currently 0.1.0
+against this file's 0.9.0. Either it tracks this number or the numbers here are
+labels pretending to be releases. **Eight versions of drift is past the point where
+catching up is a decision** — set it to 0.9.0 with this cut, or delete the claim
+that these numbers are releases.
+
+---
+
+## Where this is going
+
+Not a roadmap and not for publishing — stated intent, recorded so a new thread
+doesn't have to infer it.
+
+**Villagers are replaced, entity and all.** Dwarves, elves, humans, goblins and
+the rest, with models and textures authored for this project. Vanilla breeding
+goes with them — feeding two of anything produces no child, and births come from
+the annual sweep and nowhere else.
+
+*This overrides an earlier decision recorded here, and the reasoning behind that
+decision still holds — it was simply outweighed.* Keeping the vanilla entity as a
+carrier preserved trading, workstations and points of interest for free. The races
+have to fight, mine and build, and a villager does none of those. **The bill is
+therefore real and should be paid deliberately rather than discovered:** a
+surveyed race mod that registered its own entities had to rebuild trading from
+scratch and lost profession levelling, restock cycles, price drift, the Hero of
+the Village discount and finite stock; jobs became a menu choice rather than a
+workstation claim, so no lectern-to-librarian pathfinding and no job loss when a
+block breaks. Each of those is its own decision — rebuild, or drop and say so. The
+failure mode is not choosing, and learning which were dropped by playing.
+
+*What survives from the villager work:* the race table is keyed by entity uuid
+rather than by villager, so it carries across, as does forgetting a race when its
+entity dies. The zombification carry becomes moot rather than wrong.
+
+*And worth keeping in view:* the birth pipeline is complete and measured and
+touches no entity at all. A world founds, marries, conceives and bears children
+with nothing rendered anywhere. The entity work gives those people somewhere to
+stand; it is not what makes them exist.
+
+**NPCs have to leave home.** A knowledge pool is only as good as what gets into
+it, and today nothing walks anywhere — so nobody sees a ruin, nobody hears a
+rumour at second hand, and a book about a lost hoard has no author who could have
+known. Travel is what makes the literature system's non-omniscient narration mean
+something rather than merely be true: a writer who never left produces a thin
+book because they know little, which is correct and dull. The interesting case is
+the one who went, saw part of it, and got the rest wrong. This lands on the
+rumour work in Entry 53 and on whatever gives a figure a position in the world.
+
+**Races need to fight, mine and build**, none of which a villager does. Two of
+those — live warfare and villager construction — are already deferred features.
+The likely shape is extending the villager brain rather than replacing the
+entity: activities, tasks and memory modules can be added by mixin, and mods do
+this routinely. The parts that will actually hurt are that villagers carry no
+attack attributes, that vanilla's panic and flee tasks run at high priority and
+would need suppressing for anyone holding an axe — surgery on vanilla behaviour
+rather than addition — and that mining needs block-breaking and pathfinding to a
+target block, which the villager brain has no notion of.
+
+*The animations are not part of that cost.* Swinging, mining and placing are all
+animated on the player already; the work is driving those poses from a mob rather
+than authoring them. Worth knowing before anyone budgets art for it — the
+expensive half here is behaviour, not animation.
+
+**Whichever entry takes that on must re-examine §9.1 explicitly rather than
+inherit it.** If extending the brain turns out to cost more than a purpose-built
+entity, that is a finding with an argument behind it. If it is inherited silently
+and then quietly worked around, it is the drift this project treats as the
+expected failure.
+
+**Each race gets its own architecture.** Dwarven halls, elven settlements and so
+on, rather than one village layout reskinned — which lands on the same site work
+as the settlement layer below, and on Entry 34's finding that a site's type is
+decided by which code path built it.
+
+Art spec, so it is drawn once: a full-colour 64×64 base skin per race for
+identity, plus **fully greyscale** part overlays — hair, beard, ears at minimum —
+tinted at runtime. Greyscale is what lets one hair file serve every hair colour a
+gene will ever produce. Drawn flat, with no shading baked toward a hue, or every
+tint renders muddy.
+
+**Villages become settlements inside civilizations.** Hamlets, towns, fortresses,
+kingdoms — a village that belongs to something, has a history, and is named by
+it. Most of this layer exists already: sites founded before the years run, reigns
+and wars as dated spans. ~~Civilizations~~ — **struck 2026-08: no civilization is
+ever created outside a test.** The type, the work-list producer and the stages
+that walk it all exist, and in every real world they iterate an empty list. Five
+consumers are already waiting on it, and three files document the gap in place
+rather than stubbing around it. What is missing is its connection to
+the ground, and that is **site realisation**, already the largest item in *Not
+working* and the same blocker that keeps books unfindable. It is one piece of
+work that unblocks two systems.
+
+**And it now carries the ceiling on births.** A settlement founded by one couple
+cannot have a third generation — 84% of settlements are one couple, their
+children are all full siblings, and the kin filter refuses every pair the site can
+offer. This is not a marriage problem or a birth problem; both were measured
+working. It is that a site holds seventeen living residents descended from one
+pair with nothing moving between sites. The two fixes are **more founding couples
+per site** and **migration**, and DF has both — its sites are founded with
+populations across many households, and Entry 35c found household migration
+between them. Whichever entry takes site population on should expect births to
+start compounding the moment it lands, and should measure that rather than assume
+it.
+
+The open design problem there: vanilla ships villages, outposts and strongholds,
+while Entry 34 finds eight site types decided by which code path built the site.
+Mapping eight onto three under the adopt-don't-replace rule is its own entry
+pass, not something to improvise inside another version.
+
+---
+
+## [0.9.0] — Literature: the bound and whereabouts
+
+Entry 2d's implementation pass, D1 through D10. Built, measured, and cut with one deliberate
+failure listed below.
+
+**D11 does not close and is not waiting on this work.** It asks whether a founding produces
+same-author, same-subject works across different years, and D10 answered it as far as it can be
+answered: zero, because the event log has no writers and no work carries a subject reference. The
+measurement returns when the log does, and D10's founding test fails on its own premise the day
+that happens. Moved to *Open* rather than held here.
+
+*The Knowledge/professions section below stays `[Unreleased]`* — it is design-only and its own body
+of work. Folding it in would put built code and an unbuilt design record under one number, which is
+the shape 0.7.0 was cut retroactively to undo.
+
+**This entry's suite carries one deliberate failure**, per this file's rule that a red on purpose
+must name what closes it:
+
+| Marker | Closes with |
+| --- | --- |
+| `PerSiteCopyingTest.collectionSizesDiverge` | Cross-site copying — a site network to acquire titles from. **Not** by re-pointing the budget at volumes, which would be arithmetic bent to make a marker green |
+
+### Scope
+
+In: deleting the per-author work cap; the `Whereabouts` location model and its two writers, mint
+and death; holdings as a set of work ids; the generation copy budget; the subject-pool cache;
+editions as a derived query.
+
+Out, and held rather than forgotten: the scattered/shelved bit (only realisation reads it, and
+realisation does not exist — a persisted field with no reader is the failure declined six times
+in 0.8.0); live copy orders (occupation layer, blocked on the races rework); baking first
+realisation (blocked on realisation, D3 is its precondition); relatedness by narrative payload
+(the event row has one flat related-objects list and no writers).
+
+### Added
+
+- `AuthorshipIsNotCappedTest`, three scans on the `SourceScan` harness: no cap-shaped constant in
+  `src/main/java`, no comparison of a composed-work tally, no condition left in the scribe
+  producer. **Mutation-checked in both forms** — a constant of five and an inlined `< 5` — each
+  confirmed to fire, then reverted. The `practice < 0` argument validation is whitelisted rather
+  than excluded by pattern, so the one legal comparison is named instead of hidden.
+- Failure messages name the reason rather than the rule: **a re-tuned cap is the same misreading
+  at a new number.** The guard exists to stop a plausible-looking replacement, not to protect a
+  constant.
+- **`Whereabouts`** — sealed interface, three records, tagged dispatch on a `Kind` enum following
+  the `ReferenceTarget` idiom. Illegal states are **unbuildable rather than forbidden**: no
+  optional pair that permits both-set and neither-set, so there is no rule for anyone to break.
+  `Nowhere` is a shared instance held on the record so the enum initialiser can name it without an
+  init-order dependency on the interface.
+- `ArtifactRecord.where`, with **`movedTo` replacing the whole slot** rather than merging — a
+  merge is how a work ends up at a site and on a person at once.
+- `WhereaboutsTest`: per-state and whole-ledger NBT round-trip with all three states present, the
+  disk tags, whole-slot overwrite, mint placement, and a hand-built v1 file parsing to `Nowhere` at
+  version 2. Plus `permittedSubclasses().length == Kind.values().length` — **the part
+  exhaustiveness the compiler cannot check**, so a fourth state cannot land without its dispatch
+  arm.
+- **`Editions.of(author, corpus)`** — one author's works folded into chains keyed by `SUBJECT`
+  target and ordered by composition year, **tie-broken on work id so a reload does not reshuffle a
+  bibliography**. Nothing stored. `revisited()` picks out the chains that are actually editions.
+  Absent is not a key: a work with no subject is in no chain rather than in a subjectless group.
+- The no-stored-link guard in two halves — a reflective walk of `WrittenContent`'s reachable slots
+  and a source scan — **proven to fire against four unshipped field names and proven not to fire on
+  `dataVersion` or on prose arguing against the field.** Both directions, which is what stops a
+  guard being either decorative or noisy.
+- `aFoundingProducesNoChainsAndThatIsTheCorrectAnswer` runs a real three-century founding and
+  asserts *why* the answer is empty — works exist, subject references are zero, therefore no chains.
+  **The premise assertion fails first when the event log gains writers**, naming what to change. An
+  empty result that cannot be mistaken for a working one, which is what every deferred measurement
+  in this file has needed.
+- **`NarrativeReferences` draws instead of ranking.** Empty pool returns nothing and takes no
+  draw; otherwise a uniform pick with retries, **redrawing over the whole pool rather than over the
+  survivors**, so the draw stays uniform over membership. That is DF's shape exactly, and drawing
+  over survivors would have biased it in a way no count would show.
+- `References.Subjects.advance` **reads and advances in one call, deliberately** — an engine that
+  only read would compose from a pool somebody else last refreshed, and a stale pool is
+  indistinguishable in output from a small one.
+- `EventLog.event(EventId)` — one lookup per work is what *no per-work scan* costs. `EventLog.of`
+  refuses two rows under one id, and an empty answer is legal, which is what the retries exist for.
+- `theSubjectIsDrawnUniformlyAndNotByImportance`: 4,000 draws over a four-event pool where one event
+  outranks the rest 10,000-to-1 — **the exact fixture the old scan would have answered identically
+  every time** — asserting each entry within 25% of its share. A test that fails against the
+  implementation it replaced, rather than merely passing against the new one.
+- `anEmptyAnswerSpendsNoRandomness` **re-read rather than re-run**, its javadoc recording that it
+  was free against an engine that drew nowhere and is load-bearing against this one. Assert the
+  premise, applied to a test whose meaning changed while its text did not.
+- **`SubjectPool`** — immutable `(held, cursor)`, resuming at the cursor and **returning `this`
+  when there is nothing new**, so identity is what tells the store there is nothing to dirty. Under
+  the cap it appends in log order; at the cap an event lands on one slot and takes it only by
+  **strictly** outscoring the incumbent, so ties keep what is there — matching DF's comparison
+  exactly. Importance is copied in beside the id so the comparison never returns to the log. **No
+  dedupe and no retire**, per the design: the same subject staying is what makes editions.
+- `SubjectPoolData` / `SubjectPoolStorage` — `dwarfcraft:subject_pools`, one pool per author,
+  sorted encoding, duplicate-author files refused, registered in `SaveIntegrity.types()`. **A row
+  appears the first time an author reads the log even if they kept nothing**, because the moved
+  cursor is the point of the row — the same absent-versus-empty distinction `enroll` made in 0.8.0,
+  arrived at independently.
+- 18 tests over a synthetic log, including **cursor resume proven by a spy predicate that records
+  what it was offered** — second pass nothing, after new events only the new ones. An assertion
+  about what a stage *was asked*, rather than about its answer, which is the only way a resume bug
+  shows up at all.
+- **`wanted` draws and hands back, never refusing** — empty only in a scope that has written
+  nothing. `desiredCopies()` is gone from the seam, taking `RegionLibrary`'s seven-argument
+  constructor and `Library.none()`'s override with it.
+- `CopyIsNotAMintTest.nothingOnTheGenerationClockConsultsTheDesiredCount`: no file outside
+  `Library.java` names the count, `Library.java` names it on **exactly one code line** with javadoc
+  stripped so prose about the rule does not read as applying it, and nothing on the copying path
+  contains the word in code. Structural for the reason the three tests beside it are — **a
+  reinstated refusal has no symptom for four centuries.**
+- **`copyBudget(site)` = `min(20, held(site).size() / 3 + 1)`**, a `default` so no implementation
+  can answer a different number, and **it takes a site and nothing else** — with no source in the
+  signature, the inversion that would read the wrong collection is unbuildable rather than
+  forbidden. It probes the holdings set rather than folding `volumes` over three centuries of
+  events.
+- `PerSiteStage` reads the budget **once before the attempts**, so a copy landing this year cannot
+  buy another attempt in the same pass. The existing 1-in-6 year roll is left alone as a separate
+  dial.
+- `CopyBudgetTest` covers shape, cap, and the inversion by name: a 3-work library beside a 300-work
+  one gets 2 attempts, not 100.
+- **`Holdings`** — place → set of work ids, indexed both ways. `add` returns whether it was new;
+  `places(work)` is a probe on the reverse index rather than a walk over every shelf; `size(site)`
+  is the distinct-work count D8's budget reads, so it grows with the collection and not with copies.
+  Monotone, no removal — an operator-deleted work is settled against the content ledger at read
+  time, as everywhere else.
+- **`TreeMap`/`TreeSet` over an explicit id comparator, and no `Set.of`/`Set.copyOf` anywhere.**
+  Iteration is id order in every JVM, so the copy pass's seeded draw survives a region being dropped
+  and re-derived — the salted-factory reproducibility bug, avoided at the point it would have been
+  invisible.
+- **A second Java trap, adjacent to that one:** empty views are `TreeSet`-backed with the
+  comparator rather than `Collections.emptyNavigableSet()`, which orders naturally and would make
+  `contains` cast a `WorkId` to `Comparable` and throw. An empty collection that behaves differently
+  from a populated one is a defect that only fires on the path nobody tests.
+- **`ProvenanceIsAQueryTest`, in four layers.** Whole component lists for every record that carries
+  an object — including `Nowhere` staying fieldless and `Whereabouts.Kind.values().length == 3` — so
+  **the defect arrives as an addition and a list refuses additions**. A name-shape rule over the
+  four content records, allowing a word between qualifier and noun so `lastKnownSite` is caught and
+  not only `originSite`. The same shape scanned across `src/main/java`, catching the field arriving
+  where no list enumerates it — an index inside a saved-data type, say. And **the fold it replaces
+  is exercised**: two displacements reconstructed through `historyOf` while the slot says only where
+  the book is now.
+- **The `composedAt` allowance is anchored rather than merely written down.** The test asserts
+  `WrittenContent` still carries the field it is careful about, so renaming or dropping it makes the
+  guard knowingly stale instead of quietly permissive.
+- Mutation-checked in both directions: a `Map<ArtifactId, SiteId> originSite` injected into
+  `ArtifactLedgerData` made the scan fail, reverted clean; and an unshipped private record carrying
+  `originSite`/`previousLocation` is the component rule's positive control.
+- `source` was **dropped from the qualifier vocabulary deliberately** — `[a-z_]*source` matches
+  `resourceLocation`, and `cameFrom`/`departed` cover the phrasing without it. A guard that cries
+  wolf is worse than a slightly narrower one, because the response to a noisy guard is to stop
+  reading it.
+- **`SiteShelf.volumes` takes a year.** A point-in-time fold over compositions and copy events,
+  both of which already carry one — **nothing new is stored**, and the mint asks with the work's own
+  composition year. `RegionScratch`'s method reference still binds; only its comment changed, to say
+  *when* rather than *as of*.
+- **`Displacement(artifact, from, to, year)`** — both ends, because a trail needs both and because
+  it is what makes a re-commit recognisable. **No `cause` or `taker` column shipped empty for
+  looting**, which is the held-not-stubbed discipline applied where it is most tempting to break.
+- `ArtifactLedger.displace` rewrites the slot and stamps the row **in one call, so no caller can do
+  one half**. Re-installing a move already made is a no-op recognised by the destination; an object
+  at neither named end is refused rather than overwritten. `historyOf(id)` is the provenance query
+  D6 exists to protect.
+- The log lives in `ArtifactLedgerData` **beside the records rather than in its own saved-data
+  type** — two types would let a crash between two writes leave a book somewhere with no account of
+  how it got there. `dataVersion` 3, v2 read back with an empty history, with a load test.
+- `/dwarfcraft ledger` prints locatable objects and how many times anything has moved.
+- **The mint's carried fallback**, and the shelf question it asks: *does this place keep books at
+  all*, answered off what the place has actually kept — `volumes(composedAt) > 1`, since composing
+  already put the work itself there. **No building identity, no site record, no new stored field**,
+  reusing the fold `SiteLibrary.volumes` already takes. `SiteShelf` is the one-question seam;
+  `Library.volumes` is a `default` derived from holdings, so no implementation can answer a
+  different number than its own contents.
+- `aRealPassStampsBothOrigins` runs a real scratch buffer — two sites written at twice, one once —
+  and asserts the third work is carried by the figure who wrote it. **It fails if the fallback is
+  removed**, which is what separates it from a test that merely exercises the happy path.
+- Two `CompositionStageTest` cases replacing the two cap tests — an author writing a fourth work
+  across four centuries, and the scribe list equalling the living including authors who have
+  already written. **The second runs to year 60 rather than 400**, because the founding cast is
+  dead by 400 and an empty list would have passed vacuously. Same class as 0.7.0's drain
+  assertions: a test asserting the fixture's luck rather than the code.
+
+### Changed
+
+- `ScribeListProducer` admits `book.living()` unconditionally. No branch, no `Deeds` import.
+- `ArtifactLedgerData` at `DATA_VERSION = 2`, `writing(2).alsoReading(1)`. **The v1 reader is
+  frozen and kept permanently**, not retired once dev worlds turn over — that is what §S6.5 costs
+  and the cost is the point.
+- `WorldgenProxyMint` stamps `AtSite(work.composedAt())`, read off the work, so a re-run of the
+  pass stamps the same location for the same reason it mints the same id.
+- **Holdings folds over the slots — one structure, not two.** Composed-here counts a work only
+  while nothing tracks the object; once it has a proxy it is counted from its slot and from nowhere
+  else. Anything whose slot names a place counts there, written there or not, so **a book carried
+  in and put down is on that shelf**. Copy events are untouched: a copy is a different object and
+  stays where it was made.
+- `Originals`, a two-question seam (`at(site)`, `isLocatable(work)`) keeping `work` independent of
+  `artifact`, both answered by reading `ArtifactRecord.where` and nothing else — so the halves
+  cannot disagree with each other either. **`SiteLibrary` has no constructor that omits it**, so a
+  shelf ignoring the slots cannot be built, and `SiteBooks` passes the ledger's own view so what a
+  chest may roll and what lies in the room read one slot.
+- `ShelfFollowsTheSlotTest` asserts unrepresentability **by exhaustion rather than by example**:
+  three sealed kinds across two sites is every location a book can occupy, each asserted against
+  every shelf, with a `Kind.values().length == 3` guard so a fourth state has to come here and be
+  enumerated. It lives in `sim.artifact` because `ArtifactLedgerData.put` is package-private — a
+  shelf assembled anywhere else cannot state a location at all.
+- **`originalsFrom(SiteId, ContentLedger)` became `originalsAt(SiteId)`**, selecting on the
+  location slot rather than resolving each proxy's work to compare `composedAt`. **The
+  `ContentLedger` parameter disappeared** — placement no longer needs the content ledger at all,
+  which is the clearest possible evidence it had been reading the wrong record. Renamed as well as
+  rewritten: *from* is a provenance word, and leaving it would re-seed the confusion.
+- `SiteBooks.available` now deducts the shelf copy only for an original actually in the room. **A
+  real behaviour change:** a work written here whose original walked off no longer suppresses a
+  chest draw of its ordinary copies. The one-locatable-object-one-place invariant holds more
+  tightly than before rather than less.
+- **No ledger-level mover ships.** A transition that moves a work without minting an event is
+  D4/D5's to add *alongside* its event, so the two cannot come apart.
+- Doc comments in `WorkListKeys.SCRIBE`, `Library.compose`, `Judge`, `LiveComposition`,
+  `AnnualCycle`, `PerSiteStage` and `CompositionStage` corrected in place — each now names the
+  eligibility gate as what bounds production. Seven files asserting a rule that had been deleted
+  is the stale-comment class again, and the one about *another* file's behaviour goes stale with
+  no signal.
+
+### Removed
+
+- **`MAX_WORKS_PER_AUTHOR` and the gate reading it.** Nothing else read the constant.
+- `DeedCounts.count` **kept, with reason**: `CompositionStage` reads the same tally as `practice`,
+  and `NotabilityFilter`, `FigureCodecs` and `FigureCommand` all call it. A query that survives
+  because it has callers is different from one that survives because nobody checked, and the
+  difference is recorded rather than assumed.
+
+### Notes
+
+- **The cap was a misreading, not a divergence.** DF's gate counts *artifacts the figure is
+  carrying* — a vector of held artifacts of any kind, not a book list. Three carried heirlooms
+  block composition as hard as three carried books; a scholar who shelves everything they write is
+  never blocked; and the vector drains on deposit or death. It throttles itinerant hoarders and
+  nothing else. `MAX_WORKS_PER_AUTHOR = 3` was recorded in 0.8.0 as matching DF exactly. **It
+  matched nothing.**
+- Deleted rather than re-tuned. **A constant that bounds the wrong quantity is worse than none**,
+  because it reads as a solved problem — the same argument as `MANUSCRIPT` surviving two versions
+  behind a named constant.
+- **Removing it does not change the over-production estimate, it makes it visible.** §2.4 already
+  records generation admitting everyone alive against DF's nine professions at one year in ten.
+  The cap was never holding that down; C5f is.
+- **`Judge.PRACTICE_SHIFT = 8` was sized against a maximum practice of two.** Uncapped, quality
+  saturates `MAX_QUALITY` after roughly thirteen works. Documented at the constant rather than
+  changed — it is a §2.6 curve question, and **re-tuning it here would be the bound returning by
+  another door.** Flagged as out of D1's scope rather than fixed quietly.
+- **The v1 migration stamps `Nowhere`, and the alternative was ruled out on design rather than
+  cost.** Threading `composedAt` from the ContentLedger into the ArtifactLedger's v1 reader is a
+  cross-ledger reconciliation at load time, and §2.1 forbids repair passes categorically — doing it
+  once establishes the pattern for every later bump. Extending v1 in place was also declined:
+  B1b's outright-replacement precedent does not apply, because generation-time proxy minting works
+  and dev saves therefore hold real records rather than an empty header.
+- **Two document conflicts were caught by asking rather than picking.** §2.4's sketch showed
+  `AtSite(site, structure, scattered)` while the task list held both extra fields as unshippable.
+  Site alone ships: nothing can allocate or resolve a `BuildingId`, and minting an `IdKind` now
+  would guess at a scheme the realisation work decides. Corrected in both files, with an *Open* row
+  recording that structure-level whereabouts is **staged, not dropped** — the migration is one
+  component on a sealed record.
+- **The carried case is ordinary, which is what makes D5 possible.** It is every first work of
+  every quiet place; a site becomes shelf-capable once copying puts a second book there. A fallback
+  that never fired would leave displacement with nothing to displace.
+- **The shelf rule is keyed on the wrong axis and that is accepted, not unnoticed.** DF asks
+  whether the site *has a library building* — structural, decided when the site was built. Ours
+  asks whether books have accumulated. A large town's first author carries their work off exactly
+  as a hamlet's does, because nothing yet distinguishes them. It produces the right kind of
+  variation on the wrong signal, and the real rule arrives with buildings and site types. Recorded
+  because a working proxy reads as a settled decision and survives.
+- **Two structures now answer "what is at this site", and they disagree.** `volumes` counts the
+  work just composed even when that work is then stamped `Carried`, so every site's count is
+  already inflated by one. D5 compounds it: a death that moves a work out of a site leaves the
+  count untouched. CC caught the same defect in `originalsFrom` selecting by `composedAt` rather
+  than `where()` and correctly declined to fold it into D4 — **it is one class with two instances**,
+  and both are now tasked (D4b, D4c) ahead of D7, which would otherwise build a persisted holdings
+  set on top of the disagreement.
+- **D6's first wording was too broad and is corrected.** It forbade storing "where it came from",
+  which would have outlawed `composedAt` — authorship metadata that page one displays and §2.6
+  weighs proximity by. What the guard forbids is a record of where the *object has been*.
+- **The founding carries nothing, and the cause is a time, not a record.** 713 proxied works
+  across 14 civilized regions, zero carried. `freeze` hands the mint a shelf folded over the pass's
+  *final* holdings, so every settlement that ever wrote anything already keeps books by the time the
+  question is asked — **whether a book was carried depends on what its village wrote two centuries
+  later.** D4b was the same defect against the wrong record; this is it against the wrong moment.
+- **Three DF constants have now been re-picked without argument in two tasks** — `CAPACITY = 32`
+  against 100, a splitmix slot function against `id % capacity`, and `ATTEMPTS = 8` against 10.
+  None is a defect and each is small; **together they are a pattern**, and the standing rule is
+  retroactive, so all three are provisional. The rule to state once rather than three times:
+  **where DF has a number, take DF's number unless the divergence carries an argument.** A
+  re-picked constant is the cheapest kind of drift to introduce and the hardest to notice, because
+  nothing fails.
+- **The pool persists into a log that does not, and the cursor makes that worse than it looks.**
+  Pooled ids can outlive their rows, which the retries handle — but the *cursor* persists too, so
+  after a reload an author's pool holds dangling ids and a cursor asserting those events were
+  already read. If the log later gains writers without gaining persistence in the same change,
+  every reload leaves authors with unresolvable subjects **and no way to re-acquire them**, which is
+  strictly worse than an empty pool. **A cache that outlives its source is a lifetime inversion**,
+  and it is the only one in the project. Recorded rather than fixed, because the fix belongs to
+  whatever writes the log.
+- **§2.4 carried two contradictory pick rules and the older one is in the tree.** Its narrative
+  paragraph said the log is *scored by importance, and the winner harvested* — the pre-cache
+  reading — while the cache section added later says importance governs retention. DF does the
+  second: importance decides what the pool keeps, and the pick is a **uniform draw with retries**.
+  The doc is corrected and D9b wires it. **This is a correction toward DF, not a regression** —
+  scoring the pick by importance has every scholar of a generation writing about the same war,
+  because one event outranks everything for all of them.
+- **`CAPACITY = 32` where DF holds 100, with no argument attached.** The standing rule is DF as-is
+  unless the mechanic cannot translate, and it applies retroactively, so this is provisional until
+  someone states why. There may be a real one — figures are already 43% of the world file (1i) and
+  a per-author array is exactly that cost — but **save size is an argument to make, not to assume**,
+  and the number materially sets how repetitive an author is.
+- **The slot function is a splitmix64 mix where DF takes `id % capacity`.** Same class: a
+  divergence without an argument. Modulo over sequential ids distributes perfectly evenly, so the
+  mix is not obviously better and is not what DF does.
+- **The cache is built and unwired**, which is the fifth mechanism in this series that is correct
+  and inert. Deferring the wiring was right — drawing from the pool changes which event wins and
+  spends randomness where the engine currently spends none, which is its own change and not part of
+  landing a store.
+- **`DESIRED_COPIES` survives with no reader, and the guard is what makes that legitimate.** 0.8.0
+  named the pattern — *a named constant reads as resolved and will survive if not tracked* — and
+  then marked two placeholders rather than tracking them. Here the constant is kept for the live
+  census that will read it, and a structural test pins it to one code line, so it cannot be quietly
+  re-consulted. **First time in this file that marking has been replaced by tracking**, and the
+  right resolution for every remaining placeholder.
+- **Replacing the old assertion beat deleting it, and the instruction to delete was wrong.**
+  `noPlaceEverHoldsMoreThanTheCopiesItWants` was falsified by the change, and 0.8.0's precedent is
+  that such an assertion loses its point rather than being widened. But
+  `nothingStopsAPlaceAtACountOfCopies` is not a weakened version of it — it is the **negation**,
+  asserting some shelf passes the number the refusal used to stop at, so it fails if the rule comes
+  back. A design change that falsifies an assertion sometimes hands you a better one pointing the
+  other way.
+- The prediction held exactly: all six settlements still 99 of 99, **set saturation unchanged**,
+  because removing the refusal grows volumes and not titles. Recorded because a prediction stated
+  before a measurement and confirmed by it is worth as much as a surprise.
+- The marker labels read C1b and C4c in this report and the `C1g` does not recur. Treating that as
+  settled rather than asking again.
+- **The budget moved the number D2 flagged and not the one D8 asked for.** Copy events 2,134
+  against 1,345 at the same seed and dials, +59% — copies per work from 0.533 to roughly 0.845, so
+  the capacity limit D2 identified is genuinely relieved. **Collections did not diverge**: max 40,
+  p90 29, median 22, none empty, across 115 places.
+- **And the reason is not the budget.** Two things flatten it upstream. `wanted()` still refuses a
+  draw once a site holds `DESIRED_COPIES` of a work, so every place saturates on everything its
+  region ever wrote — six settlements, four centuries, all ending 99 of 99. And **a founding gives a
+  region one site**, so nothing travels and a collection is simply what that region composed.
+- **Only the first of those is ours to fix now, and switching the budget to volumes is declined.**
+  §2.4 says the generation clock consults no desired count — that census belongs to the live clock —
+  so removing the gate is correct on its own terms and is D8b. But it will not produce divergence
+  either: places would make more physical copies of works they already hold, growing volumes while
+  the set stays saturated. **DF's budget is over the deduped set**, and its divergence comes from
+  acquiring titles *from other sites* — a per-civ pass across a site network. Ours has no network.
+  Re-pointing the budget at volumes would make the test green by measuring a different quantity,
+  which is the widened-guard failure this file names three times.
+- **So the red test's closer is cross-site copying, not the desired-count removal**, and its
+  message should say so. This is the third mechanism in the D series that is correct and inert —
+  displacement, the shelf signal, now the copy budget — **and all three block on the same work**:
+  sites that interact, populations that support more than one settlement per region, and figures
+  who travel. That is one entry, and it is now the ceiling on this whole section rather than one
+  item in it.
+- **Per-site copy counts left the shelf and went back to the log.** A tally beside a set is the
+  second answer D4c exists to prevent, so `copies(work, site)` folds the composition and copy logs
+  directly. It costs O(events) where it was O(1), once per site-year at worldgen over a few hundred
+  events — **and D8 removes the call entirely**, so an index would be a cache added for one task's
+  duration. Declined on that basis, with the condition stated: if D8 slips, this comes back.
+- **The global derived shelf keeps its counts, and that is not an exception to the set rule.** The
+  set governs *membership* — does this place hold this work — which is what the ledger, the fame
+  query and D8's budget all ask. Multiplicity is a different question, answered from the copy log,
+  and `SiteBooks` weights a ruin's chest draw by it deliberately: a work with three copies on a
+  shelf is three times as likely to turn up. Both are folds over one source, so there is no second
+  structure and nothing can disagree. Converting it would delete designed behaviour to satisfy a
+  rule that was never about it.
+- **A guard asserting an absence has to assert the presence of what replaced it**, or it passes
+  in the world where nothing works. D6 would have been green on a tree that had deleted the trail
+  entirely — nothing stores provenance is trivially true when nothing answers provenance either.
+  Exercising `historyOf` inside the same test is what makes the absence mean *replaced* rather than
+  *missing*. **New working practice**, and the sharpest thing to come out of this task.
+- **The guard's boundary, stated rather than left implied.** It catches provenance by record
+  membership and by name shape. What it cannot catch is a provenance field with an innocuous name
+  in a class no component list enumerates — no scan reads intent. That residual is the price of a
+  guard with no false positives, and it is smaller than the alternative.
+- **The known-red set is three, but its labels disagree with this file.** 0.8.0's marker table names
+  C1b, C1c and C4c; two reports since have written C1b/C1g/C4c for the same three tests. Either the
+  markers in the tree drifted from the table or the reports are misreading them, and **a marker
+  whose name nobody can resolve is a red test that stops closing anything**. One line of
+  confirmation, not a chase. Recorded here because calling it a mislabel after one occurrence was
+  premature and it recurred.
+- **D4d measured before deciding, and the structural failure did not happen.** Both sides are
+  non-zero across 16 regions: the fold bootstraps rather than deadlocking, and
+  `aFoundingProducesAWorkSomebodyDiedHolding` went green with no assertion touched.
+- **But carried is exactly one book per writing site, always its first, in every region.** The gate
+  is monotonic — once a place holds two volumes it never falls back — so *carried* cannot mean
+  anything except *the first manuscript this place ever produced*. Three centuries of history give a
+  site precisely one book that can travel. **Composition-year timing was necessary and is not
+  sufficient**: a signal derived from holdings can only open the carried branch once, before there
+  are any holdings.
+- **The signal change is held, not deferred vaguely, and the trigger is named.** Not population,
+  whose own *Open* row records it measured at 0.067 against a 0.5–19.2 band with a site's founding
+  headcount as its permanent ceiling — a threshold on that would be doing all the work against
+  numbers the site-population entry is expected to move. Not site type, which is the real answer and
+  its own pass. **Held until site realisation and population land**, which is already one piece of
+  work unblocking two systems and now three. Tuning against a denominator about to grow is 0.7.0's
+  conditional-rate finding.
+- **A guard asserts the thin shape rather than tolerating it**: carried works equal the number of
+  writing sites, naming what closes it. *Thin* reads as working and survives, which is what
+  `MANUSCRIPT` did for two versions — and by this project's own third-occurrence rule, **a guard
+  holding only under a premise narrower than its name must assert the premise.** It fails the day
+  the signal improves, which is the point.
+- **And the obvious fix may invert the failure rather than close it.** The rule is self-referential:
+  shelf-capability is derived from holdings, and holdings are what shelving produces. Asked as of
+  the composition year, a site's first work carries, so it counts nowhere, so the second work also
+  carries — and the site may never accumulate anything to become shelf-capable with. It could go
+  from every work shelved to every work carried, which is equally wrong and harder to notice.
+  **D4d measures before it builds.**
+- **The wrong-axis note from D4 has now produced a concrete failure**, which is what it was recorded
+  for. DF asks whether a site *has a library building* — structural, decided at construction, and
+  independent of what the site owns. Every inventory-derived proxy has this self-reference; the real
+  fix is a signal that is not downstream of the thing it gates.
+- **Displacement cannot move a book yet, and will not until NPCs travel.** Home is fixed for life
+  and composition draws its authors from where they live, so where a figure dies is where they
+  wrote. The layer is complete, tested per case, and **inert** — the same shape as the belief layer
+  having no producer, and recorded as such rather than counted as working.
+- **The scattered-bit cost is now real and stays unpaid.** A work displaced to the shelf-less
+  village that handed it over reads as shelved. Written down, not closed by adding the field.
+- **The mint's `volumes(composedAt) > 1` survived D4c unchanged, and the reason is ordering.** At
+  mint time the work has no proxy, so it is still counted at its birthplace; the count stops being
+  a lie the instant the slot is stamped. The inflation flagged in D4 exists only inside the mint
+  call and resolves within it — **the rule was right and the concern was about a window, not a
+  state.**
+- The region side of the shelf seam has no slots to read, since proxies are minted at buffer
+  freeze, so both sides answer the same before a commit and **any divergence after one is exactly
+  the books something moved.** An invariant stated rather than assumed, which is what keeps the
+  seam's claim honest.
+- **A fix that removes a dependency is evidence about the defect, not just about the fix.**
+  `originalsAt` needing no content ledger says the old signature was reading a record it had no
+  business reading. Worth watching for generally — a parameter that disappears under a correction
+  was usually the correction's subject.
+- D4b's tests **assert over the carriers, not the count**, with a shelved work alongside the
+  carried one so they cannot pass on an empty list. That is the project's own finding applied
+  before it bit: a defect that changes pairings without changing counts hides from every counting
+  test.
+- **Four pre-existing suite failures, none from this work:** two census markers in
+  `FormCandidatesTest` and `ValueAgendaTest` that 0.8.0 cut deliberately, and
+  `TombstoneLedgerScaleTest`, still the wall-clock benchmark asserting a complexity class. That
+  last one has now recurred across three versions and remains worth converting to an operation
+  count.
+
+### Research
+
+Sixteen questions against the binary, closing Entry 2d. **Five findings already on file were
+wrong**, two of them load-bearing, and Entry 2d itself needs rewriting rather than annotating —
+it is wrong about the random library, about where a book's home comes from, and about site entry
+creating no items.
+
+- **Every composed work is an artifact.** The mint is straight-line — compose content, mint item,
+  mint artifact record, with no test between them. No fame threshold, no quality gate. The
+  "famous books only" proxy reading is dead, and the belief layer attaches to every work.
+- **Both clocks mint a proxy.** DF's live composition path mints an artifact record exactly as
+  generation does. The worldgen/live asymmetry §2.7 called "DF's own, adopted" **does not exist**;
+  our restraint on player works is a divergence and now carries its own argument.
+- **A book's home is stamped at composition** — site plus structure-local, or the author
+  themselves when there is no eligible building. Two exclusive states. Realisation resolves the
+  recorded id and only falls back to a random library when it cannot, so Entry 2d's "random
+  library" was the fallback arm, not the rule.
+- **The home is rewritten, thirteen writers, and the mint is not privileged.** The headline
+  writers are the two figure-death handlers — worldgen and live. **Displacement is DF-native**: a
+  scholar who dies carrying their work leaves it where they fell, with a dated event recording it.
+  No theft system required.
+- **There is no stored provenance.** One mutable location slot; once a holder dies the
+  commissioning library is unrecoverable from the object. The trail is in events or nowhere.
+- **Realisation runs every visit** under a seed drawn once at founding, wiping coordinates
+  unconditionally first. Deterministic but disposable — and the earlier "unseeded RNG" claim was
+  wrong.
+- **Library holdings are a deduplicated set of original work ids**, written in generation, and the
+  copy budget is `min(20, size/3 + 1)` on the *destination* — self-reinforcing, so a great library
+  becomes great with no special case. `desired_copies` is fortress-only and drives a separate
+  order loop with no live drive at all: stateless desire, periodic census, orders released by
+  revalidation rather than cancellation.
+- **Composition keeps running after worldgen.** What stops is the eligibility rule, not the
+  composer. Live paths use entirely different gates — and **no bound was found above the live
+  roll**, which is the one place this section has nothing to adopt.
+- **The affiliation gate is a self-filter** and cannot rank figures. It never selects the player
+  for somebody else's book; the only route is co-participation. The three relatedness tests are
+  real and live in separate vtable slots, so §2.4 stands — but the site test count is 1, not 2.
+  **Relatedness includes being mentioned**: a narrative payload naming a figure counts as a link.
+- **The subject pool is a persistent per-author cache**, not a per-composition scan, and
+  **nothing is ever retired from it**. Composing is itself a related event, so an author's back
+  catalogue becomes eligible subject matter.
+- **No edition, revision or supersedes channel exists**, by three censuses; `refs` is write-once
+  across 35 call sites. DF also does not dedupe, so three works on one battle by one figure are
+  ordinary. **Editions are the default DF already produces**, unlabelled.
+- **No date on the content record at all.** Dates are event-borne, and the two dating events have
+  opposite lifetimes — the authorship event is keyed to a person and prunes with them, the
+  artifact events are keyed to an object and never do. The rule taken: **timestamp the record
+  whose lifetime you control, not the event tied to a mortal.**
+- **Carrier and record share a lifetime**, destroyed together by a symmetric destructor pair —
+  the one place DF reference-cleans. Everything else dangles and consumers drop the clause on a
+  failed lookup. Contents never cascade: burn a book, keep the work.
+- **DF cannot represent transmission drift.** Copying reproduces a record and never derives a new
+  text; the rumour layer has no distortion either. Wrongness enters at composition, not in transit.
+
+**Three tooling defects produced confident false negatives** and are worth more than any single
+finding: a caller census matching only `e8` and missing nine `e9` tail-jumps (second occurrence —
+the ponder dispatcher was the first); a world root resting on an inference corrected downstream
+and never retracted upward; and a rip-ref tool printing forty hits while reporting the full count.
+**A census is only as exhaustive as its tool's output is complete**, and that has to be checked
+rather than assumed. Any earlier finding claiming an exhaustive census on a high-ref target
+carries the same risk.
+
+---
+
+### Measured
+
+`FoundingLiteratureCensusTest`, the literature counterpart to `FoundingCensusTest`, env-gated the
+same way and run over every civilized region at small/normal/200y with the shipped forms and text
+sets.
+
+**The recorded 1,295 works / 1,126 copy events were not a usable baseline** — a 130-region server
+world at an unstated seed, its 2,600 figures being the count *after* the notability cut. So the
+capped `ScribeListProducer` was restored from `81ed2b4` for one run and the tree put back
+afterwards, verified by `AuthorshipIsNotCappedTest` passing.
+
+| | With the cap | Without |
+| --- | --- | --- |
+| Works | 2,332 | 2,525 (+8.3%) |
+| Copy events | 1,303 | 1,345 (+3.2%) |
+| Authors | 1,511 of 4,770 (31.7%) | 1,508 of 4,771 (31.6%) |
+| Works per author | 1.54 | 1.67 |
+| Most by one author | 3 | 8 |
+| p99 / p90 / median | 3 / 3 / 1 | 6 / 3 / 1 |
+
+- **The tail is a career, not a flood.** The largest back catalogue in the world is eight works
+  over two centuries. 110 authors (7.3%) sit above the old ceiling, holding 188 works — 7.4% of
+  the corpus. **The cap was suppressing eight per cent of a literature and binding on 245
+  authors**, and the prediction that deleting it would move production a lot was wrong.
+- **The order of magnitude is at the gate, and the census states it in one number: 31.6% of every
+  figure the world ever had wrote a book.** DF admits nine scholarly professions at one year in
+  ten. That share, not the total, is what C5f should be judged by — and it is now measured rather
+  than estimated.
+- **Copies per work *fell*** — 0.559 to 0.533 — so copying is capacity-limited rather than
+  demand-limited, and more works did not produce proportionally more copies. That is a live
+  signal for D7/D8: the destination-holdings budget is the thing that would change it, and this
+  is the number to re-read afterwards.
+- **Two foundings, not one founding twice.** Scribe-list membership changes how the composition
+  stage draws, so the streams diverge and the populations differ by one figure. A comparison of
+  worlds at one seed, not a controlled A/B — recorded rather than glossed, and the same class as
+  0.7.0's finding that a defect changing pairings without changing counts hides from every
+  counting test.
+- **The denominator moved too.** 4,770 figures here against the 1,295-works line's 2,600, which
+  was post-cut. Any future citation of that line should say what it measured or it will be read
+  as comparable.
+
+---
+
+## [Unreleased] — Races: entity models for dwarf, elf and goblin
+
+Three custom races modelled, textured and rendering in game, summonable by command.
+**Built, build green, server boots clean with all three types registered.** The
+roster question that gated them is closed against DF's raws. No spawning, no
+worldgen hookup, no sim state on the entities.
+
+### Scope
+
+**The entry arrived as "make the models" and the first third of it was finding out
+what a model is.** Vanilla's entity renderer is narrower than the tool that makes
+entity models, and three separate attempts died on that gap before it was named.
+The geometry was never the hard part; eight boxes took an afternoon. What cost the
+time was per-face UV, and then the texture, and then a mixin crash that had nothing
+to do with either.
+
+*Shipping:* dwarf, elf and goblin — model, texture, entity class, renderer and
+registration each. Cutout rendering where a texture window is load-bearing. The
+`SmithingMenuMixin` fix that was blocking every client run.
+
+*Held, and not to be re-litigated by a later pass:* human and kobold, the two
+unbuilt humanoids. Female textures. The greyscale overlay system. Per-race
+geometry as a loadable resource.
+
+**Kobold is held, not demoted.** It came up as "not a civilizational species, more
+of a mob." The raws say otherwise — `SKULKING` is one of the six shipped entities
+and founds cave sites, same tier as goblins. Held for scope, and the entity table
+is what it is.
+
+### Added
+
+- **The race roster, taken from DF rather than invented.** Six entities in
+  `entity_default.txt`, resolving to fourteen creature ids: dwarf, human, elf,
+  goblin and kobold, plus nine animal peoples under `SUBTERRANEAN_ANIMAL_PEOPLES`.
+  The question was posed as "any other sentient fantasy characters you can think
+  of" and answered by census instead. There is no untranslatability argument
+  available for a fifteenth race, so there isn't one.
+- **DwarfModel / DwarfEntity / DwarfRenderer.** Six boxes, 24 units, 1.5 blocks.
+  Head 8×8×8, body 10×10×6, arms 4×11×4, legs 4×6×4. Head kept full-size while
+  the limbs shrink — that ratio is the dwarf read, and an even scale-down gives a
+  child.
+- **ElfModel / ElfEntity / ElfRenderer.** Nine cubes, 34.5 units, 2.15 blocks.
+  Head 7×8×7 inside a 8×9×8 hair shell with a 0.5 margin on every face, so the
+  face is visible only through alpha. Ears half-buried in the hair deliberately.
+- **GoblinModel / GoblinEntity / GoblinRenderer.** Eight cubes, 20 units, 1.25
+  blocks. Ears are one 20-wide, 1-deep plate passing through the skull, with the
+  point shape cut by alpha rather than by geometry.
+- **Cutout rendering on the elf and goblin.** `RenderTypes.entityCutout` — the
+  alpha-tested no-cull type. Two renames in 26.2 invert the old meaning: what was
+  `entityCutoutNoCull` is now plain `entityCutout`, and the culling variant is
+  `entityCutoutCull`. Passed explicitly rather than inherited, because the face
+  showing through depends on it and a silent default is a bad thing to depend on.
+
+### Fixed
+
+- **`SmithingMenuMixin` crashed every client and server run at bootstrap.**
+  `@Shadow` on `inputSlots`, which is declared on `ItemCombinerMenu` and inherited
+  by `SmithingMenu`. `@Shadow` resolves fields against the target class alone and
+  does not walk the superclass chain the way method resolution does. The old
+  comment had the class shape exactly right and assumed the shadow would follow
+  inheritance. Replaced with an `@Accessor` on the declaring class, matching the
+  existing `SavedDataStorageAccessor` pattern.
+  - `SmithingMenu` is class-loaded during registry bootstrap, so this fired before
+    anything else and masked whatever was behind it.
+  - The other five mixins were audited for the same failure mode. All clean —
+    `SmithingMenuMixin` was the only one shadowing a field it didn't own.
+  - **`./gradlew build` was green throughout.** Mixins apply at class-load, not at
+    compile, so a broken mixin is invisible to the build.
+
+### Notes
+
+- **Goblin height is a provisional divergence.** 20 units makes them the smallest
+  of the three, below the dwarf's 24. DF goblins are roughly human-sized and
+  Minecraft renders a human-sized goblin perfectly well, so there is no
+  untranslatability argument and this does not get to be settled. Held on how the
+  race reads standing beside a dwarf.
+- **Sex is data, not geometry.** Every civilized race in DF declares `FEMALE` and
+  `MALE` castes over one identical `[BODY:]` string. There is no geometric
+  dimorphism in the raws, so sex is a texture variant. The three races carry sex
+  from the sim and render a single texture each; female variants are held. The
+  birth gate already checks opposite sex and does not consult the renderer.
+- **Dwarf women have beards**, and under the adopt rule the beard is a dwarf trait
+  rather than a male one. Recorded now so the female texture pass doesn't quietly
+  drop it.
+- **The greyscale overlay system is held until the trait table has content.** Hair
+  and beard on flat greyscale layers tinted at runtime is the design, and a tint
+  is a multiply, so a hue in the source contaminates every result. But the trait
+  table ships empty for every race — nothing produces a hair colour to tint by,
+  and a field nothing reads does not get added. The raws hold
+  `[BP_APPEARANCE_MODIFIER:]` ranges and tissue colour modifiers; that read is
+  what turns the overlay from decoration into gene expression, and it should
+  happen before the textures multiply.
+- **Model classes are duplicated per race on purpose.** `setupAnim` is currently
+  byte-identical across three files and will be across five. Collapsing them into
+  one geometry-driven model was costed and declined: entity behaviour is where the
+  races actually diverge — professions, flee versus fight — and branches inside a
+  shared class are worse than separate classes. The duplication is a known cost,
+  not an oversight.
+- **The race registry cannot source model geometry.** `RaceLoader` is registered on
+  `PackType.SERVER_DATA`; `EntityModelSet` bakes every registered `LayerDefinition`
+  at client resource reload, which happens at the title screen with no world and
+  therefore no datapack loaded. The data is not present when the bake runs. This
+  was proposed on the grounds that the registry already holds per-race data, which
+  was true and irrelevant — the reasoning skipped which side of the pipeline it
+  lives on.
+- **Models are keyed to race, and per-race geometry differs.** Elf lean and tall,
+  dwarf squat, goblin small. The earlier note that the five humanoids could share
+  one rig came from their DF `[BODY:]` strings being byte-identical, which is true
+  and is not a reason to give them the same proportions.
+
+### Research
+
+- **Speech and learning census, DF vanilla creature raws.** 40 creature files, 967
+  `[CREATURE:]` blocks, 317 carrying speech or learning tokens. 14 named by an
+  entity, 303 not. **285 of the 317 acquire the capability through
+  `[APPLY_CREATURE_VARIATION:]` and never write the token literally** — a grep for
+  `CAN_SPEAK` returns 15 hits and misses the entire animal-person population,
+  including four of the fourteen entity-named creatures.
+  - 28 use `ANIMAL_PERSON_LEGLESS` rather than `ANIMAL_PERSON`. A census keyed on
+    the `ANIMAL_PERSON` string alone misses all 28.
+  - 16 creature ids contain a literal space, and `entity_default.txt` writes the
+    same space. `RODENT MAN` is the sharp case: it is entity-named, so a
+    normaliser touching one side and not the other would silently unhook a
+    founding race.
+  - `KOBOLD` is `[CAN_LEARN]` plus `[UTTERANCES]`, with no `[CAN_SPEAK]` — the
+    only `[UTTERANCES]` in the vanilla creature raws. Kobolds learn and do not
+    speak.
+- **`ANT_MAN` has four castes: WORKER, SOLDIER, DRONE, QUEEN**, and one carries
+  `2WINGS` in its body string. Every other creature in the entity-named set has
+  exactly two castes, and they are FEMALE and MALE. The birth gate's opposite-sex
+  condition was written when caste and sex were the same thing everywhere; ant men
+  are the shipped counterexample. Not yet a divergence question, recorded so it
+  isn't discovered inside the animal-people pass.
+- **Vanilla Java cannot express per-face UV or per-cube rotation.** `CubeDefinition`
+  holds one `texCoord` pair from which all six faces are unwrapped in a fixed
+  cross layout; there is no field for a per-face rectangle. Rotation lives on
+  `PartPose`, per `ModelPart`, never on a cuboid. Rotation is workable by
+  promoting each rotated cube to its own child part; per-face UV is not workable
+  at all.
+- **Blockbench mirrors X on export.** A cube the tool names `right_leg` lands at MC
+  `+x`, which is the model's left. Because the limb pairs are symmetric about
+  `x=0`, the *set* of positions maps onto itself, so the geometry table looks
+  unmirrored while the two cubes have traded slots. This was mistaken for a UV
+  swap bug and was not one.
+- **GeckoLib evaluated and rejected.** It reads Bedrock geometry and animation JSON
+  directly, which is exactly the two blockers above, and ships for Fabric and
+  NeoForge so the port option survives. Rejected on the hard runtime dependency
+  and the version coupling — it breaks on Minecraft updates until its maintainer
+  ships, and 26.2 support was never confirmed.
+
+### Measured
+
+- **0 of 38 textured cubes in the imported dwarf were box-UV compatible.** The
+  question was whether a per-face-UV model might happen to coincide with a box
+  unwrap and be transcribable anyway. It does not: the faces are scatter-packed,
+  with one cube's north face at `[29,26]` and its east at `[32,0]`. There is no
+  lucky path, and the answer came from checking every face rather than from
+  reasoning about the format.
+- **Elf hair front-face UV window: 33 of 72 pixels at alpha 0.** Goblin ear plate:
+  12 of 80 on each of the front and back faces, tapering at the outer tips. Both
+  decoded from the PNG rather than taken from the description of what was painted.
+- **Two arm-texture regions differed by 4 pixels of 240, two leg regions by 2 of
+  160.** Small enough that a mirrored-UV error would not have been visible by eye,
+  which is why the question was settled from the export rather than by looking at
+  the model.
+
+---
+
+## [Unreleased] — Names: adjective slots and ordering
+
+Entry 5b, deepening Entry 5 (0.1.0), plus one folded rule from Entry 5d. **Built,
+and the naming and lexicon suites are green.** Seven research questions closed against
+the binary, one survey against the tree, ten tasks built and merged.
+
+### Scope
+
+**The entry arrived as "add an ordering swap" and is not that.** Adjectives cannot be
+added without deciding which name types get them, and the answer is a 55-row
+partition; two slots inside one glue group cannot both be filled without a renderer
+that understands groups; and the draw cannot be written without deciding which word
+table it reads. All three were forced by research, none is scope creep, and the task
+list is sized for it.
+
+*Shipping:* the two adjective slots and the 1% gate on the second, the `ADJ_DIST`
+ordering key with load-time validation and the swap, slot 4 (same gate constant, same
+glue group, and the `-` rule is untestable without it), the English and native render
+glue, the per-name-type grammar table reduced to the objects this project has, and
+Entry 5d's rule about which table each slot draws from.
+
+*Out, and not to be re-litigated by the implementing pass:* the rest of Entry 5d
+(shape constants beyond the pool rule, alignment palettes, merchant and guild cases);
+per-render epithet variation, which lands on the rumour work; a general
+modifier-ordering utility, which R5 falsified; and the given name.
+
+**The given name is filed, not folded.** The argument for folding got stronger — the
+full form needs a head noun from the same word pool, so this entry authors that
+eligibility data across the lexicon regardless, and a given name is then one more draw
+and one render rule. The argument against held: it changes what **every person in the
+game is called**, which is a product decision and should not arrive as a rider on an
+entry about adjective ordering. Whichever entry takes it finds its expensive
+prerequisite already built.
+
+### Added
+
+- **N1 — the reachability guard, written before the field it guards.**
+  `AdjectiveOrderingIsPrivateTest` scans `src/main/java` and fails if the
+  adjective-ordering value is named anywhere but two paths: `sim.name`, the one reader,
+  and `LexiconEntry`, the one declaration. **Declaring is not reading** — §6.1 puts the
+  value on the concept, so the record holds it and §6.2's pairing check, and the rest of
+  `sim.lexicon` gets no exemption from sharing a package with it.
+  - The pattern matches a **family** of spellings case-insensitively, deliberately wider
+    than whichever the field lands with, because the failure being guarded is a second
+    reader added in good faith and named after the *idea* rather than after this test.
+  - Comments and string literals are stripped through the existing `SourceScan.code`
+    harness, so §7.1's own prose about why there is no second reader does not read as
+    one.
+  - **Mutation-checked twice, and positively controlled.** A synthetic file covering four
+    plausible shapes of a second read — field, accessor, DF's raws token, and a sort
+    laundering it through a comparator — plus a real mutation dropped into
+    `TitleRenderer`, which failed naming the file and was reverted. The same line inside
+    `NameComposer` passes, so the allowance is an allowance rather than an empty scan.
+  - **Two guards against the scan silently watching nothing:** the walk must find
+    `NameComposer` and `record LexiconEntry` through the same matcher, and both allowed
+    paths must still exist. A fourth test pins that an ordinary adjective draw does
+    **not** fire — the fence is around one ordering scalar, not around the adjective slot
+    every name and title uses.
+
+- **N2 — the ordering value on the concept, required and paired.** `LexiconEntry` gains
+  `Optional<Integer> adjectiveDistance` under the JSON key `adj_dist`, rejected in the
+  compact constructor on all three conditions: adjective form present and value absent,
+  value present and adjective form absent, value outside 1–7.
+  - **Range is checked in the constructor rather than through the codec**, so a
+    hand-built entry and a datapack entry fail identically with one message instead of
+    two error shapes for one rule.
+  - Messages name the offending word by its noun text, with the widening tail factored
+    into a shared helper so the reported name is the same deterministic pick the rest of
+    the system would make.
+  - Per §6.1 the value sits on the **concept** — one field, no per-language table. Per
+    N1's fence, `LexiconEntry` is the only place outside `sim.name` allowed to spell it,
+    so the constant, the bounds and the check all live there; the fence still passes.
+  - Six tests driving **real datapacks through the real loader**. Both failure directions
+    and the range case assert the word's name appears in the message and the rejected
+    value is quoted back. Mutation-checked five ways — pairing check removed, range
+    widened, range narrowed, loader reverted to skip-and-log, naming removed — each
+    reverted after.
+
+- **N3 — the seven slots, as an append.** `NameComposer.SLOTS` holds §2.1's canonical
+  order: front compound, rear compound, adjective, adjective, `the_x`, `name_noun`,
+  `of_x`. **`PERSON_SLOTS` is now `SLOTS.subList(0, 2)`**, so class A's shape falls out of
+  the canonical order rather than being maintained beside it, a figure still draws the
+  compound pair, and existing names are unchanged.
+  - `person()` delegates to a **package-private** `compose(…, slots, …)`. The only correct
+    caller is §3's grammar table, which is not built, so the entry point cannot be called
+    wrongly in the meantime. Guard-first applied to visibility.
+  - The adjective id appears **twice**, both parts carrying the same slot id and part of
+    speech, so outer and inner are list position and §6.4's swap is a reorder of two
+    adjacent parts. **No absent-slot representation was introduced** — an omitted part is
+    the representation, per §1.1.
+  - **Pool 2 is named for the pool, not the role:** `dwarfcraft:name_noun`. The question a
+    concept answers is *can this be the noun a name is built around*, which is the same
+    question §2.2's given name will ask, so the prerequisite is authored once.
+  - Usage data: all 22 concepts declare `name_noun`; the 14 carrying an adjective form
+    declare `adjective` and the other 8 do not — so **an adjective slot cannot draw a word
+    that would render as a noun and carry no ordering value.**
+  - `NameComposerTest` composes the full form 100× and asserts every slot draws a concept
+    that declares it, with nothing falling through §S10.4's widening.
+    `RendererTest.everySlotRendersInSlotOrder` pins all seven in order in both renderers.
+
+- **N4 — the grammar table.** Rows keyed on the persisted name type, each carrying §3.2's
+  two booleans, with a loader that fails on a rejected file rather than dropping it.
+  **Its implementation record was not captured at the time and is not reconstructed
+  here** — what the table does is documented at `Substrate.md` §S10.7, and it is
+  exercised by N5's shape draw, N5b's `person()` rewiring and N8's load-bearing absence
+  assertion for `BEAST`.
+
+- **N5 — the draw.** `NameShape` selects a shape from a row with **one weighted draw over
+  three outcomes** (§9.4), taking exactly one value from the stream even for the
+  degenerate corners, so a class-A name consumes the same stream position as a class-C
+  one. `FullForm` holds the gates and table coins; `NameRates` states the two rates once.
+  `NameComposer` lost its slot loop — **which slots a name gets is drawn, not passed in.**
+  - **`Palette` gains a second reading, and the reason is structural.** §3.4's two tables
+    are select and subselect with the cull taken off both — deliberately *not* the
+    three-stage narrowing `resolve` already did, because **that makes table 1 a subset of
+    table 0, and a subset cannot be a complement.** Both readings are live, one per kind
+    of slot.
+  - `adjectiveTable()` is computed from the noun's coin, the inner adjective is flat table
+    1, and the of-phrase keeps its own coin — §9.4's one surviving independent draw.
+  - Shape rates asserted per row; the inner adjective **constructed rather than waited
+    for**; the complement asserted twice — record components pinned and stream consumption
+    pinned — rather than as output, since unrestricted palettes make both tables the same
+    lexicon (§3.4). Mutation-checked four ways, each reverted.
+
+- **N6 — the swap.** When the inner adjective lands, `order(...)` compares the two
+  adjacent parts and swaps them so the higher ordering value sits farther from the noun.
+  Signed comparison; range is checked at load, so there is no wrap-around reading to
+  defend against. A tie leaves draw order.
+  - **The guard is on the value, not the slot**, which splits §6.4's brief deliberately.
+    An absent *slot* is an omitted part and has nothing to guard (§1.1). An absent
+    *value* is a different matter — §S10.4's widening can place a word with no adjective
+    form, and therefore no ordering value (§6.2), in the slot. Both are read only once
+    both are known present, so an absent value leaves draw order rather than **sorting
+    as zero**, which is what a naive `orElse` would do and what the mutation check
+    caught.
+  - Three tests, and the **negative controls are what make them mean anything.**
+    `theHigherValueTakesTheOuterSlot` forces the gates through the package-private entry
+    and draws 400 names from one seeded stream over a two-word pool — and draws a
+    **tied** lexicon alongside, asserted to produce *both* orders, so "always higher
+    first" cannot be something the draw delivered on its own.
+    `theReorderChangesNothingButOrder` reads the pre-swap name off a parallel stream of
+    the same seed and pins same part count, same slot sequence, same multiset, nothing
+    after the adjectives disturbed. Mutation-checked twice, both reverted.
+
+- **N7 — the render restructure.** `PartOfSpeech` gains `group` and `attach`;
+  `TupleRenderer` walks **phrases**, latching one glue word per group and asking the
+  renderer for each separator. The default separator is the cipher's — fuse inside a
+  group, space between — so **grouping is structural**, while the hyphen, the article
+  and `of` are English overrides.
+  - **The article is declared on all three of `adjective`, `the_x` and `name_noun`, and
+    the reason is the whole point of the restructure:** which slot the group *starts* at
+    is a draw, so a field on one slot can only be read when that slot happens to land.
+    Per-slot glue is not a smaller version of the group latch — it is a different rule
+    that agrees with it only while exactly one slot of the group is filled.
+  - Output: *Ironoath the Shadowy Iron Gem-Anvil of Mountains*, and three fused groups
+    in the native cipher. §4.3 asserted as intended — swapping the tuple's adjectives
+    reorders the native fusion, which is the behaviour not to "fix".
+  - **The two pre-restructure pins failed and were rewritten to §4's spec rather than
+    relaxed**, which is what they were written to do.
+  - Mutation-checked three ways. Worth noting that `attach` leaking across group
+    boundaries was **caught by the no-head-noun control rather than by the headline
+    string** — the controls are carrying weight, not decorating.
+
+- **N8 — the epithet layer, and the first thing in this entry a running world can
+  reach.** `Epithets` holds §5.2's rates as **one weighted draw over three disjoint
+  arms**. `beast()` mints the compound, draws the arm, and hands both to a
+  package-private `layer(…)` that appends slots 2–6. **`layer` has no path to either
+  compound slot**, so slots 0/1 cannot be re-drawn; the epithet-only arm wipes them
+  outright (§5.4).
+  - **`NameTypes.BEAST` carries no grammar row.** The layer *is* §5.1's second grammar,
+    so a row would answer the same question twice — and this turns N4's absence
+    assertion from bookkeeping into something load-bearing.
+  - Real output from one seed: *Kingoath*, *The War of Delvings*, *Deathwater the
+    Warlike Hammer of Axes*.
+  - **The never-re-drawn assertion builds its compound from concepts the lexicon does
+    not contain**, so a re-draw necessarily produces something else. Two well-formed
+    compounds are otherwise indistinguishable in output — the same fixture-away-from-
+    shipped-data move that the Notes pattern below describes, now its sixth instance.
+  - Two judgement calls, both argued in source and both checked against R2c here.
+    **Beasts take the Figure rates (40/10), not TrueName's (60/20)** — TrueName's
+    numbers belong to a naming ritual we have no analogue for, so adopting them would
+    import a distinction from a mechanic that does not exist. **The two columns are
+    disjoint arms, not a nested wipe**: 10% epithet-only, 30% layered, 60% none. This
+    reproduces R2c exactly, where the 10% arm is taken *before* the base shape rather
+    than multiplied against it; the nested reading would give 4%.
+  - Mutation-checked five ways, all reverted.
+
+- **N9 — merged, and the standalone deleted.** `Substrate.md` §S10 keeps its five prose
+  principles and gains §S10.6–§S10.17, so the slot table was **added rather than
+  replacing** anything. The four corrections are struck in place with their reasons: the
+  falsified generalisation, the invented *became legendary* trigger, and the first name
+  recorded both as shipped and as a made divergence.
+  - **The deletion forced something the task did not name: 215 javadoc citations** across
+    `sim.name`, `sim.lexicon`, `DwarfCraft`, `RegionTables` and `ScratchActorMint`
+    pointed at the entry's own numbering, mostly bare `§3.4`, `§6.2`, `§7.2`. All
+    rewritten to §S10's numbering, test-plan items mapped to `§S10.16(n)`, held items
+    carried into §S10.17 so `§8.1`/`§8.2` still resolve.
+
+### Changed
+
+- **N5b — `person()` goes through the grammar table.** `RegionTables` carries an
+  `Optional<NameGrammar>` beside the lexicon — optional for the same reason the lexicon
+  is, since `NameGrammar` refuses to be empty and **absence is therefore the only
+  representable "none"**. `person()` is one line into `compose(…, PERSON, grammar,
+  random)`: it knows which row to read and nothing about what the row says. The two
+  scratch callers pass the post-gate accessor. **One path, not two agreeing.**
+
+- **`NameComposer` no longer takes a slot list.** Callers described the name they wanted;
+  now they describe the *kind* and the shape is drawn. N3's package-private `compose`
+  existed to hold this shape until there was something to call it.
+
+### Fixed
+
+- **A pack declaring an adjective form without declaring the slot filled names with
+  nouns.** `LexiconLoader` now refuses it: both halves are required of the same concept.
+  Left open, the composer's adjective pool comes back empty and §S10.4's widening fills
+  the slot from whatever remains — **DF's impoverished-selector garbage arriving by a
+  completely different route.** §9.2 argued the divergence on a datapack culling a pool
+  empty; this is the mechanism that actually reaches it, and the same guard covers both.
+
+
+- **Every check in `LexiconEntry` was a silent drop, not a load failure — including the
+  ones that predate this entry.** Vanilla's `SimpleJsonResourceReloadListener` catches
+  both thrown `IllegalArgumentException` and codec errors, logs, and continues. So a
+  rejected concept did not fail the load; it **vanished from the index**, and
+  composition went on drawing from whatever was left. Confirmed by reading the vanilla
+  bytecode rather than inferred from behaviour.
+
+  `LexiconLoader.prepare` now diffs the parsed map against the matching resources and
+  throws on anything missing, re-parsing the offender to quote why. **Written
+  rule-agnostic on purpose:** it promotes every existing entry check to a load failure
+  rather than special-casing the new one, so this is a guard for the defect class and
+  not a repair of the instance that surfaced it.
+
+  This is beyond the letter of N2 and §6.2 does not work without it. **A validation
+  whose failure mode is the validated thing quietly disappearing is worse than no
+  validation** — it reads as enforcement at every call site while enforcing nothing.
+
+### Removed
+
+- **`thePersonShortcutIsWhatTheShippedRowWouldHaveSelected`, deleted rather than kept
+  green.** With one path there is nothing left for it to compare, and a passing test
+  guarding a path that no longer exists is worse than no test. Replaced by two that the
+  single path can actually fail: one **rewrites the table to class C** and asserts a
+  person comes out descriptive, and one asserts an undeclared person **throws rather
+  than widening**.
+
+  The first is worth noting for its fixture. The shipped table cannot distinguish it —
+  its person row is class A and would pass either way — so the test deliberately
+  diverges from shipped data because shipped data has no discriminating case. That is
+  the *coverage narrower than apparent scope* pattern headed off rather than found
+  later.
+
+### Notes
+
+- **The tree matches neither sketch, and is better than both.** `Name` carries a
+  variable-length list of slot-tagged parts rather than a fixed-arity indexed tuple, and
+  a part is already the `(concept, part of speech)` record the design asked for. So
+  **this entry is an addition, not a save migration** — old names render identically —
+  the parallel-array defect is unrepresentable, and DF's absent-slot guards have no
+  analogue because an omitted part *is* the representation.
+- **Two claims in the first draft of the design document were wrong and are struck in
+  place.** The first name was filed as shipped, restated only, no work. There is no
+  first-name concept anywhere in source or lexicon data: a person's whole name is the
+  two compound halves, `Ironoath` with no `Urist`. The divergence recorded as made had
+  not been made, because the thing it diverges from does not exist. A divergence
+  register that quietly loses rows is worse than one carrying a wrong row visibly.
+- **`ADJ_DIST` is required and paired, both directions checked at load.** A word with an
+  adjective form must carry one; a word without must not. This is **not a divergence** —
+  DF has no behaviour here to adopt, only an uninitialised field. The deciding argument
+  is detectability: the rule fires in well under one name per world, and nothing else in
+  the entire binary reads the field, so a wrong value has no second symptom anywhere.
+  **The same rarity that makes the mechanic feel like a discovery makes a wrong default
+  permanently undetectable.** When the load-time check is the only place a mistake can
+  surface, that is where it fails.
+- **An empty adjective pool fails at load rather than falling back.** DF ships one
+  canonical raws set where the condition looks unreachable; we ship an extensible
+  datapack registry a third party can cull a pool empty in. The generating condition is
+  absent there and present here.
+- **The pool rule is folded in from Entry 5d and has no observable effect yet.** The
+  head noun and its adjective are forced to opposite tables, so a name is never entirely
+  on-theme nor entirely off — the naive same-table draw produces *The Bloody Iron Anvil*.
+  But no culture supplies a palette set today, so both tables are the same lexicon.
+  **A test asserting the output straddles two pools would be green for the wrong
+  reason;** what gets asserted is that the complement is computed from the noun's coin
+  rather than rolled.
+- **Expected frequency, and what it does to verification.** Adjective present ~50%,
+  second adjective ~0.5%, the two values tie ~44%, and of the rest half are already
+  ordered — so **the swap visibly changes an output in roughly 0.14% of descriptive
+  names**, well under one per founding. This cannot be verified by generating worlds and
+  looking; we would generate ten, see nothing unusual, and be unable to distinguish a
+  working rule from one that never runs. The entry closes on forced seeded tests.
+- **The renderer correction is a restructure, not a phrase fix.** Glue is currently
+  emitted per part from the part-of-speech resource, so a latch spanning a *group* of
+  slots has nowhere to live. Two adjectives is the first case where two slots in one
+  glue group are both filled, and it is what forces the renderer to learn grouping.
+- **The reachability guard is written before the field exists.** A source scan naming a
+  package that is not there yet means the field lands already fenced, rather than
+  someone wiring a second reader in later for good reasons.
+- **Another populated structure with no consumer**, in the place that looks most like
+  proof of use: the ordering value is exported to the modding API, correctly serialised,
+  pushed twice under the same key — and grepping the shipped scripts for it returns
+  nothing. Filed beside the other instances of the rule that well-formed data does not
+  confirm a reader.
+- **N1's blind spot is stated rather than hidden**, which is right — a foreign file could
+  read the JSON key off a raw `JsonElement` without ever spelling the identifier, and no
+  source scan catches that. **But the justification is a cross-file claim in a comment.**
+  *`LexiconLoader` is the only door* is an assertion about another file's behaviour,
+  living in a javadoc that will go on reading as reassurance the day a second door opens.
+  Either drop the justification and keep the blind spot, or make *only door* a scan of
+  its own. Filed under the standing rule that comments asserting facts about another
+  file go stale silently.
+- **Guard-first paid immediately.** The field does not exist and the fence already
+  refuses `sim.title`, which is precisely where §7.1's falsified generalisation would
+  have been wired in for good reasons.
+- **The silent-drop hole is a class, one instance is fixed, and three are live.**
+  Surveyed with N3: of 11 datapack loaders, **four extend the vanilla scanner and only
+  `LexiconLoader` overrides `prepare` to fail.** The other three have validation
+  currently disappearing — `Language` (empty cipher, blank word), `Phonology` (empty
+  pool, blank option, inverted sample range), `PartOfSpeech` (blank glue). The remaining
+  seven read files directly and throw naming the file; palettes and name types have no
+  loader at all, which lands on N4. **All three live cases are naming-adjacent**, so a
+  bad language pack degrades exactly what this entry builds, silently. Reported, not
+  fixed — the same override three times or one shared base is a deliberate pass, not a
+  rider. Filed to *Not working*.
+- **Fourteen concepts in the shipped lexicon carry an adjective form**, thirteen of them
+  at the middle value and `deep` at 4. Two consequences. First, the authoring cost that
+  §6.3 weighed against requiring the field was moot at this scale — it was fourteen
+  numbers. Second, **`deep` is currently the sole source of non-tie ordering in the whole
+  lexicon**: flatten it and every pair ties, the comparison never swaps, and the
+  mechanism is provably inert on shipped data with only tests exercising it. Kept for
+  that reason as much as for being a dimension word among material and quality words.
+  Filed to *Open* as a depth item, alongside sentence-bank depth.
+- **Pool-2 eligibility is total on 22 concepts, and was left that way rather than
+  dressed up.** Inventing exclusions to make the flag look considered would have been
+  fake data. The consequence to hold: the `name_noun` half of `NameComposerTest` cannot
+  currently fail, because every concept declares it. The adjective half discriminates 14
+  of 22 and is real. **Structurally present, behaviourally inert until the lexicon
+  grows** — the same posture as §3.4's pool rule.
+- **The render assertions pin pre-restructure output on purpose.** §4's latched `"the "`,
+  the slot-4/5 hyphen and the native three-group fusion all need a renderer that
+  understands groups, which is N7. The two exact strings asserted today are what the
+  current renderer emits, and they will fail when N7 lands — which is the correct
+  behaviour and the reason they were not written loosely enough to survive it.
+- **§9.5 said registry and the code says constant; the code is right and the register is
+  amended.** A datapack row for the shape rates would be settable per name type, and
+  §3.1 established the rates are keyed on nothing — so the row would author a
+  distinction the generator does not make, which is the same rule as not adding fields
+  nothing reads. What §9.5 actually objected to was DF's sixteen replicated immediates,
+  and stating each rate once in `NameRates` answers that. **The trigger that reverses
+  this:** if §8.1's pending confirmation shows the rates differ by name type, the
+  distinction becomes real and a row becomes correct.
+- **One surviving mutation, and it is only contingently equivalent.** Swapping which arm
+  the middle band returns leaves all three rates where they were, and no test
+  distinguishes it because no behaviour does — the two arms are interchangeable
+  *because the two rates are equal*. They are equal only under §8.1's inferred reading.
+  **If the class-C confirmation shows asymmetry, this stops being an equivalent mutant
+  and becomes a live defect no current test catches.** Recorded rather than papered
+  over. The general form is worth keeping: a surviving mutation proves either a test gap
+  or that the mutation is not a defect, and the two need telling apart — here it is the
+  second, conditionally.
+- **`person()` still bypasses the grammar table**, because the region worker's snapshot
+  carries a lexicon and no grammar. A ten-thousand-draw test pins that the shipped
+  class-A row selects the shape `person()` hardcodes, so it is not a second answer —
+  **but two paths agreeing because a test says so is weaker than one path**, and that
+  kind of pin stays green while the thing under it drifts. Plumbing the table into
+  `RegionTables` is real work and is now a named task rather than a note.
+- **One existing `AdjectiveDistanceTest` fixture needed the adjective slot declared** to
+  survive the new load check. Legitimate — the fixture predates the rule — but noted
+  because editing a fixture to make a new guard pass is also how a real failure gets
+  hidden, and the two look identical in a diff.
+- **N5b shifts the stream. Both halves confirmed at N7, and the containment is narrower
+  than "naming".** Composing a person takes one extra draw — §3.2's degenerate corner is
+  still a draw — so seeded worlds generate different names than before.
+  - **Streams are stage-scoped, derived from a path** (`region` → year → stage) rather
+    than from draws on the parent, so no other stage, year or region can move. **But
+    within one stage-year, everything drawn after naming shifts**, and the composer's
+    callers are the actor mint and the midwife. A newly generated person's non-name
+    attributes move too. That is a different and sharper claim than *contained to
+    naming*.
+  - **Nothing regenerates.** Every `Name` goes through the codec onto the figure, the
+    tombstone, the civilization and the title binding, so no existing figure renames.
+    **This is a fact about today, not an invariant** — R2c's purity is exactly what makes
+    on-demand generation attractive later, site realisation being the obvious candidate.
+    If *stored, never regenerated* is meant to hold, something has to enforce it; right
+    now it holds because nothing has wanted otherwise.
+- **The pre-existing failures were checked differentially, not asserted.** The hardcoded
+  shape was temporarily restored and the four held-work classes re-run: same 8, same
+  messages. That is the difference between *these are unrelated* and *these look
+  unrelated*.
+
+
+### Research
+
+- **The slot map, and the first name is not one of the seven.** Front compound, rear
+  compound, outer adjective, inner adjective, hyphenated prefix, head noun, of-phrase
+  object — seven slots over six pools. The adjective pool is drawn twice; the head-noun
+  pool is drawn twice, once into the tuple and once into a temp DF bakes into a string.
+  So DF's given name sits **outside** the tuple entirely, which is why its baking
+  destroys nothing else.
+- **English glue is a spec, not a set of independent phrases.** Walk slots in order;
+  `"the "` appended **once** before the first non-empty of the adjective-through-noun
+  group, latched; a single space between consecutive non-empty slots on a shared
+  output-non-empty flag; `-` between the prefix and the head noun only; `"of "` before
+  the last slot. *Ironfist the Lost Black Gate-Door of Mountainhome.*
+- **Native render is three groups and no separators inside them.** The compound pair,
+  then the whole adjective-plus-noun group fused into one agglutinated token, then the
+  of-phrase. The hyphen, the article and the `of` are English-side syntax only.
+- **Adjectives are type-gated, and the gate splits people from places the opposite way
+  round to expectation.** Of 55 name types, 7 can never reach an adjective, 5 can take
+  either shape, 43 are adjective-only with no compound at all. **A settlement's own name
+  is a bare two-word compound** — the descriptive form belongs to the civilization, the
+  entity-site and the region that own it. *The Lost Black Door* is not a site name, and
+  every place-name example carried in earlier notes needs re-reading against that.
+- **The middle class's outcomes overlap.** Compound-only, both, and full-form-only at
+  1/3 each — so "compound *or* full form" was wrong, and the shape is **two independent
+  booleans** rather than a three-way choice. The two degenerate classes are corners of
+  the same table.
+- **Two rolls compound, so the headline 1% is conditional.** The second adjective gate
+  sits inside the adjective block, so a name only rolls for a second if it already has a
+  first. Unconditionally an adjective-capable name carries two about 0.5% of the time,
+  and a class that takes the short form a third of the time about 0.34%.
+- **`ADJ_DIST` is a raws token with no default and no clamp.** One writer, unvalidated,
+  truncated to a signed byte; the constructor never initialises the field, so omitting
+  the token reads heap garbage. It never bites because the shipped raws are perfectly
+  paired — **849 words with an adjective form, 849 with an ordering value, zero
+  mismatches in either direction** — and because eligibility is gated on the adjective
+  *form string*, never on the ordering value, which makes a value on a non-adjective
+  word unreachable dead data.
+- **Histogram: 2 ×536, 4 ×136, 1 ×84, 7 ×34, 5 ×30, 3 ×24, 6 ×5.** Two thirds at the
+  middle value and five words in the entire lexicon at 6. A hand-tuned sort key, not a
+  category system with balanced tiers — which is the argument for keeping the bare
+  scalar instead of named tiers.
+- **The value lives on the concept, not the language.** Generated languages create no
+  words at all, so every tongue in a world inherits the same ordering. There is no
+  per-language ordering table to build, now or ever.
+- **The generalisation is falsified.** Exhaustive census: **four read instructions
+  binary-wide, in two functions** — the one comparison, and a Lua export with no
+  consumer. No item description, no artifact descriptor, no engraving, no announcement.
+  DF's item and artifact naming runs through the same generator and never touches it.
+- **The part-of-speech half of the swap is a provable no-op.** Both adjective slots draw
+  the same pool, and that pool's parts vector has exactly one push site storing a
+  constant. The pair moves together because `(word id, part of speech)` is the unit
+  every consumer indexes with, not because the two ever disagree.
+- **DF's picker has an empty-pool fallback that produces garbage quietly** — a random
+  word id from the whole lexicon, a random part of speech, an error to the log, and
+  execution continues. The ordering key then reads whatever those random ids carry.
+- **There is no "became legendary" trigger.** The descriptive layer is reached by dice
+  inside one helper whose only inputs are the name kind and the RNG. No fame test, no
+  stored flag, no caller decision. Layering is 40% for one kind and 60% for another, and
+  in 10–20% of cases the personal name is wiped outright, leaving *the Blessed Sword of
+  Legends* with nothing in front of it.
+- **Ordinary civilized figures never reach that helper.** Traced consumers are the beast
+  birth stepper, the pantheon generator and the yearly per-entity sweep. **Beasts are
+  the only live consumer this project has today** — civilizations do not exist outside
+  tests, and deities wait on the divine language.
+- **Not confirmed, and not to be stated as fact:** the shape-selector constants were
+  measured on the one name type later shown to be a separate quarantined mechanism.
+  The immediate census makes generality very likely; one cheap read on an
+  adjective-only type closes it. Until then the rates carry the caveat and the constants
+  live where changing them is cheap.
+
+---
+
+## [Unreleased] — Artifacts: named objects and claims
+
+Entry 4's research pass is closed — twenty-one questions against the binary.
+
+**This entry's suite is red on purpose.** Four markers call `fail(...)` naming what closes them —
+and each **first scans for the work that would close it**, failing with a different message that
+names the test to write if it finds it. A marker that only printed a sentence would go on printing
+*still held* after its branch landed; these carry their own debt, so **a landed branch stays red
+until someone pays it.** All four scans were mutation-checked by re-pointing their patterns at
+things the tree does have.
+
+| Marker | Closes with | Scans for |
+| --- | --- | --- |
+| `heirloomClaimsAreHeldOnTheRacesRework` | The races rework deciding what a family is — **not** an *all figures have families* flag | A writer of an heirloom claim or a family claimant |
+| `holyRelicMintingIsHeldOnSiteRealisation` | Site realisation putting worship on the ground; the rejected proxies are named so they are not re-proposed | A writer of a holy-relic claim |
+| `combatAndIntrigueHaveNoGeneratingEvent` | Two events — figures fighting, a plot resolving. The naming half already exists | A fourth file declaring a mint occasion |
+| `namingByDeedIsHeldOnLiveFiguresAndPlayerBinding` | Live figures with per-item counters; player-figure binding for the prompt | A second caller of the mint |
+
+### Scope
+
+**Deliberately half of the system, split along whether a live creature is required.** The founding
+half ships whole; everything that accumulates on an object through use is held. The line is one
+sentence: **the world mints artifacts as consequences of events, and that ships — anything that
+accrues on an object through use waits.**
+
+*Shipping:* the eight worldgen triggers, the `ArtifactRecord` and its claims, the location writers
+and the one-instant belief snapshot. This is a background process, not a player-facing system. It
+is verifiable the way the birth pipeline was — found a world, count what exists, assert what moved
+— and needs no player to be correct. It is also **the first real producer of belief claims**, which
+closes the standing gap where the claim ledger's only main-source writers were the ethic-shift
+ledger and an artifact ledger that did not exist.
+
+*Held, with triggers.* Each needs a live creature holding a live item or a player bound to a figure.
+**Nothing here gets a stub or a field** — no per-item kill counters, no familiarity vector, no
+attachment bit until something accrues them. A field nothing reads is a decision that looks free
+and is not.
+
+| Held | Trigger | Note |
+|---|---|---|
+| Naming-by-deed | Live figures in the world holding items | Needs per-item attack, defence and per-wielder kill counters accruing in play, and an item the wielder has carried for years. Nothing walks anywhere yet |
+| The naming prompt | Player figure binding | **Design settled, do not re-litigate:** the game notices the feat and offers the name — the deed is the game's judgement, the name is the player's. Not a menu usable on any item at any time, and not a weapon that names itself. This is a third option, adopted over both of DF's |
+| Familiarity and attachment | Live figures | Two consumers of one accumulation: continuous scaling of how good the item is in *that* wielder's hands, and a latched precondition for naming. Both need a loaded substrate; **neither can be backfilled for a figure simulated abstractly**, so a founding figure who fought for two centuries has familiarity with nothing, and that is correct rather than a gap |
+| Crafting inheritance | Undecided, not held | Whether artifact-ness passes to a product when an ingredient was one. Decide before the doc closes; it is a crafting-table rule with immediate consequences |
+
+Two further deferrals live in *Open* rather than here, because their triggers are other entries
+rather than this split: **heirloom claims** (races rework) and **holy relic minting** (site
+realisation).
+
+### Added
+
+- **AR1 — the record carries claims and a census.** `Claimants` (three id-only lists —
+  civilizations, families, figures; set semantics, sorted for stable bytes, deduped on read) and
+  `Census` (the frozen belief snapshot: a site and a year) join `where` on `ArtifactRecord`.
+  `movedTo` carries both across untouched, which is the correct reading of a move — **a move is
+  exactly the event nobody wrote down**, so neither the claim nor the world's belief follows the
+  object. `censused` throws on a second write.
+- **No second registry was built.** `ArtifactLedgerData` — the keyed, persisted table the
+  literature system already stands up as its locatable-proxy store — *is* the registry §3.1
+  describes, so it was extended rather than paralleled. **A parallel registry would have given
+  every named object two records and two places to be**, which is the drift this project keeps
+  hitting, arriving by a door nobody would have called a design decision. Recorded because the
+  design document read as if new storage were implied and it was not.
+- **`DATA_VERSION` 3 → 4**, writing V4 and reading 1–3. `V3_CODEC` frozen beside `V1_CODEC`; v3
+  entries load unclaimed and uncensused, which is accurate rather than lossy — a v3 world had no
+  way to file a claim and never took a census. Both blocks default away when empty, so an
+  unclaimed object costs nothing on disk.
+- **AR2 — one minting door, and the record is off the work carrier.** `ArtifactMint.name(...)`
+  enters the record, then flags the stack. Flag and reference are **one component holding the
+  record id** — presence is the bit, value is the reference — so *flagged with no reference* is
+  not expressible rather than merely forbidden. The mint refuses an already-named stack and any
+  stack of more than one.
+- **`Named` is a sealed `Text` / `Thing`.** A text carries its work and stays findable by it; a
+  thing travels as a bare identifier, **so the ledger stays parseable with no world loaded**.
+  `proxies()` became `Optional<WorkId>`, which rippled into the by-work index, `originals()` and
+  `SiteBooks`. `DATA_VERSION` 4 → 5, `V4_CODEC` frozen beside V1 and V3, with a hand-built v4
+  file asserted to come back as the text it was, claims and census intact.
+- **The guard was written first and every scan was proved to fire.** Nine assertions: the flag
+  declared once, named and written only by the mint, the record entered *before* the stack is
+  flagged — position-asserted, so a rejected install cannot leave a flagged stack — and the
+  install reached only by the two doors. **Nothing clears the flag is asserted as an empty matched
+  set rather than as a single trusted clearer**, because §11.2's latch is broken as much by a
+  private path as by a public one. Injecting a second component write failed three scans; adding
+  a one-caller private clear and swapping the two writes failed the clear and ordering scans.
+  Both reverted. **This is the mutation check the working practices ask for, run per scan rather
+  than once for the suite.**
+- **AR2b — `/dwarfcraft debug name` exercises the mint end to end**, admin-gated, deliberately
+  not wrapped in the founded check: every other subcommand reads the Skeleton or the world's age
+  and this reads neither, so an unfounded dev world is where it belongs. Refusals surface as the
+  mint's own messages rather than as a stack trace.
+- **Live ids are random, generation ids are derived, and the two cannot collide by
+  construction.** There is no live-side ordinal space — the region counter counts within a region,
+  so borrowing one hands out ids that the next run of that region re-derives and installs a
+  different record under. Derivation stamps UUID version 8 and the live path stamps version 4;
+  **the version nibble is the guarantee, not a convention**, which is the same posture as making a
+  rule unbuildable rather than forbidden.
+- **A guard was rewritten rather than renamed past, and this is the case the working practice was
+  written for.** `thereIsNoMintSubcommand` would have passed by string alone once the branch was
+  called `debug name` — compliance by indirection, the one move that looks like conformance and is
+  the opposite. It is now
+  `namingAnArtifactGoesThroughTheMintAndStopsThere`: one file names the mint, calls it once, and
+  **no command file names the flag component**. That last clause is what keeps the minting-door
+  scan's list of permitted namers true, and it is the difference between a caller of the door and
+  a second door. The figure-mint prohibition stays separate with the distinction stated — that
+  door already has a live caller, so a debug path beside it would be a second one.
+- **The read-only scan had an uncovered write.** The mint was absent from its `WRITES` map;
+  added, with the debug command exempted for that one key only.
+- **AR3 — objects get their own naming register, and it is keyed on the occasion, never on the
+  item.** A lookup keyed on the object would smuggle *what is this thing like* back in through a
+  side door, and §1.1's rule is that naming is a consequence of an event. **The register is
+  therefore a property of why the naming happened, not of what was named.**
+- **The decision is a file, not a field.** AR1's call to reuse the stored title holds — a name is
+  stored as which set and which line, so "objects read differently" is a second text file with no
+  schema change, no second name slot and no migration. The shipped title sets are book registers
+  down to the line, so a crown drawing one would not read as a crown with an odd name; it would
+  read as a book somebody wrote.
+- **Two lookups in the existing noun-table idiom** — per-occasion first, then the general set — so
+  giving deity relics their own voice later is adding a file and touching no Java. That is the
+  question AR13 needed answered and it is now answered by construction.
+- **The generator returns a name rather than an optional, and a missing register throws at the
+  mint.** Untitled is a designed outcome for a letter and has no meaning for an object. Making the
+  absence unrepresentable at the call site is the right place for it — an object with no name is
+  not a state this system has.
+- **The guard is on the decision, not the function.** A test that only asserts a name comes back
+  and every line renders would pass just as well if objects drew from the book register. Two cases
+  therefore assert that no shipped form's title set *is* the object register and that the two
+  share no line — which is the difference between guarding the behaviour and guarding the reason
+  for it.
+- **AR4 — the creation event is a field on the record, and its presence is a property of the type
+  rather than of the callers.** Optional maker, optional site, a year. The only factory a mint can
+  reach demands one; the factory that builds a record without one is private to the frozen
+  readers. **So an absent event is only ever an old save**, never a code path — which is a
+  stronger statement than any test asserting every mint stamps one.
+- **The founding/play asymmetry is expressed as three factories, and the live door cannot
+  attribute at all** — it takes a year and no figure, so there is no argument to pass. §7.4 was a
+  rule about what each half records; it is now unbuildable rather than forbidden. `atSite` covers
+  an anonymous founding act, so a place and a year is a shape the type has and *an empty event* is
+  not.
+- **Backfilling old records was available and refused.** Deriving a creation from the current
+  location slot would date every pre-existing object to wherever it now lies, and **a wrong event
+  reads exactly like a right one.** v5 entries load uncreated instead. This is the same reasoning
+  as the tombstone argument in reverse: an unresolvable clause can be dropped, a plausible false
+  one cannot.
+- **`DATA_VERSION` 5 → 6**, `V5_CODEC` frozen. The worldgen mint reads maker, site and year off
+  the work, so it stays a pure function and a re-run stamps the identical event — landing in the
+  ledger's no-op rather than writing a second history.
+- **The debug mint now requires the world to have an age, keyed on the calendar rather than on
+  founding** — a pregenerated world has one without being founded. Zero would have dated an
+  operator's naming to the beginning of history, which is the plausible-false-event failure again,
+  arriving through a different door on the same day it was refused at the first.
+- **AR5 — claims, with the claimant/type pairing refused at construction.** `ClaimKind` is sealed
+  over the four types rather than an enum, because Symbol carries an office and the other three
+  carry nothing: **an enum with a nullable office would admit a treasure that names an office.**
+  Each case declares which claimant kind may hold it, so §4.1's table lives in one place, and a
+  figure holding regalia is unrepresentable in memory and on disk rather than merely rejected.
+- **Symbol attaches to the office, not to its holder** — the crown belongs to the throne. Offices
+  are a datapack noun and nothing resolves one yet, which is correct: the claim names a role that
+  outlives whoever fills it.
+- **One claim is one span, not a log of changes of mind.** Renouncing dates the claim and drops
+  the mirrored id; re-claiming reopens the same claim and keeps the year it was first filed. **The
+  gap in the middle is deliberately not recorded**, following the relation ledger's rule for its
+  reason.
+- **The write order is chosen so that a torn write reads as a benign state.** The claimant row is
+  written before the mirrored id, so an interrupted save reads as *an object nobody claims* rather
+  than as *a claimant that cannot be resolved* — and the second of those is indistinguishable from
+  the unloaded claimant §3.2 requires readers to tolerate. **Choosing which corruption you get is
+  a design decision and it was made deliberately here.** `DATA_VERSION` 6 → 7, `V6` frozen.
+- **The doors have no caller and that is recorded rather than hidden.** The consumers are
+  repatriation and theft plots, which belong to the motivation layer. Deliberately absent, not
+  forgotten.
+- **Heirloom and holy-relic unreachability is guarded by a source scan, not by a count.** No
+  producer yet and somebody quietly added one look identical from a count, which is the class of
+  absence-test this project has been caught by before. The partition itself asks the producers —
+  permitted subclasses, factories, tags and what the two doors accept must all give one answer.
+- **AR6 — the placement flag lives inside the at-site state, not beside it.** A field on the
+  record would admit *carried and scattered*, a combination with no meaning that every reader
+  would then have had to handle. `Whereabouts.at(site)` is gone; the doors are `kept` and
+  `scattered`, **so every existing call site had to say which** rather than inheriting a default.
+- **Disjoint writers are what make it a state machine, and a scan asserts neither set grows.**
+  The region pass scatters, always — *a man who died carrying a book did not put it away*. The
+  worldgen mint keeps, always, since its site branch is reached only where a literature already
+  sits.
+- **The migration reconstructs the flag from evidence rather than defaulting it.** An entry alone
+  cannot say whether a crown at a hold is on its altar or under the man who carried it in — but
+  the log can, because in every version being read *a displacement to a site was a death*, that
+  being the only writer those saves had. A record still lying where its last row left it loads
+  scattered; everything else loads kept. **The rows are rewritten with it**, since a log saying
+  *shelved* about a record saying *floor* is a save whose history contradicts its present.
+  `DATA_VERSION` 7 → 8.
+- **The flag has no reader, and writing it now is correct rather than an exception.** Nothing
+  realises a site yet. But it records which of two things happened, and once the moment passes the
+  answer is not recoverable — the migration having to reconstruct it from the log is the standing
+  proof. **A field nothing reads is a cost; a fact nothing can re-derive is a loss**, and this
+  file's six-times-right rule about declining fields does not cover the second.
+- **`nowhere` stands, and §5.1 was the thing that was wrong.** The doc read as a claim about how
+  many states exist; it was a claim about what a writer may produce. Unlocated carries two real
+  situations — a pre-slot save, and a holder who lived at no site — so it is the absence of the
+  information rather than a third placement. Amended in the design document; the guard asserts no
+  writer produces it.
+- **AR7 — three of five movers, as one fold over the years the pass has events for.** The movers
+  compose: a book bequeathed is then carried by the heir, and what happens when *they* die is a
+  question about the slot as it stands rather than about the mint. Handed over — someone the dying
+  holder was linked to, living where he lived and grown, takes what he carried, hand to hand,
+  never touching the ground. Found — nobody was there, it lay scattered, and someone who grew up
+  in that place afterwards turned it up. Death, unchanged, still the largest producer.
+- **Two properties fall out of the fold rather than being enforced**: a producer whose premise has
+  stopped being true finds the object elsewhere and writes nothing, and rows emerge in the order
+  they happened, which is the order the displacement matching requires. **Nothing rolls a
+  number** — a freeze holds no random source and must not, so every choice is a function of what
+  the pass already wrote.
+- **Adulthood is doing the real work.** An infant is not an heir, and a finder is someone who
+  reached that age *after* the loss — which is what makes finding a different event from
+  inheriting rather than a second spelling of it.
+- **AR6's placement flag has its first reader, and it means what it was built to mean.** Only what
+  is scattered is on a floor to be found. **A book in a place's keeping is not lost, and walking
+  off with one is theft** — a plot, and the motivation layer's.
+- **The disjoint-writers scan drove the file layout.** Two of the three movers write the carried
+  side; leaving them on the region buffer would have put both rewrites in one file and turned the
+  scan's disjointness into a claim about lines rather than callers.
+
+- **AR8 — the census is a query over the log, not a copy of the slot**, and one uniform rule
+  covers all three states: **the most recent event that named a site, and that event's year.** The
+  log is walked backwards, destination before origin, since a site-to-site move names both and the
+  arrival is the more current. A thing still at a site takes its arrival year; a thing in a hand
+  takes the year it left the last place it was seen — one year, because the row's year covers both
+  halves of the move and the snapshot has no sub-year resolution to distinguish them.
+- **The design note's warning was narrower than the defect.** It named objects *carried at the
+  instant of the census*. The real class is wider: a village with no shelf hands a book to its
+  author, and **if he outlives the founding no row ever mentions the object at all.** The fallback
+  is therefore the creation event — last seen where it was made. Without it that whole class
+  records as nowhere and is permanently unfindable, symptomlessly.
+- **An object no site was ever named for gets no entry, rather than an entry saying nowhere.**
+  *Absence composes; a floor of nowhere does not.* §6.3 makes the census the floor every knower
+  composes over, so a stamped nowhere would be a shared prior actively asserting the object is
+  unplaced — which rumour would then have to argue against rather than simply supply.
+- **One caller, two seams, one writer.** The founding ends in two places and both call the same
+  pass; the block is written through a package-private door unreachable outside the package;
+  source scans pin the caller, the seams, the writer, and that **nothing else in the build
+  constructs a snapshot at all**. A second run stamps nothing and counts it, which covers the
+  interrupted console founding rather than licensing a re-take.
+
+- **AR9 — belief composes over the census, and the floor and the escape from it are one
+  comparison.** Anything dated before the snapshot is shadowed, claim and withdrawal alike;
+  anything at or after it answers, and a withdrawal there answers with nothing. Ties go to the
+  knower, matching the ledger's own rule. §6.3's *nobody can be staler than the census* is
+  therefore not a separate guard — it is the same test that lets a knower escape it.
+- **A new aspect rather than the existing location aspect.** Every writer of an object's location
+  names a settlement; a block position inside one is region state re-derived at each realisation,
+  **so a belief about it is a belief nothing could ever produce.** Beliefs are held at the
+  granularity the producers speak in.
+- **The composed answer has no codec, so *never stored* is structural rather than a rule** — with
+  a reflective guard that fires if one is added.
+- **The general belief door collapses *withdrew* and *never spoke* into one empty, and that is
+  wrong for a caller with a floor beneath it.** It is right where nothing sits underneath; here a
+  retraction would compose silently back down to the census, and destruction (§7.3) is the only
+  way the world can ever learn an object is gone. The composition is now exposed one step earlier
+  so a withdrawal comes back as itself.
+- **§6.2's third pass is thinner than the design says, and it was recorded rather than invented
+  around.** A knower's own statement outranks common knowledge — first-hand over hearsay wherever
+  two holders are involved — but **not inside one holder's own slot**, because the ledger holds
+  one statement per knower per aspect, and ranking a sighting above a rumour *of the same date*
+  needs first-handness stored. The belief layer deliberately stores no acquisition side, which is
+  the same rule that makes the reported date the event's date rather than the learning date. So
+  the missing rank is a consequence of a decision already made, not an oversight.
+- **§6.4's region and holder retraction kinds are not built.** Each needs a positive aspect to
+  retract and nothing produces one; each is one aspect with no migration when a producer lands.
+  Destroyed is the subject-wide withdrawal the ledger already has. **And a civilization's pool is
+  unexercised rather than built** — the holder type has no civilization kind. Both recorded rather
+  than left silent.
+- **AR10 — destruction is an account added, never a record removed.** A dated event in a second
+  slot, `Creation`'s counterpart at the far end of a life, written once and refusing a second
+  account. **Every other field rides across untouched: a burned crown is still named, still made
+  by somebody, still last seen at the hold, still wanted.** §7.4's asymmetry sits in the factories
+  again — the play door has no argument through which it could name a hand or a place.
+- **A separate type from `Creation` despite identical components**, because the two sit in two
+  slots on one record and **the compiler should be what catches a swap**.
+- **§7.5's invariant is declared at the door rather than inherited.** The ledger rewrites and
+  never removes. Two readers were corrected to match: displacement refuses a destroyed object
+  (after the replay tests, so re-commits stay no-ops), and site listing skips one — **without
+  that, a realisation would put the burned book back on its shelf.**
+- **Destruction files a subject-wide retraction into the pool of whoever was there** — the site
+  that held it or the figure carrying it, read off the slot. Nowhere files nothing. The hold that
+  held it now answers unknown while a hermit and the shared prior still answer with the census,
+  which is §7.3 being a retraction rather than a broadcast, demonstrated rather than asserted.
+- **The mutation check was run, not assumed:** rewriting the door to drop the record alongside the
+  item turned eight tests red, including both done-criteria and the removal scan. Reverted and
+  re-verified. `DATA_VERSION` 8 → 9, `V8_CODEC` frozen.
+- **AR11 — a copy is an object.** One artifact per act of copying: own id, own name from the
+  object register under a *copy* occasion, own dated creation. The mint returns through the door
+  that already existed, **so the mint count went from one to two rather than the ledger gaining a
+  second way in.**
+- **The volume ordinal was not the migration.** It is persisted on items, and it means *which part
+  of a long work* — not which copy. It stays; no item migration was needed, and old books carry no
+  component and remain ordinary unnamed books. The hunch that flagged it was wrong about which
+  field carried the risk.
+- **The real migration was the one-object-per-work rule, in three places at once** — the save
+  codec's duplicate rejection, the by-work index, and the install. **All three were correct while
+  a work's only object was its manuscript, and copying is what made them wrong.** Any save holding
+  a copy would have failed to load. The index is many-valued and ordered by id; the lookup became
+  plural. This is the second time in this entry that a rule true of one-row histories broke on the
+  first producer of many.
+- **A copy with a record was being shelved twice.** A site's holdings fold its records *and* its
+  copy events, so once a copy had a record of its own the event stood in for it a second time. The
+  event is now counted only where it made no object — **which also buys something the event alone
+  could never express: a copy that has since moved or burned stops being counted where it was
+  made.** §8.1's *the relation is held by a third party* turns out to be load-bearing rather than
+  decorative.
+- **Two identical anonymous copies in one site-year no longer collapse at commit.** They carry
+  distinct ids, so both install. Arguably a fix to a lossy dedupe; **it will change generated
+  worlds**, and AR15 should compare whole runs rather than totals for exactly this reason.
+- **Both clocks mint, and the cost is now committed rather than estimated.** The resident ledger
+  and the census grow by the founding's whole copy count. The alternative — making generation
+  copies a lesser kind of thing — was refused because *the interesting copy is the old one*: a
+  two-hundred-year-old volume in a ruined library with its own name and trail is what the
+  literature layer exists to produce, and the live scribe is the decorative case. **If the
+  measurement comes back large the lever is the copy rate or a bound per work, not a second class
+  of artifact.**
+- **AR12 — §8.3 was not already satisfied, and the investigation is the finding.** Smelting is
+  safe by construction, as expected. But vanilla assembles a whole class of results by applying
+  the input's own component patch to the recipe's template through one shared helper, and **two of
+  those recipes do not consume their input** — cloning a named book or duplicating a named banner
+  would have left two live items pointing at one record. **The multiplication this section
+  declines was reachable in the shipped game with none of our code involved.**
+- **The cut is made once, at the shared helper, so it covers the class rather than three
+  recipes** — and a jar scan pins the inheriting set at exactly eight, so a ninth arriving in a
+  future version is a failing build naming the new class rather than a silent second copy. This is
+  the first guard in the project aimed at *the base game changing under us* rather than at our own
+  drift.
+- **What is narrowed is a patch, not an item** — a description of a thing that does not exist yet
+  — so §11.2's latch is untouched and *nothing clears the flag* still asserts an empty set. **No
+  guard was rewritten to accommodate the change**, which is worth recording precisely because the
+  alternative was available and would have looked reasonable.
+- **Transformation is a log, not a field** — a thing can be reforged more than once — naming both
+  ends and refusing a row from a form the object is not in. The upgrade path writes the new item's
+  reference itself rather than trusting vanilla's copy: **inheriting it would have kept the name
+  looking right while the record described a diamond sword forever.** `DATA_VERSION` 9 → 10.
+- **The cut costs four transformations, and the direction was chosen rather than defaulted.** A
+  named shulker box dyed, a map extended, a firework star faded, a shield decorated all now come
+  out ordinary. **Multiplication is permanent and systemic; a lost name on a shulker box is
+  neither.** Each closes by being added to the transformation path, and all four are flagged in
+  §12 rather than left to be discovered in play.
+- **AR13 — two of three founding triggers wired; deity generation is held, and §9.1 said it was
+  built.** Nothing in the tree forms a pantheon: the annual cycle's religion step is a declared
+  no-op, and the only other mention is the divine tongue naming pantheons as something it will
+  need. **AR3 built the naming half, and the naming half is not the trigger** — a thing that can
+  be named is not a thing that happens. **This is the second layer this entry has found listed as
+  existing and not built**, after civilizations. No producer was invented.
+- **Each mint stamps the occasion it minted for, carried from mint to install and never stored.**
+  No record field, no migration, and **nothing downstream can start deciding things about an
+  object from why it was named** — §1.1 held shut from the other side rather than by convention.
+- **The founding counts by act, never by object.** A tally sorted by what the records turned out
+  to be would be the forbidden sweep arriving as a statistic — and would answer wrongly here in
+  any case, since both live triggers produce texts carrying a work. The report refuses a breakdown
+  that does not sum to its total, and the key set is asserted to be exactly the two, **so a
+  placeholder producer arrives as a failing test rather than as an unexplained number.**
+- **The naming question was settled from output, not from argument.** A founding's names were
+  dumped: copying makes 172 of 206 named objects, and the general register gave 48 of them smith
+  compounds — *Goldbane*, *Forgebreaker*, *The King That We Left*. Those lines are the register
+  working correctly; **a world where a quarter of its libraries hold *Bloodbreaker* has spent them
+  on the wrong objects.** The compounds stay where combat will want them and copying took its own
+  register, which now reads *The Aged Hammer*, *The Stone It Kept*, *Gem of the Stony Star*. **No
+  Java changed** — which is the claim AR3 made when it built the per-occasion lookup, tested here
+  for the first time and holding.
+- **Composition draws no object register at all** — a manuscript is known by its work — but still
+  carries an occasion, since the count is keyed on the act rather than on what was produced.
+- **The two corpus guards were widened from the general register to every shipped object
+  register**, found by prefix: a trigger's own register is exactly where a book line is easiest to
+  paste in by mistake.
+- **AR14 — the held markers carry their own debt.** Each scans for what the closing work would
+  have to add and fails differently if it finds it, naming the test to write. **A marker that only
+  printed a sentence would keep printing *still held* after its branch landed**, which is the
+  failure mode this file's `fail(...)` convention was one step short of covering. Mutation-checked
+  by re-pointing each pattern at something the tree does have.
+- **The combat and intrigue marker checks the build rather than a fixture, deliberately.** The
+  founding-trigger test pins the occasion key set of one region across three centuries, so a
+  producer wired but never fired *there* would slip past it. **A fixture can only see what it
+  runs.**
+- **Nothing in the shipped source files a claim of any type — not only the two held ones.** The
+  treasure path is exercised by tests alone. That is §12's repatriation block seen from the other
+  side, and it means AR5's doors have still never been called by anything that ships. Recorded,
+  not fixed.
+- **AR15 — an env-gated artifact census, comparing whole runs rather than totals.** One sorted
+  line per object to a digest keyed by seed, size, density and year count, with **the id last
+  behind a tab, because artifact ordinals shift when an unrelated mint touches a counter** — the
+  first field compares worlds, the whole line compares runs. Byte-identical across two runs of the
+  shipped world.
+- **The census OOM'd the shipped world twice and was restructured rather than given more heap.**
+  The figure ledger dominated and none of it is an artifact question, so the commit stage was
+  dropped; then a ledger per region with a streamed digest, **which is sound because the artifact
+  layer holds no cross-region state during a founding.** Verified by reproducing every number of
+  the whole-ledger version exactly on a small world — the check that makes it a restructure rather
+  than a different measurement.
+- **The self-containment rule is enforced structurally, not behaviourally.** Two source scans
+  assert `Claimants` and `Census` import from the id package and nowhere else. A resolved claimant
+  cached on the record would pass every behavioural test until a region dropped its claimant side
+  — which is precisely the failure the rule exists to prevent, and it is invisible to any test
+  that does not drop one.
+
+### Fixed
+
+- **The ledger's re-commit no-op was wrong for every history longer than one row, and the chains
+  found it.** It recognised a replay by destination alone — correct while an object's whole
+  history *is* the row being replayed, and wrong the moment there is a second, since a book
+  bequeathed and then buried sits at the end of its trail and replaying the head matches neither
+  end. The second commit threw. It now also asks the log whether the row is already recorded.
+  **One real case is lost to that and is stated in the javadoc rather than left to be found**:
+  the same hand-off twice in one year writes into a log already holding an indistinguishable row.
+  This is a defect in AR1-era code that only a producer of multi-row histories could surface,
+  which is the argument for building producers early rather than the reverse.
+
+### Measured
+
+Shipped world — seed `0x5eed0fdec15105`, medium/normal, 300 years, 614 civilized regions, 9s.
+
+- **235,274 named objects.** Composition 35,231 (15.0%), copying 200,043 (85.0%).
+- **99.7% end kept at a site.** 601 nowhere, 1 carried, nothing destroyed.
+- **603 move rows over 602 objects — 0.3% of the ledger ever moves.**
+- **Zero claims of any type**, which is AR14's source finding arriving as a number.
+- **The world's map is right about 234,672 of 235,274 objects on day one.** Staleness median 71
+  years, maximum 298.
+
+**The copy cost was committed on an estimate and the estimate was low.** The scope question put it
+at *tens of thousands*; it is 200,043, and copying is 85% of an always-resident ledger. The
+decision stands — *the interesting copy is the old one*, and a second class of artifact was the
+wrong lever — but **the cost is a measured number now rather than an accepted risk**, and the
+levers named at the time (the copy rate, a bound per work) are the ones to reach for if residency
+becomes the pressure. Nothing forces that yet.
+
+**The movers are effectively one branch, and it is the degenerate one.** Of 603 moves, 601 are
+*lost — its holder lived at no site*, two are bequests, and **nothing ever scatters**. Since
+finding only picks up scattered objects, **that producer cannot fire in this world at all.** AR7
+shipped three movers; the measurement shows one firing into the nowhere case, one firing twice in
+three centuries across 614 regions, and one structurally unreachable.
+
+The implication points away from the artifact layer: **nearly every author still holding a book
+when they died had no home site.** That is a fact about the founding rather than about artifacts,
+and it would have stayed invisible without a census — which is the argument for census tasks
+stated better than any earlier one stated it.
+
+**The pre-AR11 comparison is reconstructed rather than run**, and the report says so: that build
+is not in the tree. Objects then 35,231 against 235,274 now; copy rows 171,914 against 200,043,
+the difference being **28,129 acts that shared a work, site and year and would have collapsed at
+install.** An id-keyed diff against that world would read as total churn, which the report states
+rather than leaving to be discovered.
+
+### Notes
+
+- **Wear immunity is not adopted, and it is a real divergence.** DF's artifacts never accumulate
+  wear and take no temperature damage. Ours wear like anything else — enchanting stays the only mod
+  source of increased power, and an unbreakable item is a stat. The untranslatability argument is
+  available and should be stated rather than assumed: DF's immunity exists so attrition cannot
+  delete history at random, and **we get that protection for free** because the record is
+  independent of the item and survives it. DF's own split is the same one — attrition can never
+  destroy a named object, events always can — and only the mechanism differs.
+- **The civilization layer is a shell, and this was found by asking a scoping question rather
+  than by building against it.** `Civilization.founded` has six call sites, all tests; a real
+  world's civilization list is always empty. Sites are founded from a mask over the map — a set of
+  region coordinates, not a roster of polities — and pick a people at random per site, so
+  neighbouring villages can differ in race. Figures carry a home site and no affiliation, and the
+  region worker could not ask for one anyway, since it holds no chronicle by design.
+- **Attaching a civilization is therefore not plumbing.** Nobody has decided who mints them, at
+  which tier, how many, or how the site–civilization–race triangle resolves. **The fork that
+  decides the rest is whether civilizations are a function of the seed or a function of the years
+  run** — a world-tier pre-history civilization cannot be read by a worker that holds no
+  chronicle, which is the same constraint that put site founding where it is.
+- **Repatriation and sacking are blocked a layer further out than this entry predicted.**
+  Repatriation needs somewhere to haul a treasure *home to*, and nothing in the tree attaches a
+  civilization to a site or a figure. Sacking needs a conquest to have happened and a destruction
+  event to record it with; the worker holds no history for the first and the ledger has no event
+  type for the second. **So AR5's claim doors still have no caller** — the task list predicted
+  repatriation would be their first, and that prediction was wrong about which layer was missing.
+  Both rows carry their prerequisites rather than being stubbed.
+- **A behavioural gap stayed open rather than being closed expensively.** No unit test can flag a
+  stack — the registry cannot be class-loaded without the mod loader, the same wall AR2 hit. An
+  attempt to make stacks constructible by baking components from the vanilla registries worked and
+  then exhausted the test worker's heap in a full run; **it was removed rather than raising the
+  heap limit.** The jar scan carries the claim more strongly in any case, since it covers every
+  recipe in the class rather than the one a test would have exercised. A debug subcommand walks
+  the door live, following AR2b's precedent.
+- **The live copy clock mints nothing, and nothing calls it.** Copying in play is a ledger
+  operation with no world behind it, and the mint needs a stack. Rather than build a speculative
+  live mint, the event is logged object-less with the gap stated at the call site. It costs
+  nothing today — that path is reached only by tests.
+- **Nobody is credited as copyist, and §8.1 was the thing that was wrong.** The design said the
+  copy's creation credits the copyist; the founding names places and knows no person at the moment
+  of copying, and crediting on the live clock would have required a maker argument on the door
+  §7.4 makes unbuildable. The creation now records *that this volume was made, here, then*, and a
+  copyist — where one exists — sits on the copy event and is reached by a join. **This is the
+  second place the founding has turned out to know places where the design assumed people**, which
+  is worth carrying into the civilizations entry rather than rediscovering there.
+- **Nothing in play calls the destruction door yet, and §7.2 is satisfied by an absence.** The
+  wear and fire entry points are vanilla's and unhooked — two mixin sites, a second concern, and
+  with no plain-suite coverage for the same reason the mint had none. *No immunity code exists* is
+  now literally true, which is what §7.2 asks for; what does not exist is the wear itself reaching
+  a named object. Recorded as its own item rather than folded into AR10 being done.
+- **No civilization on the destruction event, though §7.4 names one beside the hand.** It would
+  have neither writer nor reader — nothing attaches a civilization to a site or a figure — and its
+  only producer, sacking, is blocked on that same layer. A scan asserts it has not landed early.
+- **`TombstoneLedgerScaleTest` failed again — sixth version — but was checked alone rather than
+  assumed.** That is the first time in six that the flake was verified rather than recognised, and
+  it is still the one item in this file fixable in an afternoon.
+- **The census and the claim ledger's shared prior are the same idea, and must not become two
+  stores.** `HolderId.common()` in the built claim ledger already expresses *what everyone
+  believes absent better information*. The census is stored on the record as §3.1 specifies, but
+  **when composition lands it must seed that prior rather than sit beside it.** Two structures
+  answering one question is the drift pattern this file names repeatedly; recorded now, while it
+  is one line in a design document, rather than after both have writers.
+- **There is no second name field.** The existing generated title serves — set, line, binding,
+  seed, rendered per language. **Open, and it lands on AR3:** whether a title-tuple reads
+  correctly for a crown or a sword, or whether the generator needs a second register for objects
+  that are not works. This is a question about the corpus, not about storage.
+- **Families are keyed by the head figure**, because no family id exists and minting one would be
+  deciding what the races rework decides. The list ships empty and is correct while every claim is
+  Treasure.
+- **The four failures are named markers, not unclassified reds.** ~~Established by import check,
+  weaker than a bisect.~~ They are D8's cross-site copying, C1b and C4c — deliberate `fail(...)`
+  calls naming what closes them. **This is exactly the property the versioning policy was written
+  for**: a suite red on purpose stayed legible to a second reader on a dirty tree where bisecting
+  is unavailable, which is the case D4b could not make. 1,356 tests, no other failures.
+- **The mint cannot be exercised from the plain suite, and this is a real gap rather than a
+  missing test.** Loading the registry class in the `test` task dies during class-init —
+  implemented via mixin — so nothing outside a server can touch the component. The mint is
+  **structurally guarded and behaviourally unexercised**; its first real run is a server start.
+  Probed rather than assumed, which is the right handling. The coverage belongs at a debug command
+  that names a held item, and that is now AR2b — recorded rather than left as an intention, since
+  a door with no behavioural test is precisely what the literature layer's unreachable half was.
+- ~~**AR2b is built and its done-when is unmet.** The mint is still structurally guarded and
+  behaviourally unexercised.~~ **Observed live, all three clauses, in the log**: a diamond pickaxe
+  named and resolved back by id; a second attempt refused against the existing id; a stack of
+  eight refused. The sentence above was the reason AR2b existed and is now false — struck rather
+  than deleted, so the sequence stays auditable.
+- **But the coverage does not regress-guard anything, and the row narrows rather than closes.**
+  It is hand-driven, not in CI, and nothing re-runs it on the commit that breaks the mint. **What
+  was proved is that the guarded door opens — a one-time fact, not a standing check.** The source
+  scans remain the only thing that fires automatically, and they assert the door's *shape*, never
+  its behaviour. Stated because the failure mode here is a changelog that reads as if a gap were
+  closed when what closed was a question.
+- **The four failures are now established by removal rather than by reading.** Re-run with the
+  command removed and its registration reverted: the same four. That is a stronger instrument than
+  the import check this entry used earlier, and it is the closest thing to a baseline available
+  while the tree carries roughly 210 uncommitted files.
+- **`TombstoneLedgerScaleTest` failed again — fifth version.** A wall-clock benchmark asserting a
+  complexity class, passing alone and failing under parallel load. It is now being reported as
+  known-flaky in successive task outputs without being read, which is precisely the outcome the
+  original entry worried about. It remains the one item in this file fixable in an afternoon.
+- **Appearance-level misattribution is original, not adopted.** DF declares a three-way identity
+  split on incidents (true / observed / named-if-known) and **never writes two different values into
+  it** — every writer stamps all three from one source. So it is weaker than a built structure with
+  no reader; it is a schema shape that was never populated. What DF actually runs is one level up
+  and narrower: a binary name-level awareness test, *do we have a name for this figure or only a
+  list of appearances they were seen under*. **That is what we adopt.** Misattribution proper is
+  cut — it is a nightmare where it already exists on the book side, and it would need a face system
+  we do not have.
+
+---
+
+## [Unreleased] — Knowledge: discovery and professions
+
+**Flag zero is solved.** Nothing built yet; this section is the design record until it ships.
+
+### Research
+- **`scholar_knowledgest` is not 14 bitfields — it is 14 bitfields plus an in-progress research
+  project.** `knowledge_goal_category` (init −1), `knowledge_goal`, `research_points`,
+  `times_pondered`, in `sizeof 0x54`. Every earlier pass read the flag words and stopped, which is
+  why the origin looked missing: **the thing that mints knowledge is a field on the figure, not an
+  event elsewhere.**
+- **The ponder dispatcher is stage 11's scholar pass, already on file under another name.** Each of
+  its nine profession arms **tail-jumps** into a per-discipline research function — `e9`, not `e8`,
+  which is why a caller scan reported zero. Structural proof: one `ret` and nine `jmp`s, so the
+  discussion partner is optional and **research always runs on an eligible path**.
+- **The preconditions are tiny, and that is the point.** A 1-in-48 annual roll, a figure with
+  skills, and a profession among the nine. An exhaustive call census returns eight distinct callees:
+  the path reads **no entity, no site, no book, no second figure, no personality, and no
+  pre-existing flag**, and allocates a virgin record itself. Discovery bootstraps from nothing,
+  which is exactly what flag zero required.
+- **The civ scholar flag is not read here either.** No `historical_entity` is touched at all, so
+  discovery is ungated at civ level exactly as authorship is. Added as a negative to the standing
+  open question rather than closing it.
+- **Flag choice runs a real prerequisite DAG.** Uniform draw, ten tries, over a per-discipline table
+  of every declared bit — 312 total, matching df-structures' counts exactly. Each candidate is
+  rejected if known, else requires a named predecessor bit already set; root topics always pass.
+  **Cross-word edges exist**, so the world's first scholar can only land on a root topic.
+- **Rate.** `research_points += skill_points + 100` per ponder; chances `min(10, points/T)` with T
+  by tier; 2% each, so ≤18.3% per ponder. **No per-figure cap** — nothing analogous to the
+  three-work limit. A 2% abandon roll, a forced abandon past 99999, and `category` resets to −1 on
+  success: one discovery per project.
+
+- **Profession is written by exactly one function, and no figure is born with one.**
+  `skill_profilest` is lazily allocated like `info` and `known_info` — the same posture the
+  enrolment census found — created as `STANDARD` plus the caste's raws-declared natural skills, and
+  overwritten later. Verified by a byte-level scan narrowed through provenance, with the scope
+  caveat stated rather than glossed: 16-bit stores only, the 32-bit case excluded by reasoning.
+- **Assignment is worldgen stage 10: a figure at random, then a profession at random from a flat,
+  equal-weight menu of at most fourteen** that the civilization enables — gated on entity raw flags,
+  entity flags, a commerce threshold, non-empty deities, and a non-zero scholar flag.
+- **`entity_scholar_flag` has a consumer, and the expected third negative reverses.** The SCHOLAR
+  arm re-draws uniformly over the civ's nine scholar bits — philosopher through geographer, doctor,
+  engineer — bit-exact against df-structures. **So discovery is civ-gated after all, transitively,
+  through who may hold the profession.** The ponder-path negative still stands verbatim — nothing
+  there reads an entity — but the gate lives one level upstream.
+- **Vanilla's species split falls out of that for free.** Dwarves declare all nine disciplines,
+  elves four, humans declare none and derive theirs from their values, and **goblins and kobolds
+  have a zero scholar flag and produce no scholars at all** — so no discoveries and no books, from
+  data rather than a special case.
+- **Profession is a career, not a birth property.** Every change mints a job-change event, dated and
+  located. `NONE` is never passed — losing a profession means `STANDARD`. And **taking office erases
+  it**, so a scholar who becomes a noble stops writing.
+- **Rate, honestly split.** Conditional on being drawn, SCHOLAR is roughly one slot in eleven —
+  7.7–12.5%, about 0.9% per discipline for dwarves. The absolute population fraction is **not
+  inferable** from the code; both the quota shape and the candidate filter are logged as open with
+  settle-by steps rather than estimated.
+- Two label corrections: PROPHET is 131, not the 132 on file — an old count treated `NONE = -1` as a
+  position. And prophets have no special trigger; prophet, pilgrim and monk are pushed together
+  whenever the civ has gods, which is why no raws token exists to find.
+
+### Notes
+- **The ordering is now fully specified and it is one chain.** Civ scholar flags → stage-10
+  profession assignment → the ponder loop → knowledge → the scholarly subject engine, knowledge
+  grants, C5f's gate and its domain-matched mask. C5f's blocked precondition is the *first* link,
+  not a separate blocker.
+- **The number C5f wanted exists now.** Ours admits everyone alive: 2,600 figures, 1,295 works. DF
+  admits scholars only, at roughly a tenth of drawn professions, then one ponder per figure per
+  ~48 years. **That is the difference between a literate class and a literate world**, and it is the
+  measurement the profession gate should be judged by.
+- **A prerequisite DAG is not our directory tree — settled, §2.9.** §2.5 makes the directory layout
+  *be* the tree so nothing can disagree with it, and DF's edges cross word boundaries, so the graph
+  is not derivable from the hierarchy. **The predecessor is named in the flag's own file**, one per
+  flag, with a load-time check that it resolves and the graph is acyclic. A separate edge list was
+  rejected as a second structure that must agree with the first — the drift this project keeps
+  hitting — and a pack removing a flag would leave a dangling edge. **One predecessor, not many**,
+  matching DF's single-named-bit tests: prerequisites stay a forest, acyclicity is trivial,
+  authoring is one line, and widening later is easy where narrowing after packs exist is not.
+- **Research state persists on the figure.** Four new fields, so a `dataVersion` bump — and unlike
+  C1e's, this one has a writer from day one.
+- Discovery has no cap, and ~~authorship has three~~ **authorship has none either** — the D series
+  deleted ours after finding DF's gate counts carried artifacts rather than works. Production is
+  bounded by the profession gate and the 1-in-48 roll on both paths, not by a per-figure limit.
+
+### Open
+- **C7 — the 150/18 title corpus.** Not blocked by anyone; **held on purpose** until subjects
+  resolve, because every title is currently the `[NOUN]` fallback and the frames would be judged
+  against noise. Recorded because held-on-purpose and forgotten look identical after six weeks.
+- **C1e — the second field.** A composed poem has nowhere to record which specific form it is in.
+  Blocked on a form generator, and the profession census reclassified it: repertoires are
+  **inherited from the entity**, so this needs an entity-level form registry rather than anything
+  per figure.
+- **C5f — the profession gate.** `ScribeListProducer` admits everyone alive where DF admits nine
+  scholarly professions at one year in ten. Blocked on the **races and professions rework**, which
+  Entry 38 is the closest home for — its occupation layer already carries Scholar and Scribe, and
+  the building-scoped/civ-scoped distinction the rework must preserve. Note that DF has *three*
+  layers where the entries cover two: position (Entry 9), occupation (Entry 38), and a single
+  `profession` career field that no entry covers and that is the one gating authorship.
+- What fraction of a world's figures end up holding anything is unmeasured — it needs a save-side
+  count no parser can currently do.
+- Whether knowledge is ever lost — culled, forgotten, or pruned with the figure — was not answered.
+  We tombstone rather than delete, so if DF drops knowledge on death that is a divergence to notice
+  before building on top of it.
+
+---
+
+## [0.8.0] — Literature: the composer
+
+Entry 2's second half, with Entry 2b as its consumer. **2b was closed as design and closed as
+code** and had never run in a world: it describes how a title is built *from a subject and a form*,
+while where those come from is Entry 2's material, and Entry 2 shipped that with placeholders. The
+second time that entry half-shipped — 0.1.0 landed only the content/carrier split, and 0.5.0's note
+says so.
+
+**This version's suite is red on purpose.** Three markers call `fail(...)` naming what closes them,
+and two tests sit `@Disabled` behind them. All five wait on one read of DF's form chooser:
+
+| Marker | Closes with |
+| --- | --- |
+| `theFacetPairingIsCensused` | C1b — which facet admits which of six forms |
+| `everyShippedFormIsAdmittedBySomeAuthor` | C1b and C1c — ten forms no author can write |
+| `theKnowledgeToValueDerivationIsCensused` | C4c — which knowledge admits which value |
+| `eachFacetAdmitsTheFormDfAdmitsItBy` *(disabled)* | C1b |
+| `aFoundingProducesAnUntitledLetter` *(disabled)* | C1b |
+
+### Scope
+
+In: form choice from the author; both subject engines; the values agenda; wiring
+`TitleGenerator`; `letter` as the sole untitled form; the 150/18 title corpus; full title on page
+one.
+
+Out: belief producers (§53 owns rumour propagation, and §2.9's first open row has said so since
+0.6.0); claims about things that do not exist; NPCs who knowingly lie; noun table depth, blocked
+on site and event type registries.
+
+### Added
+
+- `FormCandidates` — §2.4's rule. Unconditional `guide`/`essay` seed at weights 1 and 10, then
+  facets above 60, then knowledge branch (history 6, astronomy 2, geography 1, philosophy 2), then
+  the known-forms vector. **Weight is a field on the candidate, not repeated entries**, so an empty
+  record yields a two-element list rather than an eleven-element one — the floor is genuinely two.
+- `Forms`, a seam beside `Titles` and `Judge`. `Records.knowledge()` returns `Optional` because
+  that is the only place *no record* and *empty record* are still distinguishable —
+  `KnowledgePoolData.pool()` collapses both to `EMPTY`. `Forms.unlearned()` is what `RegionScope`
+  wires: region figures have records and those records are empty.
+
+- `everyShippedFormIsAdmittedBySomeAuthor` — the converse of the existing datapack-direction
+  check, which passes happily while a shipped form sits unwritable. Red, naming ten: four with no
+  row and the six the empty facet row withholds. Both sets close on **one** read of DF's chooser,
+  and the failure message says so.
+
+- `sim.event` — `Event` and `EventLog`, the row and the read seam. **No event log existed**; the
+  0.6.0 guard named the package ahead of it, exactly as its javadoc said. Related objects sit in
+  one flat list because the gate is three membership tests and a field per kind is three questions
+  that can drift apart.
+- `NarrativeReferences` and the `References` seam. `refs[0]` SUBJECT, winner's other objects as
+  CHARACTER. Reads no year and **consumes no draw** — an engine taking a draw would make the mere
+  existence of an event log change what form its author wrote in, a reproducibility bug that moves
+  no counts.
+
+- `ScholarlyReferences` — §2.4's second engine. Discipline from held branches, flag uniformly from
+  the bits set in it, one `SUBJECT` reference carrying `flag.grant()`. Undeclared bits dropped
+  before the draw, so the draw is over facts rather than facts and holes.
+- `References.about(author, form, random)`. The discipline→form coupling is honoured **backwards**:
+  the form is drawn first, then the engine asks which disciplines could have produced it. A star
+  chart is about astronomy. `FormCandidates.under` extracted so the pool-level and category-level
+  branch questions cannot disagree.
+- **§2.5's knowledge grant is reachable.** Composed through `RegionLibrary`, read through
+  `Reading`, the reader's pool afterwards is exactly the granted flag — the first production
+  construction of a `ContentReference` since the mechanism shipped in 0.6.0.
+
+- `Agendas`, a fourth seam, with `Profiles` beside it. `arguing(...)` is a `default` so both clocks
+  **append** rather than prepend — `refs[0]` is the subject and nothing may displace it.
+- `ValueAgenda` — row, even coin, best-of-three on absolute strength. **Three draws always taken**
+  once there is anything to draw from, so stream position does not vary with how many values a
+  figure holds. Candidates walk sorted `Values.ids()`, never the profile map, which has no ordering
+  contract.
+- `values_agenda` on `ContentForm`, in data rather than a Java set, so a pack adding a 27th form
+  can declare whether works in it argue.
+- **Personal tier only.** An inherited strength is one the whole culture holds, so two scribes of
+  one town would argue identically — a cultural readout with extra steps.
+- **Absolute strength, and the reference records the type rather than the strength.** An author who
+  despises tradition writes about tradition; what separates that from arguing for it is the author.
+
+- `GeneratedTitles` and a `Titles.Subjects` seam; `RegionTables` carries `ContentForms` and
+  `TextSets` to the worker. `RegionScope` wires `region.tables().titles()`, `LiveComposition` gets
+  `inWorld(...)`. **A generated world produces titled books for the first time.** A form with no
+  title set returns empty before drawing, so untitled forms spend no randomness.
+- **The success is hollow and is recorded as such.** Both clocks wire `Subjects.none()`, so every
+  title in a generated world is §2.2's `[NOUN]` fallback — a random noun in a real frame. The
+  pipeline is proven end to end and **no title is about anything**. Correct given an empty event log
+  and unlearned authors; not to be mistaken for the feature working.
+- The founding assertion `title().isEmpty() == form.isUntitled()` holds with its right side always
+  false — an unlearned author draws only guide and essay, and `letter` needs a facet. **Third guard
+  this pass passing on a premise narrower than its name.** An assertion over generated output only
+  covers what generation currently reaches.
+
+- `KnowledgePoolData.record(FigureId)` returning `Optional`, present iff a row exists, and
+  `enroll(FigureId)` opening an explicitly empty one. **`enroll` is what makes the distinction
+  real** — without it `record()` would be present exactly when the pool is non-empty, reporting a
+  state the store could never be put in, and the collapse would have moved rather than closed.
+  `pool()` still collapses both deliberately for callers that only ask what somebody knows.
+- The codec round-trip test is what stops it being cosmetic: an empty record that does not survive a
+  world load is a distinction true in memory and false on disk.
+
+- `anEmptyAnswerSpendsNoRandomness`, on the `References` seam rather than on one implementation.
+  Asserts against the **stream position**, not the answer — two streams from one seed, one handed
+  over and one never seen. The composer's standing rule is now testable: *no stage spends
+  randomness on a path where it produces nothing.* A stage that draws and discards is
+  **reproducibly wrong** and passes every determinism test, so only stream position catches it.
+- The existing `theScanIsDeterministicAndTakesNoDraw` caught neither injected mutant — it
+  exercises the found-a-winner path, leaving the empty branch uncovered. A determinism test that
+  never enters the empty path proves nothing about it.
+
+### Changed
+
+- `RegionLibrary.MANUSCRIPT` deleted. Both composers take `Forms` and **draw the form before
+  taking an id**, so a refusal leaves no gap in the ordinal space.
+- `LiveComposition.compose` returns `Optional`. The refusal reaches a player's figure exactly as it
+  reaches a scribe, which is §2.7's property rather than a side effect.
+
+- `BY_FACET` ships **empty**, deliberately. The facet row is live in worldgen —
+  `Forms.unlearned()` derives real personality and applies facets in full; only the branch rows
+  wait on the knowledge pool. **Form is stored on `WrittenContent` and the title set is selected
+  from it**, so a guessed pairing does not merely mislabel the next book, it writes permanently
+  wrong forms to disk and censusing afterwards repairs none of them. Same shape as 0.5.0's
+  line-index defect: silent, plausible, baked into saves.
+- The cost is accepted rather than discovered: with facets admitting nothing and worldgen
+  knowledge empty, every worldgen book falls to the two-element seed at 11 essays to 1 guide. Six
+  forms unreachable is a gap; six forms wrongly reachable is a save.
+
+- The known-forms vector is **typed at the entry**: `PerformedForm(Kind, Identifier)`, one kind
+  per performed type. A dancer is no longer admissible to `poem`. Kind is stated by the producer
+  rather than inferred from an id — the only place it can be stated, since DF's three performed
+  registries are not ours to enumerate. Admission walks `Kind.values()`, so order is a property of
+  what an author knows rather than of the order they learned it.
+- `PERFORMED_TYPES` derives from the enum instead of being listed alongside it. The second list
+  was the thing that could disagree.
+
+- The agenda asks for the author's knowledge record **before the coin**, where DF asks it. An
+  author who has studied nothing never argues. **Absent and empty are one answer here** — nothing
+  about values refuses, the work is still written — unlike `Forms`, where absent is a refusal.
+  `Forms.Records` reused rather than a second seam, since a scope holding two suppliers could
+  disagree with itself about one author.
+- **Only the mapping-independent half was taken.** Under any knowledge→value pairing, an author
+  holding no knowledge admits no values — so the gate is safe without the census while the
+  candidate filter is not. The divergence that remains has a recorded direction: a scholar argues
+  too widely, never an author arguing who should not.
+
+- **Reading enrols its reader.** `enroll` fires inside the single `bookkeepsReadership` branch,
+  before the readership record and unconditionally on the payload — one condition for both halves,
+  so a form with no reading public admits nobody to writing either. This restores DF's relation,
+  where `known_written_contents` is a *field of* the knowledge profile and being recorded as a
+  reader and having a record are one act; our `ReadershipData` split had lost it. **Reading admits
+  you to writing** — an event, not a policy.
+- An assertion that a teaching-nothing read leaves no pool was **deleted rather than weakened**,
+  since enrolment is exactly what reverses it. Its test kept its own point. A test whose assertion a
+  design change deliberately falsifies should lose that assertion rather than have it widened into
+  agreement.
+
+- `Titles.title` takes the chosen references, so **subject-before-title is enforced by the
+  signature** rather than by call order. Both clocks mint real reference lists; `List.of()` is
+  gone from composition.
+- **The forward guard was rewritten, not renamed past.** "Every file under `sim/narrate`" and "the
+  narration path" had been the same set by coincidence; C2 broke it, since composition must read
+  the ledger and lives in `sim.work` alongside `Pages`, which must not. The guard now names a path:
+  the renderer in full, plus `Pages` for the event log only — it legitimately reads the figure,
+  claim and recall ledgers. A self-test asserts the scan fires on `Pages` for a dependency known to
+  be present, so a one-file guard cannot pass on a typo.
+
+### Fixed
+
+- `aPlayersWorkIsIndistinguishableFromAGeneratedOneInTheLedger` compared a player's work to a
+  monk's and **was passing on a 10-in-11 coin flip**. With form drawn from the author, two people
+  are supposed to write different things. Both clocks now compose for the same author, isolating
+  the clock. Same class as the drain assertions in 0.7.0: a test asserting a property of the
+  fixture's luck rather than of the code.
+
+- `theFacetPairingIsCensused` fails deliberately and carries its own closing instruction.
+  `eachFacetAdmitsTheFormDfAdmitsItBy` sits beside it, `@Disabled`, as the replacement.
+
+- `everyShippedFormIsAdmittedBySomeAuthor` built its union over an author no generated world can
+  reach — one holding a known-forms vector nothing produces — so the three performed types cleared
+  the guard written to catch exactly their condition. **The union now spans only reachable states,
+  and the unwritable set is partitioned by debt**: ten on the census, three on a producer. It reads
+  13 where it read 10. A guard that quietly widens its own premise is green about the thing it
+  exists to catch.
+
+- The founding guard is renamed to what it holds and **asserts its own premise** — it counts
+  untitled works, asserts zero, and names what to do when that stops being true. It fails the day a
+  founding first writes a letter rather than letting a comment go stale. The general rule, on its
+  third occurrence: **when a guard holds only under a premise narrower than its name, assert the
+  premise.**
+- Measurement corrected the premise too: the worker wires `Forms.unlearned()`, so the branch rows
+  never open either. `dialog` is unreachable for that reason, `letter` for C1b's.
+
+- **One untitled form, not two.** `dialog` declares `book_art`; `letter` is the only shipped form
+  with no title set. DF's artistic mask includes Dialog and `letter` is the value its early return
+  special-cases — the second untitled form was ours, carried since the first pass, along with the
+  *letters and dialogs* phrasing in five comments. `exactlyOneShippedFormIsDeliberatelyUntitled`
+  asserts the count, so a pack re-introducing one fails rather than drifts.
+
+- A comment in `Forms` asserting the two were one state was true when written and had become false.
+  **A comment asserting a fact about another file's behaviour goes stale with no signal**, unlike a
+  stale comment about its own.
+
+- The full-title-on-page-one half was **built and unasserted**: the clamp test ran against a fixed
+  page stub and every work in the page suite composed untitled, so a change that truncated page one
+  would have passed. Now asserted in the one place both halves meet, through a real text set written
+  to the pack dir rather than a stub. **Fourth instance this pass of coverage narrower than its
+  apparent scope.**
+
+- The whole-pool fallback is now guarded by a test computing its eligible set from
+  `branchesAdmitting`, so it tracks §2.4's table rather than today's membership. Mutation-checked
+  in both directions.
+
+### Notes
+
+- **The title pipeline was not merely unwired — it was unfeedable.** Both minting sites stamp
+  `dwarfcraft:manuscript`, an identifier matching no shipped set, so wiring `TitleGenerator`
+  before C1 and C2 would have produced untitled books and read as a broken pipeline.
+- **The 0.6.0 forward guard gets rewritten, not renamed past.** It keeps the event package
+  unreachable from narration, which is correct and stays; it must name the narration path rather
+  than the package, so composition may read the ledger and the renderer still may not. The working
+  practice on guards applies to itself.
+- **Clamping is a platform limit, not a choice.** Vanilla's title codec is `string(0, 32)`, so an
+  overrun is a save error rather than a display one. The item name clamps with an ellipsis and
+  page one carries the title whole. A `custom_name` component would dodge the cap and bake a
+  second rendered English string into the save — what `TitleTuple` exists to prevent, and the same
+  defect that stops redaction re-covering a bound stack.
+- **150 instructional and 18 artistic, matching DF.** Not arbitrary: an instruction line has one
+  slot, so its line count *is* its variety, and 17 of 26 forms route there. An art line multiplies
+  through its adjective, noun, phrase and pronoun slots. Most of the gain arrives by 60; the rest
+  buys the difference between rare and rarer, and "more typing" is not an untranslatability
+  argument.
+- **What books are for, carried here because this file is cited in place of §2.5 and §2.6.**
+  Books point and do not track: no markers, no objectives, no completion state, no coordinates. A
+  book can send a player to a lost city, and the game does not manage the goal — the thing you find
+  is the acknowledgement. **Truth is the default**, because if books were reliably false players
+  would learn to ignore them, and *because they are usually right, a wrong one costs something*.
+  Wrongness has three causes: stale, secondhand, and deliberate. Sources are weighed by recency,
+  proximity and corroboration, with no truth meter anywhere.
+- **Two design gaps found and filed rather than fixed.** A `LocationClaim` needs a real record to
+  be about, so a hoard that was never there has nothing to be wrong about — the false lead that
+  costs a player a journey is undesigned. And §2.6 routes deliberate falsehood to the player path,
+  so every NPC falsehood in the design is honest error; a figure who holds the truth and says
+  otherwise has no mechanism and no DF precedent.
+- **Two placeholders are live and neither is red.** `BY_FACET`'s pairing is invented, and four
+  shipped forms — autobiography, comparative_biography, cultural_comparison, biographic_dictionary
+  — sit in no row and compose never. Both are marked. **Marking is not tracking**, and §2.9 already
+  names the pattern: *a named constant reads as resolved and will survive if not tracked*. That is
+  what `MANUSCRIPT` did for two versions.
+- **And both are currently unreachable, which makes them likelier to survive.** Worldgen wires
+  `Forms.unlearned()`, so facets never gate anything there, and `LiveComposition` has no production
+  caller until a player binds to a figure. So the invented pairing cannot produce a wrong book yet —
+  it will begin the day a real pool reaches the worker, silently, with nothing failing.
+- **`KnowledgePoolData.pool()` collapsing absent and empty is a latent trap.** `Records.knowledge()`
+  preserves the distinction for this one caller. Anything else needing it will find the collapse
+  first and the workaround second.
+
+- **The performed types are unwritable in a real world, and the test that should say so does
+  not.** `Records.knownForms` is a `default` returning an empty list with no override anywhere, so
+  the vector is empty in every call in the build. `everyShippedFormIsAdmittedBySomeAuthor` builds
+  its union over a *hypothetical* author — including one holding a vector nothing can produce — so
+  Poem, MusicalComposition and Choreography pass the guard built to catch exactly their condition.
+  **Thirteen forms are unwritable today; the test names ten.**
+- **C1e was declined on its own precondition and that was right.** Adding the second field now
+  costs a ledger version bump and a frozen V4 reader kept forever, to migrate saves for a field
+  with no writer, no reader, and an invariant test that cannot mean anything until a vector is
+  producible.
+
+- **The record-keeping call.** This file cites §2.6 three times and carried none of it, so a thread
+  reading only the handoff document concludes the fallibility layer is thin. Same for §7.2, §A7.1
+  and §E8. A changelog that says *read the tree, not this file* still has to stand alone for
+  intent.
+
+### Research
+
+- **Form choice gates on the author, not the civilization.** The composer refuses if the author
+  has no knowledge record. The chooser then builds a candidate list — seeded unconditionally with
+  Guide and Essay at weights 1 and 10, extended by personality facets above 60, by the author's
+  own scholar knowledge bits, and by known poetic/musical/dance form vectors for those three,
+  where the *specific* form is drawn from the vector. A civ-level scholar flag exists in DF and is
+  **never consulted on this path**. This corrects §2.1, which had a civ inventing forms — that
+  reading came from a design write-up.
+- Both live options were wrong in the same direction. A uniform draw over 26 forms is not a
+  simplification of DF's rule; **DF's floor is a two-element list**, and the essay weighting means
+  most books are essays by construction.
+- **Subject is picked first, and the title is generated from it.** A work with no reference cannot
+  have a real title — placeholder references and untitled books are one defect, not two.
+- **The gate is affiliation, not attendance.** Three relatedness tests — the author's id, an
+  entity id, a site id — over a linear scan of the global event log, scored by importance, winner
+  harvested for its other objects. A scholar who never left home may write about a war his people
+  fought before he was born. **That is §2.6's secondhand book, falling out of the gate rather than
+  arranged.**
+- **Belief is not read on the composer path.** DF's rumour store is untouched there. "A book
+  records what its author believed" is ours and stays — but it is bounded to the *body*. Subject
+  choice is DF's and adopted unchanged.
+- **One untitled form, and it is Letter.** Special-cased with an early return before text is
+  appended and before substitution, so the string stays as passed in. Dialog sits in the artistic
+  set and takes an ordinary title. Our second untitled form was our own.
+- **No ordinal drift here.** `ReferenceRole` and `ReferenceTarget.Kind` both persist through
+  serialized names; nothing reads their ordinals or declaration order. The one ordinal-keyed codec
+  is network-only and comments that a disk ordinal would be wrong. Entry 2b's point 8 caveat does
+  not bind us.
+
+- **The three performed types are drawn like any other, and the shipped exemption was wrong.**
+  `written_content_type` is one flat enum of 26 — Poem, MusicalComposition and Choreography sit
+  beside Essay, Guide and Atlas — and `written_content` carries `type` *and* a separate
+  `poetic_form` id (`comment='or musical composition or dance'`). A work in tumbling verse is
+  `type = Poem` plus an id into another registry; **the specific form never occupies the type
+  field.** Two independent places in df-structures, agreeing.
+- The mistaken reading — that a work is written in a specific form *instead of* being a poem —
+  would have made three forms silently unwritable forever, behind a **permanent named constant
+  with a reason attached**. Everything else outstanding in this pass is a red test that returns on
+  its own. This was the one shape that does not, and §2.4's own census row had said the right
+  thing all along.
+
+- **The eleven arguing forms, censused.** Mask `0x1c4778`, tested against the drawn type, bounded
+  by a `cmp` matching its highest set bit; population count exactly 11, so the count is confirmed
+  by the read that produced the membership rather than assumed by it. Short story, novel,
+  biography, autobiography, play, letter, essay, comparative biography, cultural history, cultural
+  comparison, alternate history.
+- **Neither available guess was right, and this is the third time.** The knowledge-derived set
+  summing to 11 was numerology. *Forms that argue* fails too — `dialog` is out, `letter` is in,
+  both biographies are in. **The membership was never inferable from meaning**, which is the
+  standing argument for censusing rather than reasoning.
+- **A divergence the census surfaced.** DF filters the agenda's candidate values by the author's
+  scholarly knowledge — 33 booleans built from `scholar_knowledgest`, one per `value_type`, and the
+  tournament runs only over those. So *what* an author argues is constrained by what they studied,
+  and an author with no knowledge record **never argues at all**. Ours draws over the whole personal
+  profile. Filed rather than changed under a census task, and the knowledge→value mapping is itself
+  uncensused.
+
+- **There is no roster of who may write, and the premise that there was one is refuted.**
+  `known_info` is lazily allocated by whichever event first has something to put in it — 25 sites,
+  mostly discussion, witness and rumour; `hf.info` has 63. One site allocates both from nothing for
+  any figure at all, purely to append a rumour. **Nobody was promoted; somebody was told
+  something.** Record-presence is the composer's floor, never its filter.
+- **The real authorship gate**: a switch on `skills->profession` over nine scholarly professions,
+  one year in ten, each requiring a domain-matched non-empty mask — a philosopher who knows no
+  philosophy is refused — plus `books.size() < 3`. ~~Our `MAX_WORKS_PER_AUTHOR = 3` matches
+  exactly~~ — **wrong, corrected in the D series**: `books` is `inventory_profilest`, and the test
+  counts *artifacts the figure is carrying*, not works written. The cap matched nothing and is
+  deleted. The profession gate has no analogue and is what makes authorship rare rather than
+  universal.
+- So `Forms.unlearned()` at region scope is **faithful, not a stopgap**, and the founding was never
+  at risk from wiring the real store.
+- **`knownForms()`'s producer found.** Stage 12 copies the entity's performed poetic, musical and
+  dance forms wholesale into the figure — a repertoire is **inherited from the group, not invented
+  per figure**. C1f's empty row is blocked on a form generator, not on a missing decision.
+
+### Open
+
+- **Nothing yet explains flag zero.** Reading needs a book, discussion needs a knower, and the
+  entity copy moves no scholar flags — so what mints the *first* scholarly knowledge in a world is
+  unaccounted for. Everything downstream of it — the scholarly subject engine, knowledge grants, the
+  domain-matched profession gate — waits on a producer nobody has found. Same shape as the belief
+  layer having no producer, and logged with a settle-by.
+
+---
+
+## [0.7.0] — Births, marriage, lineage
+
+Entries 3, 3b, 3c, 3d, 18, 19, 49, 51. Built and measured; the birth pipeline
+runs end to end with nothing rendered anywhere.
+
+### Scope
+Entry 3, Entry 3b, and Entry 51's marriage half. An entry is implemented at the
+depth *it* reaches, not at the depth its successors reach — later entries refine
+and propagate, and pulling their content forward silently commits to design that
+hasn't been read yet. Two exceptions, both because Entry 3 does not stand up
+without them: 3b supplies the subject the mixer operates on, and 51 supplies the
+couples the birth guard tests.
+
+In: three-condition birth guard (same site, same race, opposite sex); identifier
+bulk-copy; culture with a father fallback and the self-seeding root; the gene
+mixer and both models; the no-parent uniform roll; the parent/child link with
+prose read off it; deed counters; honour thresholds; heritability confined to
+appearance and colour; two-phase marriage scheduling and the spouse link; the
+death-year rework.
+
+Out: processing-parent copy semantics, the three-roll blend weight, the
+worldgen/live split, pregnancy genes (18); counter crediting rules (3c);
+battlefields (3d); the honour evaluation algorithm (19); family trees (49);
+aging (51).
+
+### Marriage — Entry 51's first half only
+- Two-phase scheduling: propose, then **re-validate from scratch** on a day up to
+  a year out. A year is long enough for either party's situation to change, and
+  the re-validation is the point of the design rather than a safety check.
+- Orientation read from flags, not a hardcoded opposite-sex rule.
+- Age-gap tolerance widens with age rather than being a flat cutoff.
+- The lover relationship stays entirely independent — it neither fast-tracks a
+  marriage nor is required for one.
+- **The eligibility gate ships only the conditions whose inputs exist.** Race
+  match and age gap have them. Orientation and the absence of a spouse link
+  arrive with this work. Caste exclusions, prisoner links and deity spheres have
+  no substrate here and are recorded against their entries rather than declared
+  inert — a gate condition reading a field nothing writes is the same defect as a
+  field nothing reads.
+
+Entry 51's other halves are not in scope: aging is appearance-only and belongs
+with the appearance work, and death is already shipped — see below.
+
+### Added
+- **§A7.2**, amending §A7.1 in §A6.4's manner. The original keeps its text
+  verbatim and is marked amended rather than rewritten; the sibling clause permits
+  a derived death year, gives a real cause landing first an unconditional and
+  immediate win with no write-back and nothing recorded as a prediction, and
+  restricts the derived year to figures still alive. It carries the two-jobs
+  argument, the false-premise point, and the standing-rule reason it was
+  re-openable at all.
+- `NaturalDeath` — uniform across the race's declared range, both ends reachable,
+  keyed on figure identity. **The world seed is already inside the identity**, so
+  nothing has to hand the universal pass a world it deliberately cannot see.
+  Package-private, so the compiler enforces what a scan would only report.
+- A race now survives what happens to its villager. Two Fabric hooks and no mixin:
+  a conversion carries the race onto the new entity and drops the old row, and a
+  villager's death forgets it. **Verified in bytecode rather than assumed** —
+  conversion builds a fresh entity and never copies the uuid, both zombification
+  and curing go through it, and the conversion fires before the death hook, so the
+  carry always runs first. That ordering is the one thing whose inversion would be
+  silent, so it is a test rather than a comment.
+- The carry drops the old row itself instead of leaving it to the death hook,
+  because only one of the two conversions is a death: curing discards the zombie
+  villager without killing it, so nothing else would ever come for that row.
+- Guarded on whether the conversion discards the original, so a creature that
+  splits on death does not hand its race to the half that walks away. A second
+  creature is not the same person.
+- *Still leaks:* a villager removed without dying and without converting — a
+  discard from another mod or a command — leaves a row behind. Harmless, since
+  uuids are not reissued, but the no-unbounded-growth claim holds for vanilla
+  paths rather than all paths.
+- Race as villager data — one row of villager uuid to race id, in its own store at
+  version 1, sorted so an unchanged table re-encodes to identical bytes,
+  duplicates refused at the format. Nothing extends the villager and nothing
+  registers an entity beside it, asserted by scan.
+- **The race is stored as an id, not a resolved race**, so a row written under a
+  race a pack has since removed still reads. And the table hangs off the overworld
+  rather than the villager's level: a villager keeps its uuid through a portal but
+  is rebuilt as a new entity, so a per-level table would lose its people on a
+  nether trip.
+- Assigning a conflicting race throws rather than overwriting. A villager whose
+  people changed under a player is a bug upstream, and overwriting would surface
+  the symptom far from the write.
+- Deed counters as a declared table loaded from data, with an empty registry
+  rejected — the shipped stages tally unconditionally, so empty would mean every
+  write landing on an undeclared name. Three ship: a beast slain, a work composed,
+  and the one the v1 save migration writes.
+- **A counter's body must be empty and any field fails the load.** Nothing reads
+  it, so a threshold written there would look like tuning that had taken effect.
+  That is where honour thresholds go once positions exist.
+- The guard runs **both ways**: a declared counter with no writer fails, and a
+  stage tallying under an undeclared name fails. A second test forbids inline ids
+  at write sites, since a producer built that way would be invisible to the scan.
+  Verified non-vacuous by adding a counter and watching the build break.
+- **Conception and birth, two drains, and a child now exists.** Both are ordinary
+  stages of the cycle, now eighteen. The conception hop re-runs the whole
+  enrolment plus one condition the enrolment cannot express — that she is still
+  married to the man the booking names — snapshots the father's genes and books a
+  birth for the following year; the birth hop drains those and calls the
+  procedure.
+- **The hops deliberately re-validate different things.** The birth hop asks about
+  the mother and nobody else. Re-running the enrolment there would ask whether she
+  is still married to a living, co-located husband, and would refuse a child to
+  every woman widowed inside her own pregnancy — which is exactly the case the
+  gene snapshot exists to serve. A father who dies after conception still has a
+  child, with his genes, to the byte.
+- Both drains require both ends in scope even though the birth asks only about the
+  mother, because a child is minted holding a father link and the commit stage
+  refuses a lineage whose parent is neither committed alongside nor already
+  recorded. Same precedent as the marriage drain, and it is what makes eviction
+  between hops safe rather than fatal.
+- **A newborn needed a third provenance.** *Lives at a site, debits nobody* was
+  unexpressible — a settler and a child both name a site, and only the settler's
+  is a headcount. Settlement, wilds and birth are now three named provenances, and
+  born figures are counted apart from minted ones in the commit report, because
+  nothing paid for them.
+- Descent as a link and nothing else. One place knows how it is stored — writing
+  the pair, reading it from either end, indexing a region's whole web, and
+  rendering the three sentences from the link kind and the speaking end alone.
+  `Figure.Parentage` is gone from the record, the draft, the notability filter's
+  upward closure, the commit-stage ancestry check and the marriage gate's own
+  parent walker.
+- **The birth procedure now writes the links itself**, which costs it its purity
+  and buys something better: there is no shape of the call that mints a child with
+  no parents. It still serves both tiers, because the relation surface exists on
+  both.
+- Descent renders **outside the figure-or-tombstone branch**, so a stripped figure
+  keeps its lineage. The same reasoning as the ledger installing a link that names
+  somebody the cut dropped: little is remembered of her is a fact about the
+  record, and she was never anybody's mother is a lie.
+- Figure ledger v5, with v1 through v4 frozen and all four salvaging the old field
+  into dated links, held until both ledgers are resident and then installed once.
+  A self-parent in an old file is a decode error rather than a thrown constructor.
+- The birth procedure — two parents in and one finished draft out, nothing
+  resolved and nothing loaded, so the same code serves a birth in a worker's
+  scratch buffer and one at global scope. *E3 gave it the relation surface, so it
+  writes the parent links too and is no longer pure — see above for why that trade
+  is worth making.*
+- **The two parent inputs are asymmetric on purpose.** The mother carries race,
+  home and genome; the father carries figure and genome. Copying a race, a home or
+  any capability from the wrong parent is not refused, it is unbuildable — which
+  is the shape §5.1's no-inheritable-capability rule deserves, rather than a rule
+  somebody could break.
+- **The third minting door takes no site argument at all**, so *a birth touches no
+  pool* is unexpressible otherwise rather than merely undone. Both structural mint
+  tests enumerate three doors and still fail on a fourth, and the birth package
+  joins profession and quota as one whose membership is minting rights.
+- **Civilisation id does not exist and culture has nothing to read at either
+  end.** Nothing maps a person or a site to a civilisation — civilizations are
+  dated spans nobody is a member of. Cultures are keyed by civilisation and no
+  figure names one, so the maternal preference and paternal fallback are as
+  unwired as the self-seeding link. §5 gains a section saying so, because someone
+  reading it later should not have to infer that three of its four nouns are
+  absent. Population id is real but spelled differently: a pool is keyed by site
+  and race, so the mother's home plus the race is what names it.
+- A newborn reuses the unexplained profession rather than taking a child id.
+  Childhood is already answered by age against the race's adulthood threshold, and
+  two answers can disagree.
+- The birth sweep — stage 6e, after both marriage phases, so a marriage made this
+  year can conceive this year. Per site: a wanted count, a pool rebuilt from
+  scratch, uniform draws without replacement, a booking each. Cost is one grouping
+  walk per year plus each site's quota in draws, never population per site.
+- The quota floors at zero because nothing credits a birth back into the pool, so
+  the subtraction goes negative in ordinary play. DF's cap ships present and
+  inert, equal to the workstation count — a dial rather than an invented number.
+- A capacity seam, because the site list holds bare ids: a region answers from its
+  own site drafts, and **a scope without settlements answers zero**, which floors
+  every quota there. Global scope therefore births nobody, matching where
+  marriages already happen.
+- A conception store in the betrothal queue's shape but keyed by the mother, wired
+  through freeze, commit, save integrity and startup residency — without which a
+  booking made the year before a region was evicted would vanish in silence.
+- **The stated enrolment condition was half a condition, and this corrects it.**
+  *The spouse is male* refuses two women and passes two men, since each is the
+  other's male spouse — and one of them would have enrolled as a mother. The check
+  now asks one fact of both ends: she is female, he is male. Still not an
+  opposite-sex rule; nothing reads an orientation and nothing branches on a
+  same-sex couple. Whether DF closes the same hole somewhere unread or simply has
+  it is unsettled.
+- Genome storage — trait id to gene pair, encoded as a list **sorted by trait
+  id** so an unchanged figure always re-encodes to identical bytes, with
+  out-of-band values failing as a decode error rather than throwing out of the
+  decoder. Figure ledger v4, with v1 through v3 still read.
+- Whole-genome producers take **genomes, never ids**, which is what makes *no
+  query walks an ancestor* structural rather than a promise.
+- **Genes live on the draft, not on the mint.** A birth during a region catch-up
+  mixes two drafts in a worker's scratch buffer, and six in seven of those are
+  dropped by the notability cut — deriving at mint would look parents up in a
+  ledger they have not reached and may never reach. The mix happens where the
+  birth happens.
+- **The frozen v3 reader upgrades to an empty genome rather than rolling one.**
+  Rolling would be the derivation D3 removed, and it would disagree with
+  descendants whose genes are already on disk — a parent acquiring a face after
+  their children inherited one.
+- The mixer — both models, two overloads for the two entry conditions, and which
+  one a caller is in is not a policy call: a figure has recorded parents or it does
+  not. A gene is a pair of slots, which is DF's own shape; a blending trait fills
+  both alike, an allele trait keeps a recessive in the second, and that is the only
+  thing the second slot is for.
+- **Allele needed a third draw.** Taking one slot from each parent and writing the
+  pair in argument order would put the maternal value on show every time — the
+  paternal line permanently recessive, and the trait rendering as single-parent
+  inheritance while looking like heredity. A coin flip decides which inherited
+  value is expressed, and a parentless allele figure draws twice so a founding line
+  does not begin homozygous.
+- A parent's value outside the child's band folds to the nearest end. Unreachable
+  within one people, so it fires only across peoples with different bands, and a
+  birth is not a thing to fail over an appearance.
+- Trait declaration — one row of minimum, maximum and mixing model, per race,
+  keyed by an arbitrary trait id and **sorted**, because a child's genes are
+  derived by walking that table and a hash-ordered walk gives the same parents a
+  different child on a different machine. The same defect class as the salted
+  copies, caught before it could ship this time.
+- Values bounded to a byte, since both mixing models store a gene as one and a
+  wider band would wrap in silence rather than fail. A zero-width band is legal —
+  a people whose beards are all one colour — which is the opposite of the age band
+  beside it, and the reason the two differ is written down.
+- Mixing is an enum rather than a registry: a trait is content a pack invents, a
+  mixing model is vocabulary the mixer speaks.
+- The loader checks the keys *inside* each trait row, not just the top-level
+  field. A misspelled mixing key is the one typo that would otherwise take the
+  default and inherit the wrong way in silence.
+- No shipped data. Every race declares an empty table, and a test proves a pack
+  can add two traits with no Java changes.
+- Widowhood — fifteenth stage, universal, immediately after the aging pass. **A
+  sweep rather than a hook on death:** two places bury people today and a third
+  would have to remember to widow. It branches on the death year being set and
+  never on the cause, which is §A7.2 read literally.
+- **The spouse row is rewritten in place, not superseded.** A bond is a pair and a
+  kind, so a deceased-spouse row appended beside a spouse row would coexist with
+  it forever — and three things break at once: the spouse kind stops meaning
+  *married, both alive*, so every reader has to remember to subtract pairs holding
+  the other kind; a widow who remarries holds two spouse links, which the store
+  already treats as a defect; and the two rows can disagree about when the
+  marriage began. One row per marriage, its kind saying whether it is still one.
+- The rewrite is lossless — only the kind changes, and the year stays the year
+  they married. The death year is already on the figure record, and stamping it
+  here would spend the only record of the wedding to store a fact written
+  elsewhere. No tombstone, because nothing is gone: same two figures, same year,
+  a marriage still where a marriage was.
+- A test that counted live spouse links to prove marriages had happened was
+  measuring *a marriage survived*. It counts both kinds now. A three-century run
+  ends holding no live marriages at all, because everyone in it is dead.
+- Finalisation — the cycle's fourteenth stage, draining what the scope owes in
+  **the scope's own year**, re-validating, and only then writing the link. It
+  reads only rows both of whose figures are in scope; a row it cannot see both
+  ends of stays where it is, and no throw is caught anywhere.
+- **The re-validation re-reads the pool rather than re-checking a list.** The
+  single list's membership rule *is* the caller-side half of the gate — alive,
+  resident in scope, unmarried — so a pair absent from this year's list is a pair
+  one of those has stopped being true of. A condition checked at proposal cannot
+  be forgotten at finalisation because it is the same rule rather than a copy of
+  it.
+- **Stage order is load-bearing and the readable order was wrong.** Finalisation
+  after proposal, not before. Both read a list built in the build phase, and the
+  drain is the only thing in the cycle that writes a spouse link — so a drain
+  running first hands the proposal a pool of people it has just married. Caught by
+  an existing test, and now stated in the cycle rather than left to be
+  rediscovered.
+- Two rows naming one person in one year would both have finalised, because the
+  list predates the drain's own writes. The stage tracks who it has married —
+  which is *a pending match reserves nobody* actually happening rather than merely
+  being intended.
+- **C3b** — both draws come from the proposing site. Distinctness is by
+  construction rather than by rejection: the second draw indexes a pool with the
+  first removed, so the gate is never handed a figure against itself and the
+  skip-on-self branch is gone. A site of two produces the only pair it has.
+- **§A8.4's exemption was reverted, not left standing.** With both spouses
+  resident in one settlement no pass can write a marriage it cannot see both ends
+  of, so scope validation is back to both-parties-in-scope for every kind and the
+  per-kind permission is deleted. A licence nothing exercises is a hole the next
+  caller finds. The scope test now sweeps every stored kind rather than naming
+  four.
+- Orientation is tested in exactly one place. DF's pre-bucketing by sex and
+  marriageable sex is what lets *its* scheduler be orientation-blind; nothing here
+  buckets, so the gate carries it alone — neither doubled nor dropped.
+- The proposal stage — thirteenth in the cycle, one year in three per site, draw
+  then gate, writing no link. The promise is the product and the gap before
+  finalisation is the design. Matches are stamped with the pass year and due the
+  next, so a run over years 40–60 stamps 40–60.
+- A `single` work-list of living residents holding no spouse link, and a
+  two-tier pending store — scratch buffer during a pass, saved file at version 1,
+  carried by the freeze and installed by the commit. World state rather than
+  figure state, because finalisation is a later pass and the region may be evicted
+  in between.
+- **A pending match reserves nobody.** The pool is not filtered on who is already
+  promised, so two proposals can name the same person in one year and one loses at
+  re-validation. That is the case the two-phase shape exists for; filtering would
+  have hidden it.
+- **§A8.4** — scope validation narrowed rather than dropped. At least one party
+  always in scope; the second may be absent only for the marriage kinds, and the
+  exemption lives on the link kind, so it belongs to what the link *means* rather
+  than to who wrote it. A parentage or friendship crossing scope still throws, as
+  does a bond naming two figures the pass cannot see. Both halves asserted in one
+  method, since a test for the permission alone would also pass in a build where
+  the check had been deleted.
+- The marriage gate — five checks returning a *reason* rather than a boolean, so
+  each condition is separately observable, with nothing branching on the reason.
+  Reads a figure's id, race and birth year plus the relation store, so it reads
+  identically on the region scratch tier and on the persisted ledger, and writes
+  nothing. Sexes select the axis, both figures must say marry on it, and romance
+  never opens a marriage.
+- **A figure offered to itself throws rather than being refused.** A quiet *too
+  closely related* would hide a scheduler drawing the same person from both pools.
+  An unknown race throws too, matching how the death sweep already treats one —
+  the gate reads that people's adulthood threshold and both distributions, and
+  guessing any of them marries off children.
+- The no-unwritten-field guard ships as **set equality** over what the gate names
+  and reads, so it fails on an addition as readily as on a removal. Ghosts,
+  captives, slavery, lovers, caste, site and deeds are absent by assertion rather
+  than by intention.
+- Sex derived from figure identity against a per-race distribution, defaulting to
+  an even split, weights rather than percentages. **Two values, closed** — DF
+  carries a *sex is neither recognised value, reject* branch because its units can
+  hold one; a closed pair makes that state unrepresentable, so the branch has no
+  analogue to write. Asserted the same way as orientation: a scan proving there is
+  no path onto disk, and independence from orientation, since the two share no
+  stream.
+- Orientation derived from figure identity against a per-race distribution —
+  nothing written at mint, nothing written on first query, the world seed already
+  inside the id. Three states per axis, and **only the marry bucket opens a
+  marriage**, since DF's romance-inclusive branch is dead code. Weights rather
+  than percentages; a race declaring none takes DF's own default.
+- **The axes are same-sex and other-sex, relative to the figure, not male and
+  female.** DF needs four numbers per caste because its answer depends on which
+  caste is asking; stated relative to the figure it is two, and the figure's own
+  sex is not a derivation input. The cost is that a race can no longer declare
+  odds that differ *by* sex, which DF permits — worth revisiting only if a race
+  ever wants it, and cheap to change, being a codec change and nothing else.
+- The same-answer-across-saves property is asserted by a scan proving **nothing
+  serialises an orientation**. There is no way to write one down, so there is
+  nothing that could disagree with the derivation.
+- `LinkKind` and a persisted relation ledger — mother, father, child, spouse,
+  deceased spouse, friend, rival — over a new always-resident store at
+  `dwarfcraft:relations` version 1, keyed by from/to/kind so a region committed
+  twice recognises its own bonds. The by-figure index covers both ends, is
+  rebuilt on load and never written.
+- **Kinds carry their own symmetry.** The existing store sorted every pair by id
+  because friendship is mutual by construction; parentage is not. Symmetric kinds
+  still canonicalise by id order, parentage canonicalises by direction and is
+  always stored as the child naming the parent.
+- **`CHILD` is never stored.** It is what a mother row reads as from the parent's
+  end. One row, both directions, nothing to keep in step — and a stored child row
+  could not say which parent it inverted, so it was never coherent to begin with.
+  Refused at the canonical constructor, so every write door is refused with it.
+  §5.2's *store the relationship, render the sentence*, made structural.
+- An enum rather than a datapack registry, against the standing preference: the
+  marriage gate branches on mother, widowhood on spouse. A kind nothing could
+  branch on would be a string nothing reads.
+- **The ledger resolves no figure and holds no figure ledger.** A link naming
+  somebody the notability cut dropped installs anyway. Refusing would turn *little
+  is remembered of her* into *she was never anybody's mother*, and would make a
+  figure's descent depend on which region committed first. Consistent with §S2.3:
+  references are never repaired, and an absence is well-formed.
+- Beast-tier exemption as a **skip above the race lookup**, so a beast never
+  reaches the derived year and never reads the declared band — there is no number
+  anyone can accidentally tune down. Standing is read as of the year being run,
+  the same dated read the beast work-list is built from, so a figure promoted in
+  year 300 still ages normally through a year-40 catch-up. The partition is
+  asserted **against the producer itself** rather than by restating its rule.
+- A beast that leaves the category is asked again from the year it leaves.
+  Nothing was suspended and nothing is owed: a derived year that passed during
+  the exemption kills on re-entry. Nothing demotes a beast today, but the roster
+  permits it, so the behaviour is stated rather than left to be found.
+- Race declares `minAge`, `maxAge` and `adultAge`, all mandatory, validated in
+  the compact constructor with the loader rethrowing so the failure names the
+  file. `isAdult(age)` lives on the record, so the marriage gate and anything else
+  asking cannot disagree about the boundary year. Dwarf ships DF's own numbers.
+- `adultAge >= maxAge` rejected alongside the inverted range. A people whose
+  adulthood arrives at or after certain death can never marry, and the symptom —
+  a civilization that quietly stops reproducing — surfaces several systems away
+  from the file that caused it. Same failure class, same treatment.
+
+### Changed
+- **Death is a deadline, not an annual roll.** The aging-and-death stage compares
+  years and **`Mortality` is deleted** — the shipped 0.4.0 roll is gone rather
+  than bypassed. Knock-ons: `FigureBook.Life` carries a race id, `WorkListScope`
+  gained a race snapshot, and **a figure whose race the scope cannot resolve
+  throws instead of quietly becoming immortal**, which is what five test harnesses
+  had to be told their peoples for. A missing race was previously an eternal life.
+- `nothingRollsALifespan` replaced rather than renamed past. Two guards with
+  teeth: the derived years are searched for as *values* in the bytes the codec
+  writes, with the birth year as a positive control so the absence is a real
+  absence; and a source scan whose pattern is built from the class's own simple
+  name, so a rename carries the guard with it, failing on zero readers as loudly
+  as on two. Both verified by breaking them.
+- **Death is a deadline, not an annual roll.** 0.4.0's universal pass rolled
+  death during the sweep. DF draws one value from the species age range when a
+  figure is created and keeps it as that figure's death year; the sweep only asks
+  whether that year has arrived. Reworked to match. These were different systems
+  rather than different tunings — a rising annual roll has no answer to "when
+  will this person die," and births make that question load-bearing, since a
+  lifespan settled in advance is what lets a lineage be laid out at all. The
+  death year is **derived** from figure identity and seed rather than stored,
+  matching 0.2.0's derive-then-overwrite; a violent death writes on top. Aging
+  itself stays out — it is appearance-only in DF, and belongs with the appearance
+  work the genes feed.
+
+- **Beasts come out of the wilds, not out of a village.** Recorded as §A6.5 with
+  the argument for a region-scoped source, and as an amendment to §S3.4: the
+  debit is what a person *leaving a settlement* costs, not what existing costs.
+  The old phrasing only looked universal because everything that existed happened
+  to come from a settlement. One branch on category, no pool drawn, no debit, no
+  home site on the draft. A beast's absent origin **is** the record that it is
+  one — a civilized draft that loses its origin is still refused.
+- Beasts commit through the quota door rather than profession-taking, which
+  removes an untruth nobody had noticed: **the commit stage was recording a
+  workstation claim for every monster.** Still two doors.
+- The race table splits on a wild flag. Dragon, roc, hydra and minotaur ship,
+  from DF's own roster. A site is never founded out of a wild race and a beast is
+  never a dwarf.
+
+### Fixed
+- **The sizing menu was multiplying per-figure costs by the wrong population.**
+  The costs are measured over recorded figures; the estimate multiplied them by
+  simulated ones — 22,759 against 48,078 on the census world, so the menu was 1.8×
+  the truth. Fixed with two shares rather than one, because they differ
+  enormously: every civilized figure is recorded, while under a third of beasts
+  are, and blending them would be wrong by most of the file at sparse density.
+- **The stale byte constant is now read from a census record a run rewrites**, and
+  the record carries the counter registry it was taken under and refuses to load
+  against a different one — so F2 would have failed the build here rather than
+  quietly invalidating the number. The old constant was a literal with a javadoc
+  quoting its own census; it went stale twice, stayed plausible through both, and
+  its own note had predicted the first break. Nobody went back. A number that can
+  go stale silently will.
+- **The world was forgetting every dead author, and had been from the start.**
+  The notability filter named five traces; four had no writer, and one of those,
+  `authored_work`, was a stale spelling of the counter composition actually
+  writes. The census settles what that cost to the digit: before, 12,370 living
+  plus 1,595 beast-slayers plus zero recovered by ancestry came to exactly the
+  13,965 kept — **the filter was selecting on beast-slaying and nothing else**,
+  and the other four names were decoration. After, composition alone keeps 10,323
+  figures, six times what the only working trace ever contributed. A mod whose
+  premise is recorded history was discarding everyone who wrote anything, the
+  moment they died.
+- The filter now takes the counter registry rather than its own list, as a
+  supplier rather than a snapshot, because the driver is built at server start and
+  the registry loads with the packs. The commit stage's filter-less constructor is
+  deleted too — **that default is how four dead names stayed wired into eight call
+  sites nobody re-examined.**
+- **The byte-cost test built a store and then left it out of the sum.** The
+  relation ledger was constructed by the fixture and never added to the total, so
+  every per-region number that test has ever reported excluded it. Green the whole
+  time, and wrong in the direction that matters — a save-size guard that under-
+  counts is a guard that passes when it should fail.
+- **No bond had ever been saved.** The relationship store was memory-only. Its
+  record type even carried a codec and nothing called it — the region freeze
+  copied out works, copies and proxies and left relations behind, so every bond
+  three centuries of pre-history produced died with the scratch buffer. The
+  census could read them only because it ran before the freeze, which was the one
+  moment they existed. Every bond figure this project has quoted was measured on
+  data that was then discarded. The numbers were real; nothing kept them.
+- **A seed gave two worlds.** Java's immutable collection factories iterate in an
+  order salted from the clock, once per JVM — three of them sat in a row on the
+  list-building path, so registration order was scrambled before the annual
+  shuffle ever ran. The shuffle then walked the lists in that order, drawing every
+  list from one stream, so a different order meant the actor list was shuffled
+  from a different offset: a different permutation, different neighbours when
+  actors relate, and a different number of pair collisions the dedup removed.
+  **Draw counts never changed**, which is exactly why every other census figure
+  was byte-identical and only bonds moved — the defect was invisible to anything
+  that counted rather than paired.
+- Fixed with ordered implementations wrapped unmodifiable at the accessor rather
+  than a sort at the end, which would have destroyed §A5. One declaration became a
+  list, because a declaration *is* an order. The guard reflectively walks the live
+  registry, a rebuilt snapshot and the installed lists, failing on any reachable
+  set or map that is not an ordered implementation — so the next salted copy fails
+  the build where it is written instead of being hidden by a sort downstream.
+  Verified by re-introducing the bug.
+- Prior measurements stand except bond counts, which carried roughly half a
+  percent of noise. Three runs now agree line for line.
+
+### Removed
+- **Slab allocation.** DF grabs memory in blocks so figures sit adjacent and
+  2,000 births cost one allocation. Java cannot express either half: a pool of
+  pre-made objects is still N allocations behind a pointer array, and holding
+  them alive promotes them out of the young generation, which is the one cheap
+  place to die. The JVM's bump-pointer allocator already costs what a slab costs.
+  Recorded as untranslatable — the platform cannot express it — rather than
+  approximated. If figure allocation ever measures as a cost, the answer is
+  columnar primitive storage, not a pool.
+
+### Notes
+- **91% of every figure who has ever existed was a beast.** 11,220 of 12,280,
+  and all but one was hunted down. The civilized population of a 614-site,
+  300-year world is the remaining 1,060 — under two people per site across three
+  centuries. The beast floor is what drains the population pool, and it drains it
+  through the *site headcount*: a region's three monsters are made out of a
+  town's residents. DF does not do this — its boss-tier creatures live in lairs
+  and are never drawn from a settlement's population. A divergence nobody chose,
+  found by counting.
+- **An unhunted beast is permanent, and that is the decision rather than a side
+  effect.** A hero's blade is the only exit. It stays bounded because the beast
+  quota is a floor and top-up fills only a shortfall, so beasts do not accumulate
+  — a region's three become long-lived individuals with histories, and the mint
+  fires only after a hunt.
+- ~~Fewer beast deaths should mean less pool drain.~~ **False, measured.** Beast
+  deaths did not fall, they *moved*: slayings rose 7,425 → 11,219 while old-age
+  deaths fell 4,855 → 1,060. Total recruitment is identical because the pool
+  ceiling is reached either way. The hypothesis was mine and the measurement
+  killed it.
+- **Two death mechanisms already coexist and do not collide.** §A7.1 predicted a
+  pre-decided year would be a ceiling real causes override. The tree has been
+  running both for some time: the actor step records a slaying when a hero puts
+  down a beast, the sweep records a natural death, and every liveness decision in
+  the project branches on the death year being set rather than on what set it.
+  The cause is a plain identifier no branch reads, so a new cause of death needs a
+  name and no code. Ordering holds without arrangement — the actor step runs
+  before the universal sweep, so a same-year slaying is already recorded when the
+  sweep reads the living, and next year's lists filter the dead out. The
+  amendment's own "nothing here kills by war, murder or beasts" was written by me
+  and is false; the replacement is the stronger claim, since a prediction of
+  collision has been answered by two mechanisms running side by side without one.
+- **No prior art for the layer underneath.** A survey of the most-cited custom
+  race mod found NPCs with no per-NPC memory at all — what looks like an NPC
+  remembering you is a set of read dialogue ids stored on the *player*, and
+  standing is per-faction, so killing one orc moves your account with every orc.
+  No NPC-to-NPC acquaintance, no individual identity, no relationship graph, and
+  every NPC in the world is an instance of a template an operator authored.
+  Presentation is solved many times over; the simulation beneath it is not built
+  anywhere. Useful as a boundary marker rather than as a component.
+- **The standing divergence moves, and gets harder.** 0.1.0 recorded
+  contact-minting as the divergence and profession-taking as our answer. The real
+  divergence is larger: we mint during generation *at all*, where DF's worldgen
+  mints only by birth. Both our doors — profession-taking and quota top-up —
+  exist because nothing is born. Quota top-up in particular is a headcount patch
+  over a missing birth system, and once births land it needs its own
+  untranslatability argument or it goes.
+- **Two bodies, two origins.** A figure the engine already had keeps its body; a
+  figure it did not have rolls one from the pool. This is the split to mirror —
+  it decides that a birth mixes parental genes, a promotion inherits whatever the
+  villager already looked like, and a mint-from-nothing rolls from the civ range.
+
+### Research
+- **Promotion is live-play only. Worldgen has exactly one door onto figure
+  creation, and it is birth.** Entry 3's "downward only" and Entry 1g's "43 call
+  sites" were never in conflict: the census classifies all 43 sites across 30
+  enclosing functions as live play, and four independent negatives establish the
+  worldgen absence — no `+0x20` indirect call anywhere in the annual-pass span,
+  none of the 30 functions reached by a forward walk from the 17 stage entries or
+  the world-creation machine, the unit factory itself unreachable from either
+  root set (so no receiver can exist), and a binary-wide backstop over slot-4
+  indirect calls in case Ghidra left code undefined.
+- Six of the 43 are classified live **by exclusion rather than positive
+  evidence**, and are flagged rather than counted. The claim is four-negatives
+  strong, not forty-three-positives strong.
+- **Promotion and the no-parent fallback are two functions, not one.** Promotion
+  calls neither the mixer nor the facet roller — it copies the existing body
+  verbatim. The gene-pool roll exists for a body the engine did not already have.
+  A promoted figure keeps the one it had.
+- `just_born` is 0 at all 43 sites: nothing in DF promotes a newborn. The
+  important flag is set at exactly 2.
+
+### Measured
+- **Costs re-taken on the corrected population**, one named run: 65 B per
+  recorded figure, up from 55, and births are the whole of the rise — the figure
+  record did not grow. Stable across load, 63 to 70 B between 15 and 450 figures a
+  region. Region entry 3 B, unchanged.
+- **Bonds per recorded figure 2.000 → 1.272**, and now split by door: 0.602
+  social, 0.670 parentage. **Parentage is 52.7% of every link in the world.** The
+  old fixture wrote a 50/50 friend and rival split where reality has six kinds and
+  most of them are descent.
+- **The 2 GB conclusion checked out and improved.** Large, crowded, a thousand
+  years is 147 MB of heap, not E6's 250 — 7% of the machine rather than 12%. Two
+  errors cancelling unevenly: the recorded-share discount was the larger, and it
+  ran the opposite way to the one F2 exposed. The menu now predicts 37.1 recorded
+  figures per region against 37.1 measured. Feasibility's warning thresholds were
+  re-derived downward rather than loosened.
+- **Every civilized figure is now recorded — the cut discards only beasts.**
+  12,245 of 12,245 civilized kept, against 29% of beasts. *Six of every seven
+  figures are not remembered* is no longer true and its replacement is stronger:
+  nobody civilized is ever forgotten. Worth watching rather than celebrating —
+  the cut is what bounds the cost of a population, and it is currently bounding
+  the one that is not about to grow. When §7.2 lifts and births compound, nothing
+  will be trimming the side that grows.
+- **Who the world remembers went from 29.0% to 47.3%** — 13,965 to 22,759 of
+  48,078, a 63% rise, and the added population is entirely dead authors. The
+  recorded cast shifts from warriors and the living to roughly half writers, which
+  is a different world rather than a bigger one. Ancestry recovers nobody in
+  either run, because births begin around year 150 and those parents are still
+  alive or traced on their own account.
+- *Every byte measurement in this project was taken on the population that typo
+  selected.* Recorded bonds per figure has already moved 2.07 → 1.27, and the
+  per-figure and per-region costs, along with the storage side of the sizing
+  estimate, all rest on how many figures a region keeps. The rates are probably
+  fine; the totals built on them are not.
+- **The second generation is not waiting, it is being refused, and by one filter.**
+  Of 23,910 pairs reaching the gate, 9,641 are pairs where both have parents — 40%
+  of everything offered — and 55 of them schedule. 0.6%. Of the 6,633 that reach
+  the kin condition, **6,366 are refused there: 96.0%**. And 97.0% of those
+  refusals are **full siblings** — 6,363 of 6,559, against 193 parent-and-child
+  and three half-siblings in the entire world.
+- **Because 84.1% of settlements descend from exactly one couple.** 390 of the 464
+  sites that have any children at all; only 74 have two or more, and those are the
+  only places whose children have cousins. Put the other way: of 37,748 site-years
+  holding two or more parented singles, 34,116 held them all from a single pair.
+  Every match the site can offer, the gate refuses.
+- **The timing explanation is ruled out.** Parented singles are 63.7% of all
+  singles across all site-years, and by year 300, 461 of 614 sites hold two or more
+  of them. They have the years and the numbers. A longer run buys nothing.
+- **So §7.2's ceiling has a precise statement: a settlement founded by one couple
+  cannot have a third generation, at any run length and any proposal rate.** The
+  kin filter is DF's own and its ban is one generation deep — cousins marry. What
+  a one-couple site lacks is cousins. DF's sites hold hundreds across many
+  households with migration between them; ours hold seventeen living residents,
+  descend from one pair, and nothing moves. More founding couples per site, or
+  migration between them, would lift it. Neither is this entry's to decide.
+- *Not a lever:* minors sit in the singles pool by design, so the child condition
+  takes 31% of both-parented attempts before kin is even asked. Filtering them
+  would recover draws and change almost nothing — 96% of what survives fails on
+  kin regardless. The same lesson C7 taught, arriving a second time.
+- **Births work. The loop closes and does not compound.** Four whole-world
+  foundings, 300 years, four seeds: **0.2615 figures per site-year** total, 0.0665
+  civilized, **0.0414 of it born**. 7,623 children, counted by parentage links and
+  by provenance independently, agreeing to the figure. 95.1% reached their
+  people's adult age and entered a singles pool — the first endogenous source that
+  pool has ever had. And then **the second generation is 230, three per cent of
+  the first.**
+- The shape per fifty years is 0, 0, 10, 1358, 4019, 2236: a first generation that
+  waits about seventy-five years for the founding stock to marry, and a falling
+  last span. Not a flood, and not a compounding curve either.
+- 9.6% of civilized figures marry nobody on either axis, exactly as the default
+  odds predict.
+- **Still an order below the old band's floor**, but the old 0.067 was measuring
+  something narrower. Most of the gap to 0.2615 is beast churn — 35,833 beasts
+  ever, 34,111 slain, 1,722 alive at year 300 — which the earlier figure evidently
+  did not carry.
+- **Two measured constants, not one.** Settlements accumulate people and regions
+  accumulate beasts, so a single composite per-site rate is only true at one site
+  per region — the assumption the old high anchor folded in and flagged. The
+  0.5–19.2 band and the turnover constant are deleted rather than corrected.
+- **The storage ceiling was far too high.** Large, crowded, a thousand years is
+  662k figures and about 250 MB of heap — comfortable on a 2 GB machine, against
+  the ~2 GB save quoted since 0.3.0. Feasibility now needs a 256 MB heap to warn
+  at all, and the sizing menu lands within 0.7% of the census at medium/normal.
+- §S7.1b lost half a claim: cost follows sites *and* civilized regions, so small
+  and crowded is no longer the same file as large and sparse — 0.9 MB against 3
+  MB. Rewritten to assert what survives, that cost per figure is constant and
+  nowhere near proportional to area, rather than deleted.
+- **A trait costs 4.82 B per figure compressed, and four traits roughly double a
+  figure record** — 17.82 B per figure with none, 37.12 with four, over 2,000
+  figures gzipped as the store writes. The floor is exactly zero: an empty genome
+  writes no field, and a v4 ledger is byte-identical to a v3 one with the field
+  stripped. Worth knowing before a palette is designed — hair, beard and eyes is
+  three traits and about 14 B a head, which is affordable; a trait per body part
+  is not.
+- *Caveat on that per-figure number.* 17.82 B is measured over 2,000 synthetic
+  figures, which compress far better than a real population does. It sits against
+  the ~55 B per figure recorded in 0.1.0, and the gap is most likely the fixture
+  rather than a shrinking record. The **per-trait** delta is the trustworthy half,
+  since both halves of it share the same fixture.
+- **Bucketing closed the waste channel and bought 9.6%.** Orientation refusals
+  went 21,318 → 0 and the per-attempt schedule rate rose 2.4% → 6.2%, exactly the
+  2.6× the distribution predicts. Marriages ever went 645 → **673**. The
+  prediction in the task was several-fold and it was wrong: the per-attempt gain
+  is real, but **the number of attempts does not scale**. 18,030 rolls now skip on
+  the buckets — largely the same rolls that used to be refused on orientation —
+  because at 1.59 singles per site-year a site whose two residents are not a match
+  has no third person to offer. Closing a waste channel converts a refusal into a
+  skip rather than into a marriage. The age gap moved the wrong way, 92.8% →
+  93.8%.
+- **C7 is worth keeping anyway, for a reason that has not arrived yet.** It is
+  what DF does, and its benefit is latent: when a settlement holds twenty singles
+  rather than two, an unwasted roll is worth what the arithmetic says. Judged on
+  the 9.6% it looks marginal; judged on what it does once §7.2 lifts, it is the
+  difference between a draw that finds a partner and one that finds a stranger.
+- **Population sets the ceiling; the distributions spend what is under it.** At
+  614 regions: **645 marriages ever, 1.05 per region across three centuries** —
+  the twenty-region number exactly. 390 alive at year 300, and **all 390
+  co-resident**, so the local pool works and §4.2's co-residence gate costs births
+  nothing. Phase E's sweep will find 390 couples in the whole world.
+- Of 47,824 site-year rolls: 33.4% skipped for holding fewer than two singles,
+  44.6% refused on orientation, 20.5% on age gap, **1.6% scheduled**. Race, child
+  and kin refused nothing in 31,874 attempts — one people per region, adulthood at
+  12 against a 150-year life, and a kin filter reading links births have yet to
+  write.
+- The pool averages **1.61 singles per site-year**, and 48.3% of site-years hold
+  fewer than two. **No settlement in the world can offer the gate a pair before
+  about year 120** — two fifths of the founding is structurally marriage-free —
+  and the pool never rises past a mean of three. With twenty singles a site finds
+  the near-age one; with 2.65 it cannot. The age gap is not a distribution
+  problem, it is a question only a population can answer.
+- **So tuning the gate would move 645 to a larger small number and leave the cause
+  in place.** §7.2 is the ceiling on this entry rather than a footnote to it.
+- **The betrothal backlog closes.** Twenty civilized regions founded through year
+  300: 26 pending rows and no spouse links before the drain existed, 0 pending and
+  20 links after. Steady-state depth is bounded by a year's proposals rather than
+  by how long the world ran.
+- **But twenty marriages across twenty regions and three centuries is one couple
+  per region, ever.** Small sample and one settlement per region, so not yet a
+  verdict — but it is the number Phase E's whole output rests on, and a site sweep
+  that finds one married couple per region will produce a trickle of children no
+  matter how correct it is. The likely cause is not the marriage code: a proposal
+  needs two living unmarried adults at one site in one year, and a settlement's
+  population only ever falls. Measure at full scale before building births on it.
+- **A link costs 79 B uncompressed, 19 B on disk.** A birth's two parentage rows
+  are 38 B on disk per child — the baseline taken deliberately before Phase E
+  flips this store from scaling with actor encounters to scaling with population.
+  Witnessed region 14,192 B marginal, 94 B per figure, still under the 200 B
+  guard. The new assertion guards the store's premise rather than a number: a link
+  must stay cheaper than a figure, or the always-resident tier is carrying
+  something that does not belong there.
+- **12,682 bonds over 3,940 figures** — 2.00 per recorded figure, 6.4 links per
+  bonded figure, split evenly between friend and rival. 40,452 figures simulated,
+  6,342 kept by the commit cut: **six of every seven people the world produces are
+  not remembered**, which is the notability cut doing its job and the first time
+  the ratio has been visible.
+- **The stated population model is roughly 15× the measured one.** The byte
+  fixture models 150 figures per region, per §S3.6; the census records about 10.
+  The measured costs are per-figure and per-link and stand on their own, but every
+  save-size projection built on the model — including *bounded is not small*'s ~2
+  GB ceiling — is multiplied by a population nothing has confirmed. Worth
+  re-deriving before it is quoted again.
+- **Moving beasts to the wilds populated the second tier.** Exhausted sites 614
+  of 614 → **0 of 614**; the median site keeps 13 of its 20; civilized figures
+  ever 1,060 → **4,620**, a 4.4× rise. The beast floor is met in every region at
+  the top of every year — the 113 regions sitting below three at year 300 each
+  lost a beast during that year, and their replacement belongs to year 301.
+- ~~Beast share should fall well below 91%.~~ **The criterion was
+  mis-specified.** It moved 91.4% → 88.6% and was never going to move much: that
+  ratio measures how fast heroes kill beasts, not how many people a village
+  loses. 34,110 of 35,832 beasts were slain, each replaced from a source that
+  cannot run out, so the count rose while the thing it was proxying for rose
+  4.4×. The levers on the ratio itself are kill chance and the beast floor, both
+  §A10.1 tuning and both unrelated to where a beast's body comes from.
+- **Phase A re-baseline**, both runs at one seed and dials, 614 regions, 300
+  years. The 0.2 numbers were not on record anywhere, so the baseline was
+  *measured* rather than quoted — the old tree rebuilt with the Phase A diff
+  stashed. Unchanged: 12,280 figures, 0.0667 per site-year, every one of 614
+  sites exhausted, 0 of 12,280 left in the pool. **Zero is still terminal.**
+- **Zero bonds in 300 years was falsified twice.** The baseline was never zero —
+  50 bonds across 47 regions; the zero came from a narrower measurement than the
+  item claimed. After Phase A it is **446 bonds across 445 of 614 regions**, an
+  8.9× rise with no floor touched. The cause is lifespan overlap: the living
+  curve now peaks at year 100 with 6,211 where it used to peak at year 50, and
+  still holds 504 alive at year 200 where the old curve was empty by then. Bonds
+  needed two civilized actors alive at once, and derived death years gave them
+  that.
+- **A founded world ends with one living figure.** Zero before Phase A, one
+  after. A different kind of zero, not a better one.
+- `FoundingCensusTest` — report-only, asserts no numbers, skipped unless an
+  environment flag is set, ~2s for a 614-region founding. **Keep it.** This
+  project has twice reasoned from numbers nobody could reproduce; a re-baseline
+  costing two seconds is the cheapest guard against a third.
+- **A founding produces exactly its founding headcount and not one person more.**
+  2,600 figures across 130 sites is 20 per site, uniform, one site per region — a
+  number with no history in it. Against a menu estimate of 12,100–465,124 that is
+  two orders below the floor. The 0.6.0 falsification now has a second,
+  independent confirmation on the current tree, and the shape of the number says
+  why: nothing has ever put a person into the world after founding.
+- **The population pool is credited at founding and spent to zero.** Traced to
+  call sites, not inferred from the numbers agreeing. Sites are founded full — a
+  site's capacity *is* its workstation count, twenty, and exactly that many people
+  are credited in. Quota top-up then draws from that pool every year to keep its
+  actor floors filled, and a centuries-long pre-history takes all twenty. There is
+  one credit call site, unreachable after founding, so **zero is terminal**: an
+  exhausted site is the permanent steady state rather than an edge case. Every
+  figure in the world is a quota actor carrying an unexplained profession, because
+  nothing produces ordinary people.
+- **A settlement's population is twenty because a village has twenty
+  workstations.** A Minecraft number standing in for a population model. It means
+  a town's whole population is its named cast, with no ordinary residents to be
+  named from — the two-tier model has one tier and the promotion machinery has
+  nothing to promote. Births fix the supply of people and do not fix this;
+  capacity and what a settlement's population means is a substrate question with
+  its own entry work behind it.
+- Region count overshoots its own estimate by ~7% (130 against 121), and the mod
+  reports the divergence itself. Cosmetic, but the sizing menu is a player-facing
+  promise.
+
+---
+
 ## [0.6.0] — Literature: belief, the journal, prose
 
 Entries 2, 2b, 2c, 2d, 17, plus original binary research. Phases D–F of §S2.
@@ -373,35 +3476,127 @@ Entries 1, 1b, 1c, 1d, 1e, 1g, 2, 5, 5c. The layer beneath history.
 
 ## Not working
 
+**The repository has one copy, and the working tree is no longer clean.** ~~No
+commits at all.~~ ~~Committed at `81ed2b4`, 805 files, working tree clean.~~
+**Worse than when that was written.** One commit exists; **roughly 210 files of
+work sit uncommitted on top of it**, some untracked, and no remote is configured.
+So the position is now a single disk holding one old commit plus everything since,
+in a form no tool can restore. The failure mode that took the project to zero has
+not narrowed — it has widened, and this is the only item in this file that can
+lose all the others.
+
+*It has already started costing.* D4b could not baseline its three red tests
+against a clean tree: `git stash` reverts the ~210 files to the initial commit,
+which does not compile, and untracked files cannot be isolated by pathspec. So
+"pre-existing and unrelated" was established by reading assertions rather than by
+running them. That worked because the markers are unconditional `fail(...)` calls
+and self-evidently prior — **it will not work for a failure that is neither.**
+Bisecting is unavailable for the same reason.
+
+Two fixes, both cheap, neither optional: **commit at every task boundary**, which
+this task list already provides for free; and **configure a remote**, private if
+that matters. Either alone halves the risk. Neither is a design decision and both
+have been deferred across six versions.
+
+**Three datapack loaders swallow their own validation.** `Language`, `Phonology` and
+`PartOfSpeech` extend the vanilla reload scanner, which catches thrown validation and
+codec errors, logs, and continues. So an empty cipher, a blank word, an empty phoneme
+pool, an inverted sample range or blank glue does not fail the load — **the resource
+vanishes from the index and everything downstream draws from what is left.** Found by
+surveying outward from the same defect in `LexiconLoader`, which is fixed; these three
+are not.
+
+All three are naming-adjacent, so the visible symptom is names quietly degrading with
+no error anywhere, which is the failure this project treats as worse than a crash. The
+fix is known and small — the same `prepare` override three times, or one shared base —
+and it should land before names are player-visible. The remaining seven loaders read
+files directly and throw naming the file, so they are unaffected; palettes and name
+types have no loader at all yet.
+
 **Literature is complete and unreachable.** Every mechanism is built and tested;
-none of it can be touched in a running game. Seven doors have no caller, and they
-share three causes.
+none of it can be touched in a running game. The causes are wider than this
+section claimed — a tree walk found four more doors with no production caller.
 
 *No player figure.* Nothing binds a player to a `FigureId`, so `Reading.read`,
 `LiveComposition`, `ScribeCopy` and the journal's write door are all reachable only
 from tests and admin commands. This is an unwritten entry, not a task in any list,
 and it is the single largest blocker in the project.
 
+*No production titles.* ~~`Titles` has one implementation anywhere — the
+`untitled()` lambda — and `RegionScope` wires it. `TitleGenerator` is referenced
+only by tests. Every work a real world generates is untitled.~~ **Wired (C5).**
+`RegionTables` now carries the loaded `ContentForms` and `TextSets` to the worker
+beside the lexicon, `Titles.generated` runs §2.2's pipeline over them, and
+`LiveComposition.inWorld` is the live clock's half. A founding titles every work
+whose form declares a set — `RegionContentTest` asserts the untitled count is the
+forms that declare none.
+
+What has still never run in production is *subject* resolution. `Titles.Subjects`
+is the seam and `none()` is what both clocks wire, because neither produces a
+reference to resolve: the narrative engine reads `EventLog.none()` and the live
+clock has no caller. So every generated title takes §2.2's `[NOUN]` fallback and
+is titled by register rather than about anything. The noun-table directories are
+still only reached from the suite.
+
+*No references on composed works.* Both `RegionLibrary` and `LiveComposition`
+mint with an empty reference list and a placeholder form. `new ContentReference`
+has no production call site, so knowledge grants, the role gate, page-one topics,
+`MORAL_LESSON`/`VALUE_AGENDA` targets and misattribution subjects are all built
+and unreachable from anything a world actually produces.
+
+*No production cultures.* Both shipped scopes return `Cultures.none()`, so the
+history generation and cultural drift that §E8 lists as live do not run.
+
 *No site positions.* `SiteBookFunction` is on the ruin table and cannot fire —
 vanilla's container-open path gives an origin and no site. `BookProjection.book()`
 has therefore never run outside a test. Both wait on realisation.
 
 *No producers of belief.* Nothing files a location claim and nothing makes a work
-contested. The composition machinery is correct and untravelled. Entry 53 covers
-the first; the second is undesigned, not merely unbuilt.
+contested. The only main-source writers into the claim ledger are the ethic-shift
+and artifact ledgers. Entry 53 covers the first; the second is undesigned.
+
+**The one recorded founding produced nothing.** ~~0 figures and 0 sites across
+126 regions.~~ **Does not reproduce.** A fresh founding on the current tree at
+small/normal/200y gives 130 regions, 130 sites, 3 civilizations, **2,600
+figures**, 1,295 written works and 1,126 copy events — persisted and queryable
+rather than logged — in 7.9s total, 1.0s of it in the history pass over 26,200
+scope-years. The zero was stale. What the 2,600 turns out to be is under
+*Measured* in Unreleased.
 
 Also open from earlier versions:
 
 - `ClaimantResolver` returns UNRESOLVED, so live minting is dead. Generation-time
   minting works.
-- Region-scope history writes fail loudly and are unimplemented.
+- Region-scope history writes fail loudly and are unimplemented. `Chronicle.none()`
+  throws on write, so a region catching up at year 40 resolves no rulers and no
+  wars — §A8's "who ruled in year 40 is a lookup" holds at global scope only,
+  which the shipped javadoc still contradicts.
 - Redaction does not re-cover a stack already in the world. The record genuinely
   goes — resolution, shelving and loot all stop — but the vanilla title and author
   strings written at binding time persist, which is the case griefing reports are
   usually about.
-- `TombstoneLedgerScaleTest` fails on roughly half of full-suite runs and passes in
-  isolation. Wall-clock, pre-existing. A test that fails half the time is one that
-  gets ignored, and then ignored when it means something.
+- ~~`TombstoneLedgerScaleTest` fails on roughly half of full-suite runs.~~ ~~**Not
+  reproducible.**~~ **Recurred.** It failed once during E5 on a resolve-time
+  comparison and passed on every subsequent run. It is a **wall-clock benchmark
+  asserting a complexity class**, which is a test whose failure mode is the
+  machine being busy — the original entry's worry was that a test failing half the
+  time gets ignored, and then ignored when it means something. Worth converting to
+  a count of operations rather than a duration, or moving out of the default
+  suite. Either is better than a red that everyone learns to re-run.
+  **Recurred again in D3, passing and failing on consecutive runs of one unchanged tree.** That is
+  four versions of the same flake, and the original worry has now happened: it is being reported as
+  known-unrelated without being read. It is the one item here fixable in an afternoon, and every
+  pass that defers it spends the attention it would have cost.
+
+**Documents that disagree with the tree.** `CLAUDE.md` points at
+`@docs/architecture.md` and `@TASKS.md`; neither exists, so its instruction to
+check items off a task list is unfollowable. `mod_version` is 0.1.0 while this
+file is at 0.6.0. `AnnualCycle`'s javadoc says twelve stages, then eleven, then
+two of the eleven deferred — twelve ship, two deferred, and the 0.4.0 entry below
+still says eleven. `SizingConstants` still carries the 0.5–19.2 band as best
+available knowledge with nothing in source recording the measured 0.067, and the
+sizing menu still shows the band. S2 §2.1's code block still shows `int pages`
+and `int quality` against a record that carries `Judgement`.
 
 ---
 
@@ -412,9 +3607,10 @@ Also open from earlier versions:
 | Figures per site-year | **Measured and falsified.** 0.067 against a 0.5–19.2 band. Not a number to correct — nothing puts people back, so a site's founding headcount is its ceiling forever. Births are the fix; the constant is meaningless until then |
 | Zero bonds in 300 years | The actor step needs two civilized actors alive at once, and ramped hero floors plus beasts drain the pool. Floors were marked as tuning awaiting a running pass — there is one now |
 | The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive |
+| Adjective pool depth | **Fourteen adjective-capable concepts, thirteen of them at the same ordering value.** §7.2's frequency estimates use DF's 849-word histogram and do not hold here: at this depth almost every adjective pair ties, so the ordering swap is close to inert on shipped data even by its own rare standards. Not a defect — the mechanism is correct and tested — but the layer it garnishes is thin, and the mitigation is authoring volume rather than code. Also the reason `deep` should not be flattened to 2 |
 | Sentence bank depth | 7–10 lines per event type is seed depth. Two books about one battle reading alike is the failure that kills the layer, and the mitigation is authoring volume |
-| Which works get a proxy | Every worldgen work is proxied, so findability means "written before the player arrived" — a technical fact, not a fictional one. Copy count is the natural gate |
-| Quality and writing skill | Quality is a draw shifted by the works-composed tally. A tally is not a skill. Stored, so changing it later is a migration |
+| Which works get a proxy | **Closed.** Every composed work is proxied in DF too — the mint is straight-line, with no fame or quality gate — and *both* clocks mint one, so the worldgen/live asymmetry we recorded was ours. Findability is no longer the question; **where a work ended up** is, and that is the `Whereabouts` slot with death as its second writer |
+| Quality and writing skill | Quality is a draw shifted by the works-composed tally. A tally is not a skill. Stored, so changing it later is a migration. **Sharper since D1:** `PRACTICE_SHIFT = 8` was sized against a maximum practice of two, so uncapped authorship saturates `MAX_QUALITY` after ~13 works. Documented at the constant, not changed — re-tuning it would be the deleted bound returning by another door |
 | Site of composition on page one | Absent: sites live in regions and a book render may not load one. Proximity is one of three weighing signals, so page one is a third short |
 | Form classification | Composition stamps one placeholder form. Inert, but it gates real titles |
 | No stage produces a legends record | Closed by composition |
@@ -424,7 +3620,16 @@ Also open from earlier versions:
 | 126 vs 121 regions | Estimate vs actual; the Skeleton is a pure function and could be asked |
 | Region-scope history writes | Fails loudly; unimplemented |
 | Menu layout unverified | 6–8 lines, 13 with Advanced. Never seen rendered |
-| Standing divergences re-audit | Under the stricter DF rule, each divergence needs an untranslatability argument or gets reworked. Contact-minting and shuffled sweep order are the two live ones |
+| Standing divergences re-audit | Under the stricter DF rule, each divergence needs an untranslatability argument or gets reworked. Shuffled sweep order is one. The other was filed as contact-minting and is **restated**: DF's worldgen has no promotion at all, so both our minting doors diverge, and quota top-up is the one that has to justify itself once births exist |
+| What decides whether a site keeps books | Held with a trigger. The rule is holdings-derived and therefore self-referential: it opens the carried branch exactly once per site, so a region's whole mobile literature is one volume. Measured, not assumed. DF asks whether the site has a library *building* — structural, independent of contents. Closes with site realisation and population, and **must not be closed by a population threshold before then**, since population is itself measured broken and about to move |
+| D11 — do editions occur | Blocked on event-log writers, not on literature. D10 measured the current answer as zero and asserts its own premise, so the day the log gains a writer the founding test fails and names this row. No work is held waiting for it |
+| The subject pool outlives the event log | Pools and cursors persist; the log does not. Today both are empty so nothing shows. **Whatever gives the event log writers must give it persistence in the same change** — otherwise a reload leaves every author holding dangling ids behind an advanced cursor that says those events were already read, and the pool cannot refill. Worse than empty, and silent |
+| The live composition gate | The cap is deleted and generation is bounded by the profession gate — but **live composition has no bound at all.** DF's eligibility rule sits on its generation wrappers only, and no test was found above its live per-tick roll. DF can afford that because its histories end; a save does not. The one bound in this section with nothing to adopt |
+| Displacement producers | **Three of five, as of AR7.** Death, hand-over and finding all write the slot with their own dated event, composing as one fold over the years. Repatriation and sacking do not exist: repatriation is blocked on the civilization layer below, and sacking on a conquest outcome in the history plus a destruction event type (the latter is AR10's). Nothing is stubbed for either |
+| The civilization layer | **Not built, and the settlement plan said it was.** No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages. **The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run. **Research is already on file: Entry 7 (Category 2), confirmed in full by Entry 24** — territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations, which is the partition question answered before it was asked. Whichever entry takes this on should start there rather than from scratch |
+| Vanilla villager breeding | Villagers become the custom races, so their bed-and-food breeding gate is on the path. DF gates on marriage, shared location and a cooldown. Decide whether vanilla's gate is replaced or left running alongside — two breeding systems on one creature is the failure mode |
+| Heirloom claims | **Held with a trigger — the races rework.** A claim is a family heirloom if the claimant's kind breeds in mated pairs and can learn, and a personal treasure otherwise. The rule is derived at claim time from race and caste, never stored, so it is not a migration when it lands. Held rather than hard-coded because "our figures have families" is exactly the answer the races rework exists to give, and hard-coding it now would make the branch look settled. Until then every claim is Treasure — which loses nothing mechanically, since Heirloom and Treasure both generate theft plots and only Heirloom routes to the family registry. **Do not close this with a blanket "all figures have families" flag before races land.** Note the DF branch may itself be dead in vanilla: `MATES_TO_BREED` appears in no shipped raws and sits in an engine-derived block, so whether the heirloom arm ever fires there is unproven |
+| Holy relic minting | **Held with a trigger — site realisation.** DF's condition is physical: at least twenty-five points of religious infrastructure at a site, devoted to the claiming entity, checked in the yearly worldgen sweep. Nothing on the ground means nothing to count. The other seven worldgen artifact triggers are unaffected and can ship without it. **A substitute condition was considered and rejected** — any proxy available today (civ has deities, site has a temple in its abstract layer) drops the part that makes the mechanic worth having, which is that a relic appears where worship physically accumulated rather than where a civ is nominally religious. Holy relics are also the one claim type that generates no motivation, so their absence costs no downstream behaviour |
 
 ---
 
@@ -453,6 +3658,53 @@ Also open from earlier versions:
   out to be unnecessary, and a page range that was persisted on unbounded item
   stacks rather than in a ledger. A design document says what a thing means; only
   the tree says what it costs to change.
+- **A conditional rate cannot beat its denominator.** Bucketing tripled the
+  chance that an attempt succeeds and moved the total by a tenth, because the
+  attempts themselves were capped by the same scarcity the fix was meant to
+  relieve. Before predicting what a rate improvement is worth, check whether the
+  thing being divided into is free to grow.
+- **A test that asserts an absence may be asserting the fixture's luck.** Four
+  drain assertions claimed the queue was empty; what they actually claimed was
+  that a random draw elsewhere had not scheduled anything. They passed for two
+  tasks and broke the moment the draw changed. Assert about the row the test
+  itself created, never about what else happens to be there.
+- **A guard asserting an absence must assert the presence of what replaced
+  it.** *Nothing stores provenance* is trivially true on a tree where nothing
+  answers provenance either, so the guard is green in exactly the broken world it
+  was meant to rule out. Exercise the replacement inside the same test. The same
+  reading applies to any *no field does X* scan this project has shipped.
+- **A defect found once needs a guard for its class, not a fix for its
+  instance.** 0.5.0 fixed a single salted `Map.copyOf` against a javadoc
+  promising declaration order. The same defect was sitting in three more places
+  on a hotter path, and it stayed there for two versions because what shipped was
+  a repair rather than a rule. The second time a defect appears is the signal to
+  stop fixing it and start making it unrepresentable.
+- **Java's immutable collection factories are unordered.** `Set.copyOf`,
+  `Map.copyOf`, `Set.of` and `Map.of` salt their iteration order from the clock
+  once per JVM. Anywhere order is load-bearing — a registry, a declaration, an
+  input to a seeded shuffle — they are a reproducibility bug that no test written
+  in one JVM run can see.
+- **A defect that changes pairings without changing counts hides from every
+  counting test.** The bond drift was invisible across a census where every other
+  figure was byte-identical, because draw counts never moved — only which
+  neighbour met which. Reproducibility has to be checked by comparing whole runs,
+  not by asserting totals.
+- **Assert a partition against its producer, not against a restatement of its
+  rule.** A test that re-derives "which figures are beasts" agrees with the code
+  until one of them changes. A test that asks the producer and asserts the two
+  branches tile it exactly cannot drift, because there is only one rule in the
+  room.
+- **A guard that greps for a word is guarding the concept.** Shipping the same
+  thing under a different identifier leaves the test green over exactly what it
+  was built to catch. When a design change makes a guard wrong, rewrite the
+  guard and say so; renaming past it is the one move that looks like compliance
+  and is the opposite.
+- **Classify by reachability, not by address range.** Attributing calls to
+  "worldgen" by raw address span with nearest-preceding-symbol produced two
+  apparent hits, both sitting in a region no stage entry reaches. It looks like
+  evidence and survives a grep. Walk the call graph from named entry points
+  instead, and record the trap so the next pass doesn't rediscover it as a
+  finding.
 - **An absence needs a positive census, not an obvious missing field.** The claim
   that DF has no second author field rests on parsing every store to that offset
   binary-wide, not on reading the struct. Negative claims are the expensive kind.

@@ -1,17 +1,26 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.artifact.ArtifactNames;
+import com.dwarfcraft.sim.artifact.CopyMint;
+import com.dwarfcraft.sim.artifact.Displacement;
 import com.dwarfcraft.sim.artifact.Proxied;
 import com.dwarfcraft.sim.artifact.WorldgenProxyMint;
+import com.dwarfcraft.sim.birth.Conception;
+import com.dwarfcraft.sim.birth.Pregnancy;
 import com.dwarfcraft.sim.figure.DraftBook;
 import com.dwarfcraft.sim.figure.FigureDraft;
+import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.id.ArtifactId;
 import com.dwarfcraft.sim.id.EventId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
+import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.work.CopyEvent;
+import com.dwarfcraft.sim.work.SiteShelf;
 import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
+import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.work.WrittenContent;
 
 import net.minecraft.resources.Identifier;
@@ -19,11 +28,13 @@ import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * One worker's scratch buffer for one region (§S4.5).
@@ -81,6 +92,29 @@ public final class RegionScratch {
 	 * able to lose it.
 	 */
 	private final Map<FigureId, SiteId> origins = new LinkedHashMap<>();
+
+	/**
+	 * The beasts (§A6.5): people this pass produced who come out of no settlement and cost no
+	 * headcount.
+	 *
+	 * <p>Recorded as a set rather than left as a hole in {@link #origins}, because an absent origin
+	 * has to mean one of two opposite things — a monster, or a civilized person whose site was lost
+	 * somewhere in the pass. The freeze refuses the second, and can only tell them apart because
+	 * this says which is which.
+	 */
+	private final Set<FigureId> wild = new LinkedHashSet<>();
+
+	/**
+	 * The children (§7.1): people this pass produced who live somewhere and still cost no headcount.
+	 *
+	 * <p>A third state rather than a hole or a reused one, because a birth is neither of the other
+	 * two. A newborn is not drawn out of a site's generated population — the pool is the anonymous
+	 * residents a name can be drawn <em>from</em>, and a child was never one of them — so recording
+	 * them in {@link #origins} would make a village pay for somebody it never held. And they are not
+	 * beasts: they have a home, they are on their site's roll next year, and the commit stage puts
+	 * them through the third door rather than the second.
+	 */
+	private final Map<FigureId, SiteId> born = new LinkedHashMap<>();
 
 	private long nextFigureOrdinal;
 	private long nextSiteOrdinal;
@@ -192,6 +226,27 @@ public final class RegionScratch {
 	}
 
 	/**
+	 * How many people {@code site} was founded to hold (§S3.6), or zero for a place this region
+	 * never founded — which is every site outside it, and is what keeps a region's birth quota
+	 * closed against its own settlements (§4.1).
+	 *
+	 * <p>A scan of a list a region holds a handful of. Sites are founded once, before history starts
+	 * (§S3.1), so this is the same short list all three hundred years.
+	 */
+	public int capacity(SiteId site) {
+		requireOwner();
+		Objects.requireNonNull(site, "site");
+
+		for (SiteDraft draft : sites) {
+			if (draft.id().equals(site)) {
+				return draft.capacity();
+			}
+		}
+
+		return 0;
+	}
+
+	/**
 	 * This region as a scope the annual machine can step (§A1). One per buffer, built on first use.
 	 *
 	 * <p>Writable state, so it is refused after the buffer is frozen for the same reason every other
@@ -282,6 +337,82 @@ public final class RegionScratch {
 
 		addFigure(site, draft);
 		return Optional.of(draft);
+	}
+
+	/**
+	 * Lets {@code person} say who a beast turns out to be and writes them down, out of no settlement
+	 * and against no headcount (§A6.5).
+	 *
+	 * <p><b>Unbounded on purpose, and that is the whole divergence from {@link #mintFrom}.</b> A
+	 * site is a bounded thing and a long history uses it up; the wilds are not a thing this world
+	 * models the size of, so nothing here can be exhausted and nothing here returns an absence. The
+	 * bound on beasts is the quota floor and the heroes who kill them, which is where DF puts it
+	 * too — a region's monster count is a function of how many the world wanted and how many were
+	 * put down, never of how many villagers are left to be turned into one.
+	 *
+	 * <p>The race is handed to the caller for the reason {@link #mintFrom} hands one over: the id
+	 * comes from this buffer's ordinals. It comes from the wild half of the race table, so a beast
+	 * cannot come back as a dwarf and be counted among the living of a village at the census.
+	 */
+	public Optional<FigureDraft> mintWild(RandomSource random, Person person) {
+		requireWritable();
+		Objects.requireNonNull(random, "random");
+		Objects.requireNonNull(person, "person");
+
+		Optional<Race> race = tables.races().randomWild(random);
+
+		if (race.isEmpty()) {
+			// A pack shipping no wild races is a world with no beasts to mint. The quota stage reads
+			// this as "nobody was available" and leaves the floor short, which is what it does for an
+			// exhausted region too (§A6) — one case, not two.
+			return Optional.empty();
+		}
+
+		Identifier id = race.get().id();
+		FigureDraft draft = person.describe(nextFigureId(), id);
+
+		if (!draft.race().equals(id)) {
+			// Nothing is debited for a beast, so this cannot make a site pay for the wrong body. It
+			// is refused anyway: a draft that renamed its own race would put a people's id on a
+			// monster, and the census that counts who is a beast reads exactly that field.
+			throw new IllegalStateException("beast " + draft.id().display() + " was drawn out of the "
+					+ "wilds as " + id + " but describes itself as " + draft.race());
+		}
+
+		addWildFigure(draft);
+		return Optional.of(draft);
+	}
+
+	/**
+	 * Records a beast: a person this region's history produced who leaves no headcount (§A6.5).
+	 *
+	 * <p>Revises in place like {@link #addFigure}, and for the same reason — a beast written down
+	 * when it appeared and again when a hero killed it is one monster who is now dead.
+	 */
+	/**
+	 * Records a child this pass's history produced, and the settlement they were born at (§5, §7.1).
+	 *
+	 * <p><b>{@code home} is where they live, not where they came from.</b> Nothing is debited for a
+	 * birth — a child was never in the statistical pool to be taken out of it — so this is the one
+	 * way a person enters the buffer against a site without that site paying. The commit stage reads
+	 * the difference off {@link GeneratedRegion.Provenance} and mints them through the third door.
+	 *
+	 * <p>Revises in place like {@link #addFigure}, and for the same reason: a child born in one year
+	 * and buried in another is one person whose entry now says they are dead.
+	 */
+	public void addBornFigure(SiteId home, FigureDraft draft) {
+		requireWritable();
+		Objects.requireNonNull(home, "home");
+		Objects.requireNonNull(draft, "draft");
+		people.add(draft);
+		born.putIfAbsent(draft.id(), home);
+	}
+
+	public void addWildFigure(FigureDraft draft) {
+		requireWritable();
+		Objects.requireNonNull(draft, "draft");
+		people.add(draft);
+		wild.add(draft.id());
 	}
 
 	/** Removes one person from {@code pool}, weighted by how many of each race are left. */
@@ -382,38 +513,117 @@ public final class RegionScratch {
 		// nobody had ever wanted a second copy of.
 		List<CopyEvent> copies = scope == null ? List.of() : scope.copyEvents();
 
+		// And who the pass made into something to each other. Links go over for the same reason the
+		// works do and a sharper one: a relationship is between two people who may live in two
+		// regions, and a region is evictable — a bond left in this buffer would mean a marriage
+		// lasted exactly as long as the resident set. Nothing in a link needs a region to interpret
+		// it, so nothing about it should depend on one being loaded (§S6.2).
+		List<Relationship> bonds = scope == null ? List.of() : scope.bonds();
+
+		// And who the pass promised to whom. Matches travel for the reason bonds do and a sharper
+		// one: a match is honoured by a *later* pass (§3.1), so one left in this buffer would be a
+		// marriage whose scheduled year arrives after the only copy of it has been thrown away.
+		List<PendingMarriage> betrothals = scope == null ? List.of() : scope.betrothed();
+
+		// And who it booked a child for. Same reason again, one hop further out: a conception is
+		// honoured by the pass after the one that booked it and a birth by the pass after that
+		// (§4.3), so a booking left here would be a child whose due year arrives after the only
+		// copy of the promise has been thrown away.
+		List<Conception> conceptions = scope == null ? List.of() : scope.booked();
+
+		// And who it conceived. One hop further out again: a pregnancy is delivered by the pass after
+		// the one that made it, so one left here would be a child whose due year arrives after the
+		// only copy of the fact — including the father's genes, which nothing can recover once he is
+		// dead — has been thrown away.
+		List<Pregnancy> pregnancies = scope == null ? List.of() : scope.expecting();
+
 		// §2.4's asymmetry, and the reason it lives here rather than in the composition stage or in
 		// the library: a scratch buffer exists only while a region is being generated, so a proxy
 		// minted from one is a proxy minted by worldgen by construction. The composition stage and
 		// the Library seam are the halves both clocks share — putting the mint in either of them
 		// would proxy every book a player ever wrote, which is the design failing rather than a
 		// tuning question.
-		List<Proxied> proxies = new ArrayList<>(works.size());
+		List<Proxied> proxies = new ArrayList<>(works.size() + copies.size());
 
-		for (WrittenContent work : works) {
-			proxies.add(WorldgenProxyMint.forWorldgen(work, nextArtifactId()));
+		if (!works.isEmpty()) {
+			// What each proxy starts as is a question about the place that wrote it in the year it
+			// wrote it, and this pass's own library is the only thing that can answer it: the logs it
+			// built carry the year, and they are the ones the commit stage installs (§2.4). Asking at
+			// the freeze is when, not as-of — the shelf takes the work's year, so minting late does
+			// not stamp a book against three centuries of shelving that had not happened yet. A buffer
+			// with no scope wrote nothing, and is why this is guarded rather than folded into the loop
+			// — there is no library to ask when there are no works.
+			SiteShelf shelves = scope.library()::volumes;
+
+			for (WrittenContent work : works) {
+				proxies.add(WorldgenProxyMint.forWorldgen(work, nextArtifactId(), shelves));
+			}
 		}
+
+		// And one object per act of copying (Artifacts §8.1). They join the same list because they
+		// are the same kind of thing — a locatable object this pass produced — so the commit stage
+		// installs them through the door it already has and nothing downstream tells a copy from a
+		// manuscript by which list it arrived in.
+		//
+		// The id is the event's rather than a fresh one: it was allocated when the copying happened
+		// and the event has named it ever since, so a pass re-run mints the same record under the
+		// same id and the re-commit lands in the ledger's no-op (§S3.5). Minting it here rather than
+		// at the act is what keeps RegionLibrary free of the artifact package, the same way the
+		// composition stage stays free of it.
+		ArtifactNames names = new ArtifactNames(tables.sets());
+
+		for (CopyEvent copy : copies) {
+			// Skipped when the act named no object: this pass had no register to name one out of, so
+			// there is nothing to mint and the event is the whole of what happened (§1.0.1). Not a
+			// failure — it is every region generated against no text sets, and it is what the copy
+			// log looked like before copies were objects at all.
+			copy.object().ifPresent(object -> proxies.add(
+					CopyMint.forWorldgen(copy.work(), copy.site(), copy.year(), object, names)));
+		}
+
+		// And what the pass did to them afterwards (§2.4, Artifacts §5.4) — deaths, bequests and the
+		// people who turned up what was left lying. Worked out over the whole pass at once rather
+		// than per producer, because the movers compose: what happens to a book when its second
+		// holder dies is a question about where it is by then, not about where it was minted.
+		List<Displacement> displaced = Movers.movesOf(proxies, people,
+				scope == null ? List.of() : scope.bonds(), tables.races());
 
 		frozen = true;
 
 		List<GeneratedRegion.PendingFigure> pending = new ArrayList<>(people.size());
 
 		for (FigureDraft draft : people.drafts()) {
+			SiteId birthplace = born.get(draft.id());
+
+			if (birthplace != null) {
+				// Asked first, and it can only be one of the three: nothing writes a birth into
+				// origins, so a person here is a child and the site named is where they live rather
+				// than what pays for them (§7.1).
+				pending.add(GeneratedRegion.PendingFigure.born(birthplace, draft));
+				continue;
+			}
+
 			SiteId origin = origins.get(draft.id());
 
-			if (origin == null) {
-				// Every draft arrives through addFigure, which records one. A draft without one is a
-				// person the commit stage could install for free (§S3.4), so it is refused here
-				// rather than debited to nobody.
+			if (origin != null) {
+				pending.add(new GeneratedRegion.PendingFigure(origin, draft));
+				continue;
+			}
+
+			if (!wild.contains(draft.id())) {
+				// Every other draft arrives through addFigure, which records a site. A draft with
+				// neither a site nor a place in the wilds is a person the commit stage could install
+				// for free (§S3.4), so it is refused here rather than debited to nobody.
 				throw new IllegalStateException("figure " + draft.id().display() + " is in region "
 						+ pos + " with no site to come out of; minting and debiting are one operation");
 			}
 
-			pending.add(new GeneratedRegion.PendingFigure(origin, draft));
+			pending.add(GeneratedRegion.PendingFigure.outOfTheWilds(draft));
 		}
 
 		return new GeneratedRegion(pos, id, civilized, simulatedTo, List.copyOf(sites),
-				List.copyOf(pending), works, copies, proxies);
+				List.copyOf(pending), works, copies, proxies, displaced, bonds, betrothals,
+				conceptions, pregnancies);
 	}
 
 	public boolean isFrozen() {

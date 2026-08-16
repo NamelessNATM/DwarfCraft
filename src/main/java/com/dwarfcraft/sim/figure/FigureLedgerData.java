@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.figure.FigureCodecs.Salvaged;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.save.SaveFormat;
 import com.mojang.serialization.Codec;
@@ -33,40 +34,68 @@ import java.util.Set;
  * minting has to reach region storage and a {@link SavedData} has to be no-arg constructible.
  */
 public class FigureLedgerData extends SavedData {
-	public static final int DATA_VERSION = 3;
+	public static final int DATA_VERSION = 5;
 
 	private static final Codec<List<Figure>> ENTRIES_CODEC =
 			FigureCodecs.FIGURE.codec().listOf().validate(FigureLedgerData::rejectDuplicates);
 
 	/** Frozen (§S6.5): v1 figures carried no race and stored deeds as event ids. */
-	private static final Codec<List<Figure>> V1_ENTRIES_CODEC =
-			FigureCodecs.FIGURE_V1.listOf().validate(FigureLedgerData::rejectDuplicates);
+	private static final Codec<List<Salvaged>> V1_ENTRIES_CODEC =
+			FigureCodecs.FIGURE_V1.listOf().validate(FigureLedgerData::rejectDuplicateSalvage);
 
 	/** Frozen (§S6.5): v2 figures recorded that somebody died and not what of (§A7.1). */
-	private static final Codec<List<Figure>> V2_ENTRIES_CODEC =
-			FigureCodecs.FIGURE_V2.listOf().validate(FigureLedgerData::rejectDuplicates);
+	private static final Codec<List<Salvaged>> V2_ENTRIES_CODEC =
+			FigureCodecs.FIGURE_V2.listOf().validate(FigureLedgerData::rejectDuplicateSalvage);
+
+	/** Frozen (§S6.5): v3 figures carried no genes, which were still derived then (§D3). */
+	private static final Codec<List<Salvaged>> V3_ENTRIES_CODEC =
+			FigureCodecs.FIGURE_V3.listOf().validate(FigureLedgerData::rejectDuplicateSalvage);
+
+	/** Frozen (§S6.5): v4 figures stored descent on the person, before it became a link (§5.2). */
+	private static final Codec<List<Salvaged>> V4_ENTRIES_CODEC =
+			FigureCodecs.FIGURE_V4.listOf().validate(FigureLedgerData::rejectDuplicateSalvage);
 
 	private static final MapCodec<FigureLedgerData> V1 = RecordCodecBuilder.mapCodec(instance -> instance.group(
-			V1_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::entries))
-			.apply(instance, FigureLedgerData::new));
+			V1_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::salvage))
+			.apply(instance, FigureLedgerData::fromSalvage));
 
 	private static final MapCodec<FigureLedgerData> V2 = RecordCodecBuilder.mapCodec(instance -> instance.group(
-			V2_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::entries))
-			.apply(instance, FigureLedgerData::new));
+			V2_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::salvage))
+			.apply(instance, FigureLedgerData::fromSalvage));
 
 	private static final MapCodec<FigureLedgerData> V3 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			V3_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::salvage))
+			.apply(instance, FigureLedgerData::fromSalvage));
+
+	private static final MapCodec<FigureLedgerData> V4 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			V4_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::salvage))
+			.apply(instance, FigureLedgerData::fromSalvage));
+
+	private static final MapCodec<FigureLedgerData> V5 = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::entries))
 			.apply(instance, FigureLedgerData::new));
 
-	public static final SaveFormat<FigureLedgerData> FORMAT = SaveFormat.writing(DATA_VERSION, V3)
+	public static final SaveFormat<FigureLedgerData> FORMAT = SaveFormat.writing(DATA_VERSION, V5)
 			.alsoReading(1, V1)
 			.alsoReading(2, V2)
+			.alsoReading(3, V3)
+			.alsoReading(4, V4)
 			.build();
 
 	public static final Codec<FigureLedgerData> CODEC = FORMAT.codec();
 
 	/** Iteration order is never observed; {@link #entries()} sorts so encoding is stable. */
 	private final Map<FigureId, Figure> records = new HashMap<>();
+
+	/**
+	 * Descent read off a save older than v5, waiting to be moved into the link store (§5.2).
+	 *
+	 * <p>It sits here rather than being installed during the decode because a codec that wrote into
+	 * a second file would be a load order nothing could reason about. {@link DescentSalvage} drains
+	 * it once at startup and empties it; on any world saved since, it is empty on arrival and the
+	 * migration is a no-op it does not have to know it is doing.
+	 */
+	private final List<Relationship> salvagedDescent = new ArrayList<>();
 
 	public FigureLedgerData() {
 	}
@@ -75,6 +104,50 @@ public class FigureLedgerData extends SavedData {
 		for (Figure entry : entries) {
 			records.put(entry.id(), entry);
 		}
+	}
+
+	/**
+	 * The ledger a pre-v5 reader produced: the records, plus every lineage those records carried as a
+	 * field, held for the migration. A separate factory rather than a second constructor because both
+	 * take a list and Java would see one signature.
+	 */
+	private static FigureLedgerData fromSalvage(List<Salvaged> salvaged) {
+		FigureLedgerData data = new FigureLedgerData(List.of());
+
+		for (Salvaged entry : salvaged) {
+			data.records.put(entry.figure().id(), entry.figure());
+			data.salvagedDescent.addAll(entry.descent());
+		}
+
+		return data;
+	}
+
+	/**
+	 * Every link the upgrade rescued off the old records, and empty once {@link #descentMigrated()}
+	 * has been told they landed.
+	 */
+	public List<Relationship> salvagedDescent() {
+		return List.copyOf(salvagedDescent);
+	}
+
+	/**
+	 * Forgets the rescued links, and marks the ledger for rewriting so the descent field goes out of
+	 * the file it was read from. Called by the migration once the links are in the link store —
+	 * before that, dropping them would lose every lineage in the world.
+	 */
+	public void descentMigrated() {
+		if (salvagedDescent.isEmpty()) {
+			return;
+		}
+
+		salvagedDescent.clear();
+		setDirty();
+	}
+
+	/** Only a pre-v5 reader ever produces one; the writer has no descent to hand back. */
+	private List<Salvaged> salvage() {
+		throw new IllegalStateException("the pre-v5 figure layouts are readers; version "
+				+ DATA_VERSION + " is what writes");
 	}
 
 	/**
@@ -123,6 +196,16 @@ public class FigureLedgerData extends SavedData {
 	 * Two records under one id is unrecoverable ambiguity — the surviving one would depend on file
 	 * order, and every reference in the world points at that id. Refuse the save instead.
 	 */
+	private static DataResult<List<Salvaged>> rejectDuplicateSalvage(List<Salvaged> entries) {
+		List<Figure> figures = new ArrayList<>(entries.size());
+
+		for (Salvaged entry : entries) {
+			figures.add(entry.figure());
+		}
+
+		return rejectDuplicates(figures).map(checked -> entries);
+	}
+
 	private static DataResult<List<Figure>> rejectDuplicates(List<Figure> entries) {
 		Set<FigureId> seen = new HashSet<>(entries.size());
 

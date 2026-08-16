@@ -58,7 +58,8 @@ public final class RegionSites {
 		int count = count(skeleton.shape().density(), random);
 
 		for (int i = 0; i < count; i++) {
-			Optional<Race> people = region.tables().races().random(random);
+			// Peoples only: a wild race is a beast's body and not a village's headcount (§A6.5).
+			Optional<Race> people = region.tables().races().randomPeople(random);
 
 			if (people.isEmpty()) {
 				// Guarded by populates() above; kept because a site with an empty population would

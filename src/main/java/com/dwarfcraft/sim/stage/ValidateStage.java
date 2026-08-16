@@ -50,9 +50,13 @@ import java.util.Set;
  * <p>The relationships the actor step writes (§A4 stage 8):
  *
  * <ul>
- * <li><b>Both parties are in scope.</b> Same reasoning as the actor lists, one layer down: a bond to
- * somebody the region cannot see is a region reaching into another's residency, and it survives into
- * the commit as a dangling half of a web.
+ * <li><b>Both parties are in scope, whatever the kind.</b> Same reasoning as the actor lists, one
+ * layer down: a bond to somebody the region cannot see is a region reaching into another's
+ * residency, and it survives into the commit as a dangling half of a web. Marriage briefly looked
+ * like the exception — a loosening was added for the two marriage kinds when one half of a pair was
+ * drawn from a pool wider than the site — but §3.1a puts both draws in one settlement, so no pass
+ * writes a marriage it cannot see both ends of, and a permission nothing uses is a hole waiting for
+ * a caller.
  * <li><b>No bond is dated after the year running.</b> The relation book belongs to the scope that is
  * writing it and is only ever written forward, so a bond from a year this pass has not reached is
  * history written ahead of itself — the exact failure §A2 is shaped to prevent, seen from the
@@ -172,19 +176,41 @@ public final class ValidateStage implements Stage {
 						+ "; a pass cannot have written a bond in a year it has not reached (§A2)");
 			}
 
-			checkParty(bond, bond.first(), inScope, born, year, scope);
-			checkParty(bond, bond.second(), inScope, born, year, scope);
+			checkReach(bond, inScope, year, scope);
+			checkParty(bond, bond.from(), born, year, scope);
+			checkParty(bond, bond.to(), born, year, scope);
 		}
 	}
 
-	private static void checkParty(Relationship bond, FigureId party, Set<FigureId> inScope,
-			Map<FigureId, Integer> born, int year, String scope) {
-		if (!inScope.contains(party)) {
-			throw new IllegalStateException("relationship " + bond + " involves figure "
-					+ party.display() + ", who is not in scope " + scope + ", detected in year "
-					+ year + "; a pass relates what it can see (§A1)");
+	/**
+	 * Both parties in scope, whatever the kind (§A8.3).
+	 *
+	 * <p>No kind is exempt. Marriage was, for exactly as long as one half of a pair came from a pool
+	 * wider than the site; §3.1a draws both halves from one settlement, so the exemption bought
+	 * nothing and is gone rather than left standing for whoever finds it later.
+	 */
+	private static void checkReach(Relationship bond, Set<FigureId> inScope, int year, String scope) {
+		boolean from = inScope.contains(bond.from());
+		boolean to = inScope.contains(bond.to());
+
+		if (from && to) {
+			return;
 		}
 
+		String absent = from ? bond.to().display()
+				: to ? bond.from().display()
+				: bond.from().display() + " and " + bond.to().display();
+
+		throw new IllegalStateException("relationship " + bond + " involves " + absent
+				+ ", not in scope " + scope + ", detected in year " + year + "; a pass relates people "
+				+ "it can see, and a bond it cannot see both ends of commits as half a web (§A1)");
+	}
+
+	private static void checkParty(Relationship bond, FigureId party, Map<FigureId, Integer> born,
+			int year, String scope) {
+		// The book hands out birth years for the living, so a dead party has none here. Bounded: they
+		// were checked in every year they lived, which is every year a bond of theirs could have been
+		// written.
 		Integer birthYear = born.get(party);
 
 		if (birthYear != null && bond.since() < birthYear) {

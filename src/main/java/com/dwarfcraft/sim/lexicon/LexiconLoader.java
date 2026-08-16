@@ -1,17 +1,24 @@
 package com.dwarfcraft.sim.lexicon;
 
 import com.dwarfcraft.DwarfCraft;
+import com.google.gson.JsonParseException;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.util.StrictJsonParser;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.util.Map;
 
 /**
@@ -30,6 +37,9 @@ import java.util.Map;
 public final class LexiconLoader extends SimpleJsonResourceReloadListener<LexiconEntry> {
 	public static final Identifier LISTENER_ID = DwarfCraft.id("lexicon");
 	private static final FileToIdConverter FILES = FileToIdConverter.json("dwarfcraft/lexicon");
+
+	/** The slot of §S10.13, and the word form a concept needs to be worth drawing into it. */
+	private static final Identifier ADJECTIVE = DwarfCraft.id("adjective");
 
 	/**
 	 * Not world data — datapack content, the same lifetime and reload semantics as vanilla recipes,
@@ -76,6 +86,83 @@ public final class LexiconLoader extends SimpleJsonResourceReloadListener<Lexico
 		ProfilerFiller profiler = InactiveProfiler.INSTANCE;
 		apply(prepare(resources, profiler), resources, profiler);
 		return lexicon();
+	}
+
+	/**
+	 * Vanilla's scanner logs a file it could not parse and carries on without it. For a lexicon that
+	 * is the worst available outcome: the concept vanishes from every index that would have offered
+	 * it, composition draws from what is left, and the only symptom is a name that was never going
+	 * to look wrong to anybody. So a rejected file fails the reload here instead.
+	 *
+	 * <p>This is not specific to any one validation rule — it is what makes every check on
+	 * {@link LexiconEntry} a load failure rather than a log line.
+	 */
+	@Override
+	protected Map<Identifier, LexiconEntry> prepare(ResourceManager resources,
+			ProfilerFiller profiler) {
+		Map<Identifier, LexiconEntry> parsed = super.prepare(resources, profiler);
+
+		// listMatchingResources is the same topmost-per-id view the scanner iterated, so anything it
+		// lists and the scanner did not keep was rejected. Sorted by file id, so a pack with several
+		// broken concepts reports the same one first every run.
+		FILES.listMatchingResources(resources).forEach((file, resource) -> {
+			Identifier concept = FILES.fileToId(file);
+
+			if (!parsed.containsKey(concept)) {
+				throw new IllegalStateException(
+						"lexicon concept " + concept + " was rejected at load: " + rejection(resource));
+			}
+		});
+
+		requireAdjectivePool(parsed);
+		return parsed;
+	}
+
+	/**
+	 * <b>§S10.13 — the adjective pool cannot be empty, and that is a load failure.</b> DF's picker
+	 * falls back to a random word id from the whole lexicon and a random part of speech, logs an
+	 * error and carries on: the name it composes is structurally valid and semantically garbage, so
+	 * the failure surfaces as slightly-wrong output rather than as a failure. That is not adopted.
+	 *
+	 * <p>The divergence is about where the condition can arise, not about which fallback is nicer.
+	 * DF ships one canonical raws set in which an empty pool looks unreachable; this ships an
+	 * extensible registry that a third party can cull a pool empty in, so the generating condition is
+	 * absent there and present here.
+	 *
+	 * <p>Both halves are required of the same concept. A pack whose adjective-capable words never
+	 * declare the slot has the pool the composer actually draws from empty, and the widening in
+	 * {@code NameComposer} would then fill it with nouns — the same garbage by a different route.
+	 */
+	private static void requireAdjectivePool(Map<Identifier, LexiconEntry> parsed) {
+		for (LexiconEntry entry : parsed.values()) {
+			if (entry.hasUsage(ADJECTIVE) && entry.form(ADJECTIVE).isPresent()) {
+				return;
+			}
+		}
+
+		throw new IllegalStateException("no loaded concept is both usable in the " + ADJECTIVE
+				+ " slot and has an " + ADJECTIVE + " form, so every descriptive name would draw that "
+				+ "slot from words that render as nouns (§S10.13). A pack may narrow the pool; it may "
+				+ "not empty it");
+	}
+
+	/**
+	 * Why {@code resource} did not parse, by running it through the codec a second time. The scanner
+	 * only logs its reason, and a reload that fails without saying what is wrong with which word is
+	 * barely better than one that skips it. Re-reading costs nothing on a pack that loads.
+	 */
+	private static String rejection(Resource resource) {
+		try (BufferedReader reader = resource.openAsReader()) {
+			return LexiconEntry.CODEC.parse(JsonOps.INSTANCE, StrictJsonParser.parse(reader))
+					.error()
+					.map(DataResult.Error::message)
+					.orElse("it parsed on the second attempt, which means the pack changed underneath "
+							+ "the reload");
+		} catch (IllegalArgumentException | JsonParseException failure) {
+			return String.valueOf(failure.getMessage());
+		} catch (IOException failure) {
+			return "unreadable (" + failure + ")";
+		}
 	}
 
 	@Override

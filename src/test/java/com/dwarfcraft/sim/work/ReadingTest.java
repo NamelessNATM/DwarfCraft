@@ -12,6 +12,7 @@ import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.knowledge.KnowledgeFlag;
 import com.dwarfcraft.sim.knowledge.KnowledgeFlags;
+import com.dwarfcraft.sim.knowledge.KnowledgePool;
 import com.dwarfcraft.sim.knowledge.KnowledgePoolData;
 import com.dwarfcraft.sim.knowledge.ShippedKnowledge;
 
@@ -93,8 +94,41 @@ class ReadingTest {
 				new ReferenceTarget.OfEntity(SITE), ReferenceRole.CHARACTER)),
 				FORMS, pools, new ReadershipData(), journal());
 
+		assertTrue(pools.pool(READER).isEmpty(), "being in a story teaches the reader nothing");
+	}
+
+	/**
+	 * C5e: reading enrols. A bookkept work that teaches nothing still leaves its reader with a
+	 * record — present and empty — because having read published literature is what the world has
+	 * heard of you for, and §2.4 composes on the record rather than on what is in it. DF gets this
+	 * by keeping readership inside the profile; our split has to do it here.
+	 */
+	@Test
+	void aWorkThatTeachesNothingStillEnrolsItsReader() {
+		KnowledgePoolData pools = new KnowledgePoolData();
+
+		Reading.read(READER, work(1, MANUAL, new ContentReference(
+				new ReferenceTarget.OfEntity(SITE), ReferenceRole.SUBJECT)),
+				FORMS, pools, new ReadershipData(), journal());
+
+		assertEquals(Optional.of(KnowledgePool.EMPTY), pools.record(READER),
+				"they learned nothing and are still somebody the world holds a record for");
 		assertTrue(pools.pool(READER).isEmpty());
-		assertEquals(0, pools.size(), "a reader who learned nothing has no pool at all");
+	}
+
+	/**
+	 * And on the same condition as readership, not on a second one: a form with no reading public
+	 * admits nobody to writing either (§2.5).
+	 */
+	@Test
+	void anUnbookkeptFormEnrolsNobody() {
+		KnowledgePoolData pools = new KnowledgePoolData();
+
+		Reading.read(READER, work(1, LETTER, new ContentReference(
+				new ReferenceTarget.OfEntity(SITE), ReferenceRole.SUBJECT)),
+				FORMS, pools, new ReadershipData(), journal());
+
+		assertTrue(pools.record(READER).isEmpty(), "a letter has no reading public (§2.5)");
 	}
 
 	/**

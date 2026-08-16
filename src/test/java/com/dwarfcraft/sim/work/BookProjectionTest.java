@@ -14,6 +14,7 @@ import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.Tombstone;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -258,8 +259,7 @@ class BookProjectionTest {
 		return new ProfessionMint(figures).professionTaken(ORIGIN,
 				new FigureDraft(FigureId.of(REGION, ordinal), STONEBEARD, DWARF, 1102,
 						OptionalInt.empty(), Optional.empty(),
-						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN),
-						Optional.empty(), DeedCounts.EMPTY));
+						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private WrittenContent work(int ordinal, Optional<TitleTuple> title, int pages) {

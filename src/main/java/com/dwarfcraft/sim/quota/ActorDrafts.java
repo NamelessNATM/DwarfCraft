@@ -43,6 +43,17 @@ public interface ActorDrafts {
 		return (category, site, year, random) -> Optional.empty();
 	}
 
-	/** The profession a quota actor is recorded with until the world explains them (§A6.3). */
+	/**
+	 * The profession somebody who took none is recorded with, until the world explains them (§A6.3).
+	 *
+	 * <p>Two kinds of person carry it: a quota actor, who filled a floor rather than a workstation,
+	 * and a newborn, who has not done anything yet (§5). One marker rather than two, because it says
+	 * the same thing about both — nobody claimed a role — and a second identifier meaning the same
+	 * absence is a second thing every reader of a profession has to know about.
+	 *
+	 * <p><b>Not a way of saying "child".</b> Childhood is an age against
+	 * {@link com.dwarfcraft.sim.race.Race#adultAge}, which is what the marriage gate reads; a
+	 * profession that also answered it would be a second answer that can disagree with the first.
+	 */
 	Identifier UNEXPLAINED = com.dwarfcraft.DwarfCraft.id("unexplained");
 }

@@ -12,6 +12,7 @@ import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.Tombstone;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.ForbiddenRegionStorage;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -222,8 +223,7 @@ class AuthorViewTest {
 		return new ProfessionMint(figures).professionTaken(ORIGIN,
 				new FigureDraft(FigureId.of(REGION, ordinal), name(concept), id("dwarf"), 1102,
 						OptionalInt.empty(), Optional.empty(),
-						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN),
-						Optional.empty(), DeedCounts.EMPTY));
+						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private static Name name(String concept) {

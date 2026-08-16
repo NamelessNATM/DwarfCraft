@@ -1,5 +1,6 @@
 package com.dwarfcraft.command;
 
+import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.claim.ClaimLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
 import com.dwarfcraft.sim.population.PopulationPoolData;
@@ -49,6 +50,9 @@ final class LedgerCommand {
 		lines.add("  copy events: " + CopyLedgerStorage.copies(server).size() + " over "
 				+ CopyLedgerStorage.copies(server).workCount() + " works (§2.1 — the count is this "
 				+ "log, not a field)");
+		lines.add("  locatable objects: " + ArtifactLedgerStorage.artifacts(server).size()
+				+ ", displaced " + ArtifactLedgerStorage.artifacts(server).displacementCount()
+				+ " times (§2.4 — where a thing came from is this log, not a field)");
 		lines.add("  claims: " + ClaimLedgerStorage.claims(server).size());
 
 		PopulationPoolData pools = PopulationPoolStorage.get(server);

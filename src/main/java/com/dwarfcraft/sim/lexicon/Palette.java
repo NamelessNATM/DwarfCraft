@@ -40,10 +40,27 @@ import java.util.TreeSet;
  * group nothing is in, or culls its own selection away — and the {@link Resolution} carries that
  * out so a load-time check or a debug command can say so. The alternative, throwing, would let a
  * typo in a datapack take out name generation for the whole world.
+ *
+ * <h2>The two tables</h2>
+ * The three stages above are one table: select, narrowed, culled. {@link #resolve(Lexicon, int)}
+ * reads the same data the other way, as the <b>two</b> tables §S10.8 needs — table 0 from the
+ * select groups, table 1 from the subselect groups or the whole lexicon where none are declared,
+ * the cull subtracted from both. Neither reading is a special case of the other and both are live:
+ * a slot the pool rule says nothing about resolves the palette as one table, and the head noun and
+ * its adjective are forced to opposite ones.
  */
 public record Palette(List<Identifier> select, List<Identifier> subselect, List<Identifier> cull) {
 	/** Draws from the entire lexicon. What an unspecified slot resolves to (§S10.4). */
 	public static final Palette UNRESTRICTED = new Palette(List.of(), List.of(), List.of());
+
+	/** Table 0 of §S10.8: the select groups, or the whole lexicon where the palette names none. */
+	public static final int SELECT_TABLE = 0;
+
+	/** Table 1: the subselect groups, on the same terms. */
+	public static final int SUBSELECT_TABLE = 1;
+
+	/** How many there are. Two, and the pool rule is a complement, so this is not a growable list. */
+	public static final int TABLES = 2;
 
 	public static final Codec<Palette> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			groups("select").forGetter(Palette::select),
@@ -103,6 +120,68 @@ public record Palette(List<Identifier> select, List<Identifier> subselect, List<
 		}
 
 		return new Resolution(candidates, Set.copyOf(widenings));
+	}
+
+	/** The concepts one of the two tables admits, sorted, never empty (§S10.8). */
+	public List<Identifier> candidates(Lexicon lexicon, int table) {
+		return resolve(lexicon, table).candidates();
+	}
+
+	/**
+	 * One of the two word tables §S10.8 gives a category: {@link #SELECT_TABLE} from the select
+	 * groups, {@link #SUBSELECT_TABLE} from the subselect groups, either widening to the whole lexicon
+	 * where the palette declares none, and the cull subtracted from both.
+	 *
+	 * <p>Table 1 is <em>not</em> the intersection {@link #resolve(Lexicon)} builds. That reading
+	 * narrows the selection to give a culture its flavour, which is the right answer for a slot drawn
+	 * on its own; this one keeps the two tables independent, which is what makes a complement between
+	 * them mean anything. An unrestricted palette resolves both to the whole lexicon, so the two
+	 * readings coincide wherever no culture has an opinion — which is everywhere today.
+	 */
+	public Resolution resolve(Lexicon lexicon, int table) {
+		List<Identifier> groups = switch (requireTable(table)) {
+			case SELECT_TABLE -> select;
+			default -> subselect;
+		};
+
+		Set<Widening> widenings = EnumSet.noneOf(Widening.class);
+		List<Identifier> candidates = lexicon.concepts();
+
+		if (!groups.isEmpty()) {
+			List<Identifier> named = union(lexicon, groups);
+
+			if (named.isEmpty()) {
+				widenings.add(table == SELECT_TABLE ? Widening.SELECT : Widening.SUBSELECT);
+			} else {
+				candidates = named;
+			}
+		}
+
+		if (!cull.isEmpty()) {
+			Set<Identifier> drop = new HashSet<>(union(lexicon, cull));
+			List<Identifier> kept = retain(candidates, drop, false);
+
+			if (kept.isEmpty()) {
+				widenings.add(Widening.CULL);
+			} else {
+				candidates = kept;
+			}
+		}
+
+		return new Resolution(candidates, Set.copyOf(widenings));
+	}
+
+	/**
+	 * @throws IllegalArgumentException if {@code table} is neither of the two. There is no third, and
+	 *         a caller computing one has lost the complement the pool rule is (§S10.8).
+	 */
+	public static int requireTable(int table) {
+		if (table != SELECT_TABLE && table != SUBSELECT_TABLE) {
+			throw new IllegalArgumentException("word table " + table + "; a palette has "
+					+ TABLES + " (§S10.8), and a slot draws from one or its complement");
+		}
+
+		return table;
 	}
 
 	/** A stage skipped because applying it would have left nothing to pick from. */

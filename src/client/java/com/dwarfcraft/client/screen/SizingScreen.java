@@ -220,12 +220,12 @@ public final class SizingScreen extends Screen {
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.founding",
 				estimate.generationTime().description()));
 
-		// Ranges, not numbers, and said to be estimates in the same breath. The population model
-		// spans the census figure and the hottest run actually observed, and a single number here
-		// would be a claim the mod cannot support at the corner where it matters most (§S7.1c).
+		// A number now, and said to be an estimate in the same breath. The population rate is
+		// measured over whole foundings (§E6) and holds to about a percent across seeds; what is
+		// left uncertain is which regions a given seed civilizes, and that is a few percent.
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.worlddata",
 				estimate.describeWorldData()));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.range").withStyle(ChatFormatting.GRAY));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.estimated").withStyle(ChatFormatting.GRAY));
 
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.feasibility",
 						Component.translatable("dwarfcraft.sizing.band." + feasibility.band().name().toLowerCase(Locale.ROOT)),

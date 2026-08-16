@@ -1,5 +1,7 @@
 package com.dwarfcraft.sim.artifact;
 
+import net.minecraft.resources.Identifier;
+
 import java.util.Objects;
 
 /**
@@ -21,15 +23,17 @@ import java.util.Objects;
  * {@link com.dwarfcraft.sim.profession.ProfessionTaken} makes §S3.2's one door one.
  */
 public final class Proxied {
+	private final Identifier occasion;
 	private final ArtifactRecord record;
 
-	private Proxied(ArtifactRecord record) {
+	private Proxied(Identifier occasion, ArtifactRecord record) {
+		this.occasion = Objects.requireNonNull(occasion, "occasion");
 		this.record = Objects.requireNonNull(record, "record");
 	}
 
-	/** Package-private on purpose: {@link WorldgenProxyMint} is the only thing that may say this. */
-	static Proxied of(ArtifactRecord record) {
-		return new Proxied(record);
+	/** Package-private on purpose: the worldgen mints are the only things that may say this. */
+	static Proxied of(Identifier occasion, ArtifactRecord record) {
+		return new Proxied(occasion, record);
 	}
 
 	/** What is about to be entered into the ledger. Nothing is recorded until register returns. */
@@ -38,22 +42,42 @@ public final class Proxied {
 	}
 
 	/**
-	 * By the record it carries. A token with identity semantics would make two passes over one
+	 * Which of Artifacts §9.1's triggers minted this — a work composed, a volume copied.
+	 *
+	 * <p><b>The event, never the object</b> (§1.1): the same word the naming layer is keyed on, and
+	 * the same id, so a trigger that draws a name out of the object register does it under the key it
+	 * is counted under ({@link CopyMint#OCCASION}). A trigger whose objects are named some other way
+	 * still has one — composition names a manuscript by its work's own title (§8.1), and *a work was
+	 * composed* is no less the reason it was named.
+	 *
+	 * <p><b>It is carried rather than stored.</b> Nothing on the record says which act made it, and
+	 * this is not a back door to that: a proxy exists only between its mint and its install, and the
+	 * commit stage reads this to say what a founding produced (§9.1) rather than to decide anything
+	 * about the object. Which is also why a founding can report per-trigger counts without the ledger
+	 * gaining a field every trigger has to be taught to write.
+	 */
+	public Identifier occasion() {
+		return occasion;
+	}
+
+	/**
+	 * By the occasion and the record. A token with identity semantics would make two passes over one
 	 * region produce unequal output from equal input, which is the property the region pipeline is
 	 * checked on: ids are derived, so the same pass run twice mints the same proxy.
 	 */
 	@Override
 	public boolean equals(Object other) {
-		return other instanceof Proxied proxied && record.equals(proxied.record);
+		return other instanceof Proxied proxied && occasion.equals(proxied.occasion)
+				&& record.equals(proxied.record);
 	}
 
 	@Override
 	public int hashCode() {
-		return record.hashCode();
+		return Objects.hash(occasion, record);
 	}
 
 	@Override
 	public String toString() {
-		return "Proxied[" + record + "]";
+		return "Proxied[" + occasion + " " + record + "]";
 	}
 }

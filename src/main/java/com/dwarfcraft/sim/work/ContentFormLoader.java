@@ -57,7 +57,7 @@ public final class ContentFormLoader extends SimplePreparableReloadListener<Cont
 	private static final FileToIdConverter FORMS = FileToIdConverter.json("dwarfcraft/content_form");
 
 	/** What one form file may say. Anything else is a typo, and a typo is a load failure. */
-	private static final Set<String> FIELDS = Set.of("title_set", "readership");
+	private static final Set<String> FIELDS = Set.of("title_set", "readership", "values_agenda");
 
 	/**
 	 * Datapack content, not world state, so it hangs off the listener. Written on the reload thread

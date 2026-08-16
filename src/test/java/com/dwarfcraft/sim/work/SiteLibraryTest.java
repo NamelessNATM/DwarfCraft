@@ -93,7 +93,8 @@ class SiteLibraryTest {
 
 		ContentLedger content = new ContentLedger(works);
 		Map<WorkId, Integer> after =
-				new SiteLibrary(content, new CopyLedger(content, log)).holdings(MONASTERY);
+				new SiteLibrary(content, new CopyLedger(content, log), Originals.none())
+						.holdings(MONASTERY);
 
 		assertEquals(before, after, "a reloaded save gave a different shelf");
 		assertEquals(List.copyOf(before.keySet()), List.copyOf(after.keySet()),
@@ -112,7 +113,7 @@ class SiteLibraryTest {
 		private final ContentLedger content = new ContentLedger(works);
 		private final CopyLedgerData log = new CopyLedgerData();
 		private final CopyLedger copies = new CopyLedger(content, log);
-		private final SiteLibrary shelf = new SiteLibrary(content, copies);
+		private final SiteLibrary shelf = new SiteLibrary(content, copies, Originals.none());
 
 		private void compose(WorkId id, SiteId site) {
 			content.register(new WrittenContent(id, Optional.empty(), Optional.empty(),

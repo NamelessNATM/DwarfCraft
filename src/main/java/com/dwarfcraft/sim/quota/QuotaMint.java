@@ -41,4 +41,17 @@ public final class QuotaMint {
 	public Figure toppedUp(SiteId site, FigureDraft draft) {
 		return figures.mint(QuotaTopUp.of(site, draft));
 	}
+
+	/**
+	 * Records the beast described by {@code draft}, out of the wilds and against nobody's headcount
+	 * (§A6.5).
+	 *
+	 * <p><b>The one mint in the tree that debits nothing, and it is not an exemption.</b> §S3.4's
+	 * rule is that a person and the headcount they leave arrive together — a beast leaves no
+	 * headcount, because it was never in one. Making it pay anyway is what the world did before, and
+	 * what it did was convert nine tenths of its population into monsters.
+	 */
+	public Figure rousedFromTheWilds(FigureDraft draft) {
+		return figures.mint(QuotaTopUp.outOfTheWilds(draft));
+	}
 }

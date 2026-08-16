@@ -1,25 +1,41 @@
 package com.dwarfcraft.sim.region;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.artifact.Displacement;
 import com.dwarfcraft.sim.artifact.Proxied;
-import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.Descent;
 import com.dwarfcraft.sim.figure.FigureLedger;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
+import com.dwarfcraft.sim.birth.BirthMint;
+import com.dwarfcraft.sim.birth.Conception;
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.Pregnancy;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.profession.ProfessionMint;
+import com.dwarfcraft.sim.quota.QuotaMint;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyEvent;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.WrittenContent;
 
+import net.minecraft.resources.Identifier;
+
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -65,6 +81,17 @@ public final class RegionCommitter {
 	private final ProfessionMint mint;
 
 	/**
+	 * The other existing door, for the region's beasts (§A6.5). Not a third one, and not
+	 * generation's own: a beast committed here is the same event the global tier mints through, seen
+	 * at the distance §S3.2 describes.
+	 *
+	 * <p>A beast did not take a profession, and putting one through the profession door would have
+	 * written a workstation claim nobody made — exactly the untruth §A6.4 opened the second door to
+	 * avoid.
+	 */
+	private final QuotaMint beasts;
+
+	/**
 	 * Where composed works land (§2.4). Required rather than defaulted, because a committer without
 	 * one would install a region's people and silently drop its literature — and the drop would be
 	 * invisible: works have no prune path and nothing counts them, so nobody would be short of
@@ -86,6 +113,40 @@ public final class RegionCommitter {
 	 */
 	private final ArtifactLedger artifacts;
 
+	/**
+	 * Where the pass's relationships land (§5.2). Required for the reason the content ledger is, and
+	 * with a failure that is invisible in the same way: a committer without one would install three
+	 * centuries of people who had never met anybody, and nothing counts bonds or expects a number, so
+	 * nobody would be short of anything they knew to look for.
+	 */
+	private final RelationLedger relations;
+
+	/**
+	 * Where the pass's unhonoured matches land (§3.1). Required for the reason the relation ledger
+	 * is, and with a failure that is worse than invisible: a committer without one would drop every
+	 * match a region scheduled in the year before it stopped, so marriages would work in the middle
+	 * of a catch-up and silently stop working at its edges.
+	 */
+	private final MarriageQueue betrothals;
+
+	/**
+	 * Where the pass's booked conceptions land (§4.3). Required for the reason the marriage queue is,
+	 * and with the same failure: a committer without one would drop every conception a region booked
+	 * in the year before it stopped, so births would work in the middle of a catch-up and silently
+	 * stop working at its edges.
+	 */
+	private final ConceptionQueue conceptions;
+
+	/**
+	 * Where the pass's pregnancies land (§4.3). Required for the reason the conception queue is, and
+	 * with a worse failure: a booking dropped can be booked again next year, but a pregnancy dropped
+	 * takes the father's genes with it, and there is no recovering them once he is dead.
+	 */
+	private final PregnancyQueue pregnancies;
+
+	/** The third door (§7.1), for the children the pass's births produced. */
+	private final BirthMint births;
+
 	private final PopulationPoolData population;
 	private final NotabilityFilter notability;
 	private final Thread owner;
@@ -93,20 +154,28 @@ public final class RegionCommitter {
 	/** Lock-free handover: workers offer from their own threads, the owner drains from its own. */
 	private final Queue<GeneratedRegion> pending = new ConcurrentLinkedQueue<>();
 
-	/** Build on the thread that will commit — the server thread. */
+	/**
+	 * Build on the thread that will commit — the server thread.
+	 *
+	 * <p>The filter is a parameter with no default (§S7.4). There used to be one, and it is how a
+	 * filter reading four names nothing wrote stayed wired into every call site that did not think
+	 * about it: who a region remembers is not the kind of choice a constructor should make quietly.
+	 */
 	public RegionCommitter(FigureLedger figures, ContentLedger content, CopyLedger copies,
-			ArtifactLedger artifacts, PopulationPoolData population) {
-		this(figures, content, copies, artifacts, population, NotabilityFilter.placeholder());
-	}
-
-	/** As above, with the notability filter supplied rather than defaulted (§S7.4). */
-	public RegionCommitter(FigureLedger figures, ContentLedger content, CopyLedger copies,
-			ArtifactLedger artifacts, PopulationPoolData population, NotabilityFilter notability) {
+			ArtifactLedger artifacts, RelationLedger relations, MarriageQueue betrothals,
+			ConceptionQueue conceptions, PregnancyQueue pregnancies, PopulationPoolData population,
+			NotabilityFilter notability) {
 		this.figures = Objects.requireNonNull(figures, "figures");
 		this.mint = new ProfessionMint(this.figures);
+		this.beasts = new QuotaMint(this.figures);
+		this.births = new BirthMint(this.figures);
+		this.pregnancies = Objects.requireNonNull(pregnancies, "pregnancies");
 		this.content = Objects.requireNonNull(content, "content");
 		this.copies = Objects.requireNonNull(copies, "copies");
 		this.artifacts = Objects.requireNonNull(artifacts, "artifacts");
+		this.relations = Objects.requireNonNull(relations, "relations");
+		this.betrothals = Objects.requireNonNull(betrothals, "betrothals");
+		this.conceptions = Objects.requireNonNull(conceptions, "conceptions");
 		this.population = Objects.requireNonNull(population, "population");
 		this.notability = Objects.requireNonNull(notability, "notability");
 		this.owner = Thread.currentThread();
@@ -175,7 +244,8 @@ public final class RegionCommitter {
 		// §S7.4: the pass simulated everyone; only those who left a trace are recorded, plus whoever
 		// they descend from (§S7.5). Selected before the check so that the ancestry the check
 		// validates is the ancestry that is about to be minted.
-		List<GeneratedRegion.PendingFigure> notable = notability.select(region.figures());
+		List<GeneratedRegion.PendingFigure> notable =
+				notability.select(region.figures(), region.bonds());
 		check(region, notable);
 
 		for (SiteDraft site : region.sites()) {
@@ -241,6 +311,28 @@ public final class RegionCommitter {
 
 			artifacts.register(proxy);
 			tally.proxiesRecorded++;
+
+			// Per trigger as well as in total (Artifacts §9.1). Keyed on the occasion the mint
+			// stamped rather than on anything read off the record: what a founding produced is a
+			// question about which acts happened, and a count derived from what the objects turned
+			// out to be is §1.1's sweep arriving as a statistic.
+			tally.proxiesByOccasion.merge(proxy.occasion(), 1, Integer::sum);
+		}
+
+		// And where the pass's deaths left them (§2.4). After the proxies, because a displacement
+		// names an object the ledger has to already hold — and in this order rather than folded into
+		// the mint, because the slot a proxy is registered with is where its work started and this is
+		// what happened to it afterwards. Both rows survive: the ledger holds the object's history,
+		// and a history whose first entry was silently pre-applied would be a trail missing its head.
+		//
+		// A region committed twice installs its moves once: the second pass finds each object already
+		// where the move puts it, which is the ledger's no-op path rather than a second lost book.
+		for (Displacement move : region.displacements()) {
+			if (artifacts.displace(move)) {
+				tally.worksDisplaced++;
+			} else {
+				tally.worksAlreadyDisplaced++;
+			}
 		}
 
 		// The dropped keep their place in the statistical pool, which is why nothing is credited
@@ -253,12 +345,80 @@ public final class RegionCommitter {
 				continue;
 			}
 
+			if (pending.from() == GeneratedRegion.Provenance.BIRTH) {
+				// A child (§7.1). It names a settlement — its mother's, where it lives — and that
+				// settlement pays nothing, because a birth is a new person rather than a promotion
+				// and the pool never held them. The third door is the only one that can say that.
+				births.born(pending.draft());
+				tally.figuresBorn++;
+				continue;
+			}
+
+			if (pending.origin().isEmpty()) {
+				// A beast (§A6.5). It came out of the wilds, so there is no pool to debit and no
+				// site to name — the second door takes it without one, and the count is kept apart
+				// so that a commit report says how much of a region's cast was monsters.
+				beasts.rousedFromTheWilds(pending.draft());
+				tally.beastsMinted++;
+				continue;
+			}
+
 			// Through the same trigger a live workstation claim goes through, because it is the same
 			// event (§S3.2): this person took a profession, it merely happened before anyone was
 			// watching. Mints and debits in one call (§S3.4) — the pool was credited above, so the
 			// headcount this person leaves is the one their own region generated.
-			mint.professionTaken(pending.origin(), pending.draft());
+			mint.professionTaken(pending.origin().orElseThrow(), pending.draft());
 			tally.figuresMinted++;
+		}
+
+		// Last, and not filtered against what was minted above. A link is two ids and a year, and
+		// the ledger it goes into resolves neither of them (§S2.3): one naming somebody the
+		// notability cut dropped resolves to an absence, and one naming somebody later stripped
+		// resolves to a tombstone. Both are answers. Refusing the link instead would turn "little is
+		// remembered of her" into "she was never anybody's mother", and would make what a figure's
+		// descent looks like depend on which region committed first.
+		for (Relationship bond : region.bonds()) {
+			if (relations.install(bond)) {
+				tally.bondsRecorded++;
+			} else {
+				tally.bondsAlreadyRecorded++;
+			}
+		}
+
+		// And who it promised to whom (§3.1). Installed on the same terms as the links and for the
+		// same reasons: two ids and two ints, resolving nobody, not filtered against the notability
+		// cut. A match naming somebody who was dropped will fail its re-validation next year, which is
+		// the outcome the finalisation exists to produce and not a reason to refuse it here.
+		for (PendingMarriage match : region.betrothals()) {
+			if (betrothals.install(match)) {
+				tally.matchesScheduled++;
+			} else {
+				tally.matchesAlreadyScheduled++;
+			}
+		}
+
+		// And who it booked a child for (§4.3), on exactly the same terms: two ids and two ints,
+		// resolving nobody, not filtered against the notability cut. A booking naming somebody the
+		// cut dropped fails its re-validation next year, which is the outcome the drain exists to
+		// produce and not a reason to refuse it here.
+		for (Conception booking : region.conceptions()) {
+			if (conceptions.install(booking)) {
+				tally.conceptionsBooked++;
+			} else {
+				tally.conceptionsAlreadyBooked++;
+			}
+		}
+
+		// And who it conceived (§4.3), on the same terms one hop further out. This is the row that
+		// carries the father's genes, so it is also the one whose loss could not be undone by
+		// booking again next year — which is exactly why it is installed here rather than left in a
+		// buffer that an eviction throws away.
+		for (Pregnancy pregnancy : region.pregnancies()) {
+			if (pregnancies.install(pregnancy)) {
+				tally.conceived++;
+			} else {
+				tally.alreadyConceived++;
+			}
 		}
 	}
 
@@ -293,7 +453,13 @@ public final class RegionCommitter {
 		}
 
 		for (GeneratedRegion.PendingFigure figure : region.figures()) {
-			SiteId origin = figure.origin();
+			// A beast comes out of no site and there is nothing to check: the absence is the whole
+			// record of where it came from (§A6.5).
+			if (figure.origin().isEmpty()) {
+				continue;
+			}
+
+			SiteId origin = figure.origin().get();
 
 			if (!declared.contains(origin) && !population.isEstablished(origin)) {
 				throw new IllegalStateException("region " + region.pos() + " commits figure "
@@ -325,15 +491,12 @@ public final class RegionCommitter {
 			committing.add(figure.draft().id());
 		}
 
+		Map<FigureId, List<FigureId>> parents = Descent.byChild(region.bonds());
+
 		for (GeneratedRegion.PendingFigure figure : notable) {
-			Optional<Figure.Parentage> parentage = figure.draft().parentage();
-
-			if (parentage.isEmpty()) {
-				continue;
+			for (FigureId parent : parents.getOrDefault(figure.draft().id(), List.of())) {
+				checkParent(region, figure.draft().id(), parent, committing);
 			}
-
-			checkParent(region, figure.draft().id(), parentage.get().mother(), committing);
-			checkParent(region, figure.draft().id(), parentage.get().father(), committing);
 		}
 	}
 
@@ -365,15 +528,54 @@ public final class RegionCommitter {
 			int sitesEstablished,
 			int sitesShared,
 			int figuresMinted,
+			int beastsMinted,
+			int figuresBorn,
 			int figuresAlreadyRecorded,
 			int figuresDropped,
 			int worksRecorded,
 			int worksAlreadyRecorded,
 			int copiesRecorded,
 			int copiesAlreadyRecorded,
-			int proxiesRecorded) {
+			int proxiesRecorded,
+			Map<Identifier, Integer> proxiesByOccasion,
+			int worksDisplaced,
+			int worksAlreadyDisplaced,
+			int bondsRecorded,
+			int bondsAlreadyRecorded,
+			int matchesScheduled,
+			int matchesAlreadyScheduled,
+			int conceptionsBooked,
+			int conceptionsAlreadyBooked,
+			int conceived,
+			int alreadyConceived) {
+		/**
+		 * <b>The breakdown has to add up to the total, and that is checked rather than trusted.</b>
+		 * The two are written by one loop, so a trigger minting objects the breakdown does not name is
+		 * a founding reporting artifacts it cannot say the cause of — which is exactly the thing §9.1
+		 * exists to keep legible, and it would otherwise show up as a number quietly short.
+		 */
+		public CommitReport {
+			// Sorted rather than merely copied: this is read out of a log line, and a founding that
+			// reports its triggers in a different order on every run is one nobody can diff.
+			proxiesByOccasion =
+					Collections.unmodifiableSortedMap(new TreeMap<>(proxiesByOccasion));
+
+			int counted = proxiesByOccasion.values().stream().mapToInt(Integer::intValue).sum();
+
+			if (counted != proxiesRecorded) {
+				throw new IllegalArgumentException("a commit recorded " + proxiesRecorded
+						+ " named objects but accounts for " + counted + " of them by trigger: "
+						+ proxiesByOccasion + " (Artifacts §9.1)");
+			}
+		}
+
 		public boolean isEmpty() {
 			return regions == 0;
+		}
+
+		/** How many named objects {@code occasion} minted, or zero where it minted none. */
+		public int proxiesRecorded(Identifier occasion) {
+			return proxiesByOccasion.getOrDefault(occasion, 0);
 		}
 	}
 
@@ -382,6 +584,13 @@ public final class RegionCommitter {
 		private int sitesEstablished;
 		private int sitesShared;
 		private int figuresMinted;
+
+		/** Beasts, counted apart from the people because nothing paid for them (§A6.5). */
+		private int beastsMinted;
+
+		/** Children, counted apart for the same reason and a second one: it is the number §7 wants. */
+		private int figuresBorn;
+
 		private int figuresAlreadyRecorded;
 		private int figuresDropped;
 		private int worksRecorded;
@@ -390,10 +599,31 @@ public final class RegionCommitter {
 		private int copiesAlreadyRecorded;
 		private int proxiesRecorded;
 
+		/** And which of §9.1's triggers each of them came from. */
+		private final Map<Identifier, Integer> proxiesByOccasion = new TreeMap<>();
+
+		/** Books that moved because whoever was carrying them died (§2.4). */
+		private int worksDisplaced;
+
+		/** And the ones a re-committed region had already moved. */
+		private int worksAlreadyDisplaced;
+
+		private int bondsRecorded;
+		private int bondsAlreadyRecorded;
+		private int matchesScheduled;
+		private int matchesAlreadyScheduled;
+		private int conceptionsBooked;
+		private int conceptionsAlreadyBooked;
+		private int conceived;
+		private int alreadyConceived;
+
 		private CommitReport toReport() {
 			return new CommitReport(regions, sitesEstablished, sitesShared, figuresMinted,
-					figuresAlreadyRecorded, figuresDropped, worksRecorded, worksAlreadyRecorded,
-					copiesRecorded, copiesAlreadyRecorded, proxiesRecorded);
+					beastsMinted, figuresBorn, figuresAlreadyRecorded, figuresDropped, worksRecorded,
+					worksAlreadyRecorded, copiesRecorded, copiesAlreadyRecorded, proxiesRecorded,
+					proxiesByOccasion, worksDisplaced, worksAlreadyDisplaced, bondsRecorded,
+					bondsAlreadyRecorded, matchesScheduled, matchesAlreadyScheduled, conceptionsBooked,
+					conceptionsAlreadyBooked, conceived, alreadyConceived);
 		}
 	}
 }

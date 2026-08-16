@@ -48,7 +48,17 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 	private static final FileToIdConverter RACES = FileToIdConverter.json("dwarfcraft/race");
 
 	/** What one race file may say. Anything else is a typo, and a typo is a load failure. */
-	private static final Set<String> FIELDS = Set.of("language");
+	private static final Set<String> FIELDS = Set.of("language", "min_age", "max_age", "adult_age",
+			"wild", "orientation", "sex", "traits");
+
+	/**
+	 * What one trait row may say (§D1). Checked here as well as at the top level because the whole
+	 * point of the row is that its key is arbitrary — a pack names its own traits, so nothing else
+	 * in the file is as easy to misspell one field of and as hard to notice: a row whose {@code max}
+	 * was written {@code mx} is a codec failure, but a row whose {@code mixing} was misspelled would
+	 * otherwise take the default and inherit the wrong way in silence.
+	 */
+	private static final Set<String> TRAIT_FIELDS = Set.of("min", "max", "mixing");
 
 	/**
 	 * Datapack content, not world state, so it hangs off the listener. Written on the reload thread
@@ -133,8 +143,50 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 			}
 		}
 
-		return Race.codec(id).parse(JsonOps.INSTANCE, json)
-				.getOrThrow(message -> new IllegalStateException(file + ": " + message));
+		checkTraitFields(file, json);
+
+		try {
+			return Race.codec(id).parse(JsonOps.INSTANCE, json)
+					.getOrThrow(message -> new IllegalStateException(file + ": " + message));
+		} catch (IllegalArgumentException refused) {
+			// A race's own invariants — the age band's width, adulthood arriving before certain
+			// death — fire inside the codec, which knows the numbers but not the file they came
+			// from. Rethrown rather than swallowed: a pack author needs the filename most of all.
+			throw new IllegalStateException(file + ": " + refused.getMessage(), refused);
+		}
+	}
+
+	/**
+	 * Refuses a typo inside a trait row. The trait ids themselves are not checked against anything
+	 * and cannot be: a pack names its own traits, and one no renderer consumes yet is the state
+	 * every trait passes through while its art is drawn (§6.1).
+	 */
+	private static void checkTraitFields(Identifier file, JsonObject json) {
+		JsonElement traits = json.get("traits");
+
+		if (traits == null) {
+			return;
+		}
+
+		if (!traits.isJsonObject()) {
+			throw new IllegalStateException(file + " declares 'traits' as something other than an "
+					+ "object; it is a table keyed by trait id");
+		}
+
+		for (Map.Entry<String, JsonElement> trait : traits.getAsJsonObject().entrySet()) {
+			if (!trait.getValue().isJsonObject()) {
+				throw new IllegalStateException(file + " declares trait '" + trait.getKey()
+						+ "' as something other than an object; a trait is a range and a mixing "
+						+ "model");
+			}
+
+			for (String key : trait.getValue().getAsJsonObject().keySet()) {
+				if (!TRAIT_FIELDS.contains(key)) {
+					throw new IllegalStateException(file + " declares unknown field '" + key
+							+ "' on trait '" + trait.getKey() + "'; a trait accepts " + TRAIT_FIELDS);
+				}
+			}
+		}
 	}
 
 	private static JsonObject readObject(Identifier file, Resource resource) {

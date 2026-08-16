@@ -1,3 +1,6 @@
 {
-  "language": "dwarfcraft:dwarvish"
+  "language": "dwarfcraft:dwarvish",
+  "min_age": 150,
+  "max_age": 170,
+  "adult_age": 12
 }

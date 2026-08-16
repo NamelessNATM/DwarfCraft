@@ -11,13 +11,23 @@ import java.util.Objects;
  * /dwarfcraft sizing} command, the founding log line and a headless test can all reach, and it
  * keeps the client from being the thing that decides what a world is going to be.
  *
- * <p><b>Populations are a range, not a number, and so is everything downstream of one.</b> The
- * figure model has a low anchor and a high anchor nearly forty times apart (see
- * {@link SizingConstants#FIGURES_PER_SITE_YEAR_HIGH}), and collapsing that to a single figure would
- * be inventing precision the mod does not have. Every count that depends on population is therefore
- * reported as {@code low..high}, and anything that has to pick one — the feasibility check — picks
- * the high end, because being wrong in the direction of a warning is cheap and being wrong in the
- * other direction costs a player their session.
+ * <p><b>Population is a number rather than a range, because it was measured</b> (§E6). It used to be
+ * a band between a census model and one hot region-scale run, forty times apart, and a band was the
+ * honest thing to show while that was all there was. {@link SizingConstants#FIGURES_PER_SITE_YEAR}
+ * is now four whole-world foundings that agree to about a percent, so a range here would be
+ * uncertainty theatre rather than uncertainty.
+ *
+ * <p><b>Two rates, not one, because a world's people and its monsters scale with different things.</b>
+ * Settlements accumulate residents and children; regions accumulate beasts (§A6.5). Multiplying one
+ * composite rate by site count would be right only at the density that has a site to a region, which
+ * is what the old anchor did and flagged.
+ *
+ * <p><b>Two populations, and they are not interchangeable.</b> {@link #figures} is what a founding
+ * simulates; {@link #recordedFigures} is what survives the commit cut and gets written down
+ * (§S7.4). Cost follows the second — the per-figure byte and heap costs were measured over recorded
+ * figures — and this used to multiply them by the first, which on the census world overstated the
+ * save by 1.8x. The shares are per term, not blended: a settlement's people are recorded almost to
+ * a person and fewer than a third of a region's beasts are, so the mix moves with density.
  *
  * <p><b>Region counts are expectations.</b> Whether a given frontier region is civilized is a draw
  * against {@link CivDensity#civilizedChance}; this sums that curve instead of sampling it, so a
@@ -33,11 +43,10 @@ public record SizingEstimate(
 		int civilizedRegions,
 		int civilizations,
 		int sites,
-		long figuresLow,
-		long figuresHigh,
-		long bytesLow,
-		long bytesHigh,
-		long heapBytesHigh,
+		long figures,
+		long recordedFigures,
+		long bytes,
+		long heapBytes,
 		long scopeYears,
 		GenerationTime generationTime) {
 
@@ -57,12 +66,21 @@ public record SizingEstimate(
 		int sites = (int) Math.round(civilized * density.sitesPerCivilizedRegion());
 		int years = sizing.preHistoryYears();
 
-		// The year dial enters here and nowhere else (§S7.1c). A site accumulates people for as
-		// long as the world has been standing, so pre-history length multiplies the population
-		// directly — which is what makes a 500-year crowded world and a 50-year crowded world
-		// different files rather than different labels on the same one.
-		long figuresLow = Math.round((double) sites * years * SizingConstants.FIGURES_PER_SITE_YEAR_LOW);
-		long figuresHigh = Math.round((double) sites * years * SizingConstants.FIGURES_PER_SITE_YEAR_HIGH);
+		// The year dial enters here and nowhere else (§S7.1c). A site accumulates people and a region
+		// accumulates beasts for as long as the world has been standing, so pre-history length
+		// multiplies the population directly — which is what makes a 500-year crowded world and a
+		// 50-year crowded world different files rather than different labels on the same one.
+		double people = sites * (double) years * SizingConstants.FIGURES_PER_SITE_YEAR;
+		double beasts = civilized * (double) years * SizingConstants.BEASTS_PER_REGION_YEAR;
+		long figures = Math.round(people + beasts);
+
+		// What the world keeps, which is what it costs. Most of a founding is simulated and thrown
+		// away — a beast that was killed, left no trace and nobody descends from is never written
+		// (§S7.4) — and the byte and heap costs below were measured over the survivors, so they have
+		// to be multiplied by the survivors. The two shares are applied to their own terms rather
+		// than blended, because they differ by a factor of three and the mix moves with density.
+		long recorded = Math.round(people * SizingConstants.RECORDED_SHARE_OF_CIVILIZED
+				+ beasts * SizingConstants.RECORDED_SHARE_OF_BEASTS);
 
 		// Both tiers of the founding, in the unit its progress bar counts: the world scope plus
 		// every civilized region, each running the same span.
@@ -70,9 +88,8 @@ public record SizingEstimate(
 
 		return new SizingEstimate(sizing, radius, size.blocksAcross(), size.regionsInRadius(),
 				civilized, Math.max(1, Math.round((float) civilized / SizingConstants.REGIONS_PER_CIVILIZATION)),
-				sites, figuresLow, figuresHigh,
-				bytes(figuresLow, civilized), bytes(figuresHigh, civilized),
-				figuresHigh * SizingConstants.HEAP_BYTES_PER_FIGURE,
+				sites, figures, recorded, bytes(recorded, civilized),
+				recorded * SizingConstants.HEAP_BYTES_PER_FIGURE,
 				scopeYears, GenerationTime.forScopeYears(scopeYears));
 	}
 
@@ -94,8 +111,8 @@ public record SizingEstimate(
 		return (int) Math.round(expected);
 	}
 
-	private static long bytes(long figures, int civilizedRegions) {
-		return figures * SizingConstants.BYTES_PER_FIGURE_ON_DISK
+	private static long bytes(long recordedFigures, int civilizedRegions) {
+		return recordedFigures * SizingConstants.BYTES_PER_FIGURE_ON_DISK
 				+ (long) civilizedRegions * SizingConstants.BYTES_PER_REGION_ENTRY;
 	}
 
@@ -105,14 +122,21 @@ public record SizingEstimate(
 				+ " civilized regions of " + regionsInRadius + ")";
 	}
 
-	/** The save-size range, as the menu shows it. A range on purpose; see the class note. */
+	/** The save size, as the menu shows it. A number on purpose; see the class note. */
 	public String describeWorldData() {
-		return megabytes(bytesLow) + " – " + megabytes(bytesHigh);
+		return megabytes(bytes);
 	}
 
-	/** The population range the save size is derived from. */
+	/**
+	 * The population, as the menu shows it: the people and beasts the world's history will actually
+	 * hold a record of.
+	 *
+	 * <p>The recorded count rather than the simulated one, because a figure the cut dropped is not
+	 * in the world in any sense a player can reach — it cannot be looked up, descended from or
+	 * referred to. Quoting the simulated number here would be quoting the size of a working set.
+	 */
 	public String describeFigures() {
-		return figuresLow + " – " + figuresHigh + " figures";
+		return recordedFigures + " figures";
 	}
 
 	private static String megabytes(long bytes) {

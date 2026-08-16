@@ -4,8 +4,11 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"DedicatedServerPauseMixin",
+		"ItemCombinerMenuAccessor",
 		"LevelLoadProgressTrackerMixin",
 		"SavedDataStorageAccessor",
+		"SmithingMenuMixin",
+		"TransmuteRecipeMixin",
 		"VillagerMixin"
 	],
 	"injectors": {

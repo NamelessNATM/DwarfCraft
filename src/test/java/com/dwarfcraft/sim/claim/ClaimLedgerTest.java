@@ -215,7 +215,7 @@ class ClaimLedgerTest {
 	/** Every declared aspect is storable by the one ledger; none of them needs its own. */
 	@Test
 	void everyAspectGoesThroughTheOneLedger() {
-		assertEquals(5, ClaimTypes.all().size());
+		assertEquals(6, ClaimTypes.all().size());
 
 		for (Identifier id : ClaimTypes.all().keySet()) {
 			assertTrue(ClaimTypes.CODEC.parse(NbtOps.INSTANCE, NbtOps.INSTANCE.createString(id.toString()))

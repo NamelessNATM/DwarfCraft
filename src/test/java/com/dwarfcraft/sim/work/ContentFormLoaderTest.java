@@ -22,6 +22,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * B1's done-criterion: forms load from data, and malformed hard-fails.
@@ -45,19 +47,25 @@ class ContentFormLoaderTest {
 	}
 
 	/**
-	 * §2.2: a form matching no set gets no title at all, and at least one form is meant to yield
-	 * none. Asserted on the shipped data because it is the property a typo would silently produce
+	 * §2.2: a form matching no set gets no title at all, and exactly one form is meant to yield none.
+	 * Asserted on the shipped data because it is the property a typo would silently produce
 	 * everywhere — if nothing here is deliberately untitled, the failure below has nothing to be
 	 * distinguished from.
+	 *
+	 * <p><b>One, not two (C6).</b> Dialog shipped setless too until the pack was read back against
+	 * §2.2: DF's artistic mask includes it, and letter is the single form its composer special-cases
+	 * with an early return before any text is appended. A second untitled form was ours rather than
+	 * DF's.
 	 */
 	@Test
-	void someShippedFormsAreDeliberatelyUntitled() {
+	void exactlyOneShippedFormIsDeliberatelyUntitled() {
 		ContentForms forms = ShippedContentForms.load();
 
 		assertTrue(forms.form(id("dwarfcraft:letter")).orElseThrow().isUntitled());
-		assertTrue(forms.form(id("dwarfcraft:dialog")).orElseThrow().isUntitled());
+		assertEquals(Optional.of(id("dwarfcraft:book_art")),
+				forms.form(id("dwarfcraft:dialog")).orElseThrow().titleSet());
 
-		assertEquals(2, forms.all().stream().filter(ContentForm::isUntitled).count(),
+		assertEquals(1, forms.all().stream().filter(ContentForm::isUntitled).count(),
 				"a shipped form became untitled; that is a design decision, not an edit");
 	}
 
@@ -152,6 +160,51 @@ class ContentFormLoaderTest {
 
 		assertEquals(2, forms.all().stream().filter(form -> !form.bookkeepsReadership()).count(),
 				"a shipped form stopped being read; that is a design decision, not an edit");
+	}
+
+	/**
+	 * <b>The census, as data (C4b).</b> The eleven that argue are the eleven bits of the mask DF's
+	 * composer tests against the drawn form before it appends the agenda reference, and they are
+	 * named here because a mask is not a thing a JSON file can be checked against.
+	 *
+	 * <p>Listed rather than counted, unlike the readership row above: the count landing on 11 is
+	 * what §2.4 already said, so a count assertion would pass for any eleven files anyone happened
+	 * to set. What the census bought is the membership, and the membership is what has to be able
+	 * to fail.
+	 */
+	@Test
+	void theShippedFormsThatArgueAreDfsEleven() {
+		ContentForms forms = ShippedContentForms.load();
+
+		assertEquals(Set.of("short_story", "novel", "biography", "autobiography", "play", "letter",
+				"essay", "comparative_biography", "cultural_history", "cultural_comparison",
+				"alternate_history"),
+				forms.all().stream().filter(ContentForm::carriesValuesAgenda)
+						.map(form -> form.id().getPath()).collect(Collectors.toSet()),
+				"the set of shipped forms that argue is no longer DF's. The membership is the mask "
+						+ "0x1c4778 tested on written_content.type at 0xa962e1 in dwarfort, not a "
+						+ "count and not a judgement about which forms read as argumentative");
+	}
+
+	/** And a pack may declare it, which is the whole of how the row is meant to be filled in. */
+	@Test
+	void aPackDecidesWhichOfItsFormsArgue(@TempDir Path pack) throws IOException {
+		write(pack, "polemic", "{\"title_set\": \"dwarfcraft:book_art\", \"values_agenda\": true}");
+
+		ContentForms forms = ShippedContentForms.load(List.of(TestPacks.SHIPPED, pack));
+
+		assertTrue(forms.form(id("dwarfcraft:polemic")).orElseThrow().carriesValuesAgenda());
+		assertFalse(forms.form(id("dwarfcraft:manual")).orElseThrow().carriesValuesAgenda(),
+				"a form that says nothing about arguing argued; false is the default because most "
+						+ "forms do not carry an agenda");
+	}
+
+	/** And an unknown field is still a hard failure — the new one widened the set, not the rule. */
+	@Test
+	void aMisspelledAgendaFieldHardFails(@TempDir Path pack) throws IOException {
+		write(pack, "polemic", "{\"values_agendas\": true}");
+
+		assertThrows(IllegalStateException.class, () -> load(pack));
 	}
 
 	/** And a pack may say otherwise, in either direction, without touching anything else. */

@@ -14,12 +14,15 @@ import com.dwarfcraft.sim.figure.FigureBook;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.RelationBook;
 import com.dwarfcraft.sim.figure.Relations;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.legends.Legends;
 import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.CatchUpSpan;
 import com.dwarfcraft.sim.region.RegionState;
@@ -248,8 +251,7 @@ class PreHistoryTest {
 
 			for (int ordinal = 0; ordinal < 6; ordinal++) {
 				FigureId figure = FigureId.of(REGION, ordinal);
-				people.add(FigureDraft.living(figure, NAME, DWARF, 0, MASON, Optional.empty(),
-					Optional.empty()));
+				people.add(FigureDraft.living(figure, NAME, DWARF, 0, MASON, Optional.empty(), Genome.EMPTY));
 				actors = actors.with(figure, ActorCategories.CIV_ACTOR, 0);
 			}
 
@@ -291,6 +293,11 @@ class PreHistoryTest {
 				@Override
 				public FigureBook book() {
 					return people;
+				}
+
+				@Override
+				public Races races() {
+					return TestRaces.PEOPLES;
 				}
 
 				@Override

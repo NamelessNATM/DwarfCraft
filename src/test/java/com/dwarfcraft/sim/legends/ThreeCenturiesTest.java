@@ -22,6 +22,8 @@ import com.dwarfcraft.sim.figure.FigureBook;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.RelationBook;
 import com.dwarfcraft.sim.figure.Relations;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.history.Civilization;
 import com.dwarfcraft.sim.history.Chronicle;
 import com.dwarfcraft.sim.history.WorldHistory;
@@ -33,6 +35,7 @@ import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.quota.ActorMint;
+import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.CatchUpSpan;
 import com.dwarfcraft.sim.region.GeneratedRegion;
@@ -45,6 +48,7 @@ import com.dwarfcraft.sim.stage.StageMachine;
 import com.dwarfcraft.sim.text.TextSet;
 import com.dwarfcraft.sim.title.Binding;
 import com.dwarfcraft.sim.title.TitleTuple;
+import com.dwarfcraft.sim.work.Forms;
 import com.dwarfcraft.sim.work.Judge;
 import com.dwarfcraft.sim.work.Library;
 import com.dwarfcraft.sim.work.RegionLibrary;
@@ -343,8 +347,9 @@ class ThreeCenturiesTest {
 			this.baseline = baselineOf(ethics);
 			this.library = new RegionLibrary(
 					() -> Optional.of(WorkId.of(REGION, nextWork++)),
-					(year, random) -> bookTitle(random),
-					Judge.rolled());
+					RegionLibrary.ObjectIds.none(),
+					(form, about, year, random) -> bookTitle(random),
+					Judge.rolled(), Forms.unlearned());
 			this.cultures = new CultureBook(ethics, baseline,
 					() -> Optional.of(EventId.of(REGION, nextEvent++)));
 		}
@@ -404,6 +409,11 @@ class ThreeCenturiesTest {
 				}
 
 				@Override
+				public Races races() {
+					return TestRaces.PEOPLES;
+				}
+
+				@Override
 				public Relations relations() {
 					return bonds;
 				}
@@ -439,7 +449,7 @@ class ThreeCenturiesTest {
 			// Born some years before they are noticed, so the cast is not all newborns and the
 			// mortality curve has somebody to act on.
 			people.add(FigureDraft.living(id, title(random), DWARF, year - 20 - random.nextInt(30),
-					MASON, Optional.of(site), Optional.empty()));
+					MASON, Optional.of(site), Genome.EMPTY));
 
 			roster = roster.with(id, category, year);
 			return Optional.of(id);

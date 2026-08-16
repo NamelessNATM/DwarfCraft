@@ -56,12 +56,12 @@ class PropagationToggleTest {
 	private static final WorkLength LENGTHS = work -> 4;
 
 	private final LiveComposition live =
-			new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled());
+			new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled(), Forms.unlearned());
 
 	/** With the toggle off, a scribe copies nothing and says so rather than quietly copying nothing. */
 	@Test
 	void propagationOffStopsTheScribe() {
-		WrittenContent work = live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(1));
+		WrittenContent work = live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(1)).orElseThrow();
 		ScribeCopy scribes = new ScribeCopy(content, copies, LENGTHS, false);
 
 		assertFalse(scribes.propagates());
@@ -82,7 +82,7 @@ class PropagationToggleTest {
 		List<WorkId> written = new ArrayList<>();
 
 		for (int work = 0; work < 5; work++) {
-			written.add(live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(work)).id());
+			written.add(live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(work)).orElseThrow().id());
 		}
 
 		assertEquals(5, content.size(), "the toggle stopped a player writing; §2.7 caps propagation "
@@ -97,7 +97,7 @@ class PropagationToggleTest {
 	/** With it on — the default — the scribe works exactly as it did before there was a toggle. */
 	@Test
 	void propagationOnCopiesAsBefore() {
-		WrittenContent work = live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(2));
+		WrittenContent work = live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(2)).orElseThrow();
 		ScribeCopy scribes = new ScribeCopy(content, copies, LENGTHS, true);
 
 		assertTrue(scribes.propagates());

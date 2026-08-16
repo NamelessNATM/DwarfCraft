@@ -1,8 +1,14 @@
 package com.dwarfcraft.client;
 
+import com.dwarfcraft.client.render.DwarfRenderer;
+import com.dwarfcraft.client.render.ElfRenderer;
+import com.dwarfcraft.client.render.GoblinRenderer;
+import com.dwarfcraft.client.render.ModModelLayers;
 import com.dwarfcraft.client.screen.SizingButton;
+import com.dwarfcraft.registry.ModEntities;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 
 import net.minecraft.client.Minecraft;
 
@@ -17,6 +23,12 @@ public class DwarfCraftClient implements ClientModInitializer {
 		// nothing else: what those rules mean is settled by the server at founding, and this side
 		// only renders what the shared sizing model derives from them.
 		SizingButton.register();
+
+		// The dwarf body. Geometry and renderer only — nothing here decides that a dwarf exists.
+		ModModelLayers.init();
+		EntityRendererRegistry.register(ModEntities.DWARF, DwarfRenderer::new);
+		EntityRendererRegistry.register(ModEntities.ELF, ElfRenderer::new);
+		EntityRendererRegistry.register(ModEntities.GOBLIN, GoblinRenderer::new);
 	}
 
 	/**

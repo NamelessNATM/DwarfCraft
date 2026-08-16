@@ -4,6 +4,10 @@ import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
+import com.dwarfcraft.sim.figure.RelationLedgerStorage;
+import com.dwarfcraft.sim.birth.ConceptionQueueStorage;
+import com.dwarfcraft.sim.birth.PregnancyQueueStorage;
+import com.dwarfcraft.sim.marriage.MarriageQueueStorage;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
 import com.dwarfcraft.sim.work.ContentLedgerStorage;
 import com.dwarfcraft.sim.work.CopyLedgerStorage;
@@ -99,7 +103,13 @@ public final class RegionDriver implements AutoCloseable {
 				new RegionCache(RegionStateStorage.get(overworld)),
 				new RegionCommitter(ledger, ContentLedgerStorage.ledger(server),
 						CopyLedgerStorage.ledger(server), ArtifactLedgerStorage.ledger(server),
-						PopulationPoolStorage.get(server)));
+						RelationLedgerStorage.ledger(server), MarriageQueueStorage.queue(server),
+						ConceptionQueueStorage.queue(server), PregnancyQueueStorage.queue(server),
+						PopulationPoolStorage.get(server),
+						// Read per commit, not captured: the driver is built at server start and the
+						// registry loads with the packs, so a snapshot could be taken before there is
+						// one, and would be stale after every /reload.
+						NotabilityFilter.declaredBy(DwarfCraft.counterLoader()::counters)));
 	}
 
 	/**

@@ -4,6 +4,7 @@ import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,12 +34,21 @@ import java.util.Set;
 public final class WorkListRegistry {
 	private final Map<Identifier, WorkListProducer<?>> producers;
 
-	/** The lists somebody reads, in registration order. Only these are built (§A3). */
+	/**
+	 * The lists somebody reads, in registration order. Only these are built (§A3).
+	 *
+	 * <p><b>Ordered, and copied into an ordered map rather than {@code Set.copyOf} (§S7.7).</b> This
+	 * is what {@link #rebuild} walks, so it is the order the lists are built in and therefore the
+	 * order the shuffle stage draws them in. The immutable collections iterate in an order salted per
+	 * JVM run, which made a founding's relationships differ between two runs of one seed while every
+	 * count stayed identical — the lists all got shuffled, each from a different offset in the
+	 * stage's stream.
+	 */
 	private final Set<Identifier> consumed;
 
 	private WorkListRegistry(Map<Identifier, WorkListProducer<?>> producers, Set<Identifier> consumed) {
-		this.producers = Map.copyOf(producers);
-		this.consumed = Set.copyOf(consumed);
+		this.producers = new LinkedHashMap<>(producers);
+		this.consumed = new LinkedHashSet<>(consumed);
 	}
 
 	public static Builder builder() {
@@ -47,7 +57,7 @@ public final class WorkListRegistry {
 
 	/** The lists that will be built by a rebuild: the ones with both a producer and a consumer. */
 	public Set<Identifier> built() {
-		return consumed;
+		return Collections.unmodifiableSet(consumed);
 	}
 
 	public boolean produces(WorkListKey<?> key) {

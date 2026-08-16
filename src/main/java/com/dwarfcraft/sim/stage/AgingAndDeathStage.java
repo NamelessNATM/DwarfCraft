@@ -1,11 +1,13 @@
 package com.dwarfcraft.sim.stage;
 
+import com.dwarfcraft.sim.actor.ActorCategories;
+import com.dwarfcraft.sim.actor.ActorRoster;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.FigureBook;
+import com.dwarfcraft.sim.race.Race;
+import com.dwarfcraft.sim.race.Races;
 
-import net.minecraft.util.RandomSource;
-
-import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The universal pass: every figure in scope, every year (§A4 stage 9, §A7).
@@ -15,12 +17,41 @@ import java.util.Objects;
  * affordable: three centuries cost {@code actors × years} for the expensive work plus
  * {@code figures × years} for this. §S7's commit filter then throws most of this away, which is
  * acceptable only because it was cheap to produce. So the per-figure body is a subtraction, a
- * comparison, and — for the minority who are old enough to be at risk — one roll.
+ * digest and two comparisons — and no draw at all.
  *
- * <p><b>Aging derives; death is rolled (§A7.1).</b> Nothing here ages anybody, because age is
- * {@code year - birthYear} and needs no sweep to maintain. What the sweep is for is the roll, and
- * the roll is made from the figure's state in the year being run: their age this year against the
- * curve, not against a span decided when they were born.
+ * <p><b>Aging derives, and so does the deadline (§A7.1 as amended by §A7.2).</b> Nothing here ages
+ * anybody, because age is {@code year - birthYear} and needs no sweep to maintain. What the sweep
+ * does is ask, of everyone still alive, whether the year age alone would kill them has arrived —
+ * a year {@link NaturalDeath} derives from who they are and what their people declares, never one
+ * rolled at mint and never one stored.
+ *
+ * <p><b>This is the natural-death check, and it is the only reader there is.</b> The derived year
+ * is consulted here, for a figure this book still calls living, and nowhere else: nothing writes it
+ * back, nothing narrates it, nothing plans against it, and a figure who dies of something else
+ * simply stops appearing in {@link FigureBook#living()} and is never asked again. That is what
+ * makes the derived year not a ceiling (§A7.2) — the other cause does not override it, it ends the
+ * question.
+ *
+ * <p><b>Beasts are routed out of this branch, not given a long band (§A7.2).</b> A figure standing
+ * as {@link ActorCategories#BEAST} in the year being run is skipped before anything is derived
+ * about them — the exemption is the {@code continue} below and nothing else. A race declaring
+ * {@code 9999} would have been the other shape of this, and it is the wrong one: it makes a beast's
+ * immortality a number somebody can tune down by accident, and it leaves the beast inside a branch
+ * that will eventually kill them. Skipping asks the question of nobody.
+ *
+ * <p><b>An unhunted beast is therefore permanent, and that is the decision.</b> §A4's actor step is
+ * the only other thing in this tree that kills, and the only death it writes is a hero putting one
+ * of these down — so a hero's blade is now a beast's single exit, exactly as DF has it. A beast
+ * nothing ever draws stays in the world forever, which is a monster the world failed to deal with
+ * rather than a leak.
+ *
+ * <p>The standing is read as of the year being run, the same dated read the beast work-list is
+ * built from ({@link com.dwarfcraft.sim.actor.ActorListProducer}), so the two branches partition
+ * the same figures in the same year: somebody promoted in year 300 aged normally through a
+ * year-40 catch-up, because in year 40 they were not a beast (§A2). A figure who leaves the
+ * category is asked again from the year they leave it, and if their derived year went by while
+ * they were exempt they die at once — nothing was suspended and nothing was owed, they simply
+ * stopped being asked and then started being asked again.
  *
  * <p>The year comes from the pass (§A2). A region catching up runs this at year 40 and asks how old
  * everyone was in year 40 — reading a world clock here would age every figure in an unvisited
@@ -28,16 +59,6 @@ import java.util.Objects;
  */
 public final class AgingAndDeathStage implements Stage {
 	public static final String NAME = "aging_and_death";
-
-	private final Mortality mortality;
-
-	public AgingAndDeathStage() {
-		this(Mortality.DEFAULT);
-	}
-
-	public AgingAndDeathStage(Mortality mortality) {
-		this.mortality = Objects.requireNonNull(mortality, "mortality");
-	}
 
 	@Override
 	public String name() {
@@ -50,25 +71,21 @@ public final class AgingAndDeathStage implements Stage {
 	}
 
 	/**
-	 * Annual, and not a candidate for a cadence (§A4.3): a decade skipped is a decade in which
-	 * nobody aged into the curve, and the population that comes out the other side is one no
-	 * mortality rule produced.
+	 * Annual, and not a candidate for a cadence (§A4.3): a decade skipped is a decade of deadlines
+	 * nobody was asked about, and a figure whose year fell inside it would outlive their own people's
+	 * range without anything having decided so.
 	 */
 	@Override
 	public StageCadence cadence() {
 		return StageCadence.ANNUAL;
 	}
 
-	/** The curve this pass rolls against. */
-	public Mortality mortality() {
-		return mortality;
-	}
-
 	@Override
 	public void run(StageContext context) {
 		FigureBook book = context.scope().book();
+		Races races = context.scope().races();
+		ActorRoster actors = context.scope().actors();
 		int year = context.year();
-		RandomSource random = context.random();
 
 		for (FigureBook.Life life : book.living()) {
 			int age = life.ageIn(year);
@@ -80,7 +97,30 @@ public final class AgingAndDeathStage implements Stage {
 						+ life.birthYear() + " but is in scope in year " + year);
 			}
 
-			if (mortality.dies(age, random)) {
+			if (actors.isIn(life.figure(), ActorCategories.BEAST, year)) {
+				// The whole of the beast exemption. Above the race lookup deliberately: the refusal
+				// below is about a band the natural-death check needs, and a beast never reaches
+				// that check, so a beast of a people this scope cannot describe is not this stage's
+				// complaint to make.
+				continue;
+			}
+
+			Optional<Race> race = races.get(life.race());
+
+			if (race.isEmpty()) {
+				// A people this scope cannot describe has no declared range, so nothing can say when
+				// age would kill its members — and the quiet version of that is a figure who never
+				// dies, discovered three centuries later as a world of immortals.
+				throw new IllegalStateException("figure " + life.figure().display() + " is of race "
+						+ life.race() + ", which " + context.scope().name() + " has no entry for in "
+						+ "year " + year + "; the natural-death check reads that people's declared "
+						+ "age range (§A7.2)");
+			}
+
+			// At or past, not on: a quota top-up mints somebody who was already alive and already
+			// old (§A6.3), and their year may be one this scope never ran. An equality test would
+			// make that person immortal for the same reason a skipped cadence would.
+			if (year >= NaturalDeath.yearOf(life.figure(), race.get(), life.birthYear())) {
 				book.recordDeath(life.figure(), year, DeathCauses.OLD_AGE);
 			}
 		}

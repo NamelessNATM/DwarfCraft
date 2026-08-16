@@ -52,9 +52,9 @@ public final class SizingReadout {
 				+ " (" + estimate.scopeYears() + " scope-years)");
 		lines.add("world data: " + estimate.describeWorldData());
 
-		// Said out loud rather than left for someone to infer from the width of the ranges above.
-		lines.add("world data is a range because the population model is still an estimate;");
-		lines.add("it narrows as the simulation is measured.");
+		// Said out loud rather than left for someone to read a rounded number as a promise.
+		lines.add("world data is estimated from a measured population rate;");
+		lines.add("a finished world lands a few percent either side.");
 
 		lines.add("on this machine: " + feasibility.band().description()
 				+ " (" + feasibility.reason() + ")");

@@ -4,6 +4,7 @@ import com.dwarfcraft.sim.ethics.Cultures;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.Deeds;
 import com.dwarfcraft.sim.figure.FigureBook;
+import com.dwarfcraft.sim.figure.LinkKind;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
@@ -38,9 +39,9 @@ public final class ActorStepStage implements Stage {
 	public static final String NAME = "actor_step";
 
 	/** Friends, or rivals — the two ways a pair of actors can end a year knowing each other. */
-	public static final Identifier FRIEND = com.dwarfcraft.DwarfCraft.id("friend");
+	public static final LinkKind FRIEND = LinkKind.FRIEND;
 
-	public static final Identifier RIVAL = com.dwarfcraft.DwarfCraft.id("rival");
+	public static final LinkKind RIVAL = LinkKind.RIVAL;
 
 	/** One pair in this many meets in a way that lasts. */
 	public static final int BOND_ODDS = 3;
@@ -98,8 +99,8 @@ public final class ActorStepStage implements Stage {
 				continue;
 			}
 
-			relations.relate(order.get(i), order.get(i + 1),
-					random.nextBoolean() ? FRIEND : RIVAL, year);
+			relations.relate(order.get(i), random.nextBoolean() ? FRIEND : RIVAL,
+					order.get(i + 1), year);
 		}
 	}
 

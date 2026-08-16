@@ -29,7 +29,18 @@ import java.util.Optional;
  *       reader can remember about the source of a fact may not depend on a decision about canon.
  *   <li><b>The readership is bookkept, if the form says so.</b> That is the only thing a form
  *       decides about reading (§2.5).
+ *   <li><b>The reader is enrolled, on the same condition.</b> Somebody who has read published
+ *       literature is somebody the world has heard of, whether or not the book taught them
+ *       anything — so they compose (§2.4). One condition, not two: the form's single say decides
+ *       both halves of the bookkeeping, and a reader admitted to writing by a work with no reading
+ *       public would be admitted by a letter nobody else can cite.
  * </ul>
+ *
+ * <p><b>Reading is the one thing that enrols.</b> DF keeps {@code known_written_contents} inside the
+ * knowledge profile, so being recorded as a reader and having a record are the same act and the
+ * profile exists before any flag is looked at. Splitting readership into {@link ReadershipData} lost
+ * that relation, and this is where it is put back: enrolment is an event — you read something — and
+ * not a policy about who deserves a row.
  *
  * <p><b>Payload before bookkeeping, and never the other way round.</b> A reader who learns
  * something the world does not write down is fine; a readership recorded for a reader who was never
@@ -100,6 +111,10 @@ public final class Reading {
 		}
 
 		if (bookkeepsReadership(work, forms)) {
+			// enrol before recording readership, and unconditionally on the payload: a work that
+			// taught nothing still leaves its reader with a record, which is what makes them
+			// composable (§2.4). Never clobbers, so the grants above survive it.
+			pools.enroll(reader);
 			readership.record(reader, work.id());
 		}
 	}

@@ -23,16 +23,22 @@ import java.util.List;
  * reaches ten — the count that makes it famous is the count of places that wanted it, without
  * anything here modelling reputation, demand or a courier.
  *
- * <p><b>Copying only.</b> Composing used to happen here too, and moving it out is what makes the
- * cap of §2.4 enforceable: a work's author has to be settled before the work exists, and a per-site
- * step has a site rather than an author. {@link CompositionStage} is now the one door a work is
+ * <p><b>Copying only.</b> Composing used to happen here too, and moving it out is what makes §2.4's
+ * bound on production enforceable: whoever is eligible to write has to be settled before the work
+ * exists, and a per-site step has a site rather than an author. {@link CompositionStage} is now the one door a work is
  * composed through, which is the same reasoning §S3.2 applies to minting — a second door is a second
  * place the only control on production could be forgotten.
  *
- * <p><b>One decision per site per year</b>, copying exactly one work, so the stage costs O(sites)
- * with two draws each however large the library grows. A year that scaled with how many books a
- * site held would make the three-hundredth year of a catch-up cost hundreds of times the first,
- * which is the shape that makes catch-up unaffordable.
+ * <p><b>How many attempts a place gets is a function of what it already holds</b>, capped
+ * ({@link Library#copyBudget}). The stage asks; the number and its reasoning are the library's, for
+ * the same reason the desired count is. This used to be one attempt per site per year, and the flat
+ * spread that produced was the defect: no place could pull ahead, so no world ever grew a great
+ * library.
+ *
+ * <p><b>The cap is what keeps catch-up affordable.</b> A year now costs O(sites × budget) with the
+ * budget bounded at {@link Library#COPY_BUDGET_CAP}, so the three-hundredth year of a catch-up costs
+ * at most twenty times the first rather than scaling with a library that has been growing for three
+ * centuries — which is the shape that would make catch-up unaffordable.
  */
 public final class PerSiteStage implements Stage {
 	public static final String NAME = "per_site";
@@ -88,12 +94,19 @@ public final class PerSiteStage implements Stage {
 				continue;
 			}
 
-			// Which work gets copied is the library's, not this stage's: it is a draw over what the
-			// region has written, refused when the place already has the two copies it wants of that
-			// one (§2.4). A year whose draw landed on a work the site is not short of is a year
-			// nobody copied anything — the stage does not re-roll, because a place that kept drawing
-			// until it found something to want would copy every year forever.
-			library.wanted(site, random).ifPresent(work -> library.copy(work, site, year));
+			// Read once, before the attempts: the budget is what the place held when the year began,
+			// so a copy landing here cannot buy another attempt in the same pass. The feedback that
+			// grows a great library is between years and not inside one.
+			int budget = library.copyBudget(site);
+
+			for (int attempt = 0; attempt < budget; attempt++) {
+				// Which work gets copied is the library's, not this stage's: it is a draw over what
+				// the region has written, and nothing here or there weighs it against a desired count
+				// (§2.4, D8b) — that diff is the live clock's census, and running it on this clock is
+				// what used to stop every place once it held everything nearby. An attempt is empty
+				// only in a scope that has written nothing at all.
+				library.wanted(site, random).ifPresent(work -> library.copy(work, site, year));
+			}
 		}
 	}
 }

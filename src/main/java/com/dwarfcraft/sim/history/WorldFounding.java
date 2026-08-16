@@ -2,6 +2,8 @@ package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.actor.ActorRosterStorage;
+import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
+import com.dwarfcraft.sim.artifact.CensusPass;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionFounding;
 import com.dwarfcraft.sim.skeleton.Skeleton;
@@ -161,8 +163,29 @@ public final class WorldFounding {
 		RegionFounding.Report regions = RegionFounding.foundAll(server, years,
 			(done, all) -> progress.year(scopeYears(years, done), total));
 
+		censusOnce(server);
+
 		progress.end(total, System.nanoTime() - start);
 		DwarfCraft.LOGGER.info("Founded {} civilized regions: {}", regions.regions(), regions);
+	}
+
+	/**
+	 * <b>The founding's last act: the world writes down where every named object is</b> (Artifacts
+	 * §6.1). Server thread only, after the last region has committed, once per world.
+	 *
+	 * <p>This is the seam rather than {@link CensusPass#take} itself, because a founding ends in two
+	 * places — a loading screen and an operator's console — and the census is one moment however it
+	 * was reached. A second call to the pass would be a second moment, which is the one thing §6.1
+	 * says this may not be, so the two paths share this and the pass has exactly one caller.
+	 *
+	 * <p><b>After every region, and before the world is open.</b> Before the regions, it would be a
+	 * snapshot of an early history rather than of a finished one; after the world opened, the first
+	 * thing that moved would already have moved unrecorded. Both paths call it with the founding
+	 * complete and nobody in the world.
+	 */
+	public static void censusOnce(MinecraftServer server) {
+		DwarfCraft.LOGGER.info("The world writes down where its named objects are: {}",
+				CensusPass.take(ArtifactLedgerStorage.ledger(server)));
 	}
 
 	/**

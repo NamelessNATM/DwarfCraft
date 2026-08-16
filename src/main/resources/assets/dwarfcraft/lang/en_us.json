@@ -1,4 +1,8 @@
 {
+  "entity.dwarfcraft.dwarf": "Dwarf",
+  "entity.dwarfcraft.elf": "Elf",
+  "entity.dwarfcraft.goblin": "Goblin",
+
   "gamerule.dwarfcraft.pre_history_years": "Years of pre-history",
   "gamerule.dwarfcraft.pre_history_years.description": "How many years of history the world has already lived through when you arrive. Read once, when the world is created; changing it later does nothing.",
   "gamerule.dwarfcraft.world_size": "World size",
@@ -33,7 +37,7 @@
   "dwarfcraft.sizing.derived.civilizations": "Civilizations: %s, settlements: %s",
   "dwarfcraft.sizing.derived.founding": "World creation takes: %s",
   "dwarfcraft.sizing.derived.worlddata": "World data: %s",
-  "dwarfcraft.sizing.derived.range": "World data is a range because the population model is still an estimate; it narrows as the simulation is measured.",
+  "dwarfcraft.sizing.derived.estimated": "World data is estimated from a measured population rate; a finished world lands a few percent either side.",
   "dwarfcraft.sizing.derived.feasibility": "On this machine: %s (%s)",
   "dwarfcraft.sizing.derived.recommended": "Largest recommended here: %s / %s at %s years",
 

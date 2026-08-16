@@ -12,10 +12,10 @@ import java.util.Optional;
  * what the largest comfortable world would be instead. Refusing would be guessing on their behalf
  * with a detection that cannot see how much else they are running.
  *
- * <p><b>It judges the pessimistic end of the estimate.</b> The population model spans a wide band
- * ({@link SizingConstants#FIGURES_PER_SITE_YEAR_HIGH}), and a check that judged the optimistic end
- * would say "comfortable" about worlds that are anything but. Warning early is free; warning late is
- * a player who lost an afternoon to a world that would not open.
+ * <p><b>It judges the estimate, and the estimate is now a measured number rather than the top of a
+ * band</b> ({@link SizingConstants#FIGURES_PER_SITE_YEAR}, §E6). What is left pessimistic is the
+ * heap model, deliberately: warning early is free, and warning late is a player who lost an
+ * afternoon to a world that would not open.
  */
 public final class Feasibility {
 	/** Above this share of the heap, the world is tight. Below it, comfortable. */
@@ -85,9 +85,9 @@ public final class Feasibility {
 		Band band = heap.compareTo(disk) >= 0 ? heap : disk;
 
 		String reason = heap.compareTo(disk) >= 0
-				? "up to " + SizingEstimate.bytesToString(estimate.heapBytesHigh()) + " of "
+				? "about " + SizingEstimate.bytesToString(estimate.heapBytes()) + " of "
 						+ SizingEstimate.bytesToString(hardware.maxHeapBytes()) + " heap"
-				: "up to " + SizingEstimate.bytesToString(estimate.bytesHigh()) + " of "
+				: "about " + SizingEstimate.bytesToString(estimate.bytes()) + " of "
 						+ SizingEstimate.bytesToString(hardware.usableDiskBytes()) + " free disk";
 
 		return new Assessment(band, reason,
@@ -95,7 +95,7 @@ public final class Feasibility {
 	}
 
 	private static Band heapBand(SizingEstimate estimate, Hardware hardware) {
-		double share = (double) estimate.heapBytesHigh() / hardware.maxHeapBytes();
+		double share = (double) estimate.heapBytes() / hardware.maxHeapBytes();
 		return band(share, HEAP_COMFORTABLE, HEAP_LIMIT);
 	}
 
@@ -105,7 +105,7 @@ public final class Feasibility {
 			return Band.COMFORTABLE;
 		}
 
-		double share = (double) estimate.bytesHigh() / hardware.usableDiskBytes();
+		double share = (double) estimate.bytes() / hardware.usableDiskBytes();
 		return band(share, DISK_COMFORTABLE, DISK_LIMIT);
 	}
 
@@ -121,11 +121,13 @@ public final class Feasibility {
 	 * The biggest world on the size/density ladder that this machine is comfortable with, at the
 	 * pre-history length already chosen.
 	 *
-	 * <p>Ordered by population rather than by either dial, because population is what the machine
-	 * actually pays for: a Small crowded world and a Large sparse one can be the same load, and the
-	 * recommendation should name whichever of them is bigger and still fits. Empty means nothing on
-	 * the ladder is comfortable — which the menu says plainly rather than dressing up as a
-	 * suggestion.
+	 * <p>Ordered by <em>recorded</em> population rather than by either dial, because that is what the
+	 * machine actually pays for: a Small crowded world and a Large sparse one can be the same load,
+	 * and the recommendation should name whichever of them is bigger and still fits. By simulated
+	 * population it would sometimes name the wrong one — a sparse world simulates far more figures
+	 * per byte than a crowded one, since nearly all of them are beasts and fewer than a third of
+	 * those are ever written down (F2b). Empty means nothing on the ladder is comfortable — which
+	 * the menu says plainly rather than dressing up as a suggestion.
 	 */
 	private static Optional<WorldSizing> largestComfortable(SizingEstimate asked, Hardware hardware) {
 		WorldSizing best = null;
@@ -141,9 +143,9 @@ public final class Feasibility {
 					continue;
 				}
 
-				if (estimate.figuresHigh() > bestFigures) {
+				if (estimate.recordedFigures() > bestFigures) {
 					best = candidate;
-					bestFigures = estimate.figuresHigh();
+					bestFigures = estimate.recordedFigures();
 				}
 			}
 		}

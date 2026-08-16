@@ -14,6 +14,7 @@ import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.FigureView;
 import com.dwarfcraft.sim.figure.Tombstone;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -271,7 +272,8 @@ class PersonalityTest {
 
 	private static FigureDraft draft(int ordinal) {
 		return FigureDraft.living(FigureId.of(REGION, ordinal), NAME, DWARF, 1102,
-				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN), Optional.empty());
+				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN),
+				Genome.EMPTY);
 	}
 
 	private static Identifier id(String path) {

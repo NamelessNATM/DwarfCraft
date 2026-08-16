@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -97,7 +98,8 @@ class FigureViewTest {
 				() -> new Tombstone(ID, NAME, 1102, OptionalInt.empty(),
 						Optional.of(new Tombstone.DeathPlace(Identifier.withDefaultNamespace("overworld"), BlockPos.ZERO))));
 		assertThrows(IllegalArgumentException.class,
-				() -> new Figure.Parentage(ID, ID));
+				() -> new Relationship(ID, ID, LinkKind.MOTHER, 1102),
+				"a figure cannot be their own parent, and descent is a link now (§5.2)");
 		assertThrows(IllegalArgumentException.class, () -> new Name(LANGUAGE, NAME_TYPE, List.of()));
 	}
 
@@ -106,8 +108,7 @@ class FigureViewTest {
 				deathYear.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(),
 				Identifier.withDefaultNamespace("weaponsmith"),
 				Optional.of(SiteId.of(REGION, 3)),
-				Optional.of(new Figure.Parentage(FigureId.of(REGION, 1), FigureId.of(REGION, 2))),
-				DeedCounts.of(id("kill"), 11).plus(id("work_authored"), 2));
+				DeedCounts.of(id("kill"), 11).plus(id("work_authored"), 2), Genome.EMPTY);
 	}
 
 	private static void assertRoundTrips(FigureView view) {

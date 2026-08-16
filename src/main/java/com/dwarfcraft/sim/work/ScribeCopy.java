@@ -32,8 +32,26 @@ import java.util.Optional;
  * <p><b>It leaves no mark on the copy.</b> The volumes handed back are {@link Volumes#bind} of the
  * work's own id and page count — the same carriers the original was bound from, byte for byte. No
  * scribe field, no copied-from, no generation number: <b>there is no copy depth</b> (§2.4) and it is
- * not a signal a player may weigh. A reader holding the book cannot tell it from the original,
- * because there is nothing on it that would say.
+ * not a signal a player may weigh. A reader holding the book cannot tell it from the original by
+ * anything written on it.
+ *
+ * <h2>What the live clock does not do yet</h2>
+ *
+ * <p><b>A copy is a wholly separate artifact</b> — its own id, its own name out of the object
+ * register, its own dated creation (Artifacts §8.1) — <b>and the generation clock mints one while
+ * this clock does not.</b> The event logged here therefore names no object, which is the same shape
+ * a pass with no object register produces and reads the same way everywhere downstream.
+ *
+ * <p>It is a gap in wiring rather than in design, and the reason is a boundary rather than an
+ * oversight: naming an object means flagging an item, {@code ArtifactMint} takes an
+ * {@link net.minecraft.world.item.ItemStack} and therefore a loaded world, and this is a ledger
+ * operation that runs without one. So the mint belongs to whatever turns these carriers into items —
+ * and <b>nothing in this build does</b>. There is no live copying path at all: this class is reached
+ * by tests and by no caller. The live half of §8.1 lands with that caller, in one place, and what it
+ * has to do is allocate a random id (§11.0), project the first volume, and name it.
+ *
+ * <p>Until then the two clocks disagree about what copying produces, and it is worth being plain
+ * that this is the disagreement: an event with no object is an act whose book nothing can refer to.
  *
  * <h2>The toggle</h2>
  *

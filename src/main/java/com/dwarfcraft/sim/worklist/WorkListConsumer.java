@@ -2,7 +2,6 @@ package com.dwarfcraft.sim.worklist;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * What reads one or more named lists (§A3) — a stage, or a validation pass.
@@ -21,13 +20,22 @@ public interface WorkListConsumer {
 	/** What this is, for the error message when one of its lists has no producer. */
 	String name();
 
-	/** The lists it reads. Declared, not inferred — nothing scans a stage for what it touches. */
-	Set<WorkListKey<?>> consumes();
+	/**
+	 * The lists it reads. Declared, not inferred — nothing scans a stage for what it touches.
+	 *
+	 * <p><b>A list and not a set, because the order is load-bearing (§S7.7).</b> Registration order
+	 * is build order, build order is the order the shuffle walks, and the shuffle draws every list
+	 * from one stream — so which permutation the actors get depends on how many lists were shuffled
+	 * before them. A {@code Set} here was an unordered iteration in the middle of that chain: the
+	 * immutable sets iterate in an order salted per JVM run, so one seed founded a different web of
+	 * relationships in every process it was founded in.
+	 */
+	List<WorkListKey<?>> consumes();
 
 	/** A consumer that is nothing but a declaration. For tests, and for a stage that is a no-op. */
 	static WorkListConsumer of(String name, WorkListKey<?>... keys) {
 		Objects.requireNonNull(name, "name");
-		Set<WorkListKey<?>> consumed = Set.copyOf(List.of(keys));
+		List<WorkListKey<?>> consumed = List.of(keys);
 
 		return new WorkListConsumer() {
 			@Override
@@ -36,7 +44,7 @@ public interface WorkListConsumer {
 			}
 
 			@Override
-			public Set<WorkListKey<?>> consumes() {
+			public List<WorkListKey<?>> consumes() {
 				return consumed;
 			}
 

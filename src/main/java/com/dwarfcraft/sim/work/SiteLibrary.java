@@ -32,17 +32,32 @@ import java.util.Objects;
  * fold the world's copy count is, taken over a narrower slice of the same log. That is why nothing
  * here can disagree with {@link CopyLedger#copies}: it is the same events.
  *
- * <p>Cheap to build: it wraps two already-loaded ledgers. Callers make one per use rather than
+ * <p><b>The first copy is an object, and objects move.</b> Where a work was composed is provenance
+ * and is true forever; whether the book that composing it produced is still <em>there</em> is the
+ * location slot's to say (§2.4), and the two stopped agreeing the moment the mint could hand a
+ * manuscript to its author. So the composed-here half is folded over {@link Originals} rather than
+ * counted flat: a tracked work counts at the place its slot names and at no other, and only an
+ * untracked one — a book written during play, which no proxy locates — is counted where it was
+ * written. A site's holdings and where its books are cannot disagree, because they are one answer.
+ *
+ * <p>Cheap to build: it wraps already-loaded ledgers. Callers make one per use rather than
  * holding it across ticks. Server thread only, and never loads a region — a site id is a key into
  * resident records rather than a place to go looking (§S2.3).
  */
 public final class SiteLibrary {
 	private final ContentLedger content;
 	private final CopyLedger copies;
+	private final Originals originals;
 
-	public SiteLibrary(ContentLedger content, CopyLedger copies) {
+	/**
+	 * {@code originals} is not optional and has no default. A shelf built without one would be a
+	 * second answer to where a place's books are, arrived at by ignoring the only record of it — which
+	 * is exactly the disagreement this class folds away.
+	 */
+	public SiteLibrary(ContentLedger content, CopyLedger copies, Originals originals) {
 		this.content = Objects.requireNonNull(content, "content");
 		this.copies = Objects.requireNonNull(copies, "copies");
+		this.originals = Objects.requireNonNull(originals, "originals");
 	}
 
 	/**
@@ -61,14 +76,43 @@ public final class SiteLibrary {
 
 		Map<WorkId, Integer> shelf = new LinkedHashMap<>();
 
-		// Composed here, so the first copy is here: writing it is what put a book on this shelf, and
-		// it is the copy every count in §2.1 starts from. No event records it, deliberately — a
+		// Composed here, so the first copy started here: writing it is what put a book on this shelf,
+		// and it is the copy every count in §2.1 starts from. No event records it, deliberately — a
 		// composition that also logged a copy would make every work born already wanted.
+		//
+		// Only while nothing tracks the object. A work with a locatable proxy is counted from its
+		// slot below and from nowhere else, so a manuscript its author walked off with leaves this
+		// shelf the moment the slot says so, and it leaves it here rather than at every reader that
+		// remembered to ask.
 		for (WorkId work : content.composedAt(site)) {
-			shelf.merge(work, 1, Integer::sum);
+			if (!originals.isLocatable(work)) {
+				shelf.merge(work, 1, Integer::sum);
+			}
+		}
+
+		// And the first copy of everything whose slot names this place, whether or not it was written
+		// here: a book that arrived — carried by a scholar who settled, left by one who died — is on
+		// this shelf, and it is on no other.
+		for (WorkId work : originals.at(site)) {
+			// Against the record, for the same reason the copy fold is: an operator removing a work
+			// empties every copy of it at once (§2.7), including the one an artifact proxies.
+			if (content.isRecorded(work)) {
+				shelf.merge(work, 1, Integer::sum);
+			}
 		}
 
 		for (CopyEvent event : copies.copiesAt(site)) {
+			if (event.object().isPresent()) {
+				// The book this act made is an object with a record, and the loop above counted it
+				// from that record's slot (Artifacts §8.1). Counting the event as well would shelve
+				// every copy twice — and worse, it would go on counting one that has since moved to
+				// another library or burned, because an act that happened is never retracted.
+				continue;
+			}
+
+			// An act from a save written before copies were objects. Nothing stands in for it, so
+			// the event is still the only evidence the book exists and is still what counts it.
+
 			// Against the record rather than against the event: an operator removing a work removes it
 			// from every copy at once (§2.7), and the copies it had already spread are exactly the
 			// ones a shelf is folded out of. The events stay — they are acts that happened and are

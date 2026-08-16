@@ -27,7 +27,12 @@ import java.util.TreeSet;
 class SizingReadoutTest {
 	private static final Hardware ROOMY = new Hardware(64L << 30, 16, 4, 1L << 42);
 
-	private static final Hardware CRAMPED = new Hardware(512L << 20, 2, 1, 1L << 30);
+	/**
+	 * A machine over the line, at 128 MB of heap. It was 512 MB until the estimate stopped charging
+	 * heap for figures a founding never records (F2b): the worst corner on the ladder went from
+	 * about 250 MB to 147 MB, and 512 MB became comfortable — correctly, and the readout said so.
+	 */
+	private static final Hardware CRAMPED = new Hardware(128L << 20, 2, 1, 1L << 30);
 
 	/**
 	 * Every fact the sizing menu shows has a line here. The list is the menu's own readout, key by
@@ -54,8 +59,8 @@ class SizingReadoutTest {
 		require(readout, estimate.generationTime().description(), missing);
 		require(readout, estimate.describeWorldData(), missing);
 
-		// dwarfcraft.sizing.derived.range — the caveat, not just the numbers it is about
-		require(readout, "range because the population model is still an estimate", missing);
+		// dwarfcraft.sizing.derived.estimated — the caveat, not just the numbers it is about
+		require(readout, "estimated from a measured population rate", missing);
 
 		// dwarfcraft.sizing.derived.feasibility, and the advanced block beneath it
 		require(readout, Feasibility.assess(estimate, ROOMY).band().description(), missing);
@@ -106,7 +111,7 @@ class SizingReadoutTest {
 		String readout = String.join("\n", SizingReadout.describe(big, CRAMPED));
 
 		assertFalse(readout.contains(Feasibility.Band.COMFORTABLE.description() + " ("),
-			"a 512 MB heap was told a large crowded millennium is comfortable");
+			"a 128 MB heap was told a large crowded millennium is comfortable");
 		assertTrue(readout.contains("largest recommended here")
 				|| readout.contains("no world on the ladder is comfortable"),
 			"a machine that is over the line was not told what it could run instead: " + readout);

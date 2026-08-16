@@ -5,6 +5,7 @@ import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.id.SiteId;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The fact that a region was short of actors, and the second argument {@link FigureLedger#mint}
@@ -26,27 +27,40 @@ import java.util.Objects;
  * package can call the mint even by accident.
  */
 public final class QuotaTopUp {
-	private final SiteId site;
+	private final Optional<SiteId> site;
 	private final FigureDraft draft;
 
-	private QuotaTopUp(SiteId site, FigureDraft draft) {
+	private QuotaTopUp(Optional<SiteId> site, FigureDraft draft) {
 		this.site = Objects.requireNonNull(site, "site");
 		this.draft = Objects.requireNonNull(draft, "draft");
 	}
 
 	/** Package-private on purpose: {@link QuotaMint} is the only thing that may say this. */
 	static QuotaTopUp of(SiteId site, FigureDraft draft) {
-		return new QuotaTopUp(site, draft);
+		return new QuotaTopUp(Optional.of(Objects.requireNonNull(site, "site")), draft);
 	}
 
 	/**
-	 * Where the actor is placed, and whose statistical headcount pays for them (§S3.4).
+	 * A beast: an actor the world was short of whose body came out of the wilds (§A6.5).
+	 *
+	 * <p>The same door, because it is the same event — the region was under its floor and the world
+	 * supplied somebody. What differs is only who pays, and for a beast the answer is nobody: it
+	 * leaves no settlement, so there is no headcount to subtract it from. Package-private for the
+	 * reason {@link #of} is.
+	 */
+	static QuotaTopUp outOfTheWilds(FigureDraft draft) {
+		return new QuotaTopUp(Optional.empty(), draft);
+	}
+
+	/**
+	 * Where the actor is placed, and whose statistical headcount pays for them (§S3.4) — or an
+	 * absence, for a beast that came out of the wilds and costs nothing (§A6.5).
 	 *
 	 * <p>Random, and that is correct (§A6.3): DF places an actor and lets subsequent simulation
 	 * explain them, which is cheaper than modelling where a hero would arise and produces better
 	 * history than justifying one.
 	 */
-	public SiteId site() {
+	public Optional<SiteId> site() {
 		return site;
 	}
 

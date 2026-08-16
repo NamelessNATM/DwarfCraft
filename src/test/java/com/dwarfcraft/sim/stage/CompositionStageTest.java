@@ -10,13 +10,17 @@ import com.dwarfcraft.sim.figure.Deeds;
 import com.dwarfcraft.sim.figure.FigureBook;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.Relations;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.work.Forms;
 import com.dwarfcraft.sim.work.Judge;
 import com.dwarfcraft.sim.work.Library;
 import com.dwarfcraft.sim.work.RegionLibrary;
@@ -42,8 +46,8 @@ import java.util.Set;
  * Composition, run through the shipped machine (§2.4).
  *
  * <p>Everything below goes through {@link AnnualCycle#machine()} rather than calling the stage
- * directly, because the two claims worth making are about the machine as assembled: that the cap is
- * applied by the {@code scribe} list rather than by the stage, and that a work reaching the world
+ * directly, because the claims worth making are about the machine as assembled: that who writes is
+ * settled by the {@code scribe} list rather than by the stage, and that a work reaching the world
  * came out of the ordinary stage order. Driving the stage by hand would let both pass while the
  * cycle was wired wrong.
  */
@@ -56,53 +60,56 @@ class CompositionStageTest {
 	private static final Identifier DWARF = Identifier.fromNamespaceAndPath("dwarfcraft", "dwarf");
 	private static final Identifier MASON = Identifier.withDefaultNamespace("mason");
 
-	/** Long enough that everybody reaches the cap, so what stops them is the only question left. */
+	/** Long enough that a prolific author writes well past the three the old cap allowed. */
 	private static final int YEARS = 400;
 
 	/**
-	 * <b>The done criterion.</b> Nobody writes a fourth work, and nothing anywhere discards one:
-	 * the cap is the {@code scribe} list's membership rule, so a capped author is never offered a
-	 * year in the first place (§2.4).
+	 * <b>The done criterion.</b> A long-lived author writes as many works as the years give them:
+	 * nothing counts what they have written in order to stop them (§2.4).
 	 *
-	 * <p>Asserted as an exact equality rather than a bound. "At most three" would also hold in a
-	 * world where the stage silently produced nothing at all, which is the failure this pass exists
-	 * to have stopped having.
+	 * <p>Asserted as a fourth work actually appearing rather than as the absence of a check. A
+	 * scan proves no cap is written down ({@code AuthorshipIsNotCappedTest}); this proves the world
+	 * behaves like one that has none, which a scan cannot see.
 	 */
 	@Test
-	void nobodyEverComposesAFourthWork() {
+	void anAuthorWritesPastWhatTheOldCapAllowed() {
 		World world = new World();
 		world.run(YEARS);
 
 		assertFalse(world.library.works().isEmpty(), "four centuries produced no literature at all");
 
-		for (FigureId scribe : world.everyone()) {
-			assertTrue(world.people.deeds(scribe).count(Deeds.COMPOSED_WORK)
-					<= ScribeListProducer.MAX_WORKS_PER_AUTHOR,
-				scribe.display() + " wrote past the cap");
-		}
-
-		assertTrue(world.people.figures().stream()
-				.anyMatch(scribe -> world.people.deeds(scribe).count(Deeds.COMPOSED_WORK)
-						== ScribeListProducer.MAX_WORKS_PER_AUTHOR),
-			"nobody reached the cap in four centuries, so the cap was never the thing being tested");
+		assertTrue(world.everyone().stream()
+				.anyMatch(scribe -> world.people.deeds(scribe).count(Deeds.COMPOSED_WORK) > 3),
+			"nobody wrote a fourth work in four centuries, which is what a surviving cap looks "
+					+ "like from outside");
 	}
 
 	/**
-	 * The cap binds at the source, which is visible from outside: a capped author is off the list
-	 * the stage steps, so the stage is never in a position to refuse anyone.
+	 * And the {@code scribe} list is the living, with no term about anybody's works in it: an
+	 * author who has written is on it exactly as long as an author who has not (§2.4).
 	 */
 	@Test
-	void anAuthorAtTheCapLeavesTheScribeList() {
+	void theScribeListIsEveryoneAlive() {
 		World world = new World();
-		world.run(YEARS);
 
-		Collection<FigureId> scribes = ScribeListProducer.INSTANCE.produce(world.scope(), YEARS);
+		// Short of the founding cast's own lifetimes, because the claim is about a living author
+		// who has already written: a world run until everybody is dead asks the list nothing.
+		int years = 60;
+		world.run(years);
 
-		for (FigureId scribe : scribes) {
-			assertTrue(world.people.deeds(scribe).count(Deeds.COMPOSED_WORK)
-					< ScribeListProducer.MAX_WORKS_PER_AUTHOR,
-				scribe.display() + " is on the scribe list having already written their three");
+		Set<FigureId> scribes = Set.copyOf(ScribeListProducer.INSTANCE.produce(world.scope(), years));
+		Set<FigureId> living = new HashSet<>();
+
+		for (FigureBook.Life life : world.people.living()) {
+			living.add(life.figure());
 		}
+
+		assertEquals(living, scribes, "the scribe list is not simply everyone alive");
+
+		assertTrue(scribes.stream()
+				.anyMatch(scribe -> world.people.deeds(scribe).count(Deeds.COMPOSED_WORK) > 0),
+			"nobody on the list had written anything, so an author being kept on it was never "
+					+ "tested");
 	}
 
 	/** Every work names who wrote it and when, as an event rather than as a field somewhere. */
@@ -212,13 +219,13 @@ class CompositionStageTest {
 
 		private World() {
 			this.library = new RegionLibrary(() -> Optional.of(WorkId.of(REGION, nextWork++)),
-					Titles.untitled(), Judge.rolled());
+					RegionLibrary.ObjectIds.none(), Titles.untitled(), Judge.rolled(), Forms.unlearned());
 
-			// A cast that exists from year one, so what bounds the literature is the cap rather than
-			// how long it took anybody to be born.
+			// A cast that exists from year one, so how much literature there is depends on the
+			// composition path and not on how long it took anybody to be born.
 			for (int i = 0; i < 12; i++) {
 				people.add(FigureDraft.living(FigureId.of(REGION, i), name(i), DWARF, -20 - i, MASON,
-						Optional.of(sites.get(i % sites.size())), Optional.empty()));
+						Optional.of(sites.get(i % sites.size())), Genome.EMPTY));
 			}
 		}
 
@@ -263,6 +270,11 @@ class CompositionStageTest {
 				@Override
 				public FigureBook book() {
 					return people;
+				}
+
+				@Override
+				public Races races() {
+					return TestRaces.PEOPLES;
 				}
 
 				@Override

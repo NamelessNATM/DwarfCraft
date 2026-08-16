@@ -27,12 +27,13 @@ import java.util.Optional;
  * one through (§S4.5), and it does not need them — §2.4 places composed originals now and positions
  * them at realisation, and {@link Volumes#bind} settles the binding from ids alone.
  *
- * <p><b>The per-author cap is not applied in this stage.</b> It is the {@code scribe} list's
- * membership rule, so an author at their third work is simply not on the list this stage steps
- * (§2.4). That is deliberate and is the difference between bounding production and filtering
- * results: content records have no prune path, so a fourth work must never be composed rather than
- * be composed and then dropped. There is no cap check below, and there must not be one — a second
- * place that knew the number is a second place that could disagree with it.
+ * <p><b>Nothing here counts how much an author has already written in order to refuse them.</b>
+ * There is no per-author cap anywhere: the constant this stage's list used to apply modelled DF's
+ * count of <em>carried artifacts</em> and not of works, and it is deleted rather than re-tuned
+ * (§2.4). What bounds production is who is on the {@code scribe} list at all — the eligibility gate,
+ * which is where DF bounds it and which §2.9 still owes a producer. The {@code composed_work} tally
+ * is read below, as the quality input the judgement rolls against (§2.6) and never as a threshold;
+ * {@code AuthorshipIsNotCappedTest} is what keeps a plausible-looking cap from coming back here.
  *
  * <p><b>Where a work is composed is drawn, not reasoned about.</b> §A6.3 already settled this shape
  * for the quota's actors: place, and let the simulation explain it afterwards. Modelling which site
@@ -43,7 +44,7 @@ import java.util.Optional;
 public final class CompositionStage implements Stage {
 	public static final String NAME = "composition";
 
-	/** One year in this many, a scribe under the cap composes something. */
+	/** One year in this many, a scribe composes something. */
 	public static final int COMPOSE_ODDS = 40;
 
 	private final int composeOdds;
@@ -83,9 +84,8 @@ public final class CompositionStage implements Stage {
 		WorkList<SiteId> sites = context.lists().get(WorkListKeys.SITE);
 
 		if (scribes.isEmpty() || sites.isEmpty()) {
-			// Nowhere to write, or nobody left under the cap. Both are ordinary states of a region
-			// rather than failures: a founded world eventually has a generation that has said what
-			// it had to say.
+			// Nowhere to write, or nobody alive to write. Both are ordinary states of a region
+			// rather than failures.
 			return;
 		}
 
@@ -101,22 +101,27 @@ public final class CompositionStage implements Stage {
 
 			SiteId site = sites.members().get(random.nextInt(sites.size()));
 
-			// What the judgement rolls against (§2.6). Read here rather than inside the library
-			// because it is the same tally the scribe list was built from, and a library that went
-			// looking for it would need a figure book it has no other reason to hold.
+			// What the judgement rolls against (§2.6), and only that — a bigger number here makes a
+			// better book and never a refused one. Read here rather than inside the library because
+			// a library that went looking for it would need a figure book it has no other reason to
+			// hold.
 			int practice = book.deeds(scribe).count(Deeds.COMPOSED_WORK);
 
 			Optional<WrittenContent> composed = library.compose(scribe, practice, site, year, random);
 
 			if (composed.isEmpty()) {
-				// The scope ran out of ids for works. Not an error — a region's ordinal space is
-				// finite and exhausting it is a bounded world doing what it was bounded to do.
+				// Either the scope ran out of ids for works, or the composer refused this author for
+				// having no knowledge record at all (§2.4). Neither is an error and this stage does
+				// not tell them apart: a region's ordinal space is finite, an author the world has
+				// no record of is somebody who does not write, and both are a year in which one
+				// scribe produced nothing. Distinguishing them here would be this stage holding an
+				// opinion about literature, which is the split the library exists to keep.
 				continue;
 			}
 
-			// The deed and the work are recorded together. The tally is what caps this author next
-			// year and what their next work rolls against, so a composition that did not leave one
-			// would be a work its own author has no record of having written.
+			// The deed and the work are recorded together. The tally is what their next work rolls
+			// against, so a composition that did not leave one would be a work its own author has
+			// no record of having written.
 			book.recordDeed(scribe, Deeds.COMPOSED_WORK);
 		}
 	}

@@ -14,6 +14,7 @@ import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -92,7 +93,7 @@ class ContentRemovalTest {
 	private final BookProjection projection =
 			new BookProjection(content, figures, TITLES, new ClaimLedger(new ClaimLedgerData()), LENGTHS);
 
-	private final SiteLibrary shelves = new SiteLibrary(content, copies);
+	private final SiteLibrary shelves = new SiteLibrary(content, copies, Originals.none());
 
 	/** A length for a test about removal rather than about what is on the pages (§2.3). */
 	private static final FixedPages LENGTHS = FixedPages.of(4);
@@ -222,14 +223,15 @@ class ContentRemovalTest {
 	/** And a live composition after a removal is named by a counter that never went back. */
 	@Test
 	void aRemovalDoesNotHandTheNextAuthorAUsedId() {
-		LiveComposition live = new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled());
+		LiveComposition live = new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled(),
+				Forms.unlearned());
 		WrittenContent first = live.compose(PLAYER, 0, MONASTERY, WRITTEN,
-				net.minecraft.util.RandomSource.create(1));
+				net.minecraft.util.RandomSource.create(1)).orElseThrow();
 
 		content.remove(first.id(), REMOVED);
 
 		WorkId next = live.compose(PLAYER, 0, MONASTERY, REMOVED,
-				net.minecraft.util.RandomSource.create(2)).id();
+				net.minecraft.util.RandomSource.create(2)).orElseThrow().id();
 
 		assertNotEquals(first.id(), next, "the ordinal counter was read off the ledger's size, so a "
 				+ "removal handed the next author an id books already point at");
@@ -316,7 +318,7 @@ class ContentRemovalTest {
 		return new ProfessionMint(figures).professionTaken(MONASTERY,
 				new FigureDraft(PLAYER, STONEBEARD, id("dwarf"), 1080, OptionalInt.empty(),
 						Optional.empty(), Identifier.withDefaultNamespace("librarian"),
-						Optional.of(MONASTERY), Optional.empty(), DeedCounts.EMPTY));
+						Optional.of(MONASTERY), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private static WrittenContent work(int ordinal, FigureId author, int pages) {

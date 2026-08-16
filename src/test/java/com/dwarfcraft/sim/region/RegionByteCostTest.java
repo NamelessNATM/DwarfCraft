@@ -1,17 +1,29 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.DeedCounts;
-import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.Descent;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
+import com.dwarfcraft.sim.figure.LinkKind;
+import com.dwarfcraft.sim.figure.Relations;
+import com.dwarfcraft.sim.figure.ShippedCounters;
+import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.figure.Tombstone;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.harness.CensusRecord;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -24,6 +36,9 @@ import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.nbt.CompoundTag;
@@ -58,14 +73,27 @@ import java.util.OptionalInt;
  * few records. Committing an increasing number of identical-shaped regions and taking the marginal
  * bytes per region strips all of that out, and the per-count table below shows it converging.
  *
- * <p><b>The content model is stated, not discovered.</b> No History system exists yet
- * ({@link AnnualPass#standard()} runs no steps), so a real generated region commits nothing and
- * would measure zero. The loads below are therefore derived from what §S3.6 says bounds figure
- * count — job sites — anchored on vanilla's own village density, and each is written down with its
- * derivation. The bytes-per-record constants this produces are measurements; the per-region totals
- * are those constants times a stated population, and move when the population model does.
+ * <p><b>Every store a region writes into is in the sum.</b> Six of them, and the count is the thing
+ * to check when a store is added: the relation ledger spent a while being constructed by this
+ * fixture and left out of the total, which is the failure mode a per-region figure has — it stays
+ * plausible while quietly excluding whatever landed last.
+ *
+ * <p><b>One load is measured and three are stated.</b> {@link #MEASURED} is what a founding
+ * actually leaves in the ledger, read out of a census run; the sizing constants are taken on it.
+ * The other three predate there being a founding to read — they are derived from what §S3.6 says
+ * bounds figure count, anchored on vanilla's own village density — and they are kept because they
+ * still bound the question a census cannot answer, which is what a region costs after a player has
+ * lived beside it and the live mint route (§S3.2) has been filling it for three centuries. Each is
+ * written down with its derivation, and the log says which is which.
+ *
+ * <p>The bytes-per-record constants this produces are measurements; the per-region totals are those
+ * constants times a population, and move when the population does — which is exactly what F2 did to
+ * them by widening the notability cut.
  */
 class RegionByteCostTest {
+	/** The registry the notability cut reads (§S8.1). Loaded once: it asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
+
 	private static final Logger LOG = LoggerFactory.getLogger("dwarfcraft-bytes");
 
 	private static final long WORLD_SEED = 0x5EED_0B17_C057_1234L;
@@ -81,6 +109,56 @@ class RegionByteCostTest {
 	/** Villagers a settlement holds beyond the ones minted out of it, so no debit hits an empty pool. */
 	private static final int STATISTICAL_SLACK = 40;
 
+	/**
+	 * The founding this fixture's loads are drawn from, read out of a file a census run rewrites
+	 * ({@link com.dwarfcraft.sim.harness.CensusRecord}).
+	 *
+	 * <p><b>Read rather than written down, because the written-down version went stale twice.</b>
+	 * The bonds-per-figure ratio used to be a literal here with a javadoc quoting the census that
+	 * produced it — and a javadoc cannot be re-run. It survived births landing, which turned half of
+	 * every link store into parentage, and then survived F2 widening the notability cut, which
+	 * raised the recorded population it is a ratio against by 259%. It stayed plausible through
+	 * both, which is the failure mode: a number that is merely stale looks exactly like a number
+	 * that is right. This one either is the current census's or fails to load.
+	 */
+	private static final CensusRecord CENSUS = CensusRecord.load();
+
+	/**
+	 * Friendships, rivalries and marriages per <em>recorded</em> figure, at the census's rate.
+	 *
+	 * <p>Per recorded figure rather than per simulated one, because the ledger only ever holds the
+	 * ones the cut kept. A link outlives the cut its endpoints did not (§5.2), so the ratio is a
+	 * property of the store and not of who survived.
+	 */
+	private static final double SOCIAL_BONDS_PER_FIGURE = CENSUS.socialBondsPerRecordedFigure();
+
+	/**
+	 * Parentage rows per recorded figure, at the census's rate, and the reason this is a second
+	 * number rather than part of the one above.
+	 *
+	 * <p><b>A social bond and a parentage row enter the store through different doors.</b> A meeting
+	 * is one row through {@code Relations#relate}; a birth is two rows through {@code Descent#record}
+	 * (§5.2). The old constant was one figure because nothing wrote parentage — the note under it
+	 * said so, and said the number would move when births landed. Births landed: parentage is now
+	 * 52.7% of every link in the census, and a fixture writing that total through the social door
+	 * would measure a store that does not exist.
+	 */
+	private static final double PARENTAGE_ROWS_PER_FIGURE = CENSUS.parentageRowsPerRecordedFigure();
+
+	/**
+	 * Endpoint slots per socially bonded figure, from the same census. The web is concentrated —
+	 * most of a region's cast is in no friendship at all and the ones who are are in several — and
+	 * drawing the fixture's links across every figure instead would hand gzip a different set of
+	 * repeated ids than a real save holds.
+	 */
+	private static final double LINKS_PER_BONDED_FIGURE = CENSUS.linksPerSociallyBondedFigure();
+
+	/**
+	 * The non-parentage kinds the census found, commonest first. A kind is a serialized string on
+	 * every row, so writing the census's total in the wrong mix measures the wrong bytes.
+	 */
+	private static final List<LinkKind> BOND_KINDS = CENSUS.socialKindsByCount();
+
 	private static final Identifier DWARF = id("dwarf");
 	private static final Identifier HUMAN = id("human");
 
@@ -88,9 +166,8 @@ class RegionByteCostTest {
 			id("mason"), id("smith"), id("farmer"), id("brewer"), id("miner"),
 			id("weaver"), id("fisher"), id("fletcher"), id("scribe"), id("cartwright"));
 
-	/** Deeds the placeholder filter treats as a trace (§S7.4), so a dead figure is actually kept. */
-	private static final List<Identifier> TRACES =
-			List.copyOf(NotabilityFilter.PLACEHOLDER_TRACES);
+	/** Deeds the filter treats as a trace (§S7.4), so a dead figure is actually kept. */
+	private static final List<Identifier> TRACES = DECLARED.ids();
 
 	private static final Identifier LANGUAGE = id("dwarvish");
 	private static final Identifier PERSON = id("person");
@@ -120,6 +197,30 @@ class RegionByteCostTest {
 		int figuresPerRegion() {
 			return sitesPerRegion * figuresPerSite;
 		}
+
+		/** Friendships, rivalries and marriages the region's pass left behind (§A4 stage 8). */
+		int socialBondsPerRegion() {
+			return (int) Math.round(figuresPerRegion() * SOCIAL_BONDS_PER_FIGURE);
+		}
+
+		/**
+		 * Figures the region records a lineage for. Two rows each — a mother and a father — so this
+		 * is half the parentage rate, and the rows themselves are written by {@code Descent#record}.
+		 */
+		int childrenPerRegion() {
+			return (int) Math.round(figuresPerRegion() * PARENTAGE_ROWS_PER_FIGURE / 2.0);
+		}
+
+		/** Every row in the region's link store, however it got written. */
+		int bondsPerRegion() {
+			return socialBondsPerRegion() + 2 * childrenPerRegion();
+		}
+
+		/** How many of the region's figures the social links are spread over, at the census's rate. */
+		int bondedFiguresPerRegion() {
+			int bonded = (int) Math.round(2 * socialBondsPerRegion() / LINKS_PER_BONDED_FIGURE);
+			return Math.max(2, Math.min(figuresPerRegion(), bonded));
+		}
 	}
 
 	/** A region entered cold at year 300: 300 years caught up, and only the notable committed. */
@@ -135,31 +236,70 @@ class RegionByteCostTest {
 			"3 settlements in one region, each witnessed for 300 years");
 
 	/**
+	 * The load a founding actually produces, which the three above predate.
+	 *
+	 * <p>They were derived from §S3.6 because no History system existed to read one off — the class
+	 * note says so. One exists now, and it disagrees with the model: a census region records 37
+	 * figures where the witnessed band assumes 150. The band is not wrong so much as answering a
+	 * different question — it is what a region costs if a player lives beside it for three centuries
+	 * of a world that keeps minting through the live route (§S3.2) — but it is the wrong thing to
+	 * derive a save-size estimate from, because a founding does not produce it.
+	 *
+	 * <p>This one is what the sizing constants are taken on, and it is the only load in this file
+	 * whose figure count is measured rather than argued.
+	 */
+	private static final Load MEASURED = new Load("census founding", 1,
+			(int) Math.round(CENSUS.recordedFiguresPerRegion()),
+			CENSUS.describe() + ", " + CENSUS.figuresRecorded() + " recorded over "
+					+ CENSUS.civilizedRegions() + " civilized regions");
+
+	/**
 	 * The number open item 2 asked for. Everything else in this class exists to make it defensible.
 	 */
 	@Test
 	void aRegionCostsAMeasuredNumberOfBytesOnDisk() {
+		Measured founding = measure(MEASURED);
 		Measured cold = measure(COLD);
 		Measured witnessed = measure(WITNESSED);
 		Measured dense = measure(DENSE);
+		List<Measured> all = List.of(founding, cold, witnessed, dense);
 
 		LOG.info("region = {}x{} blocks ({} chunks a side)",
 				RegionPos.SIZE_BLOCKS, RegionPos.SIZE_BLOCKS, RegionPos.SIZE_CHUNKS);
+		LOG.info("loads drawn from {}: {} social bonds and {} parentage rows per recorded figure, "
+						+ "social web {} ends per bonded figure, kinds {}",
+				CENSUS.describe(), String.format("%.3f", SOCIAL_BONDS_PER_FIGURE),
+				String.format("%.3f", PARENTAGE_ROWS_PER_FIGURE),
+				String.format("%.2f", LINKS_PER_BONDED_FIGURE), BOND_KINDS);
 
-		for (Measured measured : List.of(cold, witnessed, dense)) {
-			LOG.info("{}: {} sites + {} figures per region -> {} B/region marginal on disk "
+		for (Measured measured : all) {
+			LOG.info("{}: {} sites + {} figures + {} social bonds + {} lineages per region "
+							+ "-> {} B/region marginal on disk "
 							+ "({} B averaged over a small save, {} B uncompressed), "
 							+ "{} B/figure on disk; {}",
 					measured.load().name(), measured.load().sitesPerRegion(),
-					measured.load().figuresPerRegion(), measured.compressedPerRegion(),
+					measured.load().figuresPerRegion(), measured.load().socialBondsPerRegion(),
+					measured.load().childrenPerRegion(),
+					measured.compressedPerRegion(),
 					measured.averagePerRegion(), measured.rawPerRegion(),
 					measured.compressedPerFigure(), measured.load().derivation());
 		}
 
-		for (Measured measured : List.of(cold, witnessed, dense)) {
+		for (Measured measured : all) {
 			LOG.info("{} convergence (regions -> B/region on disk): {}",
 					measured.load().name(), measured.convergence());
 		}
+
+		// What the sizing constants are taken on, said in the units they are written in: the
+		// per-figure rate, and the whole census world's save as a check that the estimate composed
+		// from it lands on the founding it claims to describe.
+		LOG.info("SIZING: BYTES_PER_FIGURE_ON_DISK = {} B, measured on {}",
+				founding.compressedPerFigure(), MEASURED.derivation());
+		LOG.info("SIZING: the whole census world is {} recorded figures over {} regions "
+						+ "-> {} MB at the per-figure rate, {} MB at the per-region rate",
+				CENSUS.figuresRecorded(), CENSUS.civilizedRegions(),
+				megabytes(CENSUS.figuresRecorded() * founding.compressedPerFigure()),
+				megabytes((long) CENSUS.civilizedRegions() * founding.compressedPerRegion()));
 
 		// What the number is for: a world someone has actually walked across.
 		for (int radius : new int[] {8, 32, 64}) {
@@ -247,6 +387,74 @@ class RegionByteCostTest {
 						+ "byte cost and §S4.6 needs revisiting");
 	}
 
+	/**
+	 * What the link store costs per link, and what that makes of the budget it was never in.
+	 *
+	 * <p>The store is measured on its own as well as inside the save because the two questions it
+	 * has to answer differ: the save says what a region costs today, and this says what a row costs.
+	 *
+	 * <p>Births were what that re-budget was waiting for, and they have landed. The store used to
+	 * scale with encounters; parentage is now the majority of every link in it, and it scales with
+	 * population instead — which is the thing to watch, because nothing bounds a link store's row
+	 * count the way a site's workstations bound its headcount.
+	 */
+	@Test
+	void aLinkCostsAMeasuredNumberOfBytes() {
+		int count = 20_000;
+		Sizes empty = links(0);
+		Sizes full = links(count);
+		long raw = (full.raw() - empty.raw()) / count;
+		long compressed = (full.compressed() - empty.compressed()) / count;
+
+		double bondsPerCensusRegion = CENSUS.bonds() / (double) CENSUS.civilizedRegions();
+
+		LOG.info("relationship: {} B uncompressed, {} B on disk", raw, compressed);
+		LOG.info("a census region holds {} bonds -> {} B/region of link store; "
+						+ "the witnessed fixture holds {} -> {} B",
+				String.format("%.1f", bondsPerCensusRegion),
+				Math.round(bondsPerCensusRegion * compressed), WITNESSED.bondsPerRegion(),
+				WITNESSED.bondsPerRegion() * compressed);
+		LOG.info("a birth writes two parentage rows (§5.2): {} B on disk per child born, and the "
+						+ "census says that is {}% of every link in the store",
+				2 * compressed,
+				String.format("%.1f", 100.0 * CENSUS.parentageBonds() / CENSUS.bonds()));
+
+		assertTrue(raw > 0 && raw < 256, () -> "a link encodes to " + raw + " B uncompressed");
+
+		// Two ids, a kind and an int (§S6.2). If a link ever costs what a figure does, it is
+		// carrying something a link should not, and a store nothing bounds the row count of is the
+		// wrong place for it.
+		long perFigure = measure(WITNESSED).compressedPerFigure();
+		assertTrue(compressed < perFigure,
+				() -> "a link costs " + compressed + " B on disk against a figure's " + perFigure
+						+ " B; the link store is no longer the cheap tier §S6.2 keeps always-loaded");
+	}
+
+	/** A link store of {@code count} links, at the census's concentration, sized as its own file. */
+	private static Sizes links(int count) {
+		RelationLedgerData data = new RelationLedgerData();
+		RelationLedger ledger = new RelationLedger(data);
+		int figures = Math.max(2, (int) Math.round(2 * count / LINKS_PER_BONDED_FIGURE));
+		int written = 0;
+
+		for (int stride = 1; stride <= (figures - 1) / 2 && written < count; stride++) {
+			for (LinkKind kind : BOND_KINDS) {
+				for (int i = 0; i < figures && written < count; i++) {
+					ledger.install(new Relationship(figure(i), figure((i + stride) % figures), kind,
+							1 + (written * 37) % 300));
+					written++;
+				}
+			}
+		}
+
+		return sizes(RelationLedgerData.CODEC, data);
+	}
+
+	/** A figure of the {@code i}th region, so ids are as spread across regions as a real store's. */
+	private static FigureId figure(int i) {
+		return FigureId.of(RegionId.of(WORLD_SEED, i % 64, i / 64), i);
+	}
+
 	/** A write-back file holding {@code count} regions' baselines, sized as its own file. */
 	private static Sizes states(int count) {
 		RegionStateData data = new RegionStateData();
@@ -309,9 +517,14 @@ class RegionByteCostTest {
 		TombstoneLedgerData tombstones = new TombstoneLedgerData();
 		FigureLedger ledger = new FigureLedger(figureData, tombstones, new PooledRegionStorage(pools));
 		ContentLedger content = new ContentLedger(new ContentLedgerData());
+		RelationLedgerData relations = new RelationLedgerData();
 		RegionCommitter committer = new RegionCommitter(ledger, content,
 			new CopyLedger(content, new CopyLedgerData()),
-			new ArtifactLedger(new ArtifactLedgerData()), pools);
+			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(relations),
+			new MarriageQueue(new MarriageQueueData()),
+			new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools,
+			NotabilityFilter.declaredBy(() -> DECLARED));
 		RegionStateData states = new RegionStateData();
 		RegionSeedData seeds = new RegionSeedData();
 
@@ -330,7 +543,8 @@ class RegionByteCostTest {
 				.plus(sizes(TombstoneLedgerData.CODEC, tombstones))
 				.plus(sizes(PopulationPoolData.CODEC, pools))
 				.plus(sizes(RegionStateData.CODEC, states))
-				.plus(sizes(RegionSeedData.CODEC, seeds));
+				.plus(sizes(RegionSeedData.CODEC, seeds))
+				.plus(sizes(RelationLedgerData.CODEC, relations));
 	}
 
 	/**
@@ -368,24 +582,69 @@ class RegionByteCostTest {
 				int birth = 1 + (i * 7) % 280;
 
 				// Descent from two earlier figures in this same batch, which the upward closure
-				// (§S7.5) keeps. Roughly a third carry it; a lineage every figure had would
-				// overstate the cost, and none would understate it.
-				Optional<Figure.Parentage> parentage = i >= 2 && i % 3 == 0
-						? Optional.of(new Figure.Parentage(committed.get(i - 1), committed.get(i - 2)))
-						: Optional.empty();
+				// (§S7.5) keeps. It is two links and no bytes on the record (§5.2), which is
+				// exactly the cost this fixture is here to measure.
+				//
+				// How many carry one is the census's rate, spread evenly rather than taken at a
+				// stride: a stride has to round to a whole number of figures and the rate does not,
+				// and at the loads here that rounding is worth a few percent of the link store.
+				int children = load.childrenPerRegion();
+				int figures = load.figuresPerRegion();
+
+				if (i >= 2 && (long) i * children / figures != (long) (i - 1) * children / figures) {
+					Descent.record(scratch.scope().relations(), figureId, committed.get(i - 1),
+							committed.get(i - 2), birth);
+				}
 
 				scratch.addFigure(site, new FigureDraft(figureId, name(i),
 						i % 4 == 0 ? HUMAN : DWARF, birth,
 						alive ? OptionalInt.empty() : OptionalInt.of(birth + 40 + i % 30),
 						alive ? Optional.empty() : Optional.of(DeathCauses.OLD_AGE),
-						PROFESSIONS.get(i % PROFESSIONS.size()), Optional.of(site), parentage,
-						alive ? DeedCounts.EMPTY : deeds(i)));
+						PROFESSIONS.get(i % PROFESSIONS.size()), Optional.of(site),
+						alive ? DeedCounts.EMPTY : deeds(i), Genome.EMPTY));
 				committed.add(figureId);
 			}
 		}
 
+		bond(scratch, committed, load);
 		scratch.recordSimulatedTo(300);
 		return scratch.freeze();
+	}
+
+	/**
+	 * The links the region's three centuries left behind, written through the pass's own book so
+	 * they arrive at the commit stage the way a real founding's do.
+	 *
+	 * <p>Pairs are taken at a fixed stride around the bonded subset, which gives every link two
+	 * distinct endpoints and no pair twice — a duplicate would be swallowed by the book's keying
+	 * (§S4.5) and the region would quietly measure fewer links than the census says it holds.
+	 *
+	 * <p>The parentage rows are not written here: they go in through {@code Descent#record} while
+	 * the figures are built, because that is the door a birth uses.
+	 */
+	private void bond(RegionScratch scratch, List<FigureId> figures, Load load) {
+		int bonded = load.bondedFiguresPerRegion();
+		int target = load.socialBondsPerRegion();
+		Relations relations = scratch.scope().relations();
+		int written = 0;
+
+		for (int stride = 1; stride <= (bonded - 1) / 2 && written < target; stride++) {
+			for (LinkKind kind : BOND_KINDS) {
+				for (int i = 0; i < bonded && written < target; i++) {
+					// Spread over the span rather than all in one year: `since` is an int per link
+					// and a column of identical years is the one thing gzip would flatter.
+					relations.relate(figures.get(i), kind, figures.get((i + stride) % bonded),
+							1 + (written * 37) % 300);
+					written++;
+				}
+			}
+		}
+
+		if (written < target) {
+			throw new IllegalStateException(load.name() + " wanted " + target + " bonds over "
+					+ bonded + " figures, which cannot hold that many distinct pairs; only "
+					+ written + " were written and the measurement would understate the store");
+		}
 	}
 
 	/** A two-part name, the shape every figure and stub carries. */

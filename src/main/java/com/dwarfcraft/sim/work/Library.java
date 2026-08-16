@@ -29,41 +29,96 @@ public interface Library {
 	 * How many copies of a work a place wants to have of it (§2.4). Two, and the same two for every
 	 * library and every scribe there is.
 	 *
-	 * <p><b>Per place, not per world.</b> A site wanting two of everything it knows about is what
-	 * spreads a work: the count a work reaches globally is the sum over the places that came to hold
-	 * it, so a work known in five towns ends up in ten copies without anything counting to ten.
-	 * That is the whole of "literature survives civilizational collapse" (§2.4) — no rule mentions
-	 * collapse, and by the time one comes the copies are already in several buildings in several
-	 * places.
+	 * <p><b>The live clock's number, and nothing on this interface reads it (D8b).</b> §2.4 gives the
+	 * two clocks different budgets: play diffs what a place wants against what is physically present
+	 * and issues an order, and that diff is the only thing a desired count is an input to. Generation
+	 * scales its attempts off what the destination already holds ({@link #copyBudget}) and consults no
+	 * desired count at all — a generation pass that refused a draw here would be the live census's
+	 * rule running on the clock that does not have it, which is what it used to be.
+	 *
+	 * <p>It is declared here rather than beside a census that does not exist yet because this is where
+	 * the seam that will ask for it lives, and one number in one place is the whole of §2.4's claim
+	 * about it. {@code CopyIsNotAMintTest} holds both halves: declared once, and read by nothing on
+	 * the generation path.
 	 *
 	 * <p>Two rather than one because one is what writing it implies, and a library that wanted only
 	 * what already existed would never copy anything.
 	 */
 	int DESIRED_COPIES = 2;
 
+	/**
+	 * The most attempts a place's scribes get in one pass, however large its collection (§2.4).
+	 *
+	 * <p>Without it the feedback below has no fixed point: a collection that grows because it is
+	 * large would keep growing faster, and the three-hundredth year of a catch-up would cost
+	 * arbitrarily more than the first. Twenty is where a great library stops accelerating and starts
+	 * merely being great.
+	 */
+	int COPY_BUDGET_CAP = 20;
+
+	/** How much of a collection buys one more attempt a pass. */
+	int HOLDINGS_PER_ATTEMPT = 3;
+
 	/** Which works {@code site} holds and could copy. Empty for a site with no books in it. */
 	Collection<WorkId> held(SiteId site);
 
-	/** How many of each work a place here wants. {@link #DESIRED_COPIES} unless a test varies it. */
-	int desiredCopies();
+	/**
+	 * How many copies {@code site}'s scribes may attempt in one pass (§2.4).
+	 *
+	 * <p><b>A function of what the destination already holds, and of nothing else.</b> That is the
+	 * whole of it: a place with more books gets more attempts, each attempt that lands adds to what
+	 * it holds, and so <b>a great library becomes great from one line with no special case</b> while
+	 * a new one starts slow. Collections diverge because the rule feeds back on itself, not because
+	 * anything ranks places or marks one of them important.
+	 *
+	 * <p><b>The destination, not the source.</b> Reading the source's collection instead — how much
+	 * the place being copied *from* has — is the same arithmetic and the opposite behaviour: it would
+	 * make a rich library's works spread everywhere while its own shelves grew at everyone else's
+	 * rate, and the flat spread that produces looks close enough to this to survive a casual reading.
+	 * There is no source here at all, which is the cheapest way to keep them apart.
+	 *
+	 * <p>Over {@link #held}, the set of work ids §2.4 says a library is, rather than over
+	 * {@link #volumes} — the size of a collection is how much of the world's literature is in it and
+	 * not how many books are on the shelf, so a place with four copies of one work is a small
+	 * library. It is also the cheap one: a probe rather than a fold over three centuries of events,
+	 * asked once per site per pass.
+	 *
+	 * <p>This is the whole of the generation clock's budget, and {@link #DESIRED_COPIES} is not part
+	 * of it: §2.4 says nothing on this path consults a desired count, so how many draws a place gets
+	 * is the only bound on how much a year of its scribes produces.
+	 *
+	 * <p><b>Over the set even though a copy of a work already held does not grow it.</b> Since D8b
+	 * dropped the refusal, most attempts land on something the place has — the budget therefore reads
+	 * the region's own output rather than the shelf, and a place's attempts stop climbing once it
+	 * knows everything written near it. That is DF's budget, which is also over the deduped set; what
+	 * makes it diverge there is acquiring titles held elsewhere, and that is a site network we do not
+	 * have rather than a different arithmetic here.
+	 */
+	default int copyBudget(SiteId site) {
+		return Math.min(COPY_BUDGET_CAP, held(site).size() / HOLDINGS_PER_ATTEMPT + 1);
+	}
 
 	/**
-	 * A work {@code site} is short of, drawn at random, or nothing if it wants nothing this year
-	 * (§2.4).
+	 * A work for {@code site}'s scribes to copy, drawn at random, or nothing if this scope has no
+	 * literature yet (§2.4).
 	 *
 	 * <p><b>The stage decides that a year of copying happened; this decides what got copied.</b> Same
 	 * split as {@link #compose} — a per-site step has a place and a year and no opinion about
-	 * literature, and putting the desired count anywhere but here would be a second place that knew
-	 * the number.
+	 * literature.
 	 *
-	 * <p>What a site is short of includes works it does not hold at all, which is how a work reaches
-	 * a second building: a library that has heard of something it has no copy of wants one. Nothing
-	 * models the courier that brought it, for the same reason nothing models which site a given
-	 * author was sitting in (§2.4) — the acquisition is the fact, and the journey is not simulated.
+	 * <p><b>The draw is never refused (D8b).</b> §2.4's generation budget consults no desired count,
+	 * so there is no per-work target to be short of and a place that already holds something copies it
+	 * again. A refusal here was the live clock's census rule — diff what is wanted against what is
+	 * present — running on the clock that does not have one, and its cost was that every place
+	 * saturated at everything its region had ever written and then stopped.
+	 *
+	 * <p>The draw is over everything the scope has written, not over what the place holds, which is
+	 * how a work reaches a second building: a library can draw something it has no copy of. Nothing
+	 * models the courier that brought it, for the same reason nothing models which site a given author
+	 * was sitting in (§2.4) — the acquisition is the fact, and the journey is not simulated.
 	 *
 	 * <p>One draw, whatever the library holds, so a year of a site's copying costs the same in the
-	 * three-hundredth year as in the first. A draw that landed on something the site already has
-	 * enough of is a year nobody copied anything, not a re-roll.
+	 * three-hundredth year as in the first.
 	 */
 	Optional<WorkId> wanted(SiteId site, RandomSource random);
 
@@ -71,15 +126,15 @@ public interface Library {
 	 * {@code author} composes something new at {@code site} in {@code year}, held there from then on
 	 * (§2.4).
 	 *
-	 * <p><b>The author is named by the caller, not chosen here.</b> The per-author cap is the only
-	 * control on how many works a world produces (§2.4) — these records have no prune path — so it
-	 * has to be applied before a work exists, which means whoever is subject to it has to be settled
-	 * before this call. A library that picked its own author could only ever be capped by discarding
-	 * what it had already made.
+	 * <p><b>The author is named by the caller, not chosen here.</b> What bounds how many works a
+	 * world produces is who is eligible to write one (§2.4) — these records have no prune path — so
+	 * the bound has to be applied before a work exists, which means whoever is subject to it has to
+	 * be settled before this call. A library that picked its own author could only ever be bounded by
+	 * discarding what it had already made.
 	 *
 	 * <p>{@code practice} is how many works this author has composed before, which is what the
-	 * judgement rolls against (§2.6). It is the same tally the cap is read from rather than a second
-	 * count of the same thing.
+	 * judgement rolls against (§2.6). It is a quality input and not a gate: nothing here or above
+	 * refuses an author for having written enough.
 	 *
 	 * <p>Returns the composed record rather than its id, because composition settles the content and
 	 * the physical object together (§2.4) and the page count is what binds the one into the other —
@@ -87,7 +142,8 @@ public interface Library {
 	 * derived there and stored nowhere, for the same reason copy count is a query: two answers to
 	 * how many volumes a work has would eventually disagree.
 	 *
-	 * @return the new work, or empty if this scope cannot name another one
+	 * @return the new work, or empty if this scope cannot name another one, or if the author has no
+	 *         knowledge record and §2.4's composer therefore refuses them outright
 	 */
 	Optional<WrittenContent> compose(FigureId author, int practice, SiteId site, int year,
 			RandomSource random);
@@ -121,10 +177,63 @@ public interface Library {
 	int copies(WorkId work);
 
 	/**
-	 * How many copies of {@code work} are at {@code site} — the number {@link #desiredCopies} is the
-	 * target for. The same fold as {@link #copies} over a narrower slice of the same log.
+	 * How many copies of {@code work} are at {@code site} — the number the live clock's census will
+	 * diff against {@link #DESIRED_COPIES}. The same fold as {@link #copies} over a narrower slice of
+	 * the same log.
 	 */
 	int copies(WorkId work, SiteId site);
+
+	/**
+	 * How many books {@code site} holds, counting every copy of every work — the region-scoped
+	 * {@link SiteShelf}, and the same fold {@link SiteLibrary#volumes} takes over the world's ledgers
+	 * once this pass is committed.
+	 *
+	 * <p>Derived from the two questions above rather than declared beside them, so an implementation
+	 * that answers what a place holds cannot answer a different number for how much of it there is.
+	 */
+	default int volumes(SiteId site) {
+		int total = 0;
+
+		for (WorkId work : held(site)) {
+			total += copies(work, site);
+		}
+
+		return total;
+	}
+
+	/**
+	 * How many books {@code site} held by the end of {@code asOfYear} — the {@link SiteShelf} the
+	 * worldgen mint asks, and the same fold {@link #volumes(SiteId)} takes, stopped at a year.
+	 *
+	 * <p>Over the logs rather than over the holdings map, because the map is a running total and a
+	 * running total has no past: it says what a place holds now, and the mint's question is what a
+	 * place had when somebody there finished writing something. The two logs already carry the year,
+	 * which is why nothing has to be stored to answer this.
+	 *
+	 * <p><b>The year the work was composed is included, and that is what makes the count meaningful
+	 * rather than trivially zero.</b> Composing puts the first copy on the shelf (§2.1), so a place
+	 * whose whole literature is the manuscript just finished answers one — which is the mint's "more
+	 * than this one book" test, and the state of every quiet site's first work.
+	 */
+	default int volumes(SiteId site, int asOfYear) {
+		Objects.requireNonNull(site, "site");
+
+		int total = 0;
+
+		for (CompositionEvent event : compositions()) {
+			if (event.site().equals(site) && event.year() <= asOfYear) {
+				total++;
+			}
+		}
+
+		for (CopyEvent event : copyEvents()) {
+			if (event.site().equals(site) && event.year() <= asOfYear) {
+				total++;
+			}
+		}
+
+		return total;
+	}
 
 	/**
 	 * Every act of copying this library recorded, oldest first (§2.4).
@@ -141,11 +250,6 @@ public interface Library {
 			@Override
 			public Collection<WorkId> held(SiteId site) {
 				return List.of();
-			}
-
-			@Override
-			public int desiredCopies() {
-				return DESIRED_COPIES;
 			}
 
 			@Override

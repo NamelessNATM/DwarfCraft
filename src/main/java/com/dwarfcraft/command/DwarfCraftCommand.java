@@ -20,16 +20,23 @@ import java.util.List;
  * by has to be inspectable in-game. Almost nothing in the substrate is rendered anywhere yet, so
  * until screens and tooltips exist this command is the whole of that surface.
  *
- * <p><b>Read-only, and structurally so, with one stated exception.</b> No subcommand writes to a
- * store, marks anything dirty, mints, pins, evicts or forces a load — {@code ReadOnlyCommandTest}
- * reads this package's source and fails on the commit that introduces one. In particular there is no
- * {@code mint} subcommand: minting has exactly one door (§S3.2), and a debug path beside it would be
- * a second one.
+ * <p><b>Read-only, and structurally so, with two stated exceptions.</b> No subcommand writes to a
+ * store, marks anything dirty, mints a figure, pins, evicts or forces a load —
+ * {@code ReadOnlyCommandTest} reads this package's source and fails on the commit that introduces
+ * one. There is still no {@code mint} subcommand: a figure mint has exactly one door (§S3.2), and a
+ * debug path beside it would be a second one.
  *
- * <p>The exception is {@code content remove} ({@link ContentCommand}), which §2.7 requires an
- * operator to be able to perform and which nothing else in the game can do. It is named in that test
- * one call at a time rather than exempted, it carries its own permission level, and it is the only
- * branch here that announces itself to the other operators.
+ * <p>The first exception is {@code content remove} ({@link ContentCommand}), which §2.7 requires an
+ * operator to be able to perform and which nothing else in the game can do.
+ *
+ * <p>The second is {@code debug name} ({@link DebugCommand}), and it is a different kind of
+ * exception: it adds no door, it walks through one. The artifact mint takes an {@code ItemStack} and
+ * so cannot be reached from the plain test suite at all, which left Artifacts §1 guarded by source
+ * scans and exercised by nothing. This is where it is exercised.
+ *
+ * <p>Both are named in that test one call at a time rather than exempted, both carry their own
+ * permission level, and they are the only branches here that announce themselves to the other
+ * operators.
  *
  * <p><b>Targets are ids, not entities.</b> No villager carries a {@link
  * com.dwarfcraft.sim.id.FigureId} yet, so an entity-targeted lookup would return nothing for every
@@ -86,6 +93,22 @@ public final class DwarfCraftCommand {
 								// an id carries a colon, which brigadier will not read unquoted.
 								.then(Commands.argument("id", StringArgumentType.greedyString())
 										.executes(founded(ContentCommand::remove)))))
+				.then(Commands.literal("debug")
+						// Level 3 like the removal and above the reports: naming is a latch with no
+						// clear path (§11.2), so an operator who names the wrong stack has named it
+						// for as long as the item exists.
+						.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+						.then(Commands.literal("name")
+								// Not wrapped in founded(), though it now needs a year: a mint stamps
+								// a dated creation event (AR4), and the question it has to ask is
+								// whether the world has an age — which a pregenerated world has
+								// without being founded. It asks that itself, in its own words, and
+								// founded() would refuse a world whose calendar exists.
+								.executes(DebugCommand::name))
+						// Not wrapped either, and for the same reason: a transformation is a dated
+						// event, so what it needs is a calendar rather than a founding.
+						.then(Commands.literal("transform")
+								.executes(DebugCommand::transform)))
 				.then(Commands.literal("calendar")
 						.executes(founded(CalendarCommand::run)))
 				.then(Commands.literal("sizing")

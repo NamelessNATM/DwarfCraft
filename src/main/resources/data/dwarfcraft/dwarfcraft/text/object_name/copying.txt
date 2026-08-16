@@ -1,0 +1,30 @@
+# Names for a volume somebody copied (Artifacts §8.1, §9.1). One line per name; [TOKEN] slots are
+# filled by the caller. Blank lines and lines starting with # are ignored.
+#
+# Every rule object_name.txt states holds here too, and the first one hardest: nothing in these
+# lines says what the object is. A copy is a book, and a line reaching for "codex", "volume" or
+# "leaf" would be describing the thing named — which is the one move an artifact name never makes,
+# whichever register it came from.
+#
+# What is different is the voice, and this file exists because a founding was read rather than
+# reasoned about. Copying is by far the largest producer of named objects in a founding — 172 of
+# 206 in the region this was measured on — and drawing them from the general register called 48 of
+# those 172 things like Goldbane, Silverbane, Forgebreaker and The King That We Left. Those lines
+# are the general register working correctly: they are a smith's word for a thing becoming its
+# name, and they are what a weapon named in war should read like. A three-hundred-year-old book
+# copied at an abbey is not that, and a world where a quarter of its libraries hold something
+# called Bloodbreaker has spent the register on the wrong objects.
+#
+# So the smith's compounds and the battlefield line stay in the general register, where combat will
+# want them, and copying keeps the constructions that name a thing without swinging it. This is the
+# whole change: a file, no Java (§1.0.1).
+[ADJ] [NOUN]
+The [ADJ] [NOUN]
+[NOUN] of [NAME]
+[NO_ART_NAME]'s [NOUN]
+The [ADJ] [NOUN] of [NAME]
+[NOUN] of the [ADJ] [NOUN]
+The [ANY_AGE] [NOUN]
+The [NOUN] of the [ANY_AGE] [NOUN]
+[ADJ] [NOUN] of [NAME]
+The [NOUN] [ANY_PRONOUN] Kept

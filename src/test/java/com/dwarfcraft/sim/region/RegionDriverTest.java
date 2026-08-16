@@ -1,11 +1,17 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
@@ -16,6 +22,10 @@ import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
+import com.dwarfcraft.sim.figure.ShippedCounters;
 
 import net.minecraft.core.BlockPos;
 
@@ -45,6 +55,9 @@ import java.util.regex.Pattern;
  */
 @Timeout(30)
 class RegionDriverTest {
+	/** The registry the notability cut reads (§S8.1). Loaded once: it asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
+
 	private static final long SEED = 0x1234_5678_9ABC_DEF0L;
 	private static final int PRESENT_YEAR = 0;
 	private static final RegionDriver.SeedSource SEEDS = pos -> SEED;
@@ -298,7 +311,11 @@ class RegionDriverTest {
 		ContentLedger content = new ContentLedger(new ContentLedgerData());
 
 		return new RegionCommitter(ledger, content, new CopyLedger(content, new CopyLedgerData()),
-				new ArtifactLedger(new ArtifactLedgerData()), pools);
+				new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
+				new MarriageQueue(new MarriageQueueData()),
+				new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools,
+			NotabilityFilter.declaredBy(() -> DECLARED));
 	}
 
 	private static RegionGenerationPool instant() {

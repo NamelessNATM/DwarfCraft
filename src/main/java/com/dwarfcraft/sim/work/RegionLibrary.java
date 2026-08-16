@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.work;
 
+import com.dwarfcraft.sim.id.ArtifactId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
@@ -12,6 +13,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableSet;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -31,29 +33,28 @@ import java.util.Optional;
  * own {@link CopyLedger}, and the commit stage installs it into that log event for event — the same
  * query, asked of the same records, before and after a pass is committed.
  *
- * <p><b>What a library actually holds is ids and a number.</b> Which works it has copies of, how
- * many of each, and the count it wants of everything it knows (§2.4). The works themselves are the
+ * <p><b>What a library actually holds is ids.</b> Which works it has copies of, and how many of
+ * each as a fold over the events (§2.4). No desired count: that is the live clock's, and a
+ * generation pass consults nothing of the kind. The works themselves are the
  * region's, and after commit the world's; nothing here owns a book.
  */
 public final class RegionLibrary implements Library {
-	/**
-	 * What a work written by a region's scribes is, until composition classifies it (§2.1).
-	 *
-	 * <p><b>Still a placeholder, and tracked as one.</b> Picking a real {@link ContentForm} means
-	 * getting the loaded {@link ContentForms} table onto a region worker, the way the Skeleton
-	 * already is — and the same trip carries the {@link com.dwarfcraft.sim.text.TextSets} the title
-	 * pipeline needs, since a form is what selects a title set (§2.2). Until then no shipped set
-	 * matches this id and every generated work comes out untitled, which is a legal and designed
-	 * state (§2.2) rather than a broken one: an untitled work degrades to no title, never to a wrong
-	 * one.
-	 */
-	public static final Identifier MANUSCRIPT =
-			Identifier.fromNamespaceAndPath("dwarfcraft", "manuscript");
-
 	private final WorkIds ids;
+
+	/**
+	 * Where the id of the book a copy makes comes from (Artifacts §8.1).
+	 *
+	 * <p>Allocated here, at the act, and minted into a record at the freeze — the same split every
+	 * other worldgen record uses (§S3.4), and the reason the event can name the object it produced
+	 * without this class knowing what an artifact record looks like.
+	 */
+	private final ObjectIds objects;
+
 	private final Titles titles;
 	private final Judge judge;
-	private final int desiredCopies;
+	private final Forms forms;
+	private final References references;
+	private final Agendas agendas;
 
 	private final Map<WorkId, WrittenContent> works = new LinkedHashMap<>();
 
@@ -64,42 +65,48 @@ public final class RegionLibrary implements Library {
 	private final List<CompositionEvent> compositionLog = new ArrayList<>();
 
 	/**
-	 * What each place holds and how many of each. The whole of a library: ids and counts (§2.4).
+	 * What each place holds: a set of work ids, deduplicated and ordered (§2.4).
 	 *
 	 * <p>Derived from the log rather than a second record of it — every write here happens beside the
 	 * event that caused it, and a rebuild from {@link #copyEvents()} plus the compositions would
-	 * produce it again. It exists so that "is this place short of that work" is a probe rather than a
-	 * fold over three centuries of events, which is what keeps a site's year O(1).
+	 * produce it again. It exists so that "does this place have that work" is a probe rather than a
+	 * fold over three centuries of events.
+	 *
+	 * <p><b>How many copies are here is not stored beside it.</b> {@link #copies(WorkId, SiteId)}
+	 * folds the logs, because a tally kept here would be a second answer to a question the events
+	 * already settle, and it is the one that would go wrong. The shelf answers what a place has; the
+	 * log answers how much of it.
 	 */
-	private final Map<SiteId, Map<WorkId, Integer>> holdings = new LinkedHashMap<>();
+	private final Holdings holdings = new Holdings();
 
-	public RegionLibrary(WorkIds ids, Titles titles, Judge judge) {
-		this(ids, titles, judge, Library.DESIRED_COPIES);
+	/**
+	 * A library whose works are about nothing: a scope with no event log and no knowledge records to
+	 * choose a subject from (§2.4). What every caller that is not about aboutness wants.
+	 */
+	public RegionLibrary(WorkIds ids, ObjectIds objects, Titles titles, Judge judge, Forms forms) {
+		this(ids, objects, titles, judge, forms, References.none(), Agendas.none());
 	}
 
-	/** The same library wanting a different number of each work. Tuning, and what tests vary. */
-	public RegionLibrary(WorkIds ids, Titles titles, Judge judge, int desiredCopies) {
+	/** A library whose works argue nothing: a scope with no value registry to draw from (§2.4). */
+	public RegionLibrary(WorkIds ids, ObjectIds objects, Titles titles, Judge judge, Forms forms,
+			References references) {
+		this(ids, objects, titles, judge, forms, references, Agendas.none());
+	}
+
+	public RegionLibrary(WorkIds ids, ObjectIds objects, Titles titles, Judge judge, Forms forms,
+			References references, Agendas agendas) {
 		this.ids = Objects.requireNonNull(ids, "ids");
+		this.objects = Objects.requireNonNull(objects, "objects");
 		this.titles = Objects.requireNonNull(titles, "titles");
 		this.judge = Objects.requireNonNull(judge, "judge");
-
-		if (desiredCopies < 1) {
-			throw new IllegalArgumentException("a library wanting " + desiredCopies + " copies of "
-					+ "what it knows wants the works it holds not to exist");
-		}
-
-		this.desiredCopies = desiredCopies;
+		this.forms = Objects.requireNonNull(forms, "forms");
+		this.references = Objects.requireNonNull(references, "references");
+		this.agendas = Objects.requireNonNull(agendas, "agendas");
 	}
 
 	@Override
 	public Collection<WorkId> held(SiteId site) {
-		return List.copyOf(holdings.getOrDefault(Objects.requireNonNull(site, "site"), Map.of())
-				.keySet());
-	}
-
-	@Override
-	public int desiredCopies() {
-		return desiredCopies;
+		return holdings.at(site);
 	}
 
 	@Override
@@ -112,10 +119,10 @@ public final class RegionLibrary implements Library {
 		}
 
 		// One draw over everything the region has written, not over what this place already holds:
-		// a library wants two of what it knows of, and knowing of something it has no copy of is
-		// what makes the first copy travel (§2.4).
-		WorkId work = known.get(random.nextInt(known.size()));
-		return copies(work, site) < desiredCopies ? Optional.of(work) : Optional.empty();
+		// drawing something it has no copy of is what makes the first copy travel (§2.4). Handed back
+		// whatever the place already has of it — the generation clock has no desired count to refuse
+		// against (D8b), so a place with one copy of everything spends its year making a second.
+		return Optional.of(known.get(random.nextInt(known.size())));
 	}
 
 	@Override
@@ -129,6 +136,15 @@ public final class RegionLibrary implements Library {
 					+ practice + " before; a tally of works is not a signed quantity");
 		}
 
+		// Before an id is taken, because §2.4's refusal is a work that never existed rather than one
+		// that was started: an ordinal burned on an author the composer then declined would leave a
+		// gap in the region's work space that nothing wrote and nothing explains.
+		Optional<Identifier> form = forms.form(author, random);
+
+		if (form.isEmpty()) {
+			return Optional.empty();
+		}
+
 		Optional<WorkId> allocated = ids.next();
 
 		if (allocated.isEmpty()) {
@@ -136,9 +152,18 @@ public final class RegionLibrary implements Library {
 		}
 
 		WorkId id = allocated.get();
-		WrittenContent content = new WrittenContent(id, titles.title(year, random),
-				Optional.of(author), MANUSCRIPT, List.of(), site, year,
-				judge.judge(practice, year, random));
+
+		// Before the title, because the title is generated from the chosen reference (§2.2) — and
+		// stated here as an order of statements only because the signature already refuses the other
+		// order. The form goes in because §2.4 ties the subject to the discipline it was derived from,
+		// and drawing the form first is what turns that into an argument rather than an ordering.
+		List<ContentReference> about = references.about(author, form.get(), random);
+
+		// After the title and not before it: what a work argues is not what it is about, and a title
+		// drawn from an agenda would give a real title to a work with no subject (§2.4, Agendas).
+		WrittenContent content = new WrittenContent(id, titles.title(form.get(), about, year, random),
+				Optional.of(author), form.get(), agendas.arguing(about, author, form.get(), random),
+				site, year, judge.judge(practice, year, random));
 
 		works.put(id, content);
 		known.add(id);
@@ -147,7 +172,7 @@ public final class RegionLibrary implements Library {
 		// Writing it is what puts the first copy on the shelf, and it is the copy §2.1 says every
 		// count starts from. No event: composing is not copying, and logging one here would make
 		// every work born already wanted.
-		holdings.computeIfAbsent(site, at -> new LinkedHashMap<>()).merge(id, 1, Integer::sum);
+		holdings.add(site, id);
 		return Optional.of(content);
 	}
 
@@ -169,11 +194,22 @@ public final class RegionLibrary implements Library {
 
 		// Anonymous, because a generation copy is a year of a place's scribes and the pass has no
 		// person to name (§2.4). The live clock's copy carries a hand; this one carries a town.
-		copyLog.add(CopyEvent.atSite(work, site, year));
+		//
+		// And the book it made, which is an object of its own (Artifacts §8.1) rather than another
+		// printing of the one that was copied. The id is taken here because this is where the act
+		// is; what it names does not exist until the freeze mints a record under it, which is the
+		// same order composition takes for a work.
+		// Empty when this scope was shipped no object register: the act happened and is logged, and
+		// what it made is a book nothing can name, which §1.0.1 says is no object rather than a
+		// nameless one. Same degradation as an untitled work in a scope with no title sets.
+		copyLog.add(objects.next()
+				.map(object -> CopyEvent.atSite(work, site, year, object))
+				.orElseGet(() -> CopyEvent.atSite(work, site, year)));
 
 		// The copy stays where it was made, and a place copying something it had never held is how a
-		// work spreads between the sites of a region without anything modelling a courier.
-		holdings.computeIfAbsent(site, at -> new LinkedHashMap<>()).merge(work, 1, Integer::sum);
+		// work spreads between the sites of a region without anything modelling a courier. A second
+		// copy of something already here adds no entry: the shelf says what is here, not how much.
+		holdings.add(site, work);
 	}
 
 	@Override
@@ -204,7 +240,30 @@ public final class RegionLibrary implements Library {
 	public int copies(WorkId work, SiteId site) {
 		Objects.requireNonNull(work, "work");
 		Objects.requireNonNull(site, "site");
-		return holdings.getOrDefault(site, Map.of()).getOrDefault(work, 0);
+
+		if (!works.containsKey(work)) {
+			return 0;
+		}
+
+		// The same fold as the flat count, over a narrower slice: composing put the first copy here
+		// (§2.1), and every copy event here adds one. Over the logs rather than off the shelf,
+		// because the shelf is a set — it says this place has the book, and how many is what the
+		// events say. Two structures answering it is what §2.4 refuses.
+		int copies = 0;
+
+		for (CompositionEvent event : compositionLog) {
+			if (event.work().equals(work) && event.site().equals(site)) {
+				copies++;
+			}
+		}
+
+		for (CopyEvent event : copyLog) {
+			if (event.work().equals(work) && event.site().equals(site)) {
+				copies++;
+			}
+		}
+
+		return copies;
 	}
 
 	@Override
@@ -212,9 +271,15 @@ public final class RegionLibrary implements Library {
 		return List.copyOf(copyLog);
 	}
 
-	/** Where a work is held, and how many of it. For the commit stage and for the placement pass. */
-	public Map<SiteId, Map<WorkId, Integer>> holdings() {
-		return Map.copyOf(holdings);
+	/**
+	 * Which works each place holds. For the commit stage and for the placement pass.
+	 *
+	 * <p>Ordered throughout rather than {@code Map.copyOf} or {@code Set.copyOf}, whose iteration
+	 * order is salted per JVM run: a caller installing these would otherwise write one region's
+	 * shelves in a different order in every process that founded it (§S7.7).
+	 */
+	public Map<SiteId, NavigableSet<WorkId>> holdings() {
+		return holdings.bySite();
 	}
 
 	/** Allocates ids for works this region writes. A region's scratch buffer is one of these. */
@@ -222,5 +287,28 @@ public final class RegionLibrary implements Library {
 	public interface WorkIds {
 		/** The next id, or empty if this scope cannot name any more works. */
 		Optional<WorkId> next();
+	}
+
+	/**
+	 * Allocates ids for the objects this region's copying makes (Artifacts §8.1). A region's scratch
+	 * buffer is one of these too.
+	 *
+	 * <p>Empty means something different here than it does on {@link WorkIds}. A work comes back empty
+	 * when a scope has run out of room to name one, and the composition does not happen; a copy has
+	 * already happened by the time this is asked, so empty means the act made a book this world has
+	 * no register to name — and the copy still counts.
+	 */
+	@FunctionalInterface
+	public interface ObjectIds {
+		/**
+		 * The next id in this region's own ordinal space, or empty for a scope that cannot name an
+		 * object at all. Allocating is not minting.
+		 */
+		Optional<ArtifactId> next();
+
+		/** A scope with nothing to name objects out of. Its copying makes books nobody can refer to. */
+		static ObjectIds none() {
+			return Optional::empty;
+		}
 	}
 }

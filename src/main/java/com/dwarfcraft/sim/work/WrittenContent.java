@@ -118,7 +118,7 @@ public record WrittenContent(
 
 	/**
 	 * Whether anything titled this work. Not every written thing is titled — a form matching no
-	 * text set gets no title at all, by design (§2.2), and letters and dialogs ship that way.
+	 * text set gets no title at all, by design (§2.2), and letters ship that way.
 	 */
 	public boolean isTitled() {
 		return title.isPresent();

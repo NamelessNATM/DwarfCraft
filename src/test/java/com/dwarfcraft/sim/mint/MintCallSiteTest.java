@@ -33,21 +33,23 @@ class MintCallSiteTest {
 	private static final Path MAIN = Path.of("src/main/java");
 	private static final Path TRIGGER = MAIN.resolve("com/dwarfcraft/sim/profession");
 	private static final Path QUOTA = MAIN.resolve("com/dwarfcraft/sim/quota");
+	private static final Path BIRTH = MAIN.resolve("com/dwarfcraft/sim/birth");
 
 	/**
-	 * <b>Two doors, named (§A6.4).</b> The mint takes a token, each token is built in exactly one
-	 * place, and those two places are the whole set of code that can call {@code FigureLedger.mint}
-	 * at all — everything else in the mod is in this test's position, able to name the types and
-	 * unable to make one.
+	 * <b>Three doors, named (§A6.4, §7.1).</b> The mint takes a token, each token is built in exactly
+	 * one place, and those three places are the whole set of code that can call
+	 * {@code FigureLedger.mint} at all — everything else in the mod is in this test's position, able
+	 * to name the types and unable to make one.
 	 *
-	 * <p>§S3.2 originally said one door, and the amendment is deliberate rather than a loophole. A
-	 * quota actor is not somebody who took a profession: there is no workstation and no claim, so
-	 * routing them through profession-taking would have kept the rule's letter by writing something
-	 * untrue into the ledger. What the rule protects is that the ways the world produces people are
-	 * few, named and enumerated here — and a third one still fails this test.
+	 * <p>§S3.2 originally said one door, and each amendment is deliberate rather than a loophole. A
+	 * quota actor is not somebody who took a profession: there is no workstation and no claim. A
+	 * newborn is neither — nobody claimed anything and no floor was short. Routing either through
+	 * profession-taking would have kept the rule's letter by writing something untrue into the
+	 * ledger. What the rule protects is that the ways the world produces people are few, named and
+	 * enumerated here — and a fourth one still fails this test.
 	 */
 	@Test
-	void theMintsArgumentsAreBuiltOnlyByTheTwoDoors() {
+	void theMintsArgumentsAreBuiltOnlyByTheThreeDoors() {
 		assertEquals(
 				Set.of("ProfessionMint.java"),
 				filesMatching(Pattern.compile("ProfessionTaken\\.of\\(")),
@@ -57,15 +59,56 @@ class MintCallSiteTest {
 				Set.of("QuotaMint.java"),
 				filesMatching(Pattern.compile("QuotaTopUp\\.of\\(")),
 				"something other than the quota top-up can call the mint (§A6.4)");
+
+		assertEquals(
+				Set.of("QuotaMint.java"),
+				filesMatching(Pattern.compile("QuotaTopUp\\.outOfTheWilds\\(")),
+				"something other than the quota top-up can mint a figure nobody pays for (§A6.5)");
+
+		assertEquals(
+				Set.of("BirthMint.java"),
+				filesMatching(Pattern.compile("Birth\\.of\\(")),
+				"something other than the birth mint can claim a child was born and mint on it "
+						+ "(§7.1)");
 	}
 
 	/**
-	 * And the doors themselves are two. This is the test that fails when a third appears: a new
+	 * <b>The shape of mint that debits nothing, pinned to the beasts on the quota door (§A6.5).</b> A
+	 * body out of the wilds leaves no headcount because it was never in one — and the value of
+	 * saying so is exactly the value of this test, because the same call with a civilized draft is a
+	 * person the world produced for free. It is the second door's second factory rather than a door
+	 * of its own: the event is the same one, a region under its floor, and only who pays differs.
+	 *
+	 * <p>The birth door debits nothing either (§7.1) and is not pinned here, because there is
+	 * nothing to pin: it takes no site, so the free mint is the only mint it can express and a
+	 * paying one is not a call somebody could write. What guards it is
+	 * {@link #thereAreExactlyThreeDoorsIntoTheMint} — and the single {@code debitPopulation} call
+	 * below, which is what makes both free doors free by the same line of code rather than by two
+	 * that can drift.
+	 */
+	@Test
+	void nothingButABeastIsMintedWithoutAHeadcountToPayForIt() {
+		assertEquals(
+				Set.of("LedgerActorMint.java", "RegionCommitter.java"),
+				filesMatching(Pattern.compile("\\.rousedFromTheWilds\\(")),
+				"something other than the two quota recruiters mints a figure nobody pays for "
+						+ "(§A6.5)");
+
+		String ledger = read(MAIN.resolve("com/dwarfcraft/sim/figure/FigureLedger.java"));
+
+		assertEquals(1,
+				Pattern.compile("debitPopulation\\(").matcher(ledger).results().count(),
+				"the ledger debits a site's population in more than one place; the branch that "
+						+ "skips it for a beast is only safe while there is one (§S3.4, §A6.5)");
+	}
+
+	/**
+	 * And the doors themselves are three. This is the test that fails when a fourth appears: a new
 	 * capability type accepted by the mint has to be added here, which is the review that a new way
 	 * for the world to produce people deserves.
 	 */
 	@Test
-	void thereAreExactlyTwoDoorsIntoTheMint() {
+	void thereAreExactlyThreeDoorsIntoTheMint() {
 		String ledger = read(MAIN.resolve("com/dwarfcraft/sim/figure/FigureLedger.java"));
 		List<String> accepted = Pattern.compile("public Figure mint\\((\\w+) ").matcher(ledger)
 				.results()
@@ -73,8 +116,8 @@ class MintCallSiteTest {
 				.sorted()
 				.toList();
 
-		assertEquals(List.of("ProfessionTaken", "QuotaTopUp"), accepted,
-				"the mint accepts a token that is not one of the two named doors (§A6.4)");
+		assertEquals(List.of("Birth", "ProfessionTaken", "QuotaTopUp"), accepted,
+				"the mint accepts a token that is not one of the three named doors (§A6.4, §7.1)");
 	}
 
 	/** Each door is called from the places that own its trigger, and from nowhere else. */
@@ -161,6 +204,26 @@ class MintCallSiteTest {
 				Set.of("ActorDrafts.java", "ActorMint.java", "ActorQuota.java",
 						"LedgerActorMint.java", "QuotaMint.java", "QuotaTopUp.java", "Quotas.java"),
 				names(QUOTA));
+	}
+
+	/**
+	 * The same review for the third door's package (§7.1). Membership here is minting rights too,
+	 * and this package is the one where that is easiest to forget: most of what lives in it is the
+	 * sweep and its booking store, which mint nothing and read like ordinary simulation. A file
+	 * added beside {@link com.dwarfcraft.sim.birth.Birth} can build the token whatever it was added
+	 * for.
+	 */
+	@Test
+	void onlyTheBirthDoorLivesInTheBirthPackage() {
+		assertEquals(
+				Set.of("Birth.java", "BirthEnrolment.java", "BirthMint.java", "BirthQuota.java",
+						"Conception.java", "ConceptionBook.java", "ConceptionQueue.java",
+						"ConceptionQueueData.java", "ConceptionQueueStorage.java",
+						"Conceptions.java", "Expectant.java", "Midwife.java", "Newborn.java",
+						"Pregnancies.java", "Pregnancy.java", "PregnancyBook.java",
+						"PregnancyQueue.java", "PregnancyQueueData.java",
+						"PregnancyQueueStorage.java"),
+				names(BIRTH));
 	}
 
 	/** Every {@code .java} under {@code src/main/java} whose text matches, by file name. */

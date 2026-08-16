@@ -1,4 +1,6 @@
 {
   "form": "dwarfcraft:noun",
-  "glue": "the"
+  "glue": "the",
+  "group": "dwarfcraft:descriptive",
+  "attach": "-"
 }

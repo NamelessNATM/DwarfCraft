@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.legends;
 import com.dwarfcraft.sim.ethics.Cultures;
 import com.dwarfcraft.sim.ethics.EthicLayer;
 import com.dwarfcraft.sim.figure.FigureBook;
+import com.dwarfcraft.sim.figure.LinkKind;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.id.CivId;
@@ -86,10 +87,10 @@ public record Legends(List<FamousWork> works, List<Author> authors, List<Bond> b
 		Set<FigureId> known = new HashSet<>();
 
 		for (Relationship relationship : relations.all()) {
-			bonds.add(new Bond(relationship.first(), relationship.second(), relationship.kind(),
+			bonds.add(new Bond(relationship.from(), relationship.to(), relationship.kind(),
 					relationship.since()));
-			known.add(relationship.first());
-			known.add(relationship.second());
+			known.add(relationship.from());
+			known.add(relationship.to());
 		}
 
 		List<DriftedCulture> drifted = new ArrayList<>();
@@ -160,8 +161,7 @@ public record Legends(List<FamousWork> works, List<Author> authors, List<Bond> b
 	}
 
 	/** Two people who know each other, and since when. */
-	public record Bond(FigureId first, FigureId second, net.minecraft.resources.Identifier kind,
-			int since) {
+	public record Bond(FigureId first, FigureId second, LinkKind kind, int since) {
 	}
 
 	/** A culture holding at least one stance its civilization's baseline does not (§E3). */

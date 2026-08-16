@@ -7,6 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.actor.ActorCategories;
 import com.dwarfcraft.sim.actor.ActorRosterData;
+import com.dwarfcraft.sim.birth.Conception;
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.Pregnancy;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import com.dwarfcraft.sim.claim.Claim;
 import com.dwarfcraft.sim.claim.ClaimLedger;
 import com.dwarfcraft.sim.claim.ClaimLedgerData;
@@ -24,11 +30,15 @@ import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.history.Civilization;
 import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.history.WorldHistoryData;
+import com.dwarfcraft.sim.event.Event;
+import com.dwarfcraft.sim.event.EventLog;
 import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.EventId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.knowledge.KnowledgeFlags;
@@ -37,11 +47,15 @@ import com.dwarfcraft.sim.journal.JournalData;
 import com.dwarfcraft.sim.journal.JournalNote;
 import com.dwarfcraft.sim.knowledge.KnowledgePoolData;
 import com.dwarfcraft.sim.knowledge.ShippedKnowledge;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
+import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.profession.ProfessionMint;
+import com.dwarfcraft.sim.race.VillagerRaceData;
 import com.dwarfcraft.sim.region.RegionStateData;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.skeleton.Skeleton;
@@ -60,9 +74,14 @@ import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
 import com.dwarfcraft.sim.work.ReadershipData;
+import com.dwarfcraft.sim.work.SubjectPoolData;
 import com.dwarfcraft.sim.work.WrittenContent;
 import com.dwarfcraft.sim.sizing.WorldShape;
 import com.dwarfcraft.sim.work.Judgement;
+import com.dwarfcraft.sim.figure.LinkKind;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
+import com.dwarfcraft.sim.figure.Relationship;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -84,6 +103,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -163,9 +183,11 @@ class DerivedOverrideStorageTest {
 		List<Class<?>> persisted = List.of(Figure.class, FigureLedgerData.class,
 				TombstoneLedgerData.class, ClaimLedgerData.class, ContentLedgerData.class,
 				CopyLedgerData.class, ReadershipData.class, KnowledgePoolData.class,
+				SubjectPoolData.class,
 				PopulationPoolData.class, RegionStateData.class, RegionSeedData.class, Skeleton.class,
 				ActorRosterData.class, WorldHistoryData.class, ArtifactLedgerData.class,
-				JournalData.class);
+				JournalData.class, RelationLedgerData.class, Relationship.class,
+				MarriageQueueData.class, PendingMarriage.class);
 
 		List<Class<?>> derived = List.of(EthicLayer.class, ValueProfile.class);
 
@@ -287,10 +309,21 @@ class DerivedOverrideStorageTest {
 
 		ArtifactLedgerData proxies = new ArtifactLedgerData();
 		new ArtifactLedger(proxies)
-				.register(WorldgenProxyMint.forWorldgen(poem, ArtifactId.of(REGION, 0)));
+				.register(WorldgenProxyMint.forWorldgen(poem, ArtifactId.of(REGION, 0), (site, year) -> 2));
 
 		RegionSeedData seeds = new RegionSeedData();
 		seeds.pin(-3, 42, SEED);
+
+		// And who they are to each other (§5.2). Populated with a kin link and a symmetric one,
+		// because an empty store would pass the byte check for the wrong reason — "what this figure
+		// is to that one" is exactly the shape a per-figure stance would be smuggled in as.
+		RelationLedgerData relations = new RelationLedgerData();
+		RelationLedger web = new RelationLedger(relations);
+
+		for (int ordinal = 2; ordinal < FIGURES; ordinal++) {
+			web.relate(FigureId.of(REGION, ordinal), LinkKind.MOTHER, FigureId.of(REGION, 0), 1102);
+			web.relate(FigureId.of(REGION, ordinal), LinkKind.FRIEND, FigureId.of(REGION, 1), 1103);
+		}
 
 		Map<String, String> stores = new LinkedHashMap<>();
 		stores.put("figures", encode(FigureLedgerData.CODEC, figures));
@@ -319,6 +352,20 @@ class DerivedOverrideStorageTest {
 		stores.put("readership", encode(ReadershipData.CODEC, readership));
 		stores.put("knowledge_pools", encode(KnowledgePoolData.CODEC, knowledge));
 
+		// And what each of them has to write about (§2.4). Populated with a log everybody qualifies
+		// for, because an empty pool would pass the byte check for the wrong reason — a cache keyed
+		// by figure is exactly where a stance derived once and kept would be put.
+		SubjectPoolData subjects = new SubjectPoolData();
+		EventLog everythingThatHappened = EventLog.of(List.of(
+				new Event(EventId.of(REGION, 0), id("battle"), 1100, 90, List.of()),
+				new Event(EventId.of(REGION, 1), id("razing"), 1101, 40, List.of())));
+
+		for (int ordinal = 0; ordinal < FIGURES; ordinal++) {
+			subjects.advance(FigureId.of(REGION, ordinal), everythingThatHappened, event -> true);
+		}
+
+		stores.put("subject_pools", encode(SubjectPoolData.CODEC, subjects));
+
 		// And where they were told it (§2.5). Populated with both halves for the same reason the two
 		// above are: the notes half is free text a player typed, which is the one field in the whole
 		// save that could carry any word at all, so an empty one would pass this scan by holding
@@ -336,6 +383,46 @@ class DerivedOverrideStorageTest {
 
 		stores.put("journals", encode(JournalData.CODEC, journals));
 		stores.put("artifacts", encode(ArtifactLedgerData.CODEC, proxies));
+		stores.put("relations", encode(RelationLedgerData.CODEC, relations));
+
+		// And who has been promised to whom (§3.1). Populated for the reason the link store is: a
+		// match is the one record in the save that is about a pair and not yet about a fact, which is
+		// exactly the shape "how these two feel about each other" would arrive as.
+		MarriageQueueData betrothals = new MarriageQueueData();
+		MarriageQueue queue = new MarriageQueue(betrothals);
+
+		for (int ordinal = 2; ordinal < FIGURES; ordinal++) {
+			queue.schedule(PendingMarriage.inTheComingYear(FigureId.of(REGION, ordinal),
+					FigureId.of(REGION, 1), 1103));
+		}
+
+		stores.put("betrothals", encode(MarriageQueueData.CODEC, betrothals));
+
+		// And who has been booked a child (§4.3). Populated for the same reason, and it is the
+		// newest store of the pair — so a derived fact that leaked into a save would most plausibly
+		// arrive here, on a record that already names two people and a year.
+		ConceptionQueueData booked = new ConceptionQueueData();
+		ConceptionQueue conceptions = new ConceptionQueue(booked);
+
+		for (int ordinal = 2; ordinal < FIGURES; ordinal++) {
+			conceptions.book(Conception.inTheComingYear(FigureId.of(REGION, ordinal),
+					FigureId.of(REGION, 1), 1103));
+		}
+
+		stores.put("conceptions", encode(ConceptionQueueData.CODEC, booked));
+
+		// And who is expecting (§4.3). The newest of the three and the one with the most to leak: it
+		// is the only queue row that carries a value copied off a figure — the father's genes — so a
+		// personality, an orientation or a death year riding along with the snapshot would land here.
+		PregnancyQueueData expecting = new PregnancyQueueData();
+		PregnancyQueue pregnancies = new PregnancyQueue(expecting);
+
+		for (int ordinal = 2; ordinal < FIGURES; ordinal++) {
+			pregnancies.conceive(Pregnancy.inTheComingYear(FigureId.of(REGION, ordinal),
+					FigureId.of(REGION, 1), Genome.EMPTY, 1103));
+		}
+
+		stores.put("pregnancies", encode(PregnancyQueueData.CODEC, expecting));
 		stores.put("region_seeds", encode(RegionSeedData.CODEC, seeds));
 		stores.put("region_state", encode(RegionStateData.CODEC, new RegionStateData()));
 		WorldHistoryData history = new WorldHistoryData();
@@ -350,6 +437,18 @@ class DerivedOverrideStorageTest {
 		// the pre-history dial is exactly the sort of world-scale record a per-figure stance table
 		// would be attached to.
 		stores.put("world_age", encode(WorldAge.CODEC, new WorldAge(300)));
+
+		// What each live villager is (§9.1). Populated rather than encoded empty, because a table
+		// keyed to a person and holding one id about them is the shape a stored stance would take
+		// if it ever escaped the derivation — and a race id is a legal one, so the scan has to see
+		// what a full row looks like.
+		VillagerRaceData villagers = new VillagerRaceData();
+
+		for (int ordinal = 0; ordinal < FIGURES; ordinal++) {
+			villagers.assign(new UUID(SEED, ordinal), DWARF);
+		}
+
+		stores.put("villager_races", encode(VillagerRaceData.CODEC, villagers));
 		return stores;
 	}
 
@@ -359,7 +458,8 @@ class DerivedOverrideStorageTest {
 
 	private static FigureDraft draft(int ordinal) {
 		return FigureDraft.living(FigureId.of(REGION, ordinal), NAME, DWARF, 1102,
-				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN), Optional.empty());
+				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN),
+				Genome.EMPTY);
 	}
 
 	private static List<Path> sources() {

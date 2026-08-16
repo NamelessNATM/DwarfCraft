@@ -1,14 +1,24 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.DeedCounts;
-import com.dwarfcraft.sim.figure.Figure;
+import com.dwarfcraft.sim.figure.Deeds;
+import com.dwarfcraft.sim.figure.Descent;
+import com.dwarfcraft.sim.figure.ShippedCounters;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
@@ -26,6 +36,9 @@ import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
 import com.dwarfcraft.sim.region.GeneratedRegion.PendingFigure;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
+import com.dwarfcraft.sim.figure.RelationBook;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
 
 import net.minecraft.resources.Identifier;
 
@@ -65,13 +78,26 @@ class LineageClosureTest {
 
 	private static final int VILLAGERS = 400;
 
+	/** The registry the filter reads. Loaded once: {@code leftATrace} asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
+
 	private final PopulationPoolData pools = new PopulationPoolData();
 	private final FigureLedger ledger = new FigureLedger(new FigureLedgerData(),
 			new TombstoneLedgerData(), new PooledRegionStorage(pools));
 	private final ContentLedger content = new ContentLedger(new ContentLedgerData());
 	private final RegionCommitter committer = new RegionCommitter(ledger, content,
 			new CopyLedger(content, new CopyLedgerData()),
-			new ArtifactLedger(new ArtifactLedgerData()), pools);
+			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
+			new MarriageQueue(new MarriageQueueData()),
+			new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools,
+			NotabilityFilter.declaredBy(() -> DECLARED));
+
+	/**
+	 * The pass's web of links, which is where descent is and the only place it is (§5.2). Every
+	 * region built here carries it, because the closure and the ancestry check both read it.
+	 */
+	private final RelationBook descent = new RelationBook();
 
 	/**
 	 * Twenty families, six generations deep, of whom only the last generation is alive and nobody
@@ -138,9 +164,11 @@ class LineageClosureTest {
 	}
 
 	/**
-	 * The pass cannot produce a lineage it does not produce the ancestors for. Parentage is only set
+	 * The pass cannot produce a lineage it does not produce the ancestors for. A parent link is only written
 	 * when both parents were figures (§S3.2), so a parent nobody has is a defect in the pass — it
 	 * fails loudly, and before anything is installed.
+	 *
+	 * <p>Read off the region's own links now that descent is nowhere else (§5.2).
 	 */
 	@Test
 	void aLineageThatWouldResolveToNothingIsRefusedAndInstallsNothing() {
@@ -218,23 +246,21 @@ class LineageClosureTest {
 
 	private GeneratedRegion region(List<PendingFigure> figures) {
 		return new GeneratedRegion(HOME, REGION, true, OptionalInt.of(300),
-			List.of(new SiteDraft(SITE, 1000, List.of(new Headcount(DWARF, VILLAGERS)))), figures);
+			List.of(new SiteDraft(SITE, 1000, List.of(new Headcount(DWARF, VILLAGERS)))), figures,
+			List.of(), List.of(), List.of(), descent.all());
 	}
 
-	/** Every ancestor of {@code draft}, transitively, within the batch that produced it. */
-	private static Set<FigureId> ancestryOf(FigureDraft draft, Map<FigureId, FigureDraft> byId) {
+	/**
+	 * Every ancestor of {@code draft}, transitively, within the batch that produced it — walked over
+	 * the links, because a draft says nothing about who it was born to (§5.2).
+	 */
+	private Set<FigureId> ancestryOf(FigureDraft draft, Map<FigureId, FigureDraft> byId) {
 		Set<FigureId> ancestors = new HashSet<>();
 		Deque<FigureDraft> pending = new ArrayDeque<>();
 		pending.add(draft);
 
 		while (!pending.isEmpty()) {
-			Optional<Figure.Parentage> parentage = pending.removeFirst().parentage();
-
-			if (parentage.isEmpty()) {
-				continue;
-			}
-
-			for (FigureId parent : List.of(parentage.get().mother(), parentage.get().father())) {
+			for (FigureId parent : Descent.parents(descent, pending.removeFirst().id())) {
 				if (ancestors.add(parent) && byId.containsKey(parent)) {
 					pending.add(byId.get(parent));
 				}
@@ -246,19 +272,19 @@ class LineageClosureTest {
 
 	private static FigureDraft living(RegionId region, int ordinal) {
 		return FigureDraft.living(FigureId.of(region, ordinal), NAME, DWARF, 100, MASON,
-			Optional.of(SITE), Optional.empty());
+			Optional.of(SITE), Genome.EMPTY);
 	}
 
 	private static FigureDraft dead(RegionId region, int ordinal) {
 		return new FigureDraft(FigureId.of(region, ordinal), NAME, DWARF, 100, OptionalInt.of(160),
-			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), Optional.empty(),
-			DeedCounts.EMPTY);
+			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE),
+			DeedCounts.EMPTY, Genome.EMPTY);
 	}
 
-	private static FigureDraft descendant(FigureDraft draft, FigureId mother, FigureId father) {
-		return new FigureDraft(draft.id(), draft.name(), draft.race(), draft.birthYear(),
-			draft.deathYear(), draft.deathCause(), draft.profession(), draft.homeSite(),
-			Optional.of(new Figure.Parentage(mother, father)), draft.deeds());
+	/** The draft unchanged, and its descent written where descent lives (§5.2). */
+	private FigureDraft descendant(FigureDraft draft, FigureId mother, FigureId father) {
+		Descent.record(descent, draft.id(), mother, father, draft.birthYear());
+		return draft;
 	}
 
 	private static PendingFigure pending(FigureDraft draft) {
@@ -268,15 +294,31 @@ class LineageClosureTest {
 	/** Someone the filter keeps on their own account, so a later batch can descend from them. */
 	private static PendingFigure notable(FigureDraft draft) {
 		return pending(new FigureDraft(draft.id(), draft.name(), draft.race(), draft.birthYear(),
-			draft.deathYear(), draft.deathCause(), draft.profession(), draft.homeSite(), draft.parentage(),
-			DeedCounts.of(NotabilityFilter.PLACEHOLDER_TRACES.iterator().next(), 1)));
+			draft.deathYear(), draft.deathCause(), draft.profession(), draft.homeSite(),
+			DeedCounts.of(Deeds.SLEW_BEAST, 1), Genome.EMPTY));
 	}
 
 	private static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath("dwarfcraft", path);
 	}
 
-	private record Families(List<PendingFigure> everyone, Map<FigureId, FigureDraft> byId) {
+	private class Families {
+		private final List<PendingFigure> everyone;
+		private final Map<FigureId, FigureDraft> byId;
+
+		private Families(List<PendingFigure> everyone, Map<FigureId, FigureDraft> byId) {
+			this.everyone = everyone;
+			this.byId = byId;
+		}
+
+		private List<PendingFigure> everyone() {
+			return everyone;
+		}
+
+		private Map<FigureId, FigureDraft> byId() {
+			return byId;
+		}
+
 		private boolean hasLivingDescendant(FigureDraft ancestor) {
 			for (PendingFigure figure : everyone) {
 				if (figure.draft().deathYear().isEmpty()

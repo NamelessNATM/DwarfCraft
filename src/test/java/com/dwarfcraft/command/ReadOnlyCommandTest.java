@@ -3,6 +3,8 @@ package com.dwarfcraft.command;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.sim.harness.SourceScan;
+
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -38,11 +40,31 @@ class ReadOnlyCommandTest {
 	private static final Path COMMANDS = Path.of("src/main/java/com/dwarfcraft/command");
 
 	/**
+	 * The second stated write, keyed so the scan below can let exactly this file make exactly this
+	 * call. Artifacts §1's mint takes an {@code ItemStack}, which cannot exist before a world loads —
+	 * so the mint is unreachable from the plain suite, and the only place its behaviour is exercised
+	 * at all is a subcommand on a running server.
+	 */
+	private static final String NAMES_AN_ARTIFACT = "names an artifact (§1)";
+
+	/**
+	 * The third, keyed the same way. {@code ArtifactMint.transform} takes two {@link
+	 * net.minecraft.world.item.ItemStack}s, so it is unreachable from the plain suite for the reason
+	 * the mint is, and the same subcommand is where it is walked through (§8.2).
+	 */
+	private static final String TRANSFORMS_AN_ARTIFACT = "transforms an artifact (§8.2)";
+
+	/** The one file that may make it. */
+	private static final String NAMES_ONE_THING = "DebugCommand.java";
+
+	/**
 	 * Every way the simulation's stores are written to, by the name the write is spelled with. Keyed
 	 * by what a hit would mean, so a failure names the invariant rather than the regex.
 	 */
 	private static final Map<String, Pattern> WRITES = Map.ofEntries(
 			Map.entry("mints a figure (§S3.2)", Pattern.compile("\\.mint\\(")),
+			Map.entry(NAMES_AN_ARTIFACT, Pattern.compile("ArtifactMint\\.name\\(")),
+			Map.entry(TRANSFORMS_AN_ARTIFACT, Pattern.compile("ArtifactMint\\.transform\\(")),
 			Map.entry("builds the mint's capability token (§S3.2)",
 					Pattern.compile("ProfessionTaken|ProfessionMint|WorkstationHook")),
 			Map.entry("moves a person between population tiers (§S3.4)",
@@ -74,6 +96,15 @@ class ReadOnlyCommandTest {
 			String text = read(source);
 
 			for (Map.Entry<String, Pattern> write : WRITES.entrySet()) {
+				// The stated exception, and only for the one write it is stated for: the scan still
+				// runs over the debug command for every other write there is, so it cannot grow a
+				// pin, a flush or a figure mint under cover of being the exception.
+				if ((write.getKey().equals(NAMES_AN_ARTIFACT)
+						|| write.getKey().equals(TRANSFORMS_AN_ARTIFACT))
+						&& source.getFileName().toString().equals(NAMES_ONE_THING)) {
+					continue;
+				}
+
 				Matcher matcher = write.getValue().matcher(text);
 
 				if (matcher.find()) {
@@ -123,8 +154,54 @@ class ReadOnlyCommandTest {
 	}
 
 	/**
-	 * And it does not acquire a mint by another name. E0 says minting has one door; a
-	 * {@code /dwarfcraft mint} beside it would be a second one however carefully it was written.
+	 * <b>The artifact naming subcommand is a caller of the one door, not a second one.</b>
+	 *
+	 * <p>This test used to say there was no minting subcommand at all, which was the right rule
+	 * while the mint had somewhere else to be exercised. It does not: {@link
+	 * com.dwarfcraft.sim.artifact.ArtifactMint} takes an {@code ItemStack}, a stack cannot be built
+	 * before a world loads, and {@code ModRegistries} dies on init outside a server — so §1 was
+	 * guarded by source scans and walked through by nothing. The rule that survives is the one that
+	 * was ever load-bearing: the command reaches {@code ArtifactMint.name} and stops there.
+	 *
+	 * <p>The three assertions are the whole of it. One file calls it, it calls it once, and no file
+	 * here names the flag component — that last is what keeps {@code OneMintingDoorTest}'s list of
+	 * files permitted to name {@code ModRegistries.ARTIFACT} true, and it is what makes the
+	 * difference between a caller and a door.
+	 */
+	@Test
+	void namingAnArtifactGoesThroughTheMintAndStopsThere() {
+		// Comments and string literals stripped, unlike the scans above: this one is about a
+		// component the files here are meant to explain and never touch, and a guard that fired on
+		// its own rationale would train everyone to stop writing the rationale down.
+		Pattern mint = Pattern.compile("ArtifactMint\\b");
+		Set<String> callers = new TreeSet<>();
+
+		for (Path source : sources()) {
+			if (mint.matcher(SourceScan.code(read(source))).find()) {
+				callers.add(source.getFileName().toString());
+			}
+		}
+
+		assertEquals(Set.of(NAMES_ONE_THING), callers,
+				"a second subcommand names artifacts; §1 gives the world one mint, and one caller of "
+						+ "it here is what keeps this package a window rather than a workshop");
+
+		String source = read(COMMANDS.resolve(NAMES_ONE_THING));
+
+		assertEquals(1, count(source, Pattern.compile("ArtifactMint\\.name\\(")),
+				"the naming command mints more than once");
+
+		for (Path each : sources()) {
+			assertTrue(SourceScan.code(read(each)).indexOf("ModRegistries.ARTIFACT") < 0,
+					each.getFileName() + " names the artifact flag; the flag is the mint's alone, and "
+							+ "a command that writes it is the second door this package must not be (§1)");
+		}
+	}
+
+	/**
+	 * And there is still no figure mint here. That door has a live caller already (§S3.2), so a
+	 * {@code /dwarfcraft mint} beside it would be a second one however carefully it was written —
+	 * which is exactly the argument the artifact case cannot make.
 	 */
 	@Test
 	void thereIsNoMintSubcommand() {
@@ -140,9 +217,10 @@ class ReadOnlyCommandTest {
 		String source = read(COMMANDS.resolve("DwarfCraftCommand.java"));
 		assertTrue(source.contains("Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)"),
 				"the command root is not gated at permission level 2");
-		assertEquals(2, count(source, Pattern.compile("\\.requires\\(")),
-				"a subcommand gained or lost a permission of its own; the only branch that carries one "
-						+ "is the removal §2.7 asks for, and every report is meant to sit under the root gate");
+		assertEquals(3, count(source, Pattern.compile("\\.requires\\(")),
+				"a subcommand gained or lost a permission of its own; the only branches that carry one "
+						+ "are the two that write — the removal §2.7 asks for and the naming §1's mint is "
+						+ "exercised through — and every report is meant to sit under the root gate");
 	}
 
 	/** Every subcommand E0 asks for is registered, so a rename cannot quietly drop one. */
@@ -157,7 +235,7 @@ class ReadOnlyCommandTest {
 		}
 
 		assertEquals(Set.of("dwarfcraft", "ledger", "region", "figure", "claims", "journal", "calendar",
-						"sizing", "content", "remove"),
+						"sizing", "content", "remove", "debug", "name", "transform"),
 				registered);
 	}
 

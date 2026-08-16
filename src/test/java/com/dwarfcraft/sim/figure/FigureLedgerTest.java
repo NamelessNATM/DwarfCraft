@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.ForbiddenRegionStorage;
 import com.dwarfcraft.sim.id.EventId;
 import com.dwarfcraft.sim.id.FigureId;
@@ -173,7 +174,7 @@ class FigureLedgerTest {
 		CompoundTag rewritten = (CompoundTag) FigureLedgerData.CODEC.encodeStart(NbtOps.INSTANCE, loaded)
 				.getOrThrow();
 		assertEquals(FigureLedgerData.DATA_VERSION, rewritten.getIntOr("dataVersion", 0));
-		assertEquals(List.of(1, 2, 3), FigureLedgerData.FORMAT.readableVersions());
+		assertEquals(List.of(1, 2, 3, 4, 5), FigureLedgerData.FORMAT.readableVersions());
 	}
 
 	/**
@@ -270,8 +271,8 @@ class FigureLedgerTest {
 	private static FigureDraft figure(int ordinal, OptionalInt deathYear) {
 		return new FigureDraft(FigureId.of(REGION, ordinal), NAME, DWARF, 1102, deathYear,
 				deathYear.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(),
-				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN), Optional.empty(),
-				DeedCounts.EMPTY);
+				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN),
+				DeedCounts.EMPTY, Genome.EMPTY);
 	}
 
 	private static Identifier id(String path) {

@@ -42,6 +42,91 @@ class RendererTest {
 			part("oath", "rear_compound"),
 			part("mountain", "of_x")));
 
+	/** All seven slots of §S10.6, in the order they occupy when present. */
+	private static final Name FULL_FORM = new Name(DWARVISH, PERSON, List.of(
+			part("iron", "front_compound"),
+			part("oath", "rear_compound"),
+			part("shadow", "adjective"),
+			part("iron", "adjective"),
+			part("gem", "the_x"),
+			part("anvil", "name_noun"),
+			part("mountain", "of_x")));
+
+	/**
+	 * <b>§S10.6, §S10.9.</b> A name carrying every slot renders them in slot order, in both renderers.
+	 * The walk is over the parts list, so order is what the composer put there and nothing re-sorts
+	 * it.
+	 *
+	 * <p>These two strings are §S10.9's whole spec at once: one article before the first filled slot of
+	 * {adjective, adjective, the_x, name_noun}, a space between consecutive slots, the {@code -}
+	 * between the prefix and the head noun only, {@code "of "} before the last slot — and the native
+	 * form as three space-separated groups fused with nothing inside them.
+	 */
+	@Test
+	void everySlotRendersInSlotOrder() {
+		assertEquals("Ironoath the Shadowy Iron Gem-Anvil of Mountains", english().render(FULL_FORM));
+		assertEquals("Angkadeth Eshtanangzasitostar Oddom", nativeRenderer().render(FULL_FORM));
+	}
+
+	/**
+	 * <b>§S10.16(3), the article.</b> Both adjectives filled is the case that forces grouping, and the
+	 * failure it forces is one article per slot: <i>the Shadowy the Iron the Gem the Anvil</i>. The
+	 * count is asserted rather than the string, so this fails on a second article wherever it lands.
+	 *
+	 * <p>The negative controls are the group's other entry points: with no prefix and with no
+	 * adjectives at all, the article still appears exactly once, because it belongs to the phrase
+	 * rather than to the slot that happens to carry it in the full form.
+	 */
+	@Test
+	void theArticleIsLatchedOncePerGroup() {
+		assertEquals(1, articles(english().render(FULL_FORM)));
+		assertEquals("Ironoath the Shadowy Iron Anvil of Mountains",
+				english().render(withoutSlots(FULL_FORM, "the_x")));
+		assertEquals("Ironoath the Anvil of Mountains",
+				english().render(withoutSlots(FULL_FORM, "adjective", "the_x")));
+	}
+
+	/**
+	 * <b>§S10.16(3), the hyphen.</b> It joins the prefix to the head noun and nothing else — not two
+	 * adjectives, not an adjective to the noun the prefix did not land in front of, and not the
+	 * of-phrase, which is outside the group the prefix reaches into.
+	 */
+	@Test
+	void theHyphenAppearsOnlyBetweenThePrefixAndTheHeadNoun() {
+		assertEquals("Ironoath the Shadowy Iron Gem-Anvil of Mountains", english().render(FULL_FORM));
+		assertFalse(english().render(withoutSlots(FULL_FORM, "the_x")).contains("-"),
+				"nothing but the prefix hyphenates");
+		assertFalse(english().render(withoutSlots(FULL_FORM, "name_noun")).contains("-"),
+				"a prefix with no head noun after it must not trail a hyphen onto the of-phrase");
+	}
+
+	/**
+	 * <b>§S10.16(3), the native fusion.</b> Slots 2–5 are one agglutinated token and the article, the
+	 * hyphen and the {@code of} are absent from it — they are English syntax, and a cipher emitting
+	 * them would be rendering half a name in the wrong tongue (§S10.9).
+	 *
+	 * <p><b>§S10.9: the fusion inherits the tuple's order.</b> Reversing the two adjectives in the
+	 * stored name reverses them inside the token, which is the trade Entry 5 made when every language
+	 * became a cipher over one lexicon — recorded here so it is not filed later as a defect.
+	 */
+	@Test
+	void theNativeFormFusesTheDescriptiveGroup() {
+		String rendered = nativeRenderer().render(FULL_FORM);
+
+		assertEquals("Angkadeth Eshtanangzasitostar Oddom", rendered);
+		assertEquals(2, rendered.chars().filter(character -> character == ' ').count(),
+				"three groups, so two spaces");
+		assertFalse(rendered.contains("-"));
+		assertFalse(rendered.toLowerCase(java.util.Locale.ROOT).contains(" the "));
+		assertFalse(rendered.toLowerCase(java.util.Locale.ROOT).contains(" of "));
+
+		List<Name.Part> swapped = new java.util.ArrayList<>(FULL_FORM.parts());
+		java.util.Collections.swap(swapped, 2, 3);
+
+		assertEquals("Angkadeth Angeshtanzasitostar Oddom",
+				nativeRenderer().render(new Name(DWARVISH, PERSON, swapped)));
+	}
+
 	@Test
 	void oneTupleRendersInBothRenderers() {
 		assertEquals("Ironoath of Mountains", english().render(IRONOATH));
@@ -140,6 +225,24 @@ class RendererTest {
 					slot + " is a usage flag no part of speech defines; names composed into that "
 							+ "slot would all render as bare nouns");
 		}
+	}
+
+	/** How many articles the rendered name carries, counted as words so "Theodore" is not one. */
+	private static long articles(String rendered) {
+		return java.util.Arrays.stream(rendered.split(" "))
+				.filter(word -> word.equalsIgnoreCase("the"))
+				.count();
+	}
+
+	/** The same name with some slots never drawn — an omitted slot is an absent part (§S10.6). */
+	private static Name withoutSlots(Name name, String... slots) {
+		List<Identifier> dropped = java.util.Arrays.stream(slots)
+				.map(slot -> id("dwarfcraft:" + slot))
+				.toList();
+
+		return new Name(name.language(), name.nameType(), name.parts().stream()
+				.filter(part -> !dropped.contains(part.partOfSpeech()))
+				.toList());
 	}
 
 	private static EnglishRenderer english() {

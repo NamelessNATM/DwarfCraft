@@ -27,8 +27,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * §A4: eleven stages in five phases, run in order, with the deferred ones declared as no-ops and
- * the year closed last.
+ * §A4: the shipped stages in five phases, run in order, with the deferred ones declared as no-ops
+ * and the year closed last.
  */
 class StageMachineTest {
 	private static final long SEED = 0x1234_5678_9ABC_DEF0L;
@@ -41,14 +41,15 @@ class StageMachineTest {
 	private static final List<SiteId> SITES = List.of(SiteId.of(REGION, 0), SiteId.of(REGION, 1));
 
 	@Test
-	void theShippedMachineIsTwelveStagesInFivePhases() {
+	void theShippedMachineIsEighteenStagesInFivePhases() {
 		StageMachine machine = AnnualCycle.machine();
 
-		assertEquals(12, machine.stages().size());
+		assertEquals(18, machine.stages().size());
 
 		assertEquals(List.of("build_entity_lists", "build_actor_lists", "shuffle", "quota_top_up",
-				"per_civ", "per_site", "composition", "per_religion", "actor_step",
-				"aging_and_death", "validate", "advance_year"),
+				"per_civ", "per_site", "composition", "proposal", "finalisation", "birth_sweep",
+				"conception", "birth", "per_religion", "actor_step", "aging_and_death", "widowhood", "validate",
+				"advance_year"),
 			machine.stages().stream().map(Stage::name).toList());
 
 		assertEquals(Set.of(StagePhase.values()),

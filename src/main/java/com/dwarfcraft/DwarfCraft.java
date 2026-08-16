@@ -4,12 +4,19 @@ import com.dwarfcraft.command.DwarfCraftCommand;
 import com.dwarfcraft.pregen.PreGenCommand;
 import com.dwarfcraft.pregen.PreGenGate;
 import com.dwarfcraft.registry.ModBlocks;
+import com.dwarfcraft.registry.ModEntities;
 import com.dwarfcraft.registry.ModItems;
 import com.dwarfcraft.registry.ModRegistries;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.claim.ClaimLedgerStorage;
 import com.dwarfcraft.sim.ethics.EthicsLoader;
+import com.dwarfcraft.sim.figure.CounterLoader;
+import com.dwarfcraft.sim.figure.DescentSalvage;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
+import com.dwarfcraft.sim.figure.RelationLedgerStorage;
+import com.dwarfcraft.sim.birth.ConceptionQueueStorage;
+import com.dwarfcraft.sim.birth.PregnancyQueueStorage;
+import com.dwarfcraft.sim.marriage.MarriageQueueStorage;
 import com.dwarfcraft.sim.history.WorldFounding;
 import com.dwarfcraft.sim.journal.JournalStorage;
 import com.dwarfcraft.sim.knowledge.KnowledgeLoader;
@@ -19,7 +26,10 @@ import com.dwarfcraft.sim.language.gen.LanguageGeneratorLoader;
 import com.dwarfcraft.sim.language.gen.WorldLanguages;
 import com.dwarfcraft.sim.lexicon.LexiconLoader;
 import com.dwarfcraft.sim.name.GrammarLoader;
+import com.dwarfcraft.sim.name.NameGrammarLoader;
 import com.dwarfcraft.sim.race.RaceLoader;
+import com.dwarfcraft.sim.race.VillagerRaceLifecycle;
+import com.dwarfcraft.sim.race.VillagerRaceStorage;
 import com.dwarfcraft.sim.recall.EventShapeLoader;
 import com.dwarfcraft.sim.region.RegionApproachTrigger;
 import com.dwarfcraft.sim.region.RegionPipeline;
@@ -32,6 +42,7 @@ import com.dwarfcraft.sim.work.ContentFormLoader;
 import com.dwarfcraft.sim.work.ContentLedgerStorage;
 import com.dwarfcraft.sim.work.CopyLedgerStorage;
 import com.dwarfcraft.sim.work.ReadershipStorage;
+import com.dwarfcraft.sim.work.SubjectPoolStorage;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -48,12 +59,14 @@ public class DwarfCraft implements ModInitializer {
 	private static LexiconLoader lexicon;
 	private static LanguageLoader languages;
 	private static GrammarLoader grammar;
+	private static NameGrammarLoader nameTypes;
 	private static LanguageGeneratorLoader languageGenerators;
 	private static EthicsLoader ethics;
 	private static KnowledgeLoader knowledge;
 	private static TextSetLoader textSets;
 	private static ContentFormLoader contentForms;
 	private static RaceLoader races;
+	private static CounterLoader counters;
 	private static EventShapeLoader eventShapes;
 
 	@Override
@@ -62,6 +75,7 @@ public class DwarfCraft implements ModInitializer {
 		ModRegistries.init();
 		ModBlocks.init();
 		ModItems.init();
+		ModEntities.init();
 
 		// First on the event, and it must stay first: everything below reads saved data, and reading
 		// it is what caches an empty instance over a file that failed to parse (§S6.5).
@@ -70,13 +84,31 @@ public class DwarfCraft implements ModInitializer {
 		// The global ledgers are always-resident by design (§S6.2): read them once at startup
 		// instead of letting the first resolve of a session pay for the disk hit.
 		ServerLifecycleEvents.SERVER_STARTED.register(FigureLedgerStorage::makeResident);
+		ServerLifecycleEvents.SERVER_STARTED.register(RelationLedgerStorage::makeResident);
+		ServerLifecycleEvents.SERVER_STARTED.register(MarriageQueueStorage::makeResident);
+		ServerLifecycleEvents.SERVER_STARTED.register(ConceptionQueueStorage::makeResident);
+		ServerLifecycleEvents.SERVER_STARTED.register(PregnancyQueueStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(ContentLedgerStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(CopyLedgerStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(ReadershipStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(KnowledgePoolStorage::makeResident);
+		ServerLifecycleEvents.SERVER_STARTED.register(SubjectPoolStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(JournalStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(ClaimLedgerStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(ArtifactLedgerStorage::makeResident);
+
+		// What each live villager is (§9.1). Resident with the rest because it is read on the render
+		// and lookup paths rather than on a simulation tick, and neither may pay for a disk hit.
+		ServerLifecycleEvents.SERVER_STARTED.register(VillagerRaceStorage::makeResident);
+
+		// And how a row ends (§9.1). Death drops it; conversion moves it, because curing mints a new
+		// entity for the same person and a dwarf who came back a stranger reads as data loss.
+		VillagerRaceLifecycle.register();
+
+		// After both of the ledgers it spans, and before anything asks who anybody's mother is: a
+		// save written before descent became a link carries it on the figure records, and this is
+		// where it moves into the link store (§5.2). A no-op on every world saved since.
+		ServerLifecycleEvents.SERVER_STARTED.register(DescentSalvage::migrate);
 
 		// The tier everything else reads and nothing writes (§S4.1). Generated once, at world
 		// creation; on every later start this call finds it already there and returns. The sizing
@@ -132,6 +164,11 @@ public class DwarfCraft implements ModInitializer {
 		grammar = GrammarLoader.register();
 		languageGenerators = LanguageGeneratorLoader.register();
 
+		// Which shape a name of a given kind takes (§S10.7). A third table beside those two, and
+		// keyed independently of both: a name type selects the grammar body, a category selects the
+		// word tables, and neither derives from the other (§S10.7).
+		nameTypes = NameGrammarLoader.register();
+
 		// Who lives in the world (§S3.1). A datapack table for the same reason literary forms are
 		// one: race is an id everywhere it is stored and nothing in Java branches on which it is.
 		races = RaceLoader.register();
@@ -153,6 +190,10 @@ public class DwarfCraft implements ModInitializer {
 		// the text loader: the sets it points at are checked against the resource manager, not
 		// against another listener's table, so the two have no ordering between them.
 		contentForms = ContentFormLoader.register();
+
+		// Which tallies a figure's record may be keyed by (§S8.1). A table rather than a Java set so
+		// that the names the world counts by are content, like every other id a record stores.
+		counters = CounterLoader.register();
 
 		// Which slots an event type has, and what a teller must know to speak each one (§2.3). Its
 		// own listener rather than a passenger on knowledge: the flags its gates name are checked
@@ -210,6 +251,15 @@ public class DwarfCraft implements ModInitializer {
 		return grammar;
 	}
 
+	/** The registered name type loader. Throws before mod init runs, which is a wiring bug. */
+	public static NameGrammarLoader nameTypeLoader() {
+		if (nameTypes == null) {
+			throw new IllegalStateException("name type loader requested before mod initialisation");
+		}
+
+		return nameTypes;
+	}
+
 	/** The registered language generator loader. Throws before mod init runs, a wiring bug. */
 	public static LanguageGeneratorLoader languageGeneratorLoader() {
 		if (languageGenerators == null) {
@@ -236,6 +286,15 @@ public class DwarfCraft implements ModInitializer {
 		}
 
 		return contentForms;
+	}
+
+	/** The registered counter loader. Throws before mod init runs, which is a wiring bug. */
+	public static CounterLoader counterLoader() {
+		if (counters == null) {
+			throw new IllegalStateException("counter loader requested before mod initialisation");
+		}
+
+		return counters;
 	}
 
 	/** The registered race loader. Throws before mod init runs, which is a wiring bug. */

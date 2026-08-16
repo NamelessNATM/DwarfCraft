@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
@@ -19,10 +20,22 @@ import java.util.OptionalInt;
  * mint, promises no mint, and debits nothing — which is exactly why it is safe to make public
  * (§S3.4).
  *
+ * <p>Descent is absent for the reason it is absent from {@link Figure}: a child names its parents
+ * through a link and nowhere else (§5.2). A draft that carried one would be the second source the
+ * whole of {@link Descent} exists to prevent, and it would be the one the notability cut read.
+ *
  * <p>The field list mirrors {@link Figure} rather than trimming it, because §S7.1 mints the
  * long-dead: a catch-up pass commits figures who were born, worked, did things and died centuries
  * before the player arrived, and a draft that could only describe a living newborn could not
  * express them.
+ *
+ * <p><b>{@code genes} is fixed here and not at the mint, which is the whole of §D3's storage
+ * rule.</b> A child born during a region catch-up is mixed from two parents who are drafts in the
+ * same scratch buffer and may never become records at all — six in seven are dropped by the
+ * notability cut (§S7.4). Deriving genes at the mint would mean looking those parents up in a ledger
+ * they are not in yet, and after the cut may never be in, so the child's face would depend on
+ * whether its mother happened to be notable. Mixed at the birth, stored on the person, and never
+ * asked again.
  */
 public record FigureDraft(
 		FigureId id,
@@ -33,8 +46,8 @@ public record FigureDraft(
 		Optional<Identifier> deathCause,
 		Identifier profession,
 		Optional<SiteId> homeSite,
-		Optional<Figure.Parentage> parentage,
-		DeedCounts deeds) {
+		DeedCounts deeds,
+		Genome genes) {
 	public FigureDraft {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(name, "name");
@@ -43,8 +56,8 @@ public record FigureDraft(
 		Objects.requireNonNull(deathCause, "deathCause");
 		Objects.requireNonNull(profession, "profession");
 		Objects.requireNonNull(homeSite, "homeSite");
-		Objects.requireNonNull(parentage, "parentage");
 		Objects.requireNonNull(deeds, "deeds");
+		Objects.requireNonNull(genes, "genes");
 
 		if (deathYear.isPresent() && deathYear.getAsInt() < birthYear) {
 			throw new IllegalArgumentException("figure " + id.display() + " died in "
@@ -64,9 +77,9 @@ public record FigureDraft(
 	 * who has just claimed a workstation and is being minted for it.
 	 */
 	public static FigureDraft living(FigureId id, Name name, Identifier race, int birthYear,
-			Identifier profession, Optional<SiteId> homeSite, Optional<Figure.Parentage> parentage) {
+			Identifier profession, Optional<SiteId> homeSite, Genome genes) {
 		return new FigureDraft(id, name, race, birthYear, OptionalInt.empty(), Optional.empty(),
-				profession, homeSite, parentage, DeedCounts.EMPTY);
+				profession, homeSite, DeedCounts.EMPTY, genes);
 	}
 
 	/**
@@ -89,13 +102,13 @@ public record FigureDraft(
 		}
 
 		return new FigureDraft(id, name, race, birthYear, OptionalInt.of(year), Optional.of(cause),
-				profession, homeSite, parentage, deeds);
+				profession, homeSite, deeds, genes);
 	}
 
 	/** This person with one more {@code deed} to their tally (§S8.1). */
 	public FigureDraft withDeed(Identifier deed) {
 		return new FigureDraft(id, name, race, birthYear, deathYear, deathCause, profession, homeSite,
-				parentage, deeds.plus(deed, 1));
+				deeds.plus(deed, 1), genes);
 	}
 
 	/** Their age in {@code year}, which is a subtraction and never a stored field (§A7.1). */

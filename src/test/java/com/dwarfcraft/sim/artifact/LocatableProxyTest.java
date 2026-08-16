@@ -1,5 +1,9 @@
 package com.dwarfcraft.sim.artifact;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -7,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.claim.Claim;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.claim.ClaimLedger;
 import com.dwarfcraft.sim.claim.ClaimLedgerData;
 import com.dwarfcraft.sim.claim.ClaimSubject;
@@ -27,6 +33,7 @@ import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.RegionCommitter;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionScratch;
+import com.dwarfcraft.sim.text.ShippedTextSets;
 import com.dwarfcraft.sim.title.Binding;
 import com.dwarfcraft.sim.title.TitleTuple;
 import com.dwarfcraft.sim.work.ContentLedger;
@@ -34,7 +41,13 @@ import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
 import com.dwarfcraft.sim.work.Judgement;
+import com.dwarfcraft.sim.work.SiteShelf;
 import com.dwarfcraft.sim.work.WrittenContent;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
+import com.dwarfcraft.sim.figure.ShippedCounters;
+import com.dwarfcraft.sim.region.NotabilityFilter;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -54,6 +67,9 @@ import java.util.Optional;
  * others</b> — and what the world says when asked about the rest.
  */
 class LocatableProxyTest {
+	/** The registry the notability cut reads (§S8.1). Loaded once: it asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
+
 	private static final long WORLD_SEED = 0x1234_5678_9ABC_DEF0L;
 
 	private static final RegionPos POS = new RegionPos(0, 0);
@@ -65,6 +81,13 @@ class LocatableProxyTest {
 	/** Somebody who has an opinion about where things are. */
 	private static final HolderId SCHOLAR = HolderId.of(FigureId.of(REGION, 900));
 
+	/**
+	 * A place that keeps books, so the mint's site path is the one these take. Where a new work
+	 * starts is {@code WhereaboutsTest}'s question; what is asked here is which works get a proxy at
+	 * all.
+	 */
+	private static final SiteShelf SHELVES = (site, year) -> 2;
+
 	private final PopulationPoolData pools = new PopulationPoolData();
 	private final FigureLedger figures = new FigureLedger(new FigureLedgerData(),
 			new TombstoneLedgerData(), new PooledRegionStorage(pools));
@@ -75,7 +98,11 @@ class LocatableProxyTest {
 	private final ClaimLedger beliefs = new ClaimLedger(new ClaimLedgerData());
 
 	private final RegionCommitter committer = new RegionCommitter(figures, content,
-			new CopyLedger(content, new CopyLedgerData()), artifacts, pools);
+			new CopyLedger(content, new CopyLedgerData()), artifacts, new RelationLedger(new RelationLedgerData()),
+			new MarriageQueue(new MarriageQueueData()),
+			new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools,
+			NotabilityFilter.declaredBy(() -> DECLARED));
 
 	/**
 	 * <b>The done criterion, first half.</b> A region's pass composes, and what reaches the world is
@@ -93,12 +120,12 @@ class LocatableProxyTest {
 		assertEquals(2, committer.commit(region).proxiesRecorded());
 
 		for (WrittenContent work : region.works()) {
-			Optional<ArtifactRecord> proxy = artifacts.proxyFor(work.id());
+			List<ArtifactRecord> objects = artifacts.objectsOf(work.id());
 
-			assertTrue(proxy.isPresent(), work.id().display() + " was composed by a generation pass "
-					+ "and is not findable");
-			assertEquals(work.id(), proxy.orElseThrow().proxies());
-			assertTrue(proxy.orElseThrow().item().carries(work.id()),
+			assertEquals(1, objects.size(), work.id().display() + " was composed by a generation pass "
+					+ "and is not findable as exactly one object; nothing in this fixture copies");
+			assertEquals(Optional.of(work.id()), objects.getFirst().proxies());
+			assertTrue(objects.getFirst().item().carried().orElseThrow().carries(work.id()),
 					"the proxy holds no item, so there is nothing at the place it is believed to be");
 		}
 	}
@@ -125,7 +152,7 @@ class LocatableProxyTest {
 
 		assertTrue(content.isRecorded(live.id()), "the live path did not record the work at all, so "
 				+ "the silence below is a missing book rather than an unproxied one");
-		assertEquals(Optional.empty(), artifacts.proxyFor(live.id()));
+		assertEquals(List.of(), artifacts.objectsOf(live.id()));
 		assertEquals(List.of(), artifacts.whereabouts(live.id(), beliefs));
 		assertEquals(0, artifacts.size());
 	}
@@ -137,7 +164,7 @@ class LocatableProxyTest {
 		committer.commit(region);
 
 		WorkId work = region.works().getFirst().id();
-		ArtifactId proxy = artifacts.proxyFor(work).orElseThrow().id();
+		ArtifactId proxy = artifacts.objectsOf(work).getFirst().id();
 
 		assertNotEquals(work.uuid(), proxy.uuid(), "the proxy is the work under another name, so a "
 				+ "lookup by either id would answer and the split would be decorative");
@@ -162,16 +189,34 @@ class LocatableProxyTest {
 	}
 
 	/**
-	 * Two ids for one work is two places for one book to be, and the later ask would answer from
-	 * whichever the index happened to hold. Refused rather than resolved.
+	 * <b>One work, several objects — and that used to be refused</b> (Artifacts §8.1).
+	 *
+	 * <p>The refusal was right while the only object a work could have was the manuscript that was
+	 * written: a second record naming it meant two ids had been allocated for one book, and a later
+	 * ask would have answered from whichever the index happened to hold. Copying is what made it
+	 * wrong. A copy is a wholly separate artifact carrying the same text, so a chronicle in three
+	 * libraries is three objects with three names in three places, and the question "where is this
+	 * book" stops having one answer.
+	 *
+	 * <p>What still cannot happen is two records under <em>one id</em>, which is the check that
+	 * actually caught the double allocation and is asserted by
+	 * {@link #reCommittingARegionProxiesItsWorksOnce} from the direction that matters.
 	 */
 	@Test
-	void aWorkCannotBeProxiedTwice() {
+	void aWorkIsCarriedByEveryObjectMadeOfIt() {
 		WrittenContent work = work(0);
-		artifacts.register(WorldgenProxyMint.forWorldgen(work, ArtifactId.of(REGION, 0)));
+		artifacts.register(WorldgenProxyMint.forWorldgen(work, ArtifactId.of(REGION, 0), SHELVES));
 
-		assertThrows(IllegalArgumentException.class,
-				() -> artifacts.register(WorldgenProxyMint.forWorldgen(work, ArtifactId.of(REGION, 1))));
+		ShippedTextSets.withShipped(sets -> artifacts.register(CopyMint.forWorldgen(work.id(),
+				SiteId.of(REGION, 0), 900, ArtifactId.of(REGION, 1), new ArtifactNames(sets))));
+
+		List<ArtifactRecord> objects = artifacts.objectsOf(work.id());
+
+		assertEquals(2, objects.size(), "the copy is not an object of its own");
+		assertEquals(2, objects.stream().map(ArtifactRecord::id).distinct().count(),
+			"two objects share an id");
+		assertEquals(1, objects.stream().map(ArtifactRecord::proxies).distinct().count(),
+			"the two objects do not carry the same text, so one of them is a different book");
 	}
 
 	/**
@@ -186,14 +231,14 @@ class LocatableProxyTest {
 				Identifier.fromNamespaceAndPath("dwarfcraft", "book_art"), 7, Binding.FALLBACK, 42L));
 
 		ArtifactRecord proxy = WorldgenProxyMint
-				.forWorldgen(work(0, title), ArtifactId.of(REGION, 0))
+				.forWorldgen(work(0, title), ArtifactId.of(REGION, 0), SHELVES)
 				.record();
 
 		assertEquals(title, proxy.title());
 		assertTrue(proxy.isTitled());
 
 		// And an untitled work makes an untitled artifact rather than an invented name (§2.2).
-		assertFalse(WorldgenProxyMint.forWorldgen(work(0), ArtifactId.of(REGION, 1))
+		assertFalse(WorldgenProxyMint.forWorldgen(work(0), ArtifactId.of(REGION, 1), SHELVES)
 				.record().isTitled());
 	}
 

@@ -1,0 +1,23 @@
+# Names for named objects that are not texts — a crown, a sword, a relic. One line per name;
+# [TOKEN] slots are filled by the caller. Blank lines and lines starting with # are ignored.
+#
+# This is a register, not a list of nouns: nothing here says what the object is. A crown drawing
+# "Hammerbane" is named Hammerbane, and it is still a crown — an artifact's name never describes
+# it (Artifacts §1.1), and a line here that reached for the object's type or material would be
+# saying what the name generator is built not to say.
+#
+# The register is the whole reason this file is separate from book_art.txt. Those lines are
+# unmistakably titles of works — "A Treatise on Kragspire", "The Sun Sets on Kragspire" — and an
+# object drawing one reads as a book somebody wrote rather than as a thing somebody named.
+[ADJ] [NOUN]
+The [ADJ] [NOUN]
+[NOUN] of [NAME]
+[NO_ART_NAME]'s [NOUN]
+The [ADJ] [NOUN] of [NAME]
+[NOUN] of the [ADJ] [NOUN]
+The [ANY_AGE] [NOUN]
+# Compounds, the way a smith's word for a thing becomes its name. Substitution does not need a
+# space around a slot, so the drawn word and the suffix close up into one word.
+[NOUN]bane
+[NOUN]breaker
+The [NOUN] That [ANY_PRONOUN] Left

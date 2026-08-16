@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
@@ -26,10 +27,14 @@ import java.util.OptionalInt;
  * once, when the person first left the headcount, and re-charging it on every world load would be
  * the double-count §S3.4 exists to prevent.
  *
- * <p>Every reference here is an id (§S2.1) — the parents may be tombstoned, the home site may sit
- * in an unloaded region, and neither case is this record's problem. Personality is deliberately
+ * <p>Every reference here is an id (§S2.1) — the home site may sit in an unloaded region, and that
+ * is not this record's problem. <b>Descent is not here at all</b>: who someone was born to is a
+ * two-way link and only a link (§5.2), read through {@link Descent}, so that the record and the
+ * relationship can never come to disagree about the same lineage. Personality is deliberately
  * absent: it is a deterministic function of identity and re-derived at realisation, never stored
- * (§S8.2).
+ * (§S8.2). {@link #genes} is the one appearance-shaped fact that is stored, and the reason is on the
+ * accessor — it is a function of ancestry rather than of identity, so there is no realisation-time
+ * derivation to prefer (§D3).
  *
  * <p>{@code race} is stored rather than passed beside the figure because pools are keyed by race,
  * and a race supplied independently of the record could name a pool the person never belonged to.
@@ -45,8 +50,8 @@ public final class Figure implements FigureView {
 	private final Optional<Identifier> deathCause;
 	private final Identifier profession;
 	private final Optional<SiteId> homeSite;
-	private final Optional<Figure.Parentage> parentage;
 	private final DeedCounts deeds;
+	private final Genome genes;
 
 	private Figure(FigureDraft draft) {
 		this.id = draft.id();
@@ -57,8 +62,8 @@ public final class Figure implements FigureView {
 		this.deathCause = draft.deathCause();
 		this.profession = draft.profession();
 		this.homeSite = draft.homeSite();
-		this.parentage = draft.parentage();
 		this.deeds = draft.deeds();
+		this.genes = draft.genes();
 	}
 
 	/**
@@ -76,9 +81,9 @@ public final class Figure implements FigureView {
 	 */
 	static Figure restore(FigureId id, Name name, Identifier race, int birthYear,
 			OptionalInt deathYear, Optional<Identifier> deathCause, Identifier profession,
-			Optional<SiteId> homeSite, Optional<Figure.Parentage> parentage, DeedCounts deeds) {
+			Optional<SiteId> homeSite, DeedCounts deeds, Genome genes) {
 		return new Figure(new FigureDraft(id, name, race, birthYear, deathYear, deathCause,
-				profession, homeSite, parentage, deeds));
+				profession, homeSite, deeds, genes));
 	}
 
 	@Override
@@ -122,14 +127,22 @@ public final class Figure implements FigureView {
 		return homeSite;
 	}
 
-	/** Empty unless both parents were themselves figures (§S3.2). */
-	public Optional<Figure.Parentage> parentage() {
-		return parentage;
-	}
-
 	/** What they have done, as tallies rather than as a list that grows for life. */
 	public DeedCounts deeds() {
 		return deeds;
+	}
+
+	/**
+	 * What they look like, as mixed on the day they were born (§D3).
+	 *
+	 * <p>The one derived-looking fact on this record that is not derived. Personality, sex,
+	 * orientation and the natural-death year are functions of {@link #id} and are re-derived at every
+	 * realisation; a gene is a function of ancestry, and re-deriving it would walk a line the
+	 * notability cut has holes in. Empty for everyone in a world whose races declare no traits, which
+	 * is every shipped race (§D1).
+	 */
+	public Genome genes() {
+		return genes;
 	}
 
 	@Override
@@ -148,14 +161,14 @@ public final class Figure implements FigureView {
 				&& deathCause.equals(figure.deathCause)
 				&& profession.equals(figure.profession)
 				&& homeSite.equals(figure.homeSite)
-				&& parentage.equals(figure.parentage)
-				&& deeds.equals(figure.deeds);
+				&& deeds.equals(figure.deeds)
+				&& genes.equals(figure.genes);
 	}
 
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, race, birthYear, deathYear, deathCause, profession, homeSite,
-				parentage, deeds);
+				deeds, genes);
 	}
 
 	@Override
@@ -164,20 +177,5 @@ public final class Figure implements FigureView {
 				+ ", born " + birthYear
 				+ (isDead() ? ", died " + deathYear.getAsInt() + " of " + deathCause.orElseThrow() : "")
 				+ "]";
-	}
-
-	/**
-	 * A figure carries a lineage only when both parents were themselves figures (§S3.2); one
-	 * statistical parent means no recorded descent at all, not a half-filled record.
-	 */
-	public record Parentage(FigureId mother, FigureId father) {
-		public Parentage {
-			Objects.requireNonNull(mother, "mother");
-			Objects.requireNonNull(father, "father");
-
-			if (mother.equals(father)) {
-				throw new IllegalArgumentException("figure " + mother.display() + " is its own co-parent");
-			}
-		}
 	}
 }

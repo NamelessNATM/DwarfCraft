@@ -40,4 +40,18 @@ public final class EnglishRenderer extends TupleRenderer {
 	protected Optional<String> glue(Name name, Name.Part part, PartOfSpeech pos) {
 		return pos.glue();
 	}
+
+	/**
+	 * A space, except where the slot before this one hyphenates onto it (§S10.9).
+	 *
+	 * <p>English does not fuse a group the way a cipher does — <i>the Lost Black Gate-Door</i> is four
+	 * words — so a group's members are spaced like any other slots and the only thing group membership
+	 * buys here is the article's latch and the reach of {@code attach}. The hyphen is asked of the
+	 * <em>previous</em> slot, because it is that slot's syntax: {@code the_x} is the hyphenated prefix
+	 * and the head noun it lands on is an ordinary noun that any number of other slots also precede.
+	 */
+	@Override
+	protected String separator(PartOfSpeech previous, PartOfSpeech current, boolean sameGroup) {
+		return sameGroup ? previous.attach().orElse(" ") : " ";
+	}
 }

@@ -5,6 +5,7 @@ import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SimId;
 import com.dwarfcraft.sim.id.SiteId;
+import com.dwarfcraft.sim.marriage.Suitor;
 
 import net.minecraft.resources.Identifier;
 
@@ -53,17 +54,44 @@ public final class WorkListKeys {
 	public static final WorkListKey<FigureId> PLOTTER = register("plotter", FigureId.class);
 
 	/**
-	 * Who could write something this year: the living, minus everyone already at the per-author cap
-	 * (§2.4). Consumed by the composition step.
+	 * Who could write something this year: the living (§2.4). Consumed by the composition step.
 	 *
-	 * <p><b>The cap lives in this list's membership, which is the point of it being a list.</b>
+	 * <p><b>Eligibility lives in this list's membership, which is the point of it being a list.</b>
 	 * Production of works is bounded rather than filtered afterwards (§2.4) — these records have no
 	 * prune path, so a work that should not exist must never be composed rather than be composed and
-	 * dropped. Rebuilding membership every year (§A3) is what makes that expressible: an author
-	 * leaves by reaching their third work, the same way a figure leaves {@code civ_actor} by
-	 * becoming something else.
+	 * dropped. What the membership rule does not contain is a count of anyone's works: the cap this
+	 * list once applied bounded carried inventory rather than authorship and is deleted, and the
+	 * gate that belongs here is §2.9's profession-and-knowledge test, which has no producer yet.
 	 */
 	public static final WorkListKey<FigureId> SCRIBE = register("scribe", FigureId.class);
+
+	/**
+	 * Who could be matched this year: the living residents of a site in scope who hold no spouse
+	 * (§3.1). Consumed by the proposal step.
+	 *
+	 * <p><b>The only list whose member is not a bare id, and the reason is that it is one pool per
+	 * settlement.</b> The proposal draws both candidates out of the proposing site's own people
+	 * (§3.1a); a {@link Suitor} carries the settlement, so one list groups into as many pools as
+	 * there are sites. It is also what keeps the beasts out structurally rather than by a category
+	 * check: they live nowhere, so they are on no site's roll (§A6.5).
+	 */
+	public static final WorkListKey<Suitor> SINGLE = register("single", Suitor.class);
+
+	/**
+	 * Who lives where this year: everyone alive resident at a site in scope (§4.2). Consumed by the
+	 * site sweep.
+	 *
+	 * <p><b>One list for two questions, which is why its members are residents and not mothers.</b>
+	 * The sweep closes a per-site quota against how many people a settlement already tracks (§4.1)
+	 * and draws its candidates out of the same settlement — the pool is a subset of the headcount,
+	 * so a list of pre-enrolled candidates would leave the quota nothing to count and a second walk
+	 * to count it with.
+	 *
+	 * <p>Carries a {@link Resident} for the reason {@link #SINGLE} carries a {@link Suitor}: the
+	 * home site groups one list into as many pools as there are settlements, and the beasts are
+	 * absent structurally because they live nowhere (§A6.5).
+	 */
+	public static final WorkListKey<Resident> RESIDENT = register("resident", Resident.class);
 
 	private WorkListKeys() {
 	}

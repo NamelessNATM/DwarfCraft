@@ -12,6 +12,8 @@ import com.dwarfcraft.sim.figure.DraftBook;
 import com.dwarfcraft.sim.figure.RelationBook;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.figure.Relationship;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.history.Civilization;
 import com.dwarfcraft.sim.history.Reign;
 import com.dwarfcraft.sim.history.Span;
@@ -24,8 +26,10 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WarId;
 import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.worklist.WorkListScope;
+import com.dwarfcraft.sim.figure.LinkKind;
 
 import net.minecraft.resources.Identifier;
 
@@ -58,7 +62,7 @@ class AnnualValidationTest {
 
 	private static final Identifier DWARF = Identifier.fromNamespaceAndPath("dwarfcraft", "dwarf");
 	private static final Identifier MASON = Identifier.withDefaultNamespace("mason");
-	private static final Identifier FRIEND = ActorStepStage.FRIEND;
+	private static final LinkKind FRIEND = ActorStepStage.FRIEND;
 
 	private static final Name NAME = new Name(
 			Identifier.fromNamespaceAndPath("dwarfcraft", "dwarvish"),
@@ -140,6 +144,51 @@ class AnnualValidationTest {
 
 			assertNamesTheBreakAndTheYear(failure, year, elsewhere.display());
 		}
+	}
+
+	/**
+	 * <b>No kind reaches out of scope, marriage included.</b> The loosening C3 added for the two
+	 * marriage kinds is gone: §3.1a draws both candidates from one settlement, so a pass that cannot
+	 * see both ends of a marriage is not a cross-site match — it is the same defect every other kind
+	 * is refused for.
+	 *
+	 * <p>Asserted over every kind rather than over the two, deliberately. A test naming only the
+	 * marriage kinds would pass in a build where the exemption had been reinstated for something
+	 * else, and what makes this a check is that the whole enum answers the same way.
+	 */
+	@Test
+	void noBondReachesOutOfScopeWhateverItsKind() {
+		FigureId elsewhere = FigureId.of(RegionId.of(SEED, 40, 40), 0);
+
+		for (LinkKind kind : LinkKind.values()) {
+			if (!kind.stored()) {
+				continue;
+			}
+
+			RelationBook bonds = new RelationBook(List.of(
+					new Relationship(figure(0), elsewhere, kind, 30)));
+
+			IllegalStateException failure = assertThrows(IllegalStateException.class,
+				() -> runYear(scope(book(), bonds, SOUND), 40),
+				kind + " reached out of scope and the pass allowed it");
+
+			assertNamesTheBreakAndTheYear(failure, 40, elsewhere.display(), "region:3,-2");
+		}
+	}
+
+	/** And a bond naming two figures the pass cannot see at all, which was never allowed either. */
+	@Test
+	void aBondWithNeitherPartyInScopeFailsThePass() {
+		FigureId one = FigureId.of(RegionId.of(SEED, 40, 40), 0);
+		FigureId other = FigureId.of(RegionId.of(SEED, 41, 41), 0);
+
+		RelationBook bonds = new RelationBook(List.of(
+				new Relationship(one, other, LinkKind.SPOUSE, 30)));
+
+		IllegalStateException failure = assertThrows(IllegalStateException.class,
+			() -> runYear(scope(book(), bonds, SOUND), 40));
+
+		assertNamesTheBreakAndTheYear(failure, 40, one.display(), other.display(), "region:3,-2");
 	}
 
 	// ---- Spans ----
@@ -250,7 +299,7 @@ class AnnualValidationTest {
 
 		for (int ordinal = 0; ordinal < 4; ordinal++) {
 			people.add(FigureDraft.living(figure(ordinal), NAME, DWARF, 20, MASON,
-				Optional.empty(), Optional.empty()));
+				Optional.empty(), Genome.EMPTY));
 		}
 
 		return people;
@@ -286,6 +335,11 @@ class AnnualValidationTest {
 			@Override
 			public FigureBook book() {
 				return people;
+			}
+
+			@Override
+			public Races races() {
+				return TestRaces.PEOPLES;
 			}
 
 			@Override

@@ -186,6 +186,10 @@ public final class PreGeneration {
 		close();
 		finished = true;
 
+		// Before the age, because the age is what opens the world: a census taken after it would be
+		// a snapshot of a world play had already started moving things around in (Artifacts §6.1).
+		WorldFounding.censusOnce(server);
+
 		WorldAgeStorage.captureOnce(server, years);
 		RegionPipeline.startOnce(server);
 

@@ -70,14 +70,19 @@ class LiveCompositionTest {
 	void aPlayersWorkIsIndistinguishableFromAGeneratedOneInTheLedger() {
 		World world = new World();
 
-		WrittenContent live = world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(1));
-		WrittenContent generated = world.generate(MONK, 0, MONASTERY, YEAR, RandomSource.create(1));
+		// One author through both clocks, deliberately. Form is chosen from the author now (§2.4), so
+		// two different people are supposed to write different things and comparing a player against
+		// a monk would be a test of whose facets landed where rather than of which clock ran. Holding
+		// the author fixed is what leaves the clock as the only difference between these two calls.
+		WrittenContent live =
+				world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(1)).orElseThrow();
+		WrittenContent generated = world.generate(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(1));
 
-		// Everything except the two fields that are supposed to differ between any two works at all:
-		// which work it is, and whose hand it was.
+		// Everything except the one field that is supposed to differ between any two works at all:
+		// which work it is.
 		assertEquals(generated.form(), live.form(),
-			"a work composed during play carries a different form; form is the field title selection "
-					+ "reads, so a player's book would be titled differently (§2.2)");
+			"the two clocks chose different forms for one author from one stream; form is the field "
+					+ "title selection reads, so a player's book would be titled differently (§2.2)");
 		assertEquals(generated.composedAt(), live.composedAt());
 		assertEquals(generated.composedYear(), live.composedYear());
 		assertEquals(generated.refs(), live.refs());
@@ -111,7 +116,7 @@ class LiveCompositionTest {
 	@Test
 	void aWorkEntersTheWorldOnlyWhenAScribeCopiesIt() {
 		World world = new World();
-		WrittenContent work = world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(2));
+		WrittenContent work = world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(2)).orElseThrow();
 
 		assertEquals(1, world.copies.copies(work.id()),
 			"composing logged a copy event; the copy writing implies is not an act anybody performed, "
@@ -120,7 +125,7 @@ class LiveCompositionTest {
 
 		// Nobody holds an opinion about where it is. Worldgen composition mints a proxy and live
 		// composition does not (§2.4), so asking after a player's book has no answer.
-		assertTrue(world.artifacts.proxyFor(work.id()).isEmpty(),
+		assertTrue(world.artifacts.objectsOf(work.id()).isEmpty(),
 			"a work composed during play was made findable; §2.7 says it is exactly as unfindable as "
 					+ "any book written during play");
 		assertEquals(0, world.artifacts.size());
@@ -148,7 +153,7 @@ class LiveCompositionTest {
 		Set<WorkId> ids = new HashSet<>();
 
 		for (int work = 0; work < 8; work++) {
-			ids.add(world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(work)).id());
+			ids.add(world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(work)).orElseThrow().id());
 		}
 
 		assertEquals(8, ids.size(), "two live compositions were given the same id");
@@ -156,7 +161,7 @@ class LiveCompositionTest {
 		World reloaded = world.reloaded();
 
 		for (int work = 0; work < 8; work++) {
-			WorkId id = reloaded.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(work)).id();
+			WorkId id = reloaded.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(work)).orElseThrow().id();
 
 			assertTrue(ids.add(id), "a reloaded world reissued " + id.display() + "; the live ordinal "
 					+ "did not survive the save, and the works after it would collide with books "
@@ -174,7 +179,7 @@ class LiveCompositionTest {
 	@Test
 	void aLiveIdIsNamedByTheWorldAndNotByARegion() {
 		World world = new World();
-		WorkId live = world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(3)).id();
+		WorkId live = world.live.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(3)).orElseThrow().id();
 
 		for (long ordinal = 0; ordinal < 64; ordinal++) {
 			assertNotEquals(WorkId.of(REGION, ordinal), live);
@@ -238,8 +243,9 @@ class LiveCompositionTest {
 		assertEquals(1, loaded.size(), "a v1 content file lost its works");
 
 		ContentLedger content = new ContentLedger(loaded);
-		WorkId first = new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled())
-				.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(6)).id();
+		WorkId first = new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled(),
+				Forms.unlearned())
+				.compose(PLAYER, 0, MONASTERY, YEAR, RandomSource.create(6)).orElseThrow().id();
 
 		assertEquals(WorkId.ofWorld(SEED, 0), first);
 		assertFalse(loaded.entries().isEmpty());
@@ -267,7 +273,7 @@ class LiveCompositionTest {
 			this.log = log;
 			this.content = new ContentLedger(works);
 			this.copies = new CopyLedger(content, log);
-			this.live = new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled());
+			this.live = new LiveComposition(content, SEED, Titles.untitled(), Judge.rolled(), Forms.unlearned());
 		}
 
 		/**
@@ -293,7 +299,7 @@ class LiveCompositionTest {
 		private WrittenContent generate(FigureId author, int practice, SiteId site, int year,
 				RandomSource random) {
 			RegionLibrary library = new RegionLibrary(() -> Optional.of(WorkId.of(REGION, generated++)),
-					Titles.untitled(), Judge.rolled());
+					RegionLibrary.ObjectIds.none(), Titles.untitled(), Judge.rolled(), Forms.unlearned());
 
 			WrittenContent work = library.compose(author, practice, site, year, random)
 					.orElseThrow(() -> new IllegalStateException("the region ran out of work ids"));

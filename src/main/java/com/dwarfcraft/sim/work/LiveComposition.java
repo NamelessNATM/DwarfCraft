@@ -1,9 +1,12 @@
 package com.dwarfcraft.sim.work;
 
+import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 
 import java.util.List;
@@ -50,11 +53,11 @@ import java.util.Optional;
  * propagation earned and bounds it by how many scribes the world has rather than by how much a
  * player is willing to type (§2.7).
  *
- * <p><b>It applies no cap.</b> The three-works-per-author limit is the generation clock's, and it
- * lives in the {@code scribe} list's membership rule so that a fourth work is never composed rather
- * than composed and dropped (§2.4). §2.7 is explicit that the live clock has no equivalent: writing
- * is unbounded and propagation is capped, so a cap here would be the wrong half of that sentence.
- * There is no constant below and there must not be one.
+ * <p><b>It applies no per-author cap, and neither does the generation clock any more.</b> The
+ * three-works limit was a misreading of DF's carried-artifact count and is deleted (§2.4); what
+ * bounds generation is who is eligible to write at all, and §2.7 is explicit that the live clock has
+ * no equivalent — writing is unbounded here and propagation is capped, so a cap on composing would
+ * be the wrong half of that sentence. There is no constant below and there must not be one.
  *
  * <p>Cheap to build: it wraps a resident ledger and two seams. Callers make one per use rather than
  * holding it across ticks. Server thread only, like every other ledger operation.
@@ -64,12 +67,58 @@ public final class LiveComposition {
 	private final long worldSeed;
 	private final Titles titles;
 	private final Judge judge;
+	private final Forms forms;
+	private final References references;
+	private final Agendas agendas;
 
-	public LiveComposition(ContentLedger content, long worldSeed, Titles titles, Judge judge) {
+	/**
+	 * Composition during play in a running world (§2.7) — the production wiring, and the live half of
+	 * §2.2's pipeline.
+	 *
+	 * <p>What this supplies is everything a <em>world</em> knows and a caller should not have to
+	 * assemble: the resident content ledger, the seed live work ids are derived from, the loaded
+	 * forms and text sets a title is generated through, and the judgement roll. What it does not
+	 * supply is the three seams that resolve a <em>figure</em> — what they know, what they may write
+	 * about, what they hold — because those are answered by a different ledger per caller and a
+	 * factory guessing one would be the composer reading a store its caller is not writing to.
+	 *
+	 * <p>Server thread only, and cheap enough to build per composition: the tables are the loaders'
+	 * own snapshots and nothing here copies one.
+	 */
+	public static LiveComposition inWorld(ServerLevel level, Forms forms, References references,
+			Agendas agendas) {
+		Objects.requireNonNull(level, "level");
+
+		// The loaded tables, read at the moment of writing rather than held: a reload between two
+		// books is a pack edit, and the second book is supposed to be titled out of the new file.
+		Titles titles = Titles.generated(DwarfCraft.contentFormLoader().forms(),
+				DwarfCraft.textSetLoader().sets(), Titles.Subjects.none());
+
+		return new LiveComposition(ContentLedgerStorage.ledger(level.getServer()), level.getSeed(),
+				titles, Judge.rolled(), forms, references, agendas);
+	}
+
+	/** Composition during play, about nothing: a caller with no event log to choose a subject from. */
+	public LiveComposition(ContentLedger content, long worldSeed, Titles titles, Judge judge,
+			Forms forms) {
+		this(content, worldSeed, titles, judge, forms, References.none(), Agendas.none());
+	}
+
+	/** The same, arguing nothing: a caller with no value registry to draw an agenda from (§2.4). */
+	public LiveComposition(ContentLedger content, long worldSeed, Titles titles, Judge judge,
+			Forms forms, References references) {
+		this(content, worldSeed, titles, judge, forms, references, Agendas.none());
+	}
+
+	public LiveComposition(ContentLedger content, long worldSeed, Titles titles, Judge judge,
+			Forms forms, References references, Agendas agendas) {
 		this.content = Objects.requireNonNull(content, "content");
 		this.worldSeed = worldSeed;
 		this.titles = Objects.requireNonNull(titles, "titles");
 		this.judge = Objects.requireNonNull(judge, "judge");
+		this.forms = Objects.requireNonNull(forms, "forms");
+		this.references = Objects.requireNonNull(references, "references");
+		this.agendas = Objects.requireNonNull(agendas, "agendas");
 	}
 
 	/**
@@ -90,8 +139,16 @@ public final class LiveComposition {
 	 * physical object together (§2.4) and the page count is what binds the one into the other. What a
 	 * caller does <em>not</em> get is a book: turning this into volumes is
 	 * {@link ScribeCopy}'s, later, if a scribe ever picks it up.
+	 *
+	 * <p><b>Empty is the one refusal, and it is the generation clock's refusal unchanged</b>
+	 * ({@link Forms}): an author the world holds no knowledge record for composes nothing, here as
+	 * there. It applies to a player's own figure exactly as it applies to a scribe, which is the
+	 * §2.7 property this class exists to keep — a rule that exempted the live clock would be a
+	 * player's book distinguishable by the fact that it was allowed to exist.
+	 *
+	 * @return the new work, or empty if its author has no knowledge record
 	 */
-	public WrittenContent compose(FigureId author, int practice, SiteId site, int year,
+	public Optional<WrittenContent> compose(FigureId author, int practice, SiteId site, int year,
 			RandomSource random) {
 		Objects.requireNonNull(author, "author");
 		Objects.requireNonNull(site, "site");
@@ -102,15 +159,29 @@ public final class LiveComposition {
 					+ practice + " before; a tally of works is not a signed quantity");
 		}
 
+		// Chosen from the author by the same rule the generation clock uses, and drawn before the id
+		// for the same reason: a refusal here is a work that never was, and a live work id consumed
+		// by one would be a hole in the world's own ordinal space (§2.4).
+		Optional<Identifier> form = forms.form(author, random);
+
+		if (form.isEmpty()) {
+			return Optional.empty();
+		}
+
 		WorkId id = content.nextLiveWorkId(worldSeed);
 
-		// The same placeholder form the generation clock stamps, named in one place rather than
-		// restated here (§2.9, form classification): a work whose form differed by clock would be a
-		// player's book distinguishable by the one field title selection reads.
-		WrittenContent work = new WrittenContent(id, titles.title(year, random), Optional.of(author),
-				RegionLibrary.MANUSCRIPT, List.of(), site, year, judge.judge(practice, year, random));
+		// The same order as the generation clock's, through the same seam: subject, then title
+		// (§2.2). One data path and no distinction — a live work chooses what it is about by the rule
+		// every other work does.
+		List<ContentReference> about = references.about(author, form.get(), random);
+
+		// Appended after the title is drawn, in that order, by the same seam the generation clock
+		// uses (§2.4). One data path and no distinction: a player's work argues by the same rule.
+		WrittenContent work = new WrittenContent(id, titles.title(form.get(), about, year, random),
+				Optional.of(author), form.get(), agendas.arguing(about, author, form.get(), random),
+				site, year, judge.judge(practice, year, random));
 
 		content.register(work);
-		return work;
+		return Optional.of(work);
 	}
 }

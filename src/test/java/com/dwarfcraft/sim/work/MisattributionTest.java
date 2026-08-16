@@ -18,6 +18,7 @@ import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.ArtifactId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -155,7 +156,7 @@ class MisattributionTest {
 
 		assertTrue(content.isRecorded(live), "the work was never recorded, so the refusal below is "
 				+ "about a missing book rather than an unproxied one");
-		assertEquals(Optional.empty(), artifacts.proxyFor(live));
+		assertEquals(List.of(), artifacts.objectsOf(live));
 
 		assertThrows(IllegalArgumentException.class,
 				() -> artifacts.attribute(live, credited.id(), HolderId.common(), 1200, beliefs));
@@ -242,8 +243,10 @@ class MisattributionTest {
 
 	private WorkId proxied(int ordinal, Optional<FigureId> author) {
 		WorkId work = register(ordinal, author);
+		// A place with a library, so the proxy starts on a shelf: where a work begins is §2.4's
+		// question and not this file's, which is about whose name is on it.
 		artifacts.register(WorldgenProxyMint.forWorldgen(content.resolve(work).orElseThrow(),
-				ArtifactId.of(REGION, ordinal)));
+				ArtifactId.of(REGION, ordinal), (site, year) -> 2));
 		return work;
 	}
 
@@ -263,8 +266,7 @@ class MisattributionTest {
 		return new ProfessionMint(figures).professionTaken(ORIGIN,
 				new FigureDraft(FigureId.of(REGION, ordinal), called, DWARF, 1102,
 						OptionalInt.empty(), Optional.empty(),
-						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN),
-						Optional.empty(), DeedCounts.EMPTY));
+						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private static Name name(String concept) {

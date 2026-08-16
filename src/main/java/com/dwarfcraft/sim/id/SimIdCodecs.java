@@ -33,6 +33,9 @@ public final class SimIdCodecs {
 	public static final StreamCodec<ByteBuf, WorkId> WORK_STREAM = streamCodec(WorkId::fromUuid);
 	public static final StreamCodec<ByteBuf, EventId> EVENT_STREAM = streamCodec(EventId::fromUuid);
 
+	/** Synchronised because a named item travels to the client that renders it (Artifacts §1). */
+	public static final StreamCodec<ByteBuf, ArtifactId> ARTIFACT_STREAM = streamCodec(ArtifactId::fromUuid);
+
 	/** Written by name rather than by tag byte: a save is read by people as well as by parsers. */
 	public static final Codec<IdKind> KIND = Codec.stringResolver(Enum::name, SimIdCodecs::kindByName);
 

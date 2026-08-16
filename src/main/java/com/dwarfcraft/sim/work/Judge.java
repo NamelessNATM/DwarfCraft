@@ -24,18 +24,21 @@ import net.minecraft.util.RandomSource;
 @FunctionalInterface
 public interface Judge {
 	/**
-	 * What one previous work is worth on the quality scale. Small, because the cap is three (§2.4):
-	 * the most practice anyone can ever have is two prior works, so this is the whole range of the
-	 * modifier and it must not swamp the roll.
+	 * What one previous work is worth on the quality scale. Small, so that it shifts the roll rather
+	 * than replacing it: this was sized when three works were the most anyone could write, and now
+	 * that nothing caps authorship a prolific author's later works do drift toward the top of the
+	 * scale. That is a tuning question for the quality curve (§2.6) and not a reason to bound
+	 * production here — the modifier is read after a work is composed, and refusing to compose is
+	 * the eligibility gate's job (§2.4).
 	 */
 	int PRACTICE_SHIFT = 8;
 
 	/**
 	 * How a work composed by {@code practice}-experienced hands in {@code year} came out.
 	 *
-	 * <p>{@code practice} is how many works this author has already composed — the tally the
-	 * per-author cap is read from (§2.4), reused here rather than a second count of the same thing.
-	 * Zero for a first work and for one whose author was never recorded.
+	 * <p>{@code practice} is how many works this author has already composed — the {@code
+	 * composed_work} tally, read here as a quality input and nowhere as a bound (§2.4). Zero for a
+	 * first work and for one whose author was never recorded.
 	 *
 	 * <p>{@code random} is the composition's own stream, so the roll is reproducible: the same world
 	 * regenerating the same region in the same year judges the same work the same way.

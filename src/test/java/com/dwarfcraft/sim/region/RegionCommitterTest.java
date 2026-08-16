@@ -1,13 +1,22 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.birth.ConceptionQueue;
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
+import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.birth.PregnancyQueueData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.marriage.MarriageQueue;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
+import com.dwarfcraft.sim.figure.Counters;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
+import com.dwarfcraft.sim.figure.ShippedCounters;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
@@ -28,6 +37,8 @@ import com.dwarfcraft.sim.work.Judgement;
 import com.dwarfcraft.sim.work.WrittenContent;
 import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.id.RegionId;
+import com.dwarfcraft.sim.figure.RelationLedger;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
 
 import net.minecraft.resources.Identifier;
 
@@ -60,6 +71,9 @@ class RegionCommitterTest {
 	private static final int VILLAGERS = 20;
 	private static final int WORKERS = 6;
 
+	/** The registry the filter reads. Loaded once: {@code leftATrace} asks per figure. */
+	private static final Counters DECLARED = ShippedCounters.load();
+
 	private final PopulationPoolData pools = new PopulationPoolData();
 	private final FigureLedger ledger = new FigureLedger(new FigureLedgerData(),
 			new TombstoneLedgerData(), new PooledRegionStorage(pools));
@@ -68,7 +82,11 @@ class RegionCommitterTest {
 	private final CopyLedgerData copyLog = new CopyLedgerData();
 	private final RegionCommitter committer = new RegionCommitter(ledger, content,
 			new CopyLedger(content, copyLog),
-			new ArtifactLedger(new ArtifactLedgerData()), pools);
+			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
+			new MarriageQueue(new MarriageQueueData()),
+			new ConceptionQueue(new ConceptionQueueData()),
+			new PregnancyQueue(new PregnancyQueueData()), pools,
+			NotabilityFilter.declaredBy(() -> DECLARED));
 
 	/**
 	 * <b>Composed works reach the world, and are not subject to the notability cut (§2.1, §S7.4).</b>
@@ -91,7 +109,7 @@ class RegionCommitterTest {
 
 		CommitReport report = committer.commit(new GeneratedRegion(WEST, WEST.id(WORLD_SEED), true,
 				OptionalInt.empty(), List.of(new SiteDraft(site, VILLAGERS, List.of())), List.of(),
-				List.of(first, second), List.of(), List.of()));
+				List.of(first, second), List.of(), List.of(), List.of()));
 
 		assertEquals(2, report.worksRecorded());
 		assertEquals(0, report.figuresMinted());
@@ -109,7 +127,7 @@ class RegionCommitterTest {
 		SiteId site = SiteId.of(WEST.id(WORLD_SEED), 0);
 		GeneratedRegion region = new GeneratedRegion(WEST, WEST.id(WORLD_SEED), true,
 				OptionalInt.empty(), List.of(new SiteDraft(site, VILLAGERS, List.of())), List.of(),
-				List.of(work(0, site)), List.of(), List.of());
+				List.of(work(0, site)), List.of(), List.of(), List.of());
 
 		assertEquals(1, committer.commit(region).worksRecorded());
 
@@ -307,7 +325,7 @@ class RegionCommitterTest {
 
 			for (int i = 0; i < WORKERS; i++) {
 				scratch.addFigure(home, FigureDraft.living(scratch.nextFigureId(), NAME, DWARF,
-						200 + i, MASON, Optional.of(home), Optional.empty()));
+						200 + i, MASON, Optional.of(home), Genome.EMPTY));
 			}
 
 			return scratch.freeze();
@@ -374,7 +392,7 @@ class RegionCommitterTest {
 
 	private static GeneratedRegion.PendingFigure pending(SiteId origin, FigureId id) {
 		return new GeneratedRegion.PendingFigure(origin, FigureDraft.living(id, NAME, DWARF, 200,
-				MASON, Optional.of(origin), Optional.empty()));
+				MASON, Optional.of(origin), Genome.EMPTY));
 	}
 
 	private static Identifier id(String path) {

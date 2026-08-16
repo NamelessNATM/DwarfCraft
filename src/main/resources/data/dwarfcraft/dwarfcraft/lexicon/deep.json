@@ -6,10 +6,13 @@
     "dwarfcraft:verb": "deepen",
     "dwarfcraft:verb_past": "deepened"
   },
+  "adj_dist": 4,
   "usage": [
     "dwarfcraft:front_compound",
     "dwarfcraft:rear_compound",
+    "dwarfcraft:adjective",
     "dwarfcraft:the_x",
+    "dwarfcraft:name_noun",
     "dwarfcraft:of_x"
   ],
   "symbol_groups": [

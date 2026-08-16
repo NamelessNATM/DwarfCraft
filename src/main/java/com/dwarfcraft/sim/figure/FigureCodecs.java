@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.id.EventId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SimIdCodecs;
@@ -36,10 +37,15 @@ import java.util.OptionalInt;
 public final class FigureCodecs {
 	public static final Codec<FigureView.Kind> KIND = StringRepresentable.fromEnum(FigureView.Kind::values);
 
-	public static final MapCodec<Figure.Parentage> PARENTAGE = RecordCodecBuilder.mapCodec(instance -> instance.group(
-			SimIdCodecs.FIGURE.fieldOf("mother").forGetter(Figure.Parentage::mother),
-			SimIdCodecs.FIGURE.fieldOf("father").forGetter(Figure.Parentage::father))
-			.apply(instance, Figure.Parentage::new));
+	/**
+	 * The descent field as saves up to v4 wrote it, and nothing else: it is a shape on disk rather
+	 * than a type the mod has. Descent is a link now (§5.2), so this codec appears under the frozen
+	 * readers alone and {@link Salvaged} is what every one of them turns it into.
+	 */
+	private static final MapCodec<StoredParents> STORED_PARENTS = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			SimIdCodecs.FIGURE.fieldOf("mother").forGetter(StoredParents::mother),
+			SimIdCodecs.FIGURE.fieldOf("father").forGetter(StoredParents::father))
+			.apply(instance, StoredParents::new));
 
 	public static final MapCodec<Tombstone.DeathPlace> DEATH_PLACE = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			Identifier.CODEC.fieldOf("dimension").forGetter(Tombstone.DeathPlace::dimension),
@@ -62,8 +68,8 @@ public final class FigureCodecs {
 			Identifier.CODEC.optionalFieldOf("deathCause").forGetter(Figure::deathCause),
 			Identifier.CODEC.fieldOf("profession").forGetter(Figure::profession),
 			SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(Figure::homeSite),
-			PARENTAGE.codec().optionalFieldOf("parentage").forGetter(Figure::parentage),
-			DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(Figure::deeds))
+			DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(Figure::deeds),
+			Genome.CODEC.optionalFieldOf("genes", Genome.EMPTY).forGetter(Figure::genes))
 			.apply(instance, Figure::restore));
 
 	public static final MapCodec<Tombstone> TOMBSTONE = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -115,8 +121,8 @@ public final class FigureCodecs {
 	 * <p>It is not editable. The bytes it parses are on disk already, so a later change to
 	 * {@link Figure} is absorbed by {@link FigureV1#upgrade()}, never by touching the field list.
 	 */
-	public static final Codec<Figure> FIGURE_V1 = FigureV1.CODEC.flatXmap(
-			v1 -> DataResult.success(v1.upgrade()),
+	public static final Codec<Salvaged> FIGURE_V1 = FigureV1.CODEC.flatXmap(
+			FigureV1::upgrade,
 			figure -> DataResult.error(() -> "the v1 figure layout is a reader; version "
 					+ FigureLedgerData.DATA_VERSION + " is what writes"));
 
@@ -124,9 +130,39 @@ public final class FigureCodecs {
 	 * The frozen v2 figure entry (§S6.5). Decode only, for the same reason as {@link #FIGURE_V1}:
 	 * v2 recorded that somebody died and not what of.
 	 */
-	public static final Codec<Figure> FIGURE_V2 = FigureV2.CODEC.flatXmap(
-			v2 -> DataResult.success(v2.upgrade()),
+	public static final Codec<Salvaged> FIGURE_V2 = FigureV2.CODEC.flatXmap(
+			FigureV2::upgrade,
 			figure -> DataResult.error(() -> "the v2 figure layout is a reader; version "
+					+ FigureLedgerData.DATA_VERSION + " is what writes"));
+
+	/**
+	 * The frozen v3 figure entry (§S6.5). Decode only, for the same reason as {@link #FIGURE_V1}:
+	 * v3 predates genes being stored on the person (§D3).
+	 *
+	 * <p>Frozen matters more here than the upgrade does. A v3 record and a v4 record with no genes
+	 * are the same bytes, so this reader looks redundant today — but the next field added to
+	 * {@link Figure} would silently become a field v3 saves were expected to carry if the live codec
+	 * were doing the reading. Field lists are what a version is.
+	 */
+	public static final Codec<Salvaged> FIGURE_V3 = FigureV3.CODEC.flatXmap(
+			FigureV3::upgrade,
+			figure -> DataResult.error(() -> "the v3 figure layout is a reader; version "
+					+ FigureLedgerData.DATA_VERSION + " is what writes"));
+
+	/**
+	 * The frozen v4 figure entry (§S6.5): the last layout that stored descent on the person. Decode
+	 * only, for the reason the others are.
+	 *
+	 * <p>This one migrates rather than defaulting a missing field. Every other frozen reader here
+	 * supplies what an older save could not have written; this reads a fact the new layout still
+	 * keeps and keeps it somewhere else — the mother and father become the two links §5.2 says are
+	 * the only record of descent, dated to the child's birth year, and {@link Salvaged} carries them
+	 * out to whoever owns the link store. Dropping them instead would delete every lineage in every
+	 * world that already exists, silently, on the load that upgraded it.
+	 */
+	public static final Codec<Salvaged> FIGURE_V4 = FigureV4.CODEC.flatXmap(
+			FigureV4::upgrade,
+			figure -> DataResult.error(() -> "the v4 figure layout is a reader; version "
 					+ FigureLedgerData.DATA_VERSION + " is what writes"));
 
 	private FigureCodecs() {
@@ -169,6 +205,56 @@ public final class FigureCodecs {
 				optionalInt -> optionalInt.isPresent() ? Optional.of(optionalInt.getAsInt()) : Optional.empty());
 	}
 
+	/**
+	 * A figure read out of a save that stored descent on the record, and the links that descent
+	 * becomes. {@code descent} is empty for everybody who had none and for every figure in a save
+	 * written since (§5.2).
+	 *
+	 * <p>Two values rather than a mutated ledger: a codec decodes, and installing a link is a write
+	 * into a different file that a decode has no business reaching. {@link FigureLedgerData} collects
+	 * these and the migration drains them once, at load.
+	 */
+	public record Salvaged(Figure figure, List<Relationship> descent) {
+		public Salvaged {
+			descent = List.copyOf(descent);
+		}
+
+		/** A figure with no descent to move, which is what every reader newer than v4 produces. */
+		public static Salvaged of(Figure figure) {
+			return new Salvaged(figure, List.of());
+		}
+	}
+
+	/** The mother and father as v1 through v4 wrote them. A disk shape, not a record. */
+	private record StoredParents(FigureId mother, FigureId father) {
+	}
+
+	/**
+	 * {@code figure} plus the two links their stored parents become, dated to the year they were
+	 * born — which is the year the descent was true, and the only year an old save can offer.
+	 *
+	 * <p>A self-parent or a single figure recorded as both parents is refused as a decode error
+	 * rather than thrown out of the constructor: the file is what is wrong, and a save whose lineage
+	 * cannot be expressed as links is one §S6.5 stops the server over rather than guesses at.
+	 */
+	private static DataResult<Salvaged> salvage(Figure figure, Optional<StoredParents> parents) {
+		if (parents.isEmpty()) {
+			return DataResult.success(Salvaged.of(figure));
+		}
+
+		StoredParents stored = parents.get();
+
+		try {
+			return DataResult.success(new Salvaged(figure, List.of(
+					new Relationship(figure.id(), stored.mother(), LinkKind.MOTHER, figure.birthYear()),
+					new Relationship(figure.id(), stored.father(), LinkKind.FATHER, figure.birthYear()))));
+		} catch (IllegalArgumentException malformed) {
+			return DataResult.error(() -> "figure " + figure.id().display() + " was saved descended from "
+					+ stored.mother().display() + " and " + stored.father().display()
+					+ ", which is not a lineage that can be written as links: " + malformed.getMessage());
+		}
+	}
+
 	/** One deed kind and its tally, as written. */
 	private record DeedTally(Identifier deed, int count) {
 		static final Codec<DeedTally> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -187,7 +273,7 @@ public final class FigureCodecs {
 			OptionalInt deathYear,
 			Identifier profession,
 			Optional<SiteId> homeSite,
-			Optional<Figure.Parentage> parentage,
+			Optional<StoredParents> parents,
 			List<EventId> deeds) {
 		static final Codec<FigureV1> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				SimIdCodecs.FIGURE.fieldOf("id").forGetter(FigureV1::id),
@@ -196,19 +282,19 @@ public final class FigureCodecs {
 				optionalInt("deathYear").forGetter(FigureV1::deathYear),
 				Identifier.CODEC.fieldOf("profession").forGetter(FigureV1::profession),
 				SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(FigureV1::homeSite),
-				PARENTAGE.codec().optionalFieldOf("parentage").forGetter(FigureV1::parentage),
+				STORED_PARENTS.codec().optionalFieldOf("parentage").forGetter(FigureV1::parents),
 				SimIdCodecs.EVENT.listOf().optionalFieldOf("deeds", List.of()).forGetter(FigureV1::deeds))
 				.apply(instance, FigureV1::new));
 
-		Figure upgrade() {
+		DataResult<Salvaged> upgrade() {
 			// The event ids are dropped, not translated: v1 gave a deed no kind, and no build ever
 			// wrote the event ledger they point at. The tally is what actually survives.
 			DeedCounts counts = deeds.isEmpty()
 					? DeedCounts.EMPTY
 					: DeedCounts.of(UNATTRIBUTED_DEED, deeds.size());
 
-			return Figure.restore(id, name, UNRECORDED_RACE, birthYear, deathYear,
-					unrecordedCauseFor(deathYear), profession, homeSite, parentage, counts);
+			return salvage(Figure.restore(id, name, UNRECORDED_RACE, birthYear, deathYear,
+					unrecordedCauseFor(deathYear), profession, homeSite, counts, Genome.EMPTY), parents);
 		}
 	}
 
@@ -221,7 +307,7 @@ public final class FigureCodecs {
 			OptionalInt deathYear,
 			Identifier profession,
 			Optional<SiteId> homeSite,
-			Optional<Figure.Parentage> parentage,
+			Optional<StoredParents> parents,
 			DeedCounts deeds) {
 		static final Codec<FigureV2> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				SimIdCodecs.FIGURE.fieldOf("id").forGetter(FigureV2::id),
@@ -231,13 +317,83 @@ public final class FigureCodecs {
 				optionalInt("deathYear").forGetter(FigureV2::deathYear),
 				Identifier.CODEC.fieldOf("profession").forGetter(FigureV2::profession),
 				SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(FigureV2::homeSite),
-				PARENTAGE.codec().optionalFieldOf("parentage").forGetter(FigureV2::parentage),
+				STORED_PARENTS.codec().optionalFieldOf("parentage").forGetter(FigureV2::parents),
 				DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(FigureV2::deeds))
 				.apply(instance, FigureV2::new));
 
-		Figure upgrade() {
-			return Figure.restore(id, name, race, birthYear, deathYear,
-					unrecordedCauseFor(deathYear), profession, homeSite, parentage, deeds);
+		DataResult<Salvaged> upgrade() {
+			return salvage(Figure.restore(id, name, race, birthYear, deathYear,
+					unrecordedCauseFor(deathYear), profession, homeSite, deeds, Genome.EMPTY), parents);
+		}
+	}
+
+	/** The v3 figure, exactly as v3 wrote it: a person with no genes on the record. Frozen. */
+	private record FigureV3(
+			FigureId id,
+			Name name,
+			Identifier race,
+			int birthYear,
+			OptionalInt deathYear,
+			Optional<Identifier> deathCause,
+			Identifier profession,
+			Optional<SiteId> homeSite,
+			Optional<StoredParents> parents,
+			DeedCounts deeds) {
+		static final Codec<FigureV3> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				SimIdCodecs.FIGURE.fieldOf("id").forGetter(FigureV3::id),
+				Name.CODEC.fieldOf("name").forGetter(FigureV3::name),
+				Identifier.CODEC.fieldOf("race").forGetter(FigureV3::race),
+				Codec.INT.fieldOf("birthYear").forGetter(FigureV3::birthYear),
+				optionalInt("deathYear").forGetter(FigureV3::deathYear),
+				Identifier.CODEC.optionalFieldOf("deathCause").forGetter(FigureV3::deathCause),
+				Identifier.CODEC.fieldOf("profession").forGetter(FigureV3::profession),
+				SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(FigureV3::homeSite),
+				STORED_PARENTS.codec().optionalFieldOf("parentage").forGetter(FigureV3::parents),
+				DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(FigureV3::deeds))
+				.apply(instance, FigureV3::new));
+
+		/**
+		 * Their genes are empty, not rolled. Rolling here would hand a figure born in a v3 world an
+		 * appearance derived from their id — the derivation §D3 replaced — and it would be a different
+		 * appearance from the one their descendants were mixed from, because those descendants have
+		 * theirs on disk already. Nobody wrote these down, and that is what the record says.
+		 */
+		DataResult<Salvaged> upgrade() {
+			return salvage(Figure.restore(id, name, race, birthYear, deathYear, deathCause, profession,
+					homeSite, deeds, Genome.EMPTY), parents);
+		}
+	}
+
+	/** The v4 figure, exactly as v4 wrote it: descent as a field on the person. Frozen. */
+	private record FigureV4(
+			FigureId id,
+			Name name,
+			Identifier race,
+			int birthYear,
+			OptionalInt deathYear,
+			Optional<Identifier> deathCause,
+			Identifier profession,
+			Optional<SiteId> homeSite,
+			Optional<StoredParents> parents,
+			DeedCounts deeds,
+			Genome genes) {
+		static final Codec<FigureV4> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				SimIdCodecs.FIGURE.fieldOf("id").forGetter(FigureV4::id),
+				Name.CODEC.fieldOf("name").forGetter(FigureV4::name),
+				Identifier.CODEC.fieldOf("race").forGetter(FigureV4::race),
+				Codec.INT.fieldOf("birthYear").forGetter(FigureV4::birthYear),
+				optionalInt("deathYear").forGetter(FigureV4::deathYear),
+				Identifier.CODEC.optionalFieldOf("deathCause").forGetter(FigureV4::deathCause),
+				Identifier.CODEC.fieldOf("profession").forGetter(FigureV4::profession),
+				SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(FigureV4::homeSite),
+				STORED_PARENTS.codec().optionalFieldOf("parentage").forGetter(FigureV4::parents),
+				DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(FigureV4::deeds),
+				Genome.CODEC.optionalFieldOf("genes", Genome.EMPTY).forGetter(FigureV4::genes))
+				.apply(instance, FigureV4::new));
+
+		DataResult<Salvaged> upgrade() {
+			return salvage(Figure.restore(id, name, race, birthYear, deathYear, deathCause, profession,
+					homeSite, deeds, genes), parents);
 		}
 	}
 

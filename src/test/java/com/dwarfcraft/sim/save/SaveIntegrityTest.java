@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.save;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.sim.birth.ConceptionQueueData;
 import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
 import com.dwarfcraft.sim.claim.ClaimLedgerData;
@@ -10,13 +11,16 @@ import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.history.WorldHistoryData;
 import com.dwarfcraft.sim.journal.JournalData;
 import com.dwarfcraft.sim.knowledge.KnowledgePoolData;
+import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.population.PopulationPoolData;
+import com.dwarfcraft.sim.race.VillagerRaceData;
 import com.dwarfcraft.sim.region.RegionStateData;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.work.ContentLedgerData;
 import com.dwarfcraft.sim.work.CopyLedgerData;
 import com.dwarfcraft.sim.work.ReadershipData;
+import com.dwarfcraft.sim.figure.RelationLedgerData;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 
@@ -76,6 +80,10 @@ class SaveIntegrityTest {
 		assertRefusesFutureVersion(ReadershipData.CODEC, ReadershipData.DATA_VERSION);
 		assertRefusesFutureVersion(KnowledgePoolData.CODEC, KnowledgePoolData.DATA_VERSION);
 		assertRefusesFutureVersion(JournalData.CODEC, JournalData.DATA_VERSION);
+		assertRefusesFutureVersion(RelationLedgerData.CODEC, RelationLedgerData.DATA_VERSION);
+		assertRefusesFutureVersion(MarriageQueueData.CODEC, MarriageQueueData.DATA_VERSION);
+		assertRefusesFutureVersion(ConceptionQueueData.CODEC, ConceptionQueueData.DATA_VERSION);
+		assertRefusesFutureVersion(VillagerRaceData.CODEC, VillagerRaceData.DATA_VERSION);
 	}
 
 	/** And a file with no version at all is a file from before the format existed, or a broken one. */
@@ -86,7 +94,9 @@ class SaveIntegrityTest {
 				ContentLedgerData.CODEC, CopyLedgerData.CODEC, ClaimLedgerData.CODEC,
 				ActorRosterData.CODEC,
 				WorldHistoryData.CODEC, ArtifactLedgerData.CODEC,
-				ReadershipData.CODEC, KnowledgePoolData.CODEC, JournalData.CODEC)) {
+				ReadershipData.CODEC, KnowledgePoolData.CODEC, JournalData.CODEC,
+				RelationLedgerData.CODEC, MarriageQueueData.CODEC, ConceptionQueueData.CODEC,
+				VillagerRaceData.CODEC)) {
 			assertTrue(codec.parse(NbtOps.INSTANCE, new CompoundTag()).error().isPresent(),
 					"a format accepted a file with no " + SaveFormat.VERSION_KEY);
 		}
@@ -118,7 +128,11 @@ class SaveIntegrityTest {
 				"ActorRosterStorage.java",
 				"WorldHistoryStorage.java", "WorldAgeStorage.java",
 				"ArtifactLedgerStorage.java",
-				"ReadershipStorage.java", "KnowledgePoolStorage.java", "JournalStorage.java"),
+				"ReadershipStorage.java", "KnowledgePoolStorage.java", "SubjectPoolStorage.java",
+				"JournalStorage.java",
+				"RelationLedgerStorage.java", "MarriageQueueStorage.java",
+				"ConceptionQueueStorage.java", "PregnancyQueueStorage.java",
+				"VillagerRaceStorage.java"),
 				declaredIn, "a saved-data file is declared somewhere the integrity check does not "
 						+ "look; see SaveIntegrity.types()");
 

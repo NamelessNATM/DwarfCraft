@@ -2,6 +2,8 @@ package com.dwarfcraft.registry;
 
 import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.pregen.PreGeneration;
+import com.dwarfcraft.sim.id.ArtifactId;
+import com.dwarfcraft.sim.id.SimIdCodecs;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.loot.SiteBookFunction;
 import com.dwarfcraft.sim.region.RegionApproachTracker;
@@ -84,6 +86,31 @@ public final class ModRegistries {
 			DataComponentType.<WorkCarrier>builder()
 					.persistent(WorkCarrier.CODEC)
 					.networkSynchronized(WorkCarrier.STREAM_CODEC)
+					.build());
+
+	/**
+	 * That this item is something, and which something (Artifacts §1) — the flag and the reference,
+	 * as one component.
+	 *
+	 * <p><b>Presence is the bit and the value is the pointer.</b> §1 counts them as two of the three
+	 * things that exist together, and a boolean beside an id would admit a flagged item with nothing
+	 * to resolve — a state §1 forbids, and one every reader would then have to handle. Here it cannot
+	 * be written down.
+	 *
+	 * <p><b>A latch</b> (§11.2): {@link com.dwarfcraft.sim.artifact.ArtifactMint} is the only thing
+	 * that writes it, nothing clears it, and it leaves the world only when the item does. It is a
+	 * fact rather than a cache, so it has no rebuild path and needs none.
+	 *
+	 * <p>Persistent, because it is the item. Network-synchronised, because the client renders the
+	 * name on the thing in a hand and rendering is all the client does — the id is what it asks the
+	 * server about, never what it decides from.
+	 */
+	public static final DataComponentType<ArtifactId> ARTIFACT = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			DwarfCraft.id("artifact"),
+			DataComponentType.<ArtifactId>builder()
+					.persistent(SimIdCodecs.ARTIFACT)
+					.networkSynchronized(SimIdCodecs.ARTIFACT_STREAM)
 					.build());
 
 	/**

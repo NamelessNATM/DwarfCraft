@@ -1,12 +1,18 @@
 package com.dwarfcraft.sim.worklist;
 
 import com.dwarfcraft.sim.actor.ActorRoster;
+import com.dwarfcraft.sim.birth.Conceptions;
+import com.dwarfcraft.sim.birth.Midwife;
+import com.dwarfcraft.sim.birth.Pregnancies;
 import com.dwarfcraft.sim.ethics.Cultures;
 import com.dwarfcraft.sim.figure.FigureBook;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.history.Chronicle;
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.marriage.Betrothals;
+import com.dwarfcraft.sim.population.Settlements;
 import com.dwarfcraft.sim.quota.ActorMint;
+import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.work.Library;
 import com.dwarfcraft.sim.id.SiteId;
 
@@ -45,6 +51,18 @@ public interface WorkListScope {
 		return List.of();
 	}
 
+	/**
+	 * What those sites are, beyond their ids: today, how many people each was founded to hold
+	 * (§4.1). The site sweep's quota is capacity minus the people already tracked there, and the
+	 * {@code site} list holds bare ids.
+	 *
+	 * <p>A scope with none answers zero for every place, which floors the quota at zero — so a tier
+	 * that does not know how large its settlements are books nobody, rather than booking everybody.
+	 */
+	default Settlements settlements() {
+		return Settlements.none();
+	}
+
 	/** Who is an actor of what kind, as of now, for the figures above (§A3). */
 	default ActorRoster actors() {
 		return ActorRoster.EMPTY;
@@ -58,6 +76,19 @@ public interface WorkListScope {
 		return FigureBook.empty();
 	}
 
+	/**
+	 * The peoples this scope was generated against (§S3.1), for the one stage that needs what a
+	 * race declares rather than only which race a figure is: the natural-death check reads the age
+	 * range a death year is drawn across (§A7.2).
+	 *
+	 * <p>A snapshot and not a loader, for the reason {@link com.dwarfcraft.sim.region.RegionTables}
+	 * is one — a pass may run on a worker, and a reload must not swap a table underneath it.
+	 * Defaults to empty, which is the honest answer for a scope built from no datapack at all.
+	 */
+	default Races races() {
+		return Races.EMPTY;
+	}
+
 	/** What the sites in scope have written and can copy (§S9.3). */
 	default Library library() {
 		return Library.none();
@@ -66,6 +97,48 @@ public interface WorkListScope {
 	/** Who knows whom, and the actor step's write surface for it (§A4 stage 8). */
 	default Relations relations() {
 		return Relations.none();
+	}
+
+	/**
+	 * Where a match waits between the pass that made it and the pass that honours it (§3.1). The
+	 * proposal step's write surface.
+	 *
+	 * <p>A scope with none schedules nothing, which is the honest answer for a tier that cannot carry
+	 * a match past the end of its own pass — and is what every scope answered before marriage existed.
+	 */
+	default Betrothals betrothals() {
+		return Betrothals.none();
+	}
+
+	/**
+	 * Where a booked conception waits between the pass that drew it and the pass that honours it
+	 * (§4.3). The site sweep's write surface.
+	 *
+	 * <p>A scope with none books nothing, which is the honest answer for a tier that cannot carry a
+	 * booking past the end of its own pass — the same absence {@link #betrothals()} declares.
+	 */
+	default Conceptions conceptions() {
+		return Conceptions.none();
+	}
+
+	/**
+	 * Where a conception waits between the pass that made it and the pass that delivers it (§4.3).
+	 * The conception step's write surface, and the birth step's read.
+	 *
+	 * <p>A scope with none conceives nothing, which is the honest answer for a tier that cannot carry
+	 * a pregnancy past the end of its own pass — the same absence {@link #conceptions()} declares one
+	 * hop earlier.
+	 */
+	default Pregnancies pregnancies() {
+		return Pregnancies.none();
+	}
+
+	/**
+	 * How this scope delivers a child it owes (§5). A scope that cannot answers that nobody was born,
+	 * which is the same shape {@link #actorMint()} uses for the tier that cannot recruit.
+	 */
+	default Midwife midwife() {
+		return Midwife.none();
 	}
 
 	/** The cultural tier of the ethics chain, and how it drifts (§E3). */
@@ -101,7 +174,14 @@ public interface WorkListScope {
 	 */
 	static WorkListScope of(String name, FigureBook book, Collection<SiteId> sites,
 			ActorRoster actors) {
+		return of(name, book, sites, actors, Races.EMPTY);
+	}
+
+	/** The same, over a known table of peoples — what the universal pass reads ranges from. */
+	static WorkListScope of(String name, FigureBook book, Collection<SiteId> sites,
+			ActorRoster actors, Races races) {
 		Objects.requireNonNull(book, "book");
+		Objects.requireNonNull(races, "races");
 		WorkListScope lists = of(name, book.figures(), sites, actors);
 
 		return new WorkListScope() {
@@ -128,6 +208,11 @@ public interface WorkListScope {
 			@Override
 			public FigureBook book() {
 				return book;
+			}
+
+			@Override
+			public Races races() {
+				return races;
 			}
 
 			@Override

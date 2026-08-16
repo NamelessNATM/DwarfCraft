@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.birth.Birth;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.profession.ProfessionTaken;
@@ -83,14 +84,23 @@ public final class FigureLedger {
 	 */
 	public Figure mint(ProfessionTaken claim) {
 		Objects.requireNonNull(claim, "claim");
-		return record(claim.origin(), claim.draft());
+		return record(Optional.of(claim.origin()), claim.draft());
 	}
 
 	/**
-	 * What both doors do once they are through: debit, record, hand back. Private, so the only way
-	 * to reach it remains a token one of the two trigger packages built.
+	 * What every door does once it is through: debit, record, hand back. Private, so the only way to
+	 * reach it remains a token one of the trigger packages built.
+	 *
+	 * <p><b>An absent origin debits nothing, and two kinds of person have one.</b> The rule §S3.4
+	 * states is that a person and the headcount they leave arrive together — a beast leaves none
+	 * because it came out of the wilds, which is not a place this world counts (§A6.5), and a child
+	 * leaves none because it was never in a headcount at all (§7.1). The absence is not expressible
+	 * by a caller of {@link #mint(ProfessionTaken)}; on the quota door only
+	 * {@link QuotaTopUp#outOfTheWilds} produces one, and on the birth door it is the only shape
+	 * there is. So "records without debiting" remains a capability two named packages hold rather
+	 * than a branch anybody can reach.
 	 */
-	private Figure record(SiteId origin, FigureDraft draft) {
+	private Figure record(Optional<SiteId> origin, FigureDraft draft) {
 		Optional<Figure> existing = data.find(draft.id());
 
 		if (existing.isPresent()) {
@@ -107,7 +117,7 @@ public final class FigureLedger {
 					+ " was already minted and later stripped; re-minting would debit them twice");
 		}
 
-		regions.debitPopulation(origin, draft.race());
+		origin.ifPresent(site -> regions.debitPopulation(site, draft.race()));
 		Figure figure = Figure.mint(draft);
 		data.put(figure);
 		return figure;
@@ -126,10 +136,33 @@ public final class FigureLedger {
 	 * <p>Two doors and not one because the alternative was worse. Routing a quota actor through
 	 * profession-taking would have written down a claim nobody made, and a ledger that records
 	 * something untrue to satisfy a structural rule has broken the thing the rule was protecting.
+	 *
+	 * <p><b>And this is the door a beast comes through (§A6.5),</b> which is why the site is an
+	 * {@link Optional} here and not on the other one. A hero is a villager the region decided was
+	 * one and their village pays for them; a beast was never anybody's neighbour, so nowhere does.
 	 */
 	public Figure mint(QuotaTopUp topUp) {
 		Objects.requireNonNull(topUp, "topUp");
 		return record(topUp.site(), topUp.draft());
+	}
+
+	/**
+	 * The third door (§7.1): a child was born to two people who were already here.
+	 *
+	 * <p>The same code again, and the same guarantees — the idempotence, the refusal to re-mint
+	 * someone already stripped. What differs is who pays, and for a birth the answer is nobody: the
+	 * statistical pool is the anonymous residents a name can be drawn <em>from</em>, and a child was
+	 * never one of them, so a birth that debited a settlement would delete a stranger from it every
+	 * time a couple had a child. There is no site argument here at all, which is what makes that
+	 * unexpressible rather than merely undone.
+	 *
+	 * <p>Three doors and not two for the reason there were two and not one (§A6.4): routing a birth
+	 * through profession-taking would record a claim a newborn did not make, and routing it through
+	 * the quota would record a floor nothing fell below.
+	 */
+	public Figure mint(Birth birth) {
+		Objects.requireNonNull(birth, "birth");
+		return record(Optional.empty(), birth.draft());
 	}
 
 	/**
