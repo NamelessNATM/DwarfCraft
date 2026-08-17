@@ -19,6 +19,8 @@ import com.dwarfcraft.sim.region.SiteDraft;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.seed.RegionSeedStorage;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
+import com.dwarfcraft.sim.territory.Frontier;
+import com.dwarfcraft.sim.territory.Territory;
 import com.dwarfcraft.sim.territory.TerritoryStorage;
 import com.dwarfcraft.sim.time.WorldAgeStorage;
 import com.mojang.brigadier.Command;
@@ -107,9 +109,15 @@ final class RegionCommand {
 	 * <p><b>More than one is an ordinary answer and the line does not pick between them.</b> Claims
 	 * overlap freely and nothing resolves the overlap — printing a single owner would be inventing a
 	 * contest step the simulation does not have.
+	 *
+	 * <p>A claimant is marked when this region is on the edge of <em>its</em> claim (§S3.4, T3.4).
+	 * That is per claim rather than for the region, because a neighbour claimed by somebody else is
+	 * still ground you do not hold: one region can be interior to one claim and frontier to another.
+	 * Derived on the spot — there is no frontier store to read (see {@link Frontier}).
 	 */
 	private static String claimants(MinecraftServer server, RegionPos pos) {
-		List<CivId> claiming = TerritoryStorage.territory(server).claimants(pos);
+		Territory territory = TerritoryStorage.territory(server);
+		List<CivId> claiming = territory.claimants(pos);
 
 		if (claiming.isEmpty()) {
 			return "nobody";
@@ -119,9 +127,13 @@ final class RegionCommand {
 		List<String> names = new ArrayList<>(claiming.size());
 
 		for (CivId civ : claiming) {
-			names.add(history.civilization(civ)
+			String name = history.civilization(civ)
 					.map(civilization -> render(civilization.name()) + " (" + civ.display() + ")")
-					.orElseGet(civ::display));
+					.orElseGet(civ::display);
+
+			names.add(Frontier.bounds(territory, civ, pos)
+					? name + " [frontier — borders on unclaimed ground]"
+					: name);
 		}
 
 		return String.join(", ", names);

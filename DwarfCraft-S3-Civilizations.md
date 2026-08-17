@@ -34,7 +34,7 @@ should not be built.
 | Deferred | Why | Closes with |
 |---|---|---|
 | **§5 entire — site governments and their derivation** | **Out of reach rather than unstarted.** A site government governs a site, and the mint is atomic with founding a civ-owned one. There is no such site: year 1 has none at all, and the settlements `RegionSites` founds afterwards belong to no civilization and have no type to test §5's governed/ungoverned split against. Building the entity kind and the snapshot first would produce a mint with nothing to mint against | A pass that founds sites **owned by** civilizations — a record-level pass, and **not** the registry work §3.0a first named as the blocker |
-| **§4's other two stores and its event** | Three separate reasons, not one (4.3). The **influence index** would hold byte-identical content to the ownership one while there is a single stamp per civilization; the **founding event** needs an event ledger, and this build has a read seam with no producer behind it; the **yearly frontier re-test** maintains growth, and nothing here grows a claim | The influence index with a writer that fills one and not the other; the event with the event ledger; the re-test with the civ-owned site pass |
+| **§4's other two stores and its event** | Three separate reasons, not one (4.3). The **influence index** would hold byte-identical content to the ownership one while there is a single stamp per civilization; the **founding event** needs an event ledger, and this build has a read seam with no producer behind it; the **frontier store and its yearly re-test** are one thing with one cause — claims that grow — and nothing here grows a claim, so the frontier ships derived instead (4.4) | The influence index with a writer that fills one and not the other; the event with the event ledger; the store and its re-test with the civ-owned site pass |
 | The eight live-clock entity kinds | All mint per living figure per year, none at founding | A live-entities entry |
 | Underworld-breach civ minting | Needs a site on the ground and a resolved feature shell | Site realisation |
 | Cultural identity tier | DF snapshots it after worldgen ends; our worlds do not end (see *Divergences*) | An explicit decision, not this entry |
@@ -546,7 +546,7 @@ claim work-list at runtime are two halves of one mechanism.
 
 ---
 
-## 4. Territory — **built (T3.3), stamped around the seat**
+## 4. Territory — **built (T3.3 stamp, T3.4 frontier), stamped around the seat**
 
 Much smaller than Entry 7 implied. **Entry 7's "independent of settlement" is
 falsified** — the claim is computed purely from where sites are.
@@ -686,19 +686,41 @@ clipped one would move when a seat did.
   civilized region of every world, forever, to re-derive a set that cannot have
   changed, would be the cost of the mechanism without the mechanism. See 4.4.
 
-### 4.4 What T3.4 is left holding
+### 4.4 The frontier — **built (T3.4), derived, and there is no store**
 
-Two things, and they are smaller than the task read as before this one.
+4.3 asked whether it is a store at all, and the answer is no. **DF's third store
+and its yearly pass are one thing with one cause: claims that grow.** Seventeen
+stamp sites, a new one every time a civilization founds a site, so the frontier
+changes under DF and a full-map bitmap is too expensive to re-derive on demand —
+hence a stored set, and hence a pass to erase what stopped being on an edge.
+Nothing in this build grows a claim: one stamp per civilization, at founding, into
+an append-only record whose union has no counterpart. A yearly pass over a set
+that cannot change is maintenance of nothing, and the store it would maintain is
+the one thing DF needed that we do not (§1.2: derive rather than store).
 
-1. **The frontier's unit is regions**, and its definition follows: a claimed region
-   with an unclaimed neighbouring region. At the edge of the civilized world every
-   claimed region is a frontier region, because uncivilized is unclaimed.
-2. **Whether it is a store at all.** DF stores it and maintains it yearly because
-   deriving it means sweeping a full-map bitmap; ours is a walk over a few hundred
-   coordinates, and §1.2's own rule is derive rather than store. If it derives,
-   the yearly pass has nothing to maintain and T3.4 is a query and a readout — and
-   the maintenance arrives with the growth it exists to service, which is the
-   civ-owned site pass §5 is also waiting on.
+So what ships is the question, computed when asked: **a claimed region with a
+neighbouring region the same civilization does not claim.** A walk over a few
+hundred coordinates.
+
+- **Uncivilized is unclaimed**, so a claim clipped by the edge of the civilized
+  world is on the frontier along the whole clip. Out there is ordinary Minecraft,
+  which is as unclaimed as ground gets.
+- **The edge is a claim's own, not the world's.** Claims overlap and nothing
+  resolves the overlap, so a neighbour claimed by somebody else is still ground you
+  do not hold: one region is interior to one claim and frontier to another, and
+  both readings are correct. A world-level frontier would need a rule for whose
+  edge it is; nothing asks that yet and it is not answered.
+- **Neighbouring is all eight around**, distance 1 under the same metric the radius
+  is measured in. A claim is a square under that metric, so its frontier is the
+  square's outer ring — and where the extent has thinned it into a blob, a region
+  attached to the rest only cornerwise is on the edge.
+
+**What would build the store is what would grow a claim**, and that is the pass
+that founds civ-owned sites — the same absence that holds §5, and the same one that
+keeps the influence index a copy of the ownership index rather than a store (4.3).
+The two absences are the single stamp, said twice. The maintenance arrives with
+the growth it exists to service, and the definition above is what it would
+maintain.
 
 ---
 

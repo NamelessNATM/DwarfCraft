@@ -706,6 +706,79 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a frontier is maintained by growth, and nothing here grows
+
+T3.4. §S3.4's frontier, derived. **Built, suite green** — 1,770 tests, the eight standing
+`fail(...)` markers unchanged and none of them new here.
+
+**The task arrived expecting to be emptied, and it very nearly was.** T3.3 left it holding two
+things: the frontier's unit, and whether it is a store at all. The second one answers the first
+task's shape entirely. **DF's frontier store and its yearly sweep are one thing with one cause, and
+the cause is claims that grow** — seventeen stamp sites, a new one every time a civilization founds
+a site, so the set changes underneath and re-deriving it means sweeping a full-map bitmap. Neither
+half of that is here. One stamp per civilization, at founding, into an append-only record whose
+union has no counterpart: **a yearly pass over a set that cannot change is maintenance of nothing**,
+and the store it would maintain is the one thing DF needed that we do not.
+
+**So the store and the pass are both absent for one reason and not two, and the shipped thing is the
+question** — a claimed region with a neighbouring region the same civilization does not claim,
+computed when asked, over a few hundred coordinates rather than a bitmap. §S1.2's own rule is derive
+rather than store, and this is the case it was written for.
+
+**What would build it was named, because that was the task's condition for building it at all.**
+The pass that founds civ-owned sites: it is what puts a second stamp on a living civilization, which
+is what makes a claim grow, which is what the sweep exists to service. **That is the same absence
+that keeps the influence index a copy of the ownership index rather than a store** (§S3.4.3) — one
+stamp per civilization means the two bitmaps hold identical content, and it stops meaning that the
+moment something stamps twice. The two absences have one cause and it is worth stating once: they
+are the single stamp, said twice.
+
+Not verified on a dev server this time. The claim path it reads was walked on one in T3.3 and is
+unchanged here; what is new is a derivation over that record and one line of a readout, and both are
+covered by tests against real stamps.
+
+### Added
+
+- **`Frontier`** — the derived query, and where the argument for having no store lives. Two entry
+  points, `of` for a claim's whole edge in reading order and `bounds` for one region, and no state
+  of any kind: nothing is written, nothing is cached, and there is no annual hook.
+- **`FrontierTest`** — nine cases, including the one the task asked for: a region that stops being
+  on an edge leaves the frontier while the store it derives from only grows. It passes with no erase
+  step existing anywhere in the tree, which is the finding rather than an implementation detail.
+
+### Changed
+
+- **`/dwarfcraft region` marks a claimant whose edge this region is on.** Per claim rather than for
+  the region, because claims overlap and a neighbour claimed by somebody else is still ground you do
+  not hold — one region is interior to one claim and frontier to another, and both readings are
+  correct.
+- **§S3.4.4 stops being a question and becomes the section.** It carried "whether it is a store at
+  all" as T3.4's to decide; it now carries the decision, the definition, and what would reverse it.
+  The Scope table's row follows: the frontier store and the yearly re-test are one deferred item with
+  one closing condition, not two.
+
+### Notes
+
+- **The edge is a claim's own, not the world's.** A world-level frontier — claimed by anybody,
+  bordering on claimed by nobody — is a different question and would need a rule for whose edge it
+  is. Nothing asks it yet, and inventing an answer would be the contest step §S3.4 keeps saying does
+  not exist.
+- **Uncivilized is unclaimed**, so a claim clipped by the edge of the civilized world is on the
+  frontier along the whole clip. Out there is ordinary Minecraft, and it is as unclaimed as ground
+  gets. This is the same honesty as the clip itself: a seat near the edge claims less because there
+  is less world there.
+- **Neighbouring is all eight around, at distance 1 under the metric the radius is measured in.**
+  For DF's filled square the four-neighbour and eight-neighbour readings agree, so the choice is
+  invisible there and only shows up here, where the extent thins a claim into a blob: a region
+  attached to the rest only cornerwise is on the edge, and it is on the edge under the same metric
+  that decided it was in the claim.
+- **Nothing was added to the annual cycle, and that is the deliverable.** The cheapest way to get
+  this wrong would have been a stage that runs once a year over every civilized region of every
+  world, forever, re-deriving a set that has not changed since founding — the cost of the mechanism
+  without the mechanism.
+
+---
+
 ## [Unreleased] — Civilizations: a claim is centred on a place, and a seat is one
 
 T3.3. §S3.4's territory stamp, built around the seat. **Built, suite green** — 1,761 tests, the
