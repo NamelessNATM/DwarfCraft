@@ -706,6 +706,74 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the abort's two uncovered paths, walked by hand
+
+T2.6d. Two halves of T2.6b's abort have no automated cover and cannot be given any: deleting the
+level directory and reopening the creation screen both need a real founding driven from a real
+client, and the build machine has no working graphics driver. So they were walked by hand. **Both
+pass.** No code changed. Two defects were found alongside and are left open below, named here
+because a hand pass whose findings are not written down is a hand pass the next session will feel
+obliged to repeat.
+
+The run: dev client, medium world, 1000 pre-history years, world named `abort-a`, with vanilla's
+`fireSpreadRadius` set to 0 as a witness that the game-rule restore is exercised separately from the
+level-settings one.
+
+### Notes
+
+- **The level directory is deleted (path 1, passes).** `run/saves` held `DwarfCraft` and
+  `mixincheck` before and after; `abort-a` never persisted past the abort.
+  `The abandoned world 'abort-a' is deleted; it was never founded (§S3.2.4)` is in the log, from the
+  Render thread, which is the thread `AbandonedCreation.unwind` is queued onto and therefore the
+  right one.
+- **The creation screen reopens with its state intact (path 2, passes).** Seed, world name, world
+  type and all four sizing dials returned as set, and so did `fireSpreadRadius` — so
+  `createFromExisting` and `setGameRules` are both working, rather than one of them carrying the
+  other's evidence. **The civilizations dial came back as `Civilizations: 9 (from world size)`**,
+  not as an explicit 9: the untouched state survived the round trip, which is the half of that
+  restore that a screenshot of the number alone would not have distinguished.
+- **The free observations behaved.** The elapsed clock ticked, and the first attempt read without an
+  attempt number. The attempt line did not climb, which is correct in this build and not evidence
+  about the re-roll: nothing in `src/main` or `src/client` calls `FoundingAttempts`, so
+  `WorldFounding.FIRST_ATTEMPT` is the only attempt there is until §S3.3's mint exists.
+- **Not run: the second abort under the same name.** The `abort-a (1)` suffix is caused by a husk
+  taking the name, and no husk occurred, so what is untested is repeatability rather than a distinct
+  risk. It is the first thing to do on whatever run touches this next.
+
+### Defects, open
+
+- **An aborted founding still writes into the world it abandoned.** One line after
+  `The founding was abandoned by the player after 14323ms`, the log shows
+  `Minted 1 generated languages into run/saves/abort-a/datapacks/dwarfcraft_generated`. The cause is
+  ordering, not the founding: `WorldLanguages::mintOnce` is a separate `SERVER_STARTED` listener
+  registered *after* `WorldFounding.foundOnce`, and `foundOnce` catches `FoundingAborted` and
+  returns normally, so **the rest of the start-up chain runs as though nothing had been abandoned**.
+  Every listener behind that seam is in the same position; the mint is the one that happens to
+  write. §S3.2.4's "nothing has been written when the verdict is reached" remains true of the
+  attempt seam it describes and is false of the world directory, and the section now says which.
+  Harmless in this run only because the delete succeeded — and the delete is the one step
+  `AbandonedCreation` deliberately allows to fail. The failure mode is a husk directory holding a
+  generated datapack for a world that was never founded.
+- **The window is dead for the length of vanilla's shutdown, and the delay is not ours.** The abort
+  fired within ~2s of the preceding progress line, so the per-year check is as responsive as
+  `checkedEachYear` claims. What follows is 56 seconds inside vanilla chunk saving —
+  `Saving chunks for the overworld` at 17:33:42, the next line at 17:34:38, then the delete
+  immediately — with the client thread blocked in `server.halt(true)` and `announce`'s message the
+  last frame drawn. The OS marks the window not responding. **A player reads that as a crash and
+  kills the game, which is the one action that guarantees the husk the defect above describes**, so
+  the two compound rather than sitting side by side.
+
+### Measured
+
+631,000 scope-years at medium/1000, which is the founding this abort was measured against rather
+than an estimate of one.
+
+- **Roughly 20,000 scope-years per second**, from the progress lines.
+- **The founding's own remaining-time estimate converged** — 64.1s down to 15.6s remaining by 48%
+  — so it is a settling estimate rather than a wrong one, which is what the readout needed it to be.
+
+---
+
 ## [Unreleased] — Civilizations: the re-roll seam moves to where DF's is, which is before the years
 
 T2.6c. Wiring T2.6b's abort exposed two defects in T2.6's re-roll, and one move fixes both: the

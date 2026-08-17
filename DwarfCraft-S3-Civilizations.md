@@ -242,7 +242,7 @@ well, written as a discard and a re-entry, and it is the one step above that the
 pseudocode does not have — because DF's pool is one entry per template and ours
 is one per (template, race) pair.
 
-### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6, T2.6b, T2.6c)**
+### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6, T2.6b, T2.6c), abort hand-verified (T2.6d)**
 
 Three failure reasons: no placement locations, no entity definitions, no
 *controllable* entity definitions. Each has a Reject / Ignore toggle, defaulting
@@ -266,10 +266,13 @@ ends. The verdict is a function of placement alone.
 Three things follow, and they are why the seam goes here rather than after a
 whole founding:
 
-- **A discard is free and needs no undo.** Nothing has been written when the
-  verdict is reached, so there is nothing to unwrite. At the later seam the
-  attempt has already committed its years to saved data and a Reject has nothing
-  it can throw away.
+- **A discard is free and needs no undo.** Nothing has been written *by the
+  attempt* when the verdict is reached, so there is nothing to unwrite. At the
+  later seam the attempt has already committed its years to saved data and a
+  Reject has nothing it can throw away. The qualifier is load-bearing and was
+  found by hand (T2.6d): the world *directory* is not untouched, because the
+  start-up listeners behind the founding — the language mint among them — run
+  whether it was abandoned or not.
 - **The attempt index only has to reach the placement's derivation.** The world
   tier's stream is rooted at the world seed and each region derives its own from
   that same seed, so `founding/attempt:N` at the later seam reaches neither and
@@ -311,7 +314,16 @@ asked between attempts and at every year boundary inside one. Abandoning throws
 `FoundingAborted`, which is a decision and deliberately a different type from the
 refusal above, and the creating client stops the server, deletes the half-founded
 world and reopens the creation screen with every dial as it was. **Losing the
-settings would make the abort a surrender**, and nobody would use it.
+settings would make the abort a surrender**, and nobody would use it. Both of
+those last two were walked by hand at T2.6d and both hold.
+
+**What the abort does not yet do is get out of the way quickly.** Stopping the
+server means vanilla's chunk save, measured at 56 seconds on a medium world, and
+the client thread waits it out with one frame drawn — long enough for the OS to
+call the window dead and for a player to kill the game. Killing it there is
+precisely what leaves the half-written directory the delete exists to remove, so
+the shutdown's cost is part of the abort's correctness rather than a separate
+polish item.
 
 **Why the abort is three mechanisms and not a button.** In 26.2
 `Minecraft.doWorldLoad` shows the loading screen and then spins the client thread
