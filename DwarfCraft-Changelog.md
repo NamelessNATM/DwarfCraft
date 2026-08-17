@@ -706,6 +706,89 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: an abandoned founding writes nothing on the way down
+
+T2.6j. T2.6f's measurement, acted on. The minute between an abort being accepted and the world
+disappearing is DwarfCraft's ledgers being encoded, gzipped and written into a directory that is
+deleted a second later — 87 MB of `data/dwarfcraft` after twelve seconds of a medium founding. **An
+abandoned founding now marks its storages clean, so vanilla's level save has nothing of ours left to
+write**, and the minute goes with it.
+
+It also closes the limit T2.6e recorded and could not reach. That test pinned "an abandoned founding
+adds nothing of DwarfCraft's" over the writes the mod makes itself, and had to exempt vanilla's own
+shutdown save because the mod did not control it. It does now, and the husk a failed delete leaves
+behind holds no simulation data at all rather than merely no generated datapack.
+
+**The risk is T2.6g's shape, and it is worse than what either task prevents.** Marking storages clean
+on a founding that was *not* abandoned discards a founded world's history, silently, at the moment it
+would otherwise have been written down. So the gate is the verdict `WorldFounding` raises where the
+abort is caught — never an inference from "nothing is founding", which is also what a world that
+founded perfectly well looks like by the time a save runs.
+
+### Added
+
+- **`AbandonedSave`, on `BEFORE_SAVE`.** Fabric's own event at the head of every `saveAllChunks`,
+  including the one `stopServer` runs on the way down, which is the only save an abandoned world ever
+  reaches. It walks `SaveIntegrity.types()` in every dimension and clears the dirty flag on each
+  store that carries one. Clearing there also covers the `saveAndJoin` each `SavedDataStorage` runs
+  when its level closes: nothing of ours re-dirties in between.
+- **A no-op on every save of every world nobody abandoned**, which is all of them but one. The verdict
+  belongs to one server start and is dropped at the top of the next, so the window in which this does
+  anything is the interval between the abort and the shutdown of the server that raised it.
+
+### Changed
+
+- **`SavedDataStorage.get`, not `computeIfAbsent`.** `get` returns the resident instance or reads an
+  existing file; it never constructs an empty store for a type this world has never had. On this path
+  `computeIfAbsent` would create a store in order to mark it clean, which is a file the abandonment
+  exists to prevent.
+- **`SaveIntegrity.types()` is reused rather than restated.** That list is assembled from the storage
+  classes precisely so a store cannot be added without appearing in it; a second list here would
+  drift, and the store that arrived late would be the one file an abandoned world still wrote.
+- **`AbandonedFoundingWritesNothingTest` is the guard for this change**, as T2.6e's caveat implied it
+  should be, rather than a test of its own. Its byte-identity assertion now runs a second time over a
+  real `SavedDataStorage` — vanilla's encode, gzip and write, not a stand-in, because "the save found
+  nothing to do" is exactly the claim a stand-in would assume. Its structural net picks the new file
+  up on its own: `AbandonedSave` is the second place in the mod to ask
+  `FoundingInProgress.abandoned()`, and the net failed until it was named.
+
+### Notes
+
+- **Four tests, and both mutations of the change are caught.** Marking clean without the fix leaves
+  the abandoned directory changed; removing the verdict gate fails the two tests that assert a
+  founded world and an outrun abort still save. The fixture makes every store the mod persists
+  resident and dirty — a founding twelve seconds in, as far as the save can tell — except `skeleton`
+  and `world_age`, which refuse to be default-constructed on purpose and which nothing in a unit test
+  can build. They are named in a test of their own so the fixture's blind spot cannot widen quietly;
+  the loop that carries them is the same loop, over the same list.
+- **What is unrun: the abort itself, again.** T2.6f's A–D table cannot be re-run to show the minute
+  gone, and deliberately so — it used a dedicated server's `stop` as a stand-in for the abort, and
+  `stop` does not raise the verdict this change is gated on. Confirming the saving is the number that
+  drops needs a founding abandoned by a click on the creation screen, which is the same GUI T2.6h
+  left open. The size of what is now skipped is in the table below.
+
+### Measured
+
+Real client, `--quickPlaySingleplayer`, on a world made foundable the way T2.6h made one — started
+once on a dedicated server, which holds it for the operator and so writes no age, then copied into
+`run/saves`. Default dials: medium/normal, 300 years.
+
+| | |
+| --- | --- |
+| Founding | 610 civilized regions, 183,300 scope-years, 4.1s |
+| Written | 26 MB of `data/dwarfcraft`, 22 files |
+| Reopened | 46,057 figures, 24,853 relationships over 10,014 figures, 32,272 works, 190,764 copy events, 223,036 artifacts |
+
+- **A founded world still saves and still loads.** The counts on the second open are the founding's
+  own report read back: 223,036 named objects and a 32,272 / 190,764 composition-to-copying split,
+  the same numbers `RegionFounding` logged on the first. No second founding, no marker left standing,
+  and `SaveIntegrity` verified all 22 files on the way in.
+- **26 MB is what an abandoned founding of the same shape now does not write.** Smaller than T2.6f's
+  87 MB because that was a thousand-year world aborted twelve seconds in, and this one is the default
+  three hundred run to completion; the point is the size of the thing, not the figure.
+
+---
+
 ## [Unreleased] — Civilizations: the minute after the abort has something on the screen, and the minute is ours
 
 T2.6f. The abort is accepted in about two seconds and the world is gone about a minute later, and for

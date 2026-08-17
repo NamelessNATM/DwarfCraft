@@ -34,6 +34,7 @@ import com.dwarfcraft.sim.race.VillagerRaceStorage;
 import com.dwarfcraft.sim.recall.EventShapeLoader;
 import com.dwarfcraft.sim.region.RegionApproachTrigger;
 import com.dwarfcraft.sim.region.RegionPipeline;
+import com.dwarfcraft.sim.save.AbandonedSave;
 import com.dwarfcraft.sim.save.SaveIntegrity;
 import com.dwarfcraft.sim.sizing.SizingCap;
 import com.dwarfcraft.sim.sizing.WorldSizing;
@@ -82,6 +83,12 @@ public class DwarfCraft implements ModInitializer {
 		// First on the event, and it must stay first: everything below reads saved data, and reading
 		// it is what caches an empty instance over a file that failed to parse (§S6.5).
 		ServerLifecycleEvents.SERVER_STARTED.register(SaveIntegrity::verify);
+
+		// The other end of the same concern: a world whose founding the player abandoned is a world
+		// the client is deleting, and every byte vanilla's shutdown save spends on our ledgers is
+		// spent on a directory that will not exist when the write lands (§S3.2.4, T2.6f measured the
+		// minute). A no-op unless the founding raised the abandonment verdict.
+		ServerLifecycleEvents.BEFORE_SAVE.register(AbandonedSave::withholdOnAbandon);
 
 		// The global ledgers are always-resident by design (§S6.2): read them once at startup
 		// instead of letting the first resolve of a session pay for the disk hit.

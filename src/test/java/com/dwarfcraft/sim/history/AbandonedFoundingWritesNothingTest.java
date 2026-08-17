@@ -5,13 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.harness.SourceScan;
 import com.dwarfcraft.sim.language.gen.LanguageGenerators;
 import com.dwarfcraft.sim.language.gen.Phonology;
 import com.dwarfcraft.sim.language.gen.LanguageMint;
 import com.dwarfcraft.sim.language.gen.WorldLanguages;
+import com.dwarfcraft.sim.save.AbandonedSave;
+import com.dwarfcraft.sim.save.SaveIntegrity;
+import com.mojang.datafixers.DataFixerBuilder;
 
+import net.minecraft.SharedConstants;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.SavedDataStorage;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -47,11 +56,15 @@ import java.util.stream.Stream;
  *
  * <p><b>What is asserted, exactly.</b> That the writes DwarfCraft makes after the verdict make no
  * difference to the bytes on disk when the verdict was "abandoned", checked over a real directory
- * rather than reasoned about. What is <em>not</em> in this mod's gift is vanilla's own shutdown save:
+ * rather than reasoned about — and, since T2.6j, that the same is true of the one write that used to
+ * be exempt. This test originally recorded vanilla's shutdown save as outside the mod's gift:
  * {@code MinecraftServer} saves the level on its way down whatever happened during its start, so the
- * directory the client then deletes is never literally untouched. The guarantee this pins is the one
- * that is ours to keep — an abandoned founding adds nothing of DwarfCraft's — and the structural
- * half below is what keeps it true for writes that do not exist yet.
+ * directory the client then deletes was never literally untouched. T2.6f measured what that
+ * exemption cost — 87 MB of {@code data/dwarfcraft} and most of a minute, for a directory deleted a
+ * second later — and {@link com.dwarfcraft.sim.save.AbandonedSave} closes it by marking the
+ * simulation's stores clean, so vanilla's save has nothing of ours left to write. The disk half
+ * below now covers both, over a real {@code SavedDataStorage}; the structural half is what keeps it
+ * true for writes that do not exist yet.
  */
 class AbandonedFoundingWritesNothingTest {
 	private static final long SEED = 0xAB0DEDL;
@@ -113,6 +126,81 @@ class AbandonedFoundingWritesNothingTest {
 
 		assertFalse(mintInto(level).isEmpty(),
 				"a world that founded anyway was treated as abandoned");
+	}
+
+	// --- and the disk vanilla writes (T2.6j) ----------------------------------------------------
+
+	/**
+	 * <b>The half this test could not reach when it was written.</b> The mint above is the mod
+	 * writing a file itself; this is vanilla writing ours for it, from {@code stopServer}'s save,
+	 * into the same directory. Over a real {@link SavedDataStorage} rather than a stand-in, because
+	 * what is being asserted is precisely that vanilla's own encode-and-write pass finds nothing to
+	 * do — a fake that "does not write when nothing is dirty" would be assuming the answer.
+	 */
+	@Test
+	void theShutdownSaveOfAnAbandonedFoundingWritesNothingEither(@TempDir Path level) {
+		SavedDataStorage storage = storageIn(level);
+		int dirty = SaveIntegrity.types().size() - dirtyEveryStore(storage).size();
+
+		Map<String, String> before = snapshot(level);
+
+		abandonAFounding();
+
+		assertEquals(dirty, AbandonedSave.withholdOnAbandon(storage),
+				"a store the founding had written was left for the save to write");
+
+		storage.saveAndJoin();
+
+		assertEquals(before, snapshot(level),
+				"vanilla's save wrote DwarfCraft's ledgers into a world that was abandoned");
+	}
+
+	/**
+	 * And the counterpart, which is the whole risk of the change: this is the same call on a world
+	 * nobody abandoned, and a founded world's history has to survive it. If marking clean ever stops
+	 * asking the verdict, this is what fails — silently discarding a founded world's records at the
+	 * moment they would have been written is worse than the minute T2.6j exists to save.
+	 */
+	@Test
+	void aFoundingNobodyAbandonedStillSavesEveryLedger(@TempDir Path level) {
+		SavedDataStorage storage = storageIn(level);
+		int dirty = SaveIntegrity.types().size() - dirtyEveryStore(storage).size();
+
+		Map<String, String> before = snapshot(level);
+
+		assertEquals(0, AbandonedSave.withholdOnAbandon(storage),
+				"a world nobody abandoned had its stores marked clean");
+
+		storage.saveAndJoin();
+
+		assertNotEquals(before, snapshot(level));
+		assertEquals(dirty, filesUnder(level.resolve("data").resolve(DwarfCraft.MOD_ID)),
+				"a founded world's save lost a ledger");
+	}
+
+	/** An abort that was outrun is not an abandonment here either: this world exists, so it saves. */
+	@Test
+	void anAbortRequestedButNeverReachedStillSaves(@TempDir Path level) {
+		SavedDataStorage storage = storageIn(level);
+		dirtyEveryStore(storage);
+
+		FoundingInProgress.begin();
+		FoundingInProgress.requestAbort();
+
+		assertEquals(0, AbandonedSave.withholdOnAbandon(storage),
+				"a world that founded anyway had its save withheld");
+	}
+
+	/**
+	 * What the fixture above cannot reach, named so it cannot grow quietly. Two stores refuse to be
+	 * default-constructed on purpose — an implicitly created Skeleton or world age is the bug those
+	 * refusals exist to catch — so nothing here can make them resident, and they are carried by
+	 * {@code withholdOnAbandon} looping over {@link SaveIntegrity#types()} uniformly rather than by
+	 * an assertion. A third name appearing here is a store that has quietly left the fixture's reach.
+	 */
+	@Test
+	void theOnlyStoresTheFixtureCannotDirtyAreTheTwoThatRefuseImplicitCreation(@TempDir Path level) {
+		assertEquals(Set.of("skeleton", "world_age"), dirtyEveryStore(storageIn(level)));
 	}
 
 	// --- the verdict ---------------------------------------------------------------------------
@@ -192,9 +280,11 @@ class AbandonedFoundingWritesNothingTest {
 						+ "raised ahead of the years so that it survives them (T2.6g)");
 
 		assertEquals(
-				Set.of("WorldLanguages.java"),
+				Set.of("AbandonedSave.java", "WorldLanguages.java"),
 				SourceScan.filesMatching(Pattern.compile("FoundingInProgress\\.abandoned\\(\\)")),
-				"the set of writes behind the founding's verdict changed");
+				"the set of writes behind the founding's verdict changed. AbandonedSave is the one "
+						+ "that asks it about a write it does not make itself — vanilla's level save, "
+						+ "which it withholds our share of (T2.6j)");
 
 		assertEquals(
 				Set.of("WorldLanguages.java"),
@@ -227,6 +317,62 @@ class AbandonedFoundingWritesNothingTest {
 
 	private static Path packRoot(Path level) {
 		return level.resolve("datapacks").resolve(LanguageMint.PACK_DIRECTORY);
+	}
+
+	/**
+	 * A real {@link SavedDataStorage} over {@code level}'s data folder, which is where the overworld
+	 * keeps ours. Nothing here is a stand-in: the encode, the gzip and the write are vanilla's, so
+	 * "the save wrote nothing" is measured on the code that does the writing.
+	 */
+	private static SavedDataStorage storageIn(Path level) {
+		// The save stamps a DataVersion into every file it writes, and nothing in a unit test has
+		// started a game to set one. Idempotent, so every test may ask.
+		SharedConstants.tryDetectVersion();
+
+		Path data = level.resolve("data");
+
+		try {
+			Files.createDirectories(data);
+		} catch (IOException failure) {
+			throw new UncheckedIOException("cannot lay out " + data, failure);
+		}
+
+		// A no-op fixer and no registries: neither is reached: nothing here reads a file from disk,
+		// and the mod's codecs are plain. The real one costs a schema build this test has no use for.
+		return new SavedDataStorage(data, new DataFixerBuilder(0).build().fixer(),
+				RegistryAccess.EMPTY);
+	}
+
+	/**
+	 * Every one of the mod's stores made resident and dirty — a founding twelve seconds in, as far as
+	 * the shutdown save can tell. Answers the ids it could not construct, which is the fixture's own
+	 * blind spot rather than a result.
+	 */
+	private static Set<String> dirtyEveryStore(SavedDataStorage storage) {
+		Set<String> refused = new TreeSet<>();
+
+		for (SavedDataType<?> type : SaveIntegrity.types()) {
+			try {
+				storage.computeIfAbsent(type).setDirty();
+			} catch (IllegalStateException refusesImplicitCreation) {
+				refused.add(type.id().getPath());
+			}
+		}
+
+		return refused;
+	}
+
+	/** How many files are directly under {@code directory}; {@code 0} if it does not exist. */
+	private static int filesUnder(Path directory) {
+		if (!Files.isDirectory(directory)) {
+			return 0;
+		}
+
+		try (Stream<Path> paths = Files.list(directory)) {
+			return (int) paths.filter(Files::isRegularFile).count();
+		} catch (IOException failure) {
+			throw new UncheckedIOException("cannot list " + directory, failure);
+		}
 	}
 
 	/**
