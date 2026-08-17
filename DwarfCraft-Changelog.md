@@ -706,6 +706,110 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the unbounded re-roll gets DF's bound, which is the abort
+
+T2.6b. The half of §S3.2.4's re-roll that T2.6 left out: the attempts on the screen the player is
+waiting on, and a way off it. Suite: the same eight standing `fail(...)` markers, twenty-four new
+tests, nothing else moved.
+
+T2.6 was right to refuse a guessed attempt cap and wrong to conclude nothing else went there.
+**DF's re-roll is not merely unbounded, it is unbounded and watched** — its player sees the reject
+count climb and stops it. That bound is a person rather than a number, and copying the mechanic
+means copying that half rather than inventing the number DF does not have. No cap is added here;
+`nothingIsCappedWhenNobodyIsWatching` pins that fifty discarded worlds is still not something the
+loop has an opinion about.
+
+### The finding that shaped the rest
+
+**In 26.2 the world-creation loading screen cannot receive input at all.**
+`Minecraft.doWorldLoad` sets the loading screen and then spins the client thread
+`while (!singleplayerServer.isReady() || gui.overlay() != null)`, calling `screen.tick()`,
+`renderFrame(false)`, `runAllTasks()` and `managedBlock` — and **none of those polls window
+events**. `RenderSystem.pollEvents()` is called from `Minecraft.run()` and from nowhere else in the
+game; the only other class that even mentions it is `PackSelectionScreen$Watcher`. For the whole of
+a world creation the window renders and hears nothing: no click, no key.
+
+That is invisible when a world load is a second and a half. It is the entire problem when it is a
+five-hundred-year founding across every civilized region, which §S3.2.4 may then re-roll from the
+top. So "DF's player has an abort button where ours has a loading screen" was understated: ours has
+a screen that is architecturally deaf, and the abort is three mechanisms rather than a button —
+pump the input, leave a loop whose only exit is a server that will never become ready, and undo
+what that loop had already set up.
+
+### Added
+
+- **`FoundingWatch`** (`sim.history`) — the observation seam, shaped like `PreHistoryProgress` for
+  the same reason: **reporting is a parameter, not a dependency.** `FoundingAttempts` calls it and
+  does not know what a log or a loading screen is. T2.6's log lines moved out unchanged into
+  **`FoundingWatchLog`**, which is now one sink among several rather than the only one there could
+  be.
+- **`FoundingAbort`** (`sim.history`) — whether the player has stopped waiting, and **the bound on
+  the re-roll**. Asked between attempts and never inside one: an attempt is a whole founding, half
+  of one is not a world, and stopping part-way leaves the state §A8.1's per-year commit exists to
+  prevent. `checkedEachYear` makes the same signal a `PreHistoryProgress`, so it is also asked at
+  every year of every tier — **the abort rides the progress channel because those calls already
+  are exactly the set of points at which the founding is between two whole years**, and threading a
+  second parameter through `PreHistory` and `RegionFounding` would reach the same call sites while
+  letting the two lists drift.
+- **`FoundingAborted`** — its own type, and deliberately not the `IllegalStateException` beside it.
+  The refusal is a defect in the toggles or the packs and belongs in a crash log; this is a player
+  deciding, nothing is wrong, and what it deserves is the creation screen back.
+- **`FoundingInProgress`** (`sim.history`) — the noticeboard between the founding and whoever is
+  waiting on it. **Static, which nothing else in the project is**, and justified in full at the
+  class: the founding is a call stack on the server thread and the reader is the client thread
+  blocked inside `doWorldLoad`, and at that moment neither holds a handle on the other's work.
+  It holds no world state and nothing in it is ever persisted.
+- **`FoundingReadout`** (client) — the three facts, as ordinary code rather than lines inside a
+  mixin. **The first attempt is not called "attempt 1"**: almost every world is founded on it, and
+  naming it would tell a player who will never see a second one that a count exists and theirs
+  might climb. It becomes a count when there is a count.
+- **`AbandonedCreation`** (client) — the unwind. Halts the server, **deletes the level directory**,
+  and reopens the creation screen through vanilla's own Re-Create path with the pending game rules
+  pushed back in. Sending the player to the title screen would make abandoning cost them the seed,
+  the name and all four sizing dials — so the choice would be between waiting out a hang and losing
+  the settings that caused it, and **nobody would abort**.
+- **`LevelLoadingScreenMixin`** and **`MinecraftWorldLoadMixin`** (client) — the button on the
+  screen the player is already looking at, and the two lines that make it clickable and the loop
+  leavable. Both `require = 1`; each names what breaks if it silently stops applying.
+
+### Changed
+
+- **`WorldFounding` composes a third progress channel**, last, so the year the player is looking at
+  has already been drawn when the abort is asked. The board is opened before the first year and
+  closed however the founding ends.
+
+### Notes
+
+- **The attempt loop is deliberately still not wired around the startup founding**, and the option
+  taken here was to make the *abort* reachable rather than to fake a re-roll. `FoundingAttempts`
+  re-rolls by running attempt *N* under a derived stream and throwing the previous world away, and
+  neither half exists yet: the world tier's stream is rooted at the world seed and every region
+  derives its own from the same seed, so a second attempt would draw the same numbers as the first
+  — and the first has already committed its years to saved data, which nothing at that seam can
+  discard. `WorldFounding.FIRST_ATTEMPT` says so where somebody would otherwise wire it. **What is
+  live today is the part that needed none of that**: a five-hundred-year founding is minutes long
+  and there has been no way out of it since the day it was written.
+- **The world is deleted on abort, and that is the point rather than a side effect.** What is on
+  disk is a directory the creation screen made seconds earlier, holding a `level.dat` of exactly
+  the settings the player is on their way back to change and an age captured over years that did
+  not all run. It is not a world; it is the wreck of the act being cancelled. A delete that fails
+  is logged and survived — the player gets their screen either way.
+- **The dial's own maximum is a fact about the packs and not about the world**, and stays that way.
+  `CivilizationCount.MAX` is quota × shipped templates. Whether it should also be advised by world
+  size is §T5.1's re-measurement, where settlements-per-civilization becomes measurable, and it is
+  not guessed here.
+- **No save is affected** and `WorldHistoryData.DATA_VERSION` does not move. A world that is
+  abandoned is deleted rather than migrated.
+- **What was verified in a running client, and what was not.** Both mixins were applied and
+  exercised on a real world load — dev client, quick-play into a throwaway copy of the dev world,
+  loaded to the point of a player joining, zero injection errors — which proves the injection
+  points and that an ordinary load is untouched. **The abort itself was not driven end to end**,
+  because reaching it needs a founding, and a founding needs a world that has never been created
+  before; that is a hands-on check on a machine with a working driver. The delete and the
+  reopened creation screen are the two paths with no automated cover at all.
+
+---
+
 ## [Unreleased] — Civilizations: a rejected world is re-rolled, not regenerated
 
 T2.6. §S3.2.4's failure handling — the three reasons a founding can fail at world scale, the

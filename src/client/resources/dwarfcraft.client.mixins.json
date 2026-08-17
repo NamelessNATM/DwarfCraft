@@ -3,6 +3,8 @@
 	"package": "com.dwarfcraft.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"LevelLoadingScreenMixin",
+		"MinecraftWorldLoadMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

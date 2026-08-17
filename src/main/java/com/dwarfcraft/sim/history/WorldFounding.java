@@ -17,6 +17,8 @@ import com.dwarfcraft.sim.worklist.WorkListScope;
 
 import net.minecraft.server.MinecraftServer;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Founds the world: captures the age dial and runs the pre-history it asks for, once (§A9).
  *
@@ -39,6 +41,23 @@ import net.minecraft.server.MinecraftServer;
  * affordable.
  */
 public final class WorldFounding {
+	/**
+	 * The attempt a startup founding is.
+	 *
+	 * <p><b>Always the first, and the attempt loop is deliberately not wired around this.</b>
+	 * {@link FoundingAttempts} re-rolls by running attempt <em>N</em> under a derived stream and
+	 * throwing the previous world away; neither half is available here. The world tier's stream is
+	 * rooted at the world seed and every region derives its own from the same seed, so a second
+	 * attempt would draw the same numbers as the first — and the first has already committed its
+	 * years to saved data, which nothing here can discard. Rejecting a world only becomes possible
+	 * when §S3.3's mint can raise a reason, and it is the same entry that has to supply the discard
+	 * and re-derive both tiers under {@code founding/attempt:N}.
+	 *
+	 * <p>What is wired now is the half that does not need any of that: the board and the abort. A
+	 * five-hundred-year founding is minutes long today and there has been no way out of it.
+	 */
+	private static final int FIRST_ATTEMPT = 0;
+
 	private WorldFounding() {
 	}
 
@@ -141,32 +160,57 @@ public final class WorldFounding {
 
 		WorkListScope scope = worldScope(server);
 
-		// Two channels, because the founding has two audiences that cannot see each other's
-		// (§A10): an operator reading a console, and a player watching a loading screen that is
-		// otherwise about to sit still for minutes.
+		// Three channels, because the founding has three audiences that cannot see each other's
+		// (§A10, §S3.2.4): an operator reading a console, a player watching a loading screen that
+		// is otherwise about to sit still for minutes, and — last, so that the year the player is
+		// looking at has already been drawn when it is asked — that player's decision to stop
+		// waiting at all.
 		PreHistoryProgress progress = PreHistoryProgress.of(
 				PreHistoryLog.toLog(),
-				new LevelLoadPreHistoryProgress(server.getLevelLoadListener()));
+				new LevelLoadPreHistoryProgress(server.getLevelLoadListener()),
+				FoundingAbort.checkedEachYear(FoundingInProgress.abort(), FIRST_ATTEMPT));
+
+		// The board a waiting player reads, opened before the first year and closed however this
+		// ends. Until §S3.3 can reject a world there is one attempt and it is always kept, so what
+		// the board carries today is the attempt's elapsed time — which is the difference between a
+		// five-minute founding and a hang.
+		FoundingInProgress.begin();
 
 		// One begin and one end across both tiers. The two passes report into the middle of it,
 		// because what the player is waiting for is the founding, not either half of it.
 		progress.begin(total);
 		long start = System.nanoTime();
 
-		try (RandomScope worldStream = RandomScope.root(server.overworld().getSeed(), scope.name())) {
-			PreHistory.Report report = PreHistory.run(AnnualCycle.machine(), scope, age, worldStream,
-					worldTier(progress, total));
+		try {
+			try (RandomScope worldStream =
+					RandomScope.root(server.overworld().getSeed(), scope.name())) {
+				PreHistory.Report report = PreHistory.run(AnnualCycle.machine(), scope, age,
+						worldStream, worldTier(progress, total));
 
-			DwarfCraft.LOGGER.info("Play begins in year {}", report.startYear());
+				DwarfCraft.LOGGER.info("Play begins in year {}", report.startYear());
+			}
+
+			RegionFounding.Report regions = RegionFounding.foundAll(server, years,
+				(done, all) -> progress.year(scopeYears(years, done), total));
+
+			censusOnce(server);
+
+			progress.end(total, System.nanoTime() - start);
+			DwarfCraft.LOGGER.info("Founded {} civilized regions: {}", regions.regions(), regions);
+		} catch (FoundingAborted aborted) {
+			// Not a failure and not this method's to repair. The world on disk is half a world —
+			// its age is captured over years that did not all run — and what happens to it is the
+			// creating client's business (§S3.2.4): it stops this server, deletes the level and
+			// gives the player their dials back. All that is owed here is the bar's reservation,
+			// which nothing else will ever settle, and a line saying what was abandoned and when.
+			progress.end(total, System.nanoTime() - start);
+
+			DwarfCraft.LOGGER.warn("The founding was abandoned by the player after {}ms of {} scope-"
+					+ "years. This world is not founded and must not be played (§S3.2.4)",
+					TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), total);
+		} finally {
+			FoundingInProgress.clear();
 		}
-
-		RegionFounding.Report regions = RegionFounding.foundAll(server, years,
-			(done, all) -> progress.year(scopeYears(years, done), total));
-
-		censusOnce(server);
-
-		progress.end(total, System.nanoTime() - start);
-		DwarfCraft.LOGGER.info("Founded {} civilized regions: {}", regions.regions(), regions);
 	}
 
 	/**

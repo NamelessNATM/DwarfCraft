@@ -242,7 +242,7 @@ well, written as a discard and a re-entry, and it is the one step above that the
 pseudocode does not have — because DF's pool is one entry per template and ours
 is one per (template, race) pair.
 
-### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6)**
+### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6, T2.6b)**
 
 Three failure reasons: no placement locations, no entity definitions, no
 *controllable* entity definitions. Each has a Reject / Ignore toggle, defaulting
@@ -273,12 +273,30 @@ packs' — every derived attempt raises them identically, so rejecting on one is
 not a regeneration but a session spent founding worlds to discard behind a
 loading screen with no abort button. `RejectReason.rerollable` carries the
 split and `FoundingAttempts` refuses that loop out loud, naming the toggle and
-the packs as the two things that can change. What is *not* bounded is the
-re-rollable reason: a world whose terrain seats nothing re-rolls without limit,
-as DF's does, and no attempt cap is invented for it here — a guessed bound is
-what 2.3 refused for the stall detector, and the caller that could know whether
-more attempts help is section 3's. Every attempt logs what it cost, which is
-what keeps that gap visible rather than silent.
+the packs as the two things that can change.
+
+**The re-rollable reason is bounded by the player, and by nothing else (T2.6b).**
+No attempt cap is invented for it — a guessed bound is what 2.3 refused for the
+stall detector, and no caller yet knows whether one more attempt helps. But
+T2.6 read DF's mechanic as *unbounded* when it is unbounded **and watched**: DF's
+player sees the reject count climb and stops it, and that bound is a person
+rather than a number. Both halves are copied. `FoundingWatch` carries the attempt
+out to the loading screen — which attempt, how long it has run, and why the last
+one was thrown away — and `FoundingAbort` carries the player's answer back in,
+asked between attempts and at every year boundary inside one. Abandoning throws
+`FoundingAborted`, which is a decision and deliberately a different type from the
+refusal above, and the creating client stops the server, deletes the half-founded
+world and reopens the creation screen with every dial as it was. **Losing the
+settings would make the abort a surrender**, and nobody would use it.
+
+**Why the abort is three mechanisms and not a button.** In 26.2
+`Minecraft.doWorldLoad` shows the loading screen and then spins the client thread
+until `isReady()`, and that loop never polls window events —
+`RenderSystem.pollEvents` is called from `Minecraft.run` and nowhere else in the
+game. For the whole of a world creation the window renders and hears nothing. So
+the screen is not merely missing a control: it cannot receive one. The abort has
+to pump the input, leave a loop whose only exit is a server that will never
+become ready, and undo what that loop had already set up.
 
 ---
 

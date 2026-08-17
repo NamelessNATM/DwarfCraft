@@ -1,6 +1,5 @@
 package com.dwarfcraft.sim.history;
 
-import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.random.RandomScope;
 
 import java.util.EnumSet;
@@ -42,12 +41,20 @@ import java.util.concurrent.TimeUnit;
  * it, and the fact that the data is what has to change. Failing loudly in dev is the house rule; a
  * loading screen that never ends is the alternative.
  *
- * <p><b>What is not bounded here is the re-rollable reason.</b> A world whose terrain cannot seat a
- * civilization at any attempt re-rolls without limit, exactly as DF does, and DF's player has an
- * abort button where ours has a loading screen. No attempt cap is invented for it — a guessed bound
- * is what §S3.2.3 refused for the stall detector, and the caller that will know whether more attempts
- * can help is §S3.3's, which does not exist yet. Until then every attempt announces its cost, which
- * is the part that makes the gap visible rather than silent.
+ * <h2>The re-rollable reason is bounded by the player, and by nothing else</h2>
+ *
+ * <p>A world whose terrain cannot seat a civilization at any attempt re-rolls without limit, exactly
+ * as DF's does. <b>No attempt cap is invented for it, and none should be</b> — a guessed bound is
+ * what §S3.2.3 refused for the stall detector, and no caller knows whether one more attempt helps.
+ * But T2.6 read DF's mechanic as "unbounded" when it is unbounded <em>and watched</em>: DF's player
+ * sees the reject count climb and stops it. That is the bound, and it is a person rather than a
+ * number.
+ *
+ * <p>So both halves are copied. {@link FoundingWatch} carries the attempt out to where somebody can
+ * see it, and {@link FoundingAbort} carries their answer back in. The loop asks the abort between
+ * attempts — never inside one, because half a founding is not a world — and gives up by throwing
+ * {@link FoundingAborted}, which is a decision and not a failure and is a different type from the
+ * refusal above for exactly that reason.
  */
 public final class FoundingAttempts {
 	/** The root of the attempt streams. Changing it re-rolls every world's accepted attempt. */
@@ -144,13 +151,41 @@ public final class FoundingAttempts {
 	 * @throws IllegalStateException if a rejected reason is one no attempt could stop raising
 	 */
 	public static <T> Founded<T> found(long worldSeed, RejectPolicy policy, Founding<T> founding) {
+		return found(worldSeed, policy, FoundingAbort.never(), FoundingWatchLog.toLog(), founding);
+	}
+
+	/**
+	 * The same founding, watched and abortable (§S3.2.4).
+	 *
+	 * <p>This is the whole of the bound on the re-rollable reason: {@code watch} is how a player
+	 * comes to know that a fourth world has been thrown away, and {@code abort} is how they say to
+	 * stop. There is no cap, and adding one would be the guess §S3.2.3 refused.
+	 *
+	 * @param abort asked once per attempt, before that attempt runs. Never mid-attempt: a founding is
+	 *        the unit that can be discarded whole, and half of one is not a world.
+	 * @param watch told what every attempt cost, whether it was kept or thrown away
+	 * @throws FoundingAborted if {@code abort} answers yes — a player deciding, not a failure
+	 */
+	public static <T> Founded<T> found(long worldSeed, RejectPolicy policy, FoundingAbort abort,
+			FoundingWatch watch, Founding<T> founding) {
 		Objects.requireNonNull(policy, "policy");
+		Objects.requireNonNull(abort, "abort");
+		Objects.requireNonNull(watch, "watch");
 		Objects.requireNonNull(founding, "founding");
 
 		long rejectedNanos = 0;
 
 		try (RandomScope attempts = RandomScope.root(worldSeed, ROOT_TAG)) {
 			for (int attemptIndex = 0; ; attemptIndex++) {
+				// Asked before the attempt rather than after it, so that the answer costs nothing:
+				// a player who has decided at attempt 3 does not then wait out a whole fourth
+				// founding to be told it was thrown away too.
+				if (abort.requested()) {
+					throw new FoundingAborted(attemptIndex);
+				}
+
+				watch.begun(attemptIndex);
+
 				long start = System.nanoTime();
 				Attempt<T> attempt;
 
@@ -170,21 +205,14 @@ public final class FoundingAttempts {
 					Founded<T> founded =
 							new Founded<>(attempt.world(), attemptIndex, ignored, elapsed, rejectedNanos);
 
-					announce(founded);
+					watch.accepted(attemptIndex, ignored, elapsed, rejectedNanos);
 					return founded;
 				}
 
 				refuseUnrerollable(rejecting, attemptIndex);
 
 				rejectedNanos += elapsed;
-
-				// The measurement, at the only place that has it. A rejected attempt is a whole
-				// founding thrown away, and the design's estimate of what that costs is checkable
-				// here and nowhere else.
-				DwarfCraft.LOGGER.warn("Attempt {} is discarded and the world re-rolled: {}. "
-						+ "That attempt cost {}ms; {}ms has now been spent on worlds nobody will see "
-						+ "(§S3.2.4)", attemptIndex, describe(rejecting), millis(elapsed),
-						millis(rejectedNanos));
+				watch.discarded(attemptIndex, rejecting, elapsed, rejectedNanos);
 			}
 		}
 	}
@@ -219,36 +247,6 @@ public final class FoundingAttempts {
 						+ "load packs that supply what it is missing (§S3.2.4)");
 			}
 		}
-	}
-
-	/** Says what was kept, and what the Ignore toggle cost the world that was kept. */
-	private static <T> void announce(Founded<T> founded) {
-		if (founded.attemptIndex() > 0) {
-			DwarfCraft.LOGGER.info("The world is founded on derived attempt {} of {}; the {} discarded "
-					+ "before it cost {}ms", founded.attemptIndex(), founded.attempts(),
-					founded.attemptIndex(), millis(founded.rejectedNanos()));
-		}
-
-		for (RejectReason reason : founded.ignored()) {
-			// §S3.8: DF's Ignore branch is silent, and the silence is the one thing not copied. This
-			// line changes no simulation outcome — the world is accepted either way — so it is
-			// observability rather than a divergence, and a founding that quietly seats fewer
-			// civilizations than the readout promised is the failure this project has recorded twice.
-			DwarfCraft.LOGGER.warn("This world is kept short: {} ({}), and that reason's toggle says "
-					+ "Ignore. History starts with fewer civilizations than the dial asked for "
-					+ "(§S3.2.4)", reason, reason.description());
-		}
-	}
-
-	private static String describe(Set<RejectReason> reasons) {
-		StringBuilder text = new StringBuilder();
-
-		for (RejectReason reason : reasons) {
-			text.append(text.isEmpty() ? "" : "; ").append(reason).append(" (")
-					.append(reason.description()).append(')');
-		}
-
-		return text.toString();
 	}
 
 	private static long millis(long nanos) {
