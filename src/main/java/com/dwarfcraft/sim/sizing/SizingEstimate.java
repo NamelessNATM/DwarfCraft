@@ -29,11 +29,17 @@ import java.util.Objects;
  * save by 1.8x. The shares are per term, not blended: a settlement's people are recorded almost to
  * a person and fewer than a third of a region's beasts are, so the mix moves with density.
  *
- * <p><b>There is no civilization count here, and that is not an omission</b> (§S3.2.1). It used to be
- * civilized regions over an anchored ratio, which is a density nothing derived and a shape Dwarf
- * Fortress does not have anywhere — its count comes off a player-facing worldgen dial defaulted from
- * world size, not off a region tally. The count returns when that dial does; a retuned ratio in the
- * meantime would keep exactly the thing that was wrong with it.
+ * <p><b>The civilization count is read, not derived here</b> (§S3.2.1). It used to be civilized
+ * regions over an anchored ratio — a density nothing derived, and a shape Dwarf Fortress does not
+ * have anywhere. It is now {@link WorldSizing#civilizationCount()}: a dial the player owns, whose
+ * default is {@link CivilizationCount}'s measured band. So this record carries the number and works
+ * out none of it, which is the difference between a count somebody chose and a count that fell out
+ * of a constant.
+ *
+ * <p><b>It is also the one number here that no system honours yet.</b> Nothing places a
+ * civilization (§S3.2), so this is what the founding will be asked for rather than a prediction of
+ * what it produced — unlike the population and byte figures beside it, which are composed from
+ * measured rates. Any readout quoting them together owes the reader that distinction.
  *
  * <p><b>Region counts are expectations.</b> Whether a given frontier region is civilized is a draw
  * against {@link CivDensity#civilizedChance}; this sums that curve instead of sampling it, so a
@@ -47,6 +53,7 @@ public record SizingEstimate(
 		int blocksAcross,
 		int regionsInRadius,
 		int civilizedRegions,
+		int civilizations,
 		int sites,
 		long figures,
 		long recordedFigures,
@@ -92,7 +99,8 @@ public record SizingEstimate(
 		long scopeYears = (long) years * (1 + civilized);
 
 		return new SizingEstimate(sizing, radius, size.blocksAcross(), size.regionsInRadius(),
-				civilized, sites, figures, recorded, bytes(recorded, civilized),
+				civilized, sizing.civilizationCount(), sites, figures, recorded,
+				bytes(recorded, civilized),
 				recorded * SizingConstants.HEAP_BYTES_PER_FIGURE,
 				scopeYears, GenerationTime.forScopeYears(scopeYears));
 	}
@@ -104,8 +112,12 @@ public record SizingEstimate(
 	 * <p>Ring {@code d} holds {@code 8d} regions under the Chebyshev metric {@code RegionPos} uses,
 	 * which is the same metric the generator's distance check uses — the two have to agree or the
 	 * menu is describing a differently-shaped world than the one that gets built.
+	 *
+	 * <p>Public because {@link CivilizationCount} derives its default from it and has no estimate to
+	 * read it off: the estimate is what holds the count, so an estimate that had to exist first
+	 * would be circular.
 	 */
-	private static int expectedCivilizedRegions(CivDensity density, int radiusRegions) {
+	public static int expectedCivilizedRegions(CivDensity density, int radiusRegions) {
 		double expected = 1.0;
 
 		for (int distance = 1; distance <= radiusRegions; distance++) {
@@ -124,6 +136,18 @@ public record SizingEstimate(
 	public String describeDimensions() {
 		return blocksAcross + " x " + blocksAcross + " blocks (" + civilizedRegions
 				+ " civilized regions of " + regionsInRadius + ")";
+	}
+
+	/**
+	 * The civilization count, as the menu shows it, said to be a request rather than a prediction.
+	 *
+	 * <p>The wording is the marker: every other line in the readout is a number read back from
+	 * measured rates, and this one is what the founding will be handed. Printing "9 civilizations"
+	 * beside them would put a promise about an unbuilt system in the same voice as a measurement,
+	 * which is the exact failure the deleted ratio was removed for.
+	 */
+	public String describeCivilizations() {
+		return civilizations + (sizing.civilizations().isPresent() ? " civilizations" : " civilizations (derived)");
 	}
 
 	/** The save size, as the menu shows it. A number on purpose; see the class note. */

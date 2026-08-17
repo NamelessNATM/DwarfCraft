@@ -11,6 +11,8 @@ import net.minecraft.nbt.NbtOps;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.OptionalInt;
+
 /**
  * The dials themselves: what they mean, what they refuse, and what they say when they refuse it.
  */
@@ -92,6 +94,61 @@ class WorldSizingTest {
 		for (CivDensity density : CivDensity.values()) {
 			assertEquals(density, CivDensity.fromRuleValue(density.ruleValue()));
 		}
+	}
+
+	/**
+	 * The civilization dial's absence is a value, and it is not the same value as the number it
+	 * resolves to.
+	 *
+	 * <p>The distinction is the whole reason the field is optional. A sizing that stored the derived
+	 * count would say a player asked for nine when they asked for nothing, and the day the band
+	 * moves it would hold a number nobody chose and no build ships.
+	 */
+	@Test
+	void anUnturnedCivilizationDialIsAbsentRatherThanItsDefault() {
+		WorldSizing derived = WorldSizing.defaults(300);
+
+		assertTrue(derived.civilizations().isEmpty(), "an untouched dial recorded a choice");
+		assertEquals(CivilizationCount.defaultFor(derived.shape()), derived.civilizationCount());
+
+		WorldSizing asked = WorldSizing.of(WorldSize.MEDIUM, CivDensity.NORMAL, 300,
+				OptionalInt.of(40)).sizing();
+
+		assertEquals(40, asked.civilizationCount());
+		assertFalse(asked.equals(derived), "asking for the default and asking for nothing are the "
+				+ "same sizing, so nothing can tell them apart later");
+	}
+
+	/**
+	 * Nought is a world, not an error. A player who wants Minecraft with a simulated wilderness and
+	 * no peoples in it is asking for something the dial can express (§S3.2.1).
+	 */
+	@Test
+	void aWorldOfNoCivilizationsIsAskable() {
+		WorldSizing.Result none = WorldSizing.of(WorldSize.MEDIUM, CivDensity.NORMAL, 300,
+				OptionalInt.of(CivilizationCount.NONE));
+
+		assertFalse(none.wasCapped(), "nought was refused, so the bottom of the dial is unreachable");
+		assertEquals(0, none.sizing().civilizationCount());
+	}
+
+	/**
+	 * The dial arrives from a hand-editable game rule, so a count off the end is clamped and said
+	 * out loud rather than throwing a world open.
+	 */
+	@Test
+	void aCountOffTheEndOfTheDialIsClampedAndReported() {
+		WorldSizing.Result over = WorldSizing.of(WorldSize.LARGE, CivDensity.NORMAL, 300,
+				OptionalInt.of(5_000));
+
+		assertTrue(over.wasCapped());
+		assertEquals(CivilizationCount.MAX, over.sizing().civilizationCount());
+
+		WorldSizing.Result under = WorldSizing.of(WorldSize.SMALL, CivDensity.SPARSE, 300,
+				OptionalInt.of(-4));
+
+		assertTrue(under.wasCapped(), "a negative count is not the same thing as an absent dial");
+		assertEquals(CivilizationCount.NONE, under.sizing().civilizationCount());
 	}
 
 	/** The shape is what the Skeleton stores, so it has to survive the trip (§S6.5). */

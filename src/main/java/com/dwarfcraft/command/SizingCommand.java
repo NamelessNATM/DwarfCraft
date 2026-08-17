@@ -61,6 +61,11 @@ final class SizingCommand {
 		lines.add("  civilized regions: " + skeleton.extent().size() + " of "
 				+ estimate.regionsInRadius() + " (the menu estimated " + estimate.civilizedRegions()
 				+ ")");
+		// Derived rather than recalled: the Skeleton stores the shape and not the request, because
+		// once civilizations are placed the roster is the record of how many there are. Nothing
+		// places them yet, so this is what this world's size implies and not what it holds.
+		lines.add("  civilizations: " + estimate.civilizations()
+				+ " (derived from the size; nothing places them yet)");
 		lines.add("  sites: " + estimate.sites());
 		lines.add("  figures: " + estimate.describeFigures());
 		lines.add("  world data: " + estimate.describeWorldData());

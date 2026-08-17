@@ -43,8 +43,18 @@ public final class SizingReadout {
 		List<String> lines = new ArrayList<>();
 		lines.add("dials: size=" + sizing.size().getSerializedName()
 				+ " density=" + sizing.density().getSerializedName()
-				+ " pre-history=" + sizing.preHistoryYears() + " years");
+				+ " pre-history=" + sizing.preHistoryYears() + " years"
+				+ " civilizations=" + (sizing.civilizations().isPresent()
+						? String.valueOf(sizing.civilizationCount()) : "derived"));
 		lines.add("known world: " + estimate.describeDimensions());
+		lines.add("civilizations: " + estimate.describeCivilizations());
+
+		// The marker, and the reason this line is safe to print at all. The count the menu used to
+		// show came off a deleted ratio and read as a founding measurement beside numbers that
+		// really were measurements; this says in the same breath which kind it is.
+		lines.add("civilizations are what the founding will be asked for;");
+		lines.add("nothing places them yet.");
+
 		lines.add("settlements: " + estimate.sites());
 		lines.add("figures: " + estimate.describeFigures());
 		lines.add("world creation takes: " + estimate.generationTime().description()

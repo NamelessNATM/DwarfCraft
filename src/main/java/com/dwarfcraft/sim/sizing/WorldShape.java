@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * The two dials that shape the map: how far it goes and how full it is.
@@ -52,9 +53,18 @@ public record WorldShape(WorldSize size, CivDensity density) {
 		return new WorldShape(WorldSize.LARGE, CivDensity.NORMAL);
 	}
 
-	/** This shape, over {@code preHistoryYears} of history: the full sizing. */
+	/**
+	 * This shape, over {@code preHistoryYears} of history: the full sizing.
+	 *
+	 * <p><b>With the civilization dial derived, because a founded world does not record what it was
+	 * asked for.</b> The Skeleton persists this shape and the count is not on it: once civilizations
+	 * are placed, the roster is the record of how many there are, and a stored request beside it
+	 * would be a second answer that can disagree. Until placement exists (§S3.2) the count a
+	 * described world reports is therefore the one its size implies, which is what
+	 * {@code /dwarfcraft sizing} says out loud.
+	 */
 	public WorldSizing over(int preHistoryYears) {
-		return new WorldSizing(size, density, preHistoryYears);
+		return new WorldSizing(size, density, preHistoryYears, OptionalInt.empty());
 	}
 
 	@Override

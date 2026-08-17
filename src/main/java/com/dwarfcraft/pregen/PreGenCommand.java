@@ -176,6 +176,7 @@ public final class PreGenCommand {
 		rules.set(ModRegistries.WORLD_SIZE, sizing.size().ruleValue(), server);
 		rules.set(ModRegistries.CIV_DENSITY, sizing.density().ruleValue(), server);
 		rules.set(ModRegistries.PRE_HISTORY_YEARS, sizing.preHistoryYears(), server);
+		rules.set(ModRegistries.CIVILIZATIONS, ModRegistries.civilizationsRuleValue(sizing), server);
 
 		PreGeneration founding = PreGeneration.start(server, sizing);
 		PreGenGate.begin(server, founding);
@@ -193,16 +194,25 @@ public final class PreGenCommand {
 	 * <p>The clamp cannot fire from here — the argument types already refuse anything outside the
 	 * ladder and the year range — but the sizing is built through the same door a hand-edited
 	 * {@code level.dat} comes through, so there is one definition of what a valid sizing is.
+	 *
+	 * <p><b>The civilization dial is carried over from the rules rather than taken from an
+	 * argument.</b> This subcommand names three dials and that is the grammar it has; the fourth
+	 * would have to be positional after the years, which is a command shape change for a dial an
+	 * operator can already set. What it must not do is reset it: {@code found} writes every dial it
+	 * holds into the rules, so building this sizing with an empty count would quietly undo a
+	 * {@code /gamerule dwarfcraft:civilizations} that was set before the founding was priced.
 	 */
 	private static WorldSizing chosen(CommandContext<CommandSourceStack> context)
 			throws CommandSyntaxException {
 		String size = StringArgumentType.getString(context, "size");
 		String density = StringArgumentType.getString(context, "density");
+		GameRules rules = context.getSource().getServer().getGameRules();
 
 		return WorldSizing.of(
 				parse(WorldSize.values(), size, UNKNOWN_SIZE),
 				parse(CivDensity.values(), density, UNKNOWN_DENSITY),
-				IntegerArgumentType.getInteger(context, "years")).sizing();
+				IntegerArgumentType.getInteger(context, "years"),
+				ModRegistries.sizingFrom(rules).sizing().civilizations()).sizing();
 	}
 
 	/**

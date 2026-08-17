@@ -9,6 +9,7 @@ import com.dwarfcraft.sim.loot.SiteBookFunction;
 import com.dwarfcraft.sim.region.RegionApproachTracker;
 import com.dwarfcraft.sim.region.RegionDriver;
 import com.dwarfcraft.sim.sizing.CivDensity;
+import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.sizing.WorldSize;
 import com.dwarfcraft.sim.sizing.WorldSizing;
 import com.dwarfcraft.sim.time.WorldAge;
@@ -32,6 +33,8 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.gamerules.GameRuleType;
 import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
 
+import java.util.OptionalInt;
+
 /**
  * Single entry point for custom registries (simulation record types, job types, etc.).
  * Nothing registers a registry inline elsewhere — a second registration site is how ids drift
@@ -40,6 +43,12 @@ import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
 public final class ModRegistries {
 	/** Three centuries, the span every worked example in the design notes runs. */
 	public static final int DEFAULT_PRE_HISTORY_YEARS = 300;
+
+	/**
+	 * The value {@link #CIVILIZATIONS} holds when nobody has turned it: not a count, but the absence
+	 * of one, resolved against the world size at the point of use.
+	 */
+	public static final int CIVILIZATIONS_DERIVED = -1;
 
 	/**
 	 * Which regions someone is near, hung off the overworld (§S4.2).
@@ -199,6 +208,35 @@ public final class ModRegistries {
 			ordinalRule(CivDensity.values().length, CivDensity.DEFAULT.ruleValue()));
 
 	/**
+	 * How many civilizations the world founds with (§S3.2.1), or {@link #CIVILIZATIONS_DERIVED} for
+	 * whatever the world size implies.
+	 *
+	 * <p><b>The dial is {@code 0..300} and the rule is one wider.</b> Every count in that range is a
+	 * world somebody could ask for — nought civilizations is a legal, and legible, answer — so there
+	 * is no value left over to mean "untouched". {@code -1} is not a position on the dial; it is the
+	 * absence of one, and it is the default because a size-derived default cannot be written into a
+	 * game rule that has to be a constant. A hand-edited {@code level.dat} that sets the size and
+	 * nothing else therefore still gets the count that size implies, rather than the count the
+	 * <em>default</em> size implies.
+	 *
+	 * <p>Read once, at world creation, like the three dials above it: the roster is placed before
+	 * year 1's first history stage (§S3.3), so a later change is reported and ignored rather than
+	 * applied to a world whose civilizations already exist.
+	 */
+	public static final GameRule<Integer> CIVILIZATIONS = Registry.register(
+			BuiltInRegistries.GAME_RULE,
+			DwarfCraft.id("civilizations"),
+			new GameRule<>(
+					GameRuleCategory.MISC,
+					GameRuleType.INT,
+					IntegerArgumentType.integer(CIVILIZATIONS_DERIVED, CivilizationCount.MAX),
+					GameRuleTypeVisitor::visitInteger,
+					Codec.intRange(CIVILIZATIONS_DERIVED, CivilizationCount.MAX),
+					count -> count,
+					CIVILIZATIONS_DERIVED,
+					FeatureFlagSet.of()));
+
+	/**
 	 * Whether a scribe may copy a work during play (§2.7) — the propagation toggle, on by default.
 	 *
 	 * <p><b>It governs the forgery feature too, because they are the same mechanism.</b> A player's
@@ -241,10 +279,20 @@ public final class ModRegistries {
 	 * but it is worth saying out loud.
 	 */
 	public static WorldSizing.Result sizingFrom(GameRules rules) {
+		int civilizations = rules.get(CIVILIZATIONS);
+
 		return WorldSizing.of(
 				WorldSize.fromRuleValue(rules.get(WORLD_SIZE)),
 				CivDensity.fromRuleValue(rules.get(CIV_DENSITY)),
-				rules.get(PRE_HISTORY_YEARS));
+				rules.get(PRE_HISTORY_YEARS),
+				civilizations == CIVILIZATIONS_DERIVED
+						? OptionalInt.empty()
+						: OptionalInt.of(civilizations));
+	}
+
+	/** The rule value a sizing's civilization dial travels as — the inverse of the read above. */
+	public static int civilizationsRuleValue(WorldSizing sizing) {
+		return sizing.civilizations().orElse(CIVILIZATIONS_DERIVED);
 	}
 
 	/** An enum dial carried as an int rule: {@code 0..count-1}, defaulting to {@code defaultValue}. */

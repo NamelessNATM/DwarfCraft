@@ -706,6 +706,138 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the count is a dial, and its default is censused
+
+T2.2. A worldgen dial, player-facing, range `{0, 300}`, with a size-derived
+default whose band was measured against our own world sizes rather than ported
+from DF's (§S3.2.1, §S3.2.1a). **Built, suite green** — the eight standing
+`fail(...)` markers are unchanged and none of them is new here.
+
+### The measurement, first, because the constant is one
+
+`CivilizationCountCensusTest` founds every settlement of the sizing menu's whole
+ladder — nine shapes, four seeds each, about 26,000 regions — in 676 ms, and
+writes what it counted to `civilizations.properties`. Ordered by civilized
+regions:
+
+| Shape | Civilized regions | Settlements |
+|---|---|---|
+| small/sparse | 75 (60..91) | 34 (25..42) |
+| small/normal | 120 (110..136) | 120 |
+| small/crowded | 168 (160..175) | 335 |
+| medium/sparse | **362 (346..380)** | 178 |
+| medium/normal | 619 (611..635) | 619 |
+| large/sparse | 854 (830..916) | 432 |
+| medium/crowded | 877 (870..885) | 1,755 |
+| large/normal | 1,418 (1393..1454) | 1,418 |
+| large/crowded | 2,020 (1993..2064) | 4,040 |
+
+**Our ladder spans 26.9x. DF's five sizes span ~228x in tiles.** That single
+number is why the shipped band is narrower than DF's 5 / 10 / 40, and it is a
+fact about our worlds rather than a softening of the shape.
+
+What ships is `clamp(round(9 x civilizedRegions / 362), 3, 9)` — **3, 3, 4, 9,
+9, 9, 9, 9, 9** across the ladder. Three distinct values, top two-thirds flat,
+saturating at medium/sparse, which is DF's shape on our ladder.
+
+Where each number came from:
+
+- **362** — the measured medium/sparse rung, the smallest shape that saturates,
+  which is where "the top two-thirds are flat" puts the cap. The menu's curve
+  predicts 371 there; `CivilizationCountTest` asserts that both land on the same
+  band step at every rung, so the count a player is shown before creation is the
+  count their world would get.
+- **3** — the floor, derived twice independently and agreeing to the number: it
+  is how many peoples declare a civilization block, so the smallest world shows
+  each of them, and it is what the seating judgement allows, since 34 settlements
+  admit a fourth capital only at one in nine.
+- **9** — the cap, from an interval the census pins to **8 to 10**. Below 8 the
+  third rung falls onto the floor and the band loses a value; above 10 the second
+  rung lifts off the floor and the bottom stops being flat. Nine is the middle of
+  three. **It is the one number here chosen rather than derived**, and the
+  interval it was chosen from is the measurement.
+- **300** — the dial's ceiling, and it is the placement pool's rather than DF's.
+  §2.2's dormant quota erases a race at 100 civs of it and three peoples declare
+  a block, so 300 is the most the loop could ever seat. DF stops at 300 too, on
+  five templates where its quota would allow 500 — the agreement is arithmetic,
+  and there is a test that will say so when a fourth people lands.
+
+**One judgement is in there and it is not a measurement: a founding site is at
+most one settlement in ten.** A civ is placed at a site (§S3.3) and drawn from a
+pool of them, so settlements are the ceiling; where inside it to sit is a
+decision about what a world feels like. Stated rather than buried in a rounding,
+and asserted per rung. The shipped band runs from one capital in 11 at the
+smallest world to one in 449 at the largest.
+
+**What the census could not pin:** settlements per civilization. Nothing places a
+civilization, so there is no occupancy to measure — only the ceiling and the
+band's shape. The number to re-read this against is the first founding that
+seats a roster.
+
+### Scope
+
+*Shipping:* `CivilizationCount`, the `dwarfcraft:civilizations` game rule, the
+fourth component on `WorldSizing`, `SizingEstimate.civilizations` returning, the
+menu slider and the three readouts, `CivilizationCountCensusTest`,
+`CivCensusRecord` and `CivilizationCountTest`.
+
+*Not shipping, and not a gap:* anything that places a civilization. The dial is
+what the founding will be handed; §2.3's refillable pool, §2.2's quota and
+§2.4's failure toggles are their own entries. The count is therefore the one
+number in the readout with no system behind it, which is why it is marked as
+such rather than printed beside the measured ones in the same voice.
+
+### The dial
+
+- **`dwarfcraft:civilizations`, range `-1..300`, defaulting to `-1`.** The dial
+  a player sees is `{0, 300}`; the rule is one wider because **every count in
+  that range is a world somebody could ask for** — nought civilizations is a
+  legal and legible answer — so there is no value left over to mean "untouched".
+  `-1` is not a position on the dial, it is the absence of one.
+- **A sentinel and not the derived number, deliberately.** A game rule default
+  has to be a constant, and a size-derived default is not. Writing the *medium*
+  world's count into the rule would mean a `level.dat` that sets the size and
+  nothing else gets the wrong default silently — the exact class of failure this
+  project keeps recording. `WorldSizing.civilizations` is therefore an
+  `OptionalInt`, and an untouched dial is empty rather than nine.
+- **The two are different answers and stay different.** Asking for the default
+  and asking for nothing are not the same sizing: the second follows the band if
+  the band ever moves, the first does not.
+- Out-of-range counts clamp and report a `SizingCap`, like the pre-history dial.
+- The menu's slider labels its lowest position *"Civilizations: from world size
+  (9)"* — the derived value shown rather than hidden behind the word, because a
+  default position that says only "Derived" tells a player nothing about what
+  moving it would change.
+
+### Notes
+
+- **The count is not persisted, and that is on purpose.** The Skeleton stores the
+  shape; once civilizations are placed the roster is the record of how many there
+  are, and a stored request beside it would be a second answer that can disagree.
+  `/dwarfcraft sizing` says the count it reports is derived from the size rather
+  than recalled from the world. Nothing migrates: no save carries the field.
+- **The readout now carries a marker, and it is one instance of the Open row
+  rather than its fix.** The civilization line is followed by *"civilizations are
+  what the founding will be asked for; nothing places them yet"*. The general
+  form — the readout mixing promises about unbuilt systems with numbers read back
+  from a run and marking neither — is still open for the terms that remain.
+- **`/dwarfcraft pregen` keeps its three arguments and carries the fourth dial
+  through.** The subcommand names size, density and years; a fourth positional
+  argument would be a command-shape change for a dial an operator can already
+  set with `/gamerule`. What it must not do is reset it — `found` writes every
+  dial it holds into the rules, so the priced sizing now reads the civilization
+  count out of the rules rather than building an empty one over the top of it.
+- **`SizingEstimate.expectedCivilizedRegions` is public now.** The default
+  derives from it and the estimate is what holds the count, so an estimate that
+  had to exist first would be circular.
+- **The linear term divides by regions, and that is not the deleted shape
+  returning.** T2.1's objection to `REGIONS_PER_CIVILIZATION` was that it was a
+  density: twice the world was always twice the civilizations, forever, with no
+  dial over it. This is bounded at both ends, saturates a third of the way up the
+  ladder, and is a default for a value the player owns.
+
+---
+
 ## [Unreleased] — Civilizations: the civs-per-region ratio is deleted
 
 T2.1. `REGIONS_PER_CIVILIZATION` is gone, and with it the civilization count the

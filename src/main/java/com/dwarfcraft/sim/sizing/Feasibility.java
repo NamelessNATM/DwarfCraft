@@ -135,7 +135,12 @@ public final class Feasibility {
 
 		for (WorldSize size : WorldSize.values()) {
 			for (CivDensity density : CivDensity.values()) {
-				WorldSizing candidate = new WorldSizing(size, density, asked.sizing().preHistoryYears());
+				// The civilization dial is carried across rather than derived per candidate: this
+				// walks the ladder for the largest world that still fits, and a count the player
+				// asked for is a fact about their request, not a property of the rung being tried.
+				// It costs nothing either way — no term of the feasibility model reads it.
+				WorldSizing candidate = new WorldSizing(size, density,
+						asked.sizing().preHistoryYears(), asked.sizing().civilizations());
 				SizingEstimate estimate = candidate.estimate();
 
 				if (heapBand(estimate, hardware) != Band.COMFORTABLE

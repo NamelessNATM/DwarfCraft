@@ -4,6 +4,7 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 /**
  * A slider over a range of whole numbers, snapping to a step.
@@ -23,17 +24,30 @@ final class IntSlider extends AbstractSliderButton {
 
 	private final int step;
 
-	private final String translationKey;
+	private final IntFunction<Component> label;
 
 	private final IntConsumer onChange;
 
 	IntSlider(int width, int min, int max, int step, int initial, String translationKey,
 			IntConsumer onChange) {
+		this(width, min, max, step, initial,
+				value -> Component.translatable(translationKey, value), onChange);
+	}
+
+	/**
+	 * The same slider with the label worked out per value rather than substituted into one key.
+	 *
+	 * <p>The civilization dial needs it: its lowest position is not a count but the absence of one,
+	 * and a slider that rendered "Civilizations: -1" would be showing a number no world can have
+	 * (§S3.2.1).
+	 */
+	IntSlider(int width, int min, int max, int step, int initial, IntFunction<Component> label,
+			IntConsumer onChange) {
 		super(0, 0, width, DEFAULT_HEIGHT, Component.empty(), fraction(initial, min, max));
 		this.min = min;
 		this.max = max;
 		this.step = step;
-		this.translationKey = translationKey;
+		this.label = label;
 		this.onChange = onChange;
 		updateMessage();
 	}
@@ -51,7 +65,7 @@ final class IntSlider extends AbstractSliderButton {
 
 	@Override
 	protected void updateMessage() {
-		setMessage(Component.translatable(translationKey, intValue()));
+		setMessage(label.apply(intValue()));
 	}
 
 	@Override

@@ -2,6 +2,7 @@ package com.dwarfcraft.client.screen;
 
 import com.dwarfcraft.registry.ModRegistries;
 import com.dwarfcraft.sim.sizing.CivDensity;
+import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.sizing.Feasibility;
 import com.dwarfcraft.sim.sizing.Hardware;
 import com.dwarfcraft.sim.sizing.SizingCap;
@@ -27,12 +28,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 
 /**
- * The world sizing menu: two dials, and everything they imply, before the world exists.
+ * The world sizing menu: the dials, and everything they imply, before the world exists.
  *
- * <p><b>It shows what it derived.</b> Dimensions, sites, founding time and world-data
- * size are all on screen and all move as the dials move, because the alternative — three words and
+ * <p><b>It shows what it derived.</b> Dimensions, civilizations, sites, founding time and
+ * world-data size are all on screen and all move as the dials move, because the alternative — three words and
  * a surprise twenty minutes later — is what this screen exists to replace. The numbers come from
  * {@code SizingEstimate} on the server side of the mod, not from a copy of the model living here:
  * the client renders and requests, it never decides.
@@ -47,7 +49,11 @@ import java.util.Locale;
  * <p><b>The feasibility band warns and never blocks.</b> There is no world this screen refuses to
  * create. Above the line it says so and names the largest world this machine is recommended for.
  *
- * <p><b>Nothing is written until Done.</b> The dials are pending state on this screen; the three
+ * <p><b>The civilization dial is the one with an absent position.</b> Its range is {@code 0..300}
+ * and it starts below the bottom of it, on "from world size" — a default a game rule cannot hold,
+ * because a rule's default is a constant and this one reads off the size dials above it (§S3.2.1).
+ *
+ * <p><b>Nothing is written until Done.</b> The dials are pending state on this screen; the four
  * game rules they travel in are only touched on the way out, so a cancelled visit leaves the
  * world-creation screen exactly as it was found.
  */
@@ -69,6 +75,8 @@ public final class SizingScreen extends Screen {
 	private CivDensity density;
 
 	private int preHistoryYears;
+
+	private OptionalInt civilizations;
 
 	private boolean multiplayer;
 
@@ -93,6 +101,7 @@ public final class SizingScreen extends Screen {
 		this.size = current.size();
 		this.density = current.density();
 		this.preHistoryYears = current.preHistoryYears();
+		this.civilizations = current.civilizations();
 	}
 
 	@Override
@@ -161,6 +170,19 @@ public final class SizingScreen extends Screen {
 					refresh();
 				}));
 
+		// Below the size dials because it reads off them: its lowest position is not a count but
+		// "whatever the size implies", and a player has to be able to see the size that is implying
+		// it. The dial's own range is 0..300 (§S3.2.1); the extra position at the bottom is the
+		// absence of a choice, and it is where the slider starts.
+		contents.addChild(new IntSlider(CONTENT_WIDTH, ModRegistries.CIVILIZATIONS_DERIVED,
+				CivilizationCount.MAX, 1, civilizations.orElse(ModRegistries.CIVILIZATIONS_DERIVED),
+				this::civilizationsLabel, count -> {
+					civilizations = count == ModRegistries.CIVILIZATIONS_DERIVED
+							? OptionalInt.empty()
+							: OptionalInt.of(count);
+					refresh();
+				}));
+
 		contents.addChild(new MultiLineTextWidget(derivedText(), font).setMaxWidth(CONTENT_WIDTH));
 
 		contents.addChild(CycleButton.booleanBuilder(
@@ -202,8 +224,24 @@ public final class SizingScreen extends Screen {
 	 */
 	private WorldSizing.Result current() {
 		return multiplayer
-				? WorldSizing.forPlayers(expectedPlayers, preHistoryYears)
-				: WorldSizing.of(size, density, preHistoryYears);
+				? WorldSizing.forPlayers(expectedPlayers, preHistoryYears, civilizations)
+				: WorldSizing.of(size, density, preHistoryYears, civilizations);
+	}
+
+	/**
+	 * The civilization dial's own label: a count, or the size-derived default with the number it
+	 * currently works out to.
+	 *
+	 * <p>The derived value is shown rather than hidden behind the word, because a dial whose default
+	 * position says only "Derived" tells a player nothing about what moving it would change.
+	 */
+	private Component civilizationsLabel(int count) {
+		if (count != ModRegistries.CIVILIZATIONS_DERIVED) {
+			return Component.translatable("dwarfcraft.sizing.civilizations", count);
+		}
+
+		return Component.translatable("dwarfcraft.sizing.civilizations.derived",
+				CivilizationCount.defaultFor(current().sizing().shape()));
 	}
 
 	/** What the dials imply, as the screen shows it. */
@@ -215,6 +253,10 @@ public final class SizingScreen extends Screen {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.dimensions",
 				estimate.blocksAcross(), estimate.blocksAcross(), estimate.civilizedRegions()));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.civilizations",
+				estimate.civilizations()));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.civilizations.unplaced")
+				.withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.settlements", estimate.sites()));
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.founding",
 				estimate.generationTime().description()));
@@ -301,6 +343,7 @@ public final class SizingScreen extends Screen {
 		rules.set(ModRegistries.WORLD_SIZE, sizing.size().ruleValue(), null);
 		rules.set(ModRegistries.CIV_DENSITY, sizing.density().ruleValue(), null);
 		rules.set(ModRegistries.PRE_HISTORY_YEARS, sizing.preHistoryYears(), null);
+		rules.set(ModRegistries.CIVILIZATIONS, ModRegistries.civilizationsRuleValue(sizing), null);
 
 		onClose();
 	}

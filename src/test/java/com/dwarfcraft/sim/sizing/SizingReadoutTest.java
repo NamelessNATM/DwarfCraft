@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -36,7 +37,7 @@ class SizingReadoutTest {
 
 	/**
 	 * Every fact the sizing menu shows has a line here. The list is the menu's own readout, key by
-	 * key: dimensions, settlements, founding time, world data, the range caveat,
+	 * key: dimensions, civilizations, settlements, founding time, world data, the two caveats,
 	 * and how it sits on this machine.
 	 */
 	@Test
@@ -50,6 +51,11 @@ class SizingReadoutTest {
 		// dwarfcraft.sizing.derived.dimensions
 		require(readout, estimate.blocksAcross() + " x " + estimate.blocksAcross() + " blocks", missing);
 		require(readout, estimate.civilizedRegions() + " civilized regions", missing);
+
+		// dwarfcraft.sizing.derived.civilizations, and the marker under it saying which kind of
+		// number it is — a request the founding will be handed, beside measurements (§S3.2.1)
+		require(readout, "civilizations: " + estimate.describeCivilizations(), missing);
+		require(readout, "nothing places them yet", missing);
 
 		// dwarfcraft.sizing.derived.settlements
 		require(readout, "settlements: " + estimate.sites(), missing);
@@ -73,7 +79,7 @@ class SizingReadoutTest {
 
 	/** The dials themselves, so an operator can read back what they asked for before confirming. */
 	@Test
-	void theReadoutNamesTheThreeDialsItWasGiven() {
+	void theReadoutNamesTheFourDialsItWasGiven() {
 		for (WorldSize size : WorldSize.values()) {
 			for (CivDensity density : CivDensity.values()) {
 				String readout = String.join("\n", SizingReadout.describe(
@@ -82,6 +88,14 @@ class SizingReadoutTest {
 				assertTrue(readout.contains("size=" + size.getSerializedName()), readout);
 				assertTrue(readout.contains("density=" + density.getSerializedName()), readout);
 				assertTrue(readout.contains("pre-history=120 years"), readout);
+
+				// The fourth dial reads back as what it is: a count somebody set, or the word for
+				// having set nothing. A derived world printing a number here would be indexing an
+				// operator's memory of what they typed against a number they did not.
+				assertTrue(readout.contains("civilizations=derived"), readout);
+				assertTrue(String.join("\n", SizingReadout.describe(
+						new WorldSizing(size, density, 120, OptionalInt.of(12)), ROOMY))
+						.contains("civilizations=12"), readout);
 			}
 		}
 	}

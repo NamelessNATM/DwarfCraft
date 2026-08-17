@@ -124,6 +124,61 @@ What ships instead:
 two-thirds flat, is deliberate. A smooth curve is exactly the improvement the
 standing rule exists to prevent.
 
+#### 2.1a What the census measured — **built (T2.2)**
+
+`CivilizationCountCensusTest` founds every settlement of nine shapes at four
+seeds each — the sizing menu's whole ladder, about 26,000 regions — and writes
+the result to `civilizations.properties`. Ordered by civilized regions:
+
+| Shape | Civilized regions | Settlements |
+|---|---|---|
+| small/sparse | 75 | 34 |
+| small/normal | 120 | 120 |
+| small/crowded | 168 | 335 |
+| medium/sparse | **362** | 178 |
+| medium/normal | 619 | 619 |
+| large/sparse | 854 | 432 |
+| medium/crowded | 877 | 1,755 |
+| large/normal | 1,418 | 1,418 |
+| large/crowded | 2,020 | 4,040 |
+
+The ladder spans **26.9x**, against the ~228x DF's five sizes span in tiles.
+That is why our band comes out narrower than 5 / 10 / 40, and it is a fact about
+our worlds rather than a softening of DF's shape.
+
+What ships: `default = clamp(round(9 x civilizedRegions / 362), 3, 9)`, giving
+**3, 3, 4, 9, 9, 9, 9, 9, 9** — three distinct values, the top two-thirds flat,
+saturating at medium/sparse.
+
+Each number, and where it came from:
+
+- **362** is the measured medium/sparse rung: the smallest shape that saturates,
+  which is where "the top two-thirds are flat" puts the cap. The menu's own
+  curve predicts 371 there; both produce the same band on every rung.
+- **3** is the floor, and it was derived twice independently. It is the number of
+  peoples that declare a civilization block, so the smallest world still shows
+  each of them; and it is what the seating judgement allows, since small/sparse
+  founds 34 settlements and a fourth capital among 34 is one in nine.
+- **9** is the cap, and the census admits **8 to 10**: below 8 the third rung
+  falls onto the floor and the band loses a value, above 10 the second rung
+  lifts off it and the bottom stops being flat. Nine is the middle. It is the
+  one number chosen rather than derived, and the interval it was chosen from is
+  the measurement.
+- **300** is the dial's ceiling, and it is the placement pool's rather than DF's:
+  §2.2's quota erases a race at 100 civs of it, and three peoples can found one.
+  DF stops at 300 too, on five templates — arithmetic, not a port.
+
+**The one judgement, stated because it is not a measurement:** a founding site is
+at most one settlement in ten. A civ is placed at a site and drawn from a pool of
+them, so settlements bound the count; where inside that bound to sit is a
+decision about what a world should feel like. At the shipped band it runs from
+one capital in 11 at the smallest world to one in 449 at the largest.
+
+**What the census could not pin, and nobody should claim it did:** settlements
+per civilization. Nothing places a civilization yet, so there is no measured
+occupancy to read — only the ceiling and the band's shape. The number to re-read
+this against is the first founding that actually seats a roster.
+
 ### 2.2 A second, dormant cap
 
 A per-template quota erases a race from the placement pool once that many civs of
