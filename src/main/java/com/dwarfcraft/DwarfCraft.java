@@ -134,6 +134,11 @@ public class DwarfCraft implements ModInitializer {
 			SkeletonStorage.generateOnce(server, sizing.sizing());
 		});
 
+		// Before anything reads this world at all: a world whose founding never completed is not a
+		// world, and the level directory says so itself (§S3.2.4, T2.6g). First on STARTING so that
+		// nothing below has begun treating a husk as a save.
+		ServerLifecycleEvents.SERVER_STARTING.register(WorldFounding::refuseUnfoundedHusk);
+
 		// The founding's share of the loading screen, claimed before the world starts loading so the
 		// bar is monotonic across the chunk load and the founding together (§A10). STARTING, not
 		// STARTED: the initial chunk load has already assigned the bar's denominator by the time

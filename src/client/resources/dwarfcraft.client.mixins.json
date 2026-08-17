@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"LevelLoadingScreenMixin",
-		"MinecraftWorldLoadMixin"
+		"MinecraftWorldLoadMixin",
+		"WorldOpenFlowsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -16,7 +16,9 @@ import com.dwarfcraft.sim.time.WorldAgeStorage;
 import com.dwarfcraft.sim.worklist.WorkListScope;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
 
+import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -101,6 +103,40 @@ public final class WorldFounding {
 	}
 
 	/**
+	 * Refuses to start on a world whose founding never completed (§S3.2.4, T2.6g).
+	 *
+	 * <p>Registered on {@code SERVER_STARTING}, which is before the founding raises any marker of its
+	 * own, so a start never refuses itself.
+	 *
+	 * <p><b>Loud on a dedicated server, and only loud on an integrated one.</b> Not a difference of
+	 * opinion about the world: a husk is unplayable either way, and the single-player copy of this
+	 * refusal is on the client, before a server exists to be started. The reason this one does not
+	 * throw there too is mechanical — {@code Minecraft.doWorldLoad} spins until {@code isReady()}
+	 * with no exit for a server that died, so a throw here would replace an unplayable world with an
+	 * unkillable one. A dedicated server has no such loop and nothing else to warn: a husk uploaded to
+	 * one has to stop it, or the first player to join is playing a world nobody founded.
+	 */
+	public static void refuseUnfoundedHusk(MinecraftServer server) {
+		Path levelDirectory = server.getWorldPath(LevelResource.ROOT);
+
+		if (!FoundingMarker.raised(levelDirectory)) {
+			return;
+		}
+
+		String complaint = "This world's founding never completed: " + FoundingMarker.file(
+				levelDirectory) + " is still there, so its history stopped partway and its records "
+				+ "are dated against years that did not all run. It must not be played (§S3.2.4). "
+				+ "Delete the world, or delete that file to open it knowing what it is";
+
+		if (server.isDedicatedServer()) {
+			throw new IllegalStateException(complaint);
+		}
+
+		DwarfCraft.LOGGER.error("{} — and it was opened anyway, which means the client-side refusal "
+				+ "did not run", complaint);
+	}
+
+	/**
 	 * Whether this world's founding is being held for an operator to configure and start (§A13).
 	 *
 	 * <p><b>Derived, never stored.</b> It is exactly "a dedicated server whose world has never been
@@ -162,6 +198,16 @@ public final class WorldFounding {
 		}
 
 		WorldAge age = capture.age();
+		Path levelDirectory = server.getWorldPath(LevelResource.ROOT);
+
+		// Before the years, and before anything that can put this founding on disk (T2.6g). The age
+		// was captured a line ago, which is what makes an interrupted world look founded — but it was
+		// captured into saved data, and saved data reaches the disk on the shutdown save, which is
+		// after this. So "after the capture" and "before the founding" are the same instant as far as
+		// any file is concerned, and this is the one that also knows the founding is really going to
+		// run.
+		FoundingMarker.raise(levelDirectory, age);
+
 		Skeleton skeleton = SkeletonStorage.get(server);
 		int years = age.preHistoryYears();
 		int total = scopeYears(years, skeleton.extent().size());
@@ -203,6 +249,12 @@ public final class WorldFounding {
 
 			censusOnce(server);
 
+			// The last act after the last act: the census is where a founding ends, so this is the
+			// first moment at which the world may be opened, and the marker says so by no longer
+			// being there (T2.6g). Not in a finally — a founding that stopped is exactly the case
+			// the marker is kept for.
+			FoundingMarker.clear(levelDirectory);
+
 			progress.end(total, System.nanoTime() - start);
 			DwarfCraft.LOGGER.info("Founded {} civilized regions: {}", regions.regions(), regions);
 		} catch (FoundingAborted aborted) {
@@ -215,6 +267,11 @@ public final class WorldFounding {
 			// And the verdict, recorded before either: the listeners that run after this one are
 			// still to come, and the difference between a world that is finishing its start and one
 			// that is being deleted underneath them is a fact only this catch block knows (T2.6e).
+			//
+			// The marker raised before the years is deliberately left standing. If the delete
+			// succeeds it goes with the directory; if it fails, the husk that survives says on its
+			// own disk that it was never founded, which is what makes the surviving husk safe rather
+			// than merely empty (T2.6g).
 			FoundingInProgress.abandon();
 
 			progress.end(total, System.nanoTime() - start);

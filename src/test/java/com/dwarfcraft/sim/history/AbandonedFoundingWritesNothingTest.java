@@ -173,19 +173,23 @@ class AbandonedFoundingWritesNothingTest {
 	@Test
 	void everythingThatCanReachIntoALevelDirectoryIsAccountedFor() {
 		assertEquals(
-				Set.of("LanguageMint.java"),
+				Set.of("FoundingMarker.java", "LanguageMint.java"),
 				SourceScan.filesMatching(Pattern.compile(
 						"Files\\.(write|writeString|newBufferedWriter|newOutputStream|move|copy"
 								+ "|createDirectory|createDirectories|createFile|delete"
-								+ "|deleteIfExists)\\(")),
-				"a second place in the mod writes to the filesystem; a write that can land inside a "
-						+ "world has to be behind the founding's verdict (§S3.2.4, T2.6e)");
+								+ "|deleteIfExists)\\(|NbtIo\\.write\\(")),
+				"a third place in the mod writes to the filesystem; a write that can land inside a "
+						+ "world has to be behind the founding's verdict (§S3.2.4, T2.6e), unless it "
+						+ "is the founding's own marker, which precedes the verdict on purpose (T2.6g)");
 
 		assertEquals(
-				Set.of("PreGenCommand.java", "SizingCommand.java", "WorldLanguages.java"),
+				Set.of("PreGenCommand.java", "SizingCommand.java", "WorldFounding.java",
+						"WorldLanguages.java"),
 				SourceScan.filesMatching(Pattern.compile("getWorldPath\\(")),
-				"something new resolves a path inside a world; if it writes, it has to ask "
-						+ "FoundingInProgress.abandoned() first, and be listed here either way (§S3.2.4)");
+				"something new resolves a path inside a world; if it writes after the founding, it has "
+						+ "to ask FoundingInProgress.abandoned() first, and be listed here either way "
+						+ "(§S3.2.4). WorldFounding is the one that writes before it — the marker is "
+						+ "raised ahead of the years so that it survives them (T2.6g)");
 
 		assertEquals(
 				Set.of("WorldLanguages.java"),
