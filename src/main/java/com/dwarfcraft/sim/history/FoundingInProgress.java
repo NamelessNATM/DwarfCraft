@@ -36,6 +36,23 @@ public final class FoundingInProgress {
 
 	private static final AtomicBoolean abortRequested = new AtomicBoolean();
 
+	/**
+	 * Whether the founding this server started was abandoned: the verdict, which outlives the board.
+	 *
+	 * <p><b>A third fact, not a spelling of the other two.</b> {@link #current} says a founding is
+	 * running and {@link #abortRequested} says a player asked one to stop; this says one <em>has</em>
+	 * stopped, and it is the only one of the three still true at the moment it matters. That moment is
+	 * after the founding has unwound and the board has been closed, when the rest of {@code
+	 * SERVER_STARTED} is about to write into a level directory that is on its way to being deleted
+	 * (§S3.2.4). Asking the other two there gets "nothing is founding", which is also what a finished
+	 * founding looks like.
+	 *
+	 * <p>Belongs to one server start, and is forgotten at the top of the next one
+	 * ({@link #clearVerdict()}) — otherwise a player who abandons one world and then opens an old one
+	 * carries the refusal into a world nobody abandoned.
+	 */
+	private static final AtomicBoolean abandoned = new AtomicBoolean();
+
 	private FoundingInProgress() {
 	}
 
@@ -85,7 +102,43 @@ public final class FoundingInProgress {
 	 */
 	public static void begin() {
 		abortRequested.set(false);
+		clearVerdict();
 		current = new Attempt(0, System.nanoTime(), Set.of(), 0L);
+	}
+
+	/**
+	 * The founding stopped because the player stopped waiting: this world is not going to exist.
+	 *
+	 * <p>Recorded where {@link FoundingAborted} is caught, and read by everything that would otherwise
+	 * write into the abandoned world's own directory afterwards.
+	 */
+	public static void abandon() {
+		abandoned.set(true);
+	}
+
+	/**
+	 * Whether the founding of the world this server started was abandoned.
+	 *
+	 * <p><b>The question every write into the level directory has to ask after the founding.</b> A
+	 * world that raised an abort is a world the creating client is in the middle of deleting, and
+	 * anything written into it between those two moments is at best a file inside a directory that is
+	 * about to vanish. At worst it is the reason the delete fails: minting opens the pack repository
+	 * on files inside the level, and an open handle in a directory being removed is exactly the
+	 * failure {@code AbandonedCreation} survives by leaving a husk behind.
+	 */
+	public static boolean abandoned() {
+		return abandoned.get();
+	}
+
+	/**
+	 * Forgets the previous founding's verdict, because this is a different one.
+	 *
+	 * <p>Called at the top of every founding decision rather than beside {@link #clear()}: the flag has
+	 * to survive the founding it belongs to — that is the whole of its job — so the only safe place to
+	 * drop it is before the next world is asked about.
+	 */
+	public static void clearVerdict() {
+		abandoned.set(false);
 	}
 
 	/** Closes the board. Nothing is founding, and the screen has nothing to show. */

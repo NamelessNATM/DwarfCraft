@@ -32,6 +32,14 @@ import java.util.concurrent.TimeUnit;
  * the verdict, so discarding costs nothing and needs no undo, and the attempt index only has to reach
  * the placement's derivation — one stream, threaded through this loop's own scope.
  *
+ * <p><b>"Nothing is written" is a guard rather than a claim</b> (T2.6e). It was documented here and
+ * false by one line: a listener behind the founding's minted a datapack into the level directory of a
+ * world that had just been abandoned, which is harmless only for as long as the delete that follows
+ * succeeds — and that delete is the one step {@code AbandonedCreation} is written to survive failing.
+ * What holds the sentence up now is {@code AbandonedFoundingWritesNothingTest}: the verdict outlives
+ * the founding ({@link FoundingInProgress#abandoned()}), every write asks it, and an abandoned
+ * founding is asserted to leave the directory it abandoned as it found it.
+ *
  * <h2>The re-roll is derived, which is what makes Reject portable at all</h2>
  *
  * <p>DF discards the world and generates a fresh one from a fresh seed. A Minecraft seed is a

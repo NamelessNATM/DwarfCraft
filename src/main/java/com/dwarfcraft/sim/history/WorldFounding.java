@@ -143,6 +143,11 @@ public final class WorldFounding {
 	 * the operator's to start, from {@code /dwarfcraft pregen} (§A13).
 	 */
 	public static void foundOnce(MinecraftServer server, int chosenYears) {
+		// Before the held-for-operator check and before the age is looked at, because this is the
+		// first thing on a server start that has an opinion about founding at all: whatever the last
+		// world in this JVM decided, this one has not decided it yet.
+		FoundingInProgress.clearVerdict();
+
 		if (heldForOperator(server)) {
 			return;
 		}
@@ -206,6 +211,12 @@ public final class WorldFounding {
 			// creating client's business (§S3.2.4): it stops this server, deletes the level and
 			// gives the player their dials back. All that is owed here is the bar's reservation,
 			// which nothing else will ever settle, and a line saying what was abandoned and when.
+			//
+			// And the verdict, recorded before either: the listeners that run after this one are
+			// still to come, and the difference between a world that is finishing its start and one
+			// that is being deleted underneath them is a fact only this catch block knows (T2.6e).
+			FoundingInProgress.abandon();
+
 			progress.end(total, System.nanoTime() - start);
 
 			DwarfCraft.LOGGER.warn("The founding was abandoned by the player after {}ms of {} scope-"

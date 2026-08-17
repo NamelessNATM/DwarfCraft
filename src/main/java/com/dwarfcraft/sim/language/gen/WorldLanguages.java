@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.language.gen;
 
 import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.history.FoundingInProgress;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -18,6 +19,13 @@ import java.util.List;
  * how to load, so nothing here teaches the server about generated content. The one wrinkle is
  * timing: the pack repository scanned that folder before we wrote to it, so a world that just
  * minted asks for one datapack reload. Later starts find the pack already there and do nothing.
+ *
+ * <p><b>Behind the founding's verdict</b> (§S3.2.4, T2.6e). This runs from {@code SERVER_STARTED}
+ * after {@code WorldFounding}, so it also runs after a founding the player abandoned — and an
+ * abandoned world is one the creating client is deleting, not one that is starting. Minting into it
+ * is worse than pointless: {@link #load} opens the pack repository on files inside a level directory
+ * whose removal is already in flight, and a delete that fails leaves the husk directory §S3.2.4 says
+ * must not exist. So {@link #mintInto} asks first.
  */
 public final class WorldLanguages {
 	private WorldLanguages() {
@@ -28,7 +36,7 @@ public final class WorldLanguages {
 		Path packRoot = server.getWorldPath(LevelResource.DATAPACK_DIR)
 				.resolve(LanguageMint.PACK_DIRECTORY);
 
-		List<Identifier> minted = LanguageMint.mint(packRoot,
+		List<Identifier> minted = mintInto(packRoot,
 				server.overworld().getSeed(),
 				DwarfCraft.languageGeneratorLoader().generators(),
 				DwarfCraft.lexiconLoader().lexicon().concepts());
@@ -37,8 +45,33 @@ public final class WorldLanguages {
 			return;
 		}
 
-		DwarfCraft.LOGGER.info("Minted {} generated languages into {}", minted.size(), packRoot);
 		load(server);
+	}
+
+	/**
+	 * Mints into {@code packRoot} unless the founding was abandoned, and says what it minted.
+	 *
+	 * <p>The refusal is here rather than in {@link #mintOnce} so that what an abandoned founding does
+	 * to the disk can be asserted against a real directory, which is what makes T2.6c's claim — that
+	 * a discarded world needs no undo because nothing was written for it — a test rather than a
+	 * sentence. The only caller in the mod is {@code mintOnce}; the parameters are what a server would
+	 * have supplied.
+	 */
+	public static List<Identifier> mintInto(Path packRoot, long worldSeed,
+			LanguageGenerators generators, List<Identifier> concepts) {
+		if (FoundingInProgress.abandoned()) {
+			DwarfCraft.LOGGER.info("The founding was abandoned, so no generated languages are minted "
+					+ "into {}: that level directory is being deleted, not started (§S3.2.4)", packRoot);
+			return List.of();
+		}
+
+		List<Identifier> minted = LanguageMint.mint(packRoot, worldSeed, generators, concepts);
+
+		if (!minted.isEmpty()) {
+			DwarfCraft.LOGGER.info("Minted {} generated languages into {}", minted.size(), packRoot);
+		}
+
+		return minted;
 	}
 
 	/**
