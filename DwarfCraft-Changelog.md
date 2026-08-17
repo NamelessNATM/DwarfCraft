@@ -706,6 +706,293 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the menu, measured
+
+T2.3d. The civilizations control is one slider again. The cycle button T2.3b added is
+deleted, and the thing it was protecting is kept: the default is no longer a position on
+the track, it is the state of not having touched the dial.
+
+The screen opens with the handle on the count the world size implies and the label reading
+`Civilizations: 9 (from world size)`. Any move commits that position — the label becomes
+`Civilizations: 12` and stays a choice. Untouched, the count keeps following the World size
+dial, so a player who picks Large afterwards gets Large's number and a player who asked for
+12 keeps 12. That is the whole content of the distinction, and it is why `OptionalInt` is
+still the model: `CivilizationCount.read` answers which state it is in, `OptionalInt.empty`
+is still the untouched one, and nothing under the widget changed.
+
+**The stated trade-off:** committing is one-way within a visit. There is no gesture back to
+derived short of leaving and re-entering the screen. Vanilla's game rules offer no revert
+either, so that is acceptable — but if one is ever wanted it must be a modifier-click or a
+reset affordance. A detent at the end of the travel is the T2.3b defect again, which is the
+one thing this control is not allowed to grow back.
+
+`ScreenGeometryTest` covers the replacement at every scale for free, and now covers it in
+the untouched state, where the old tree had no slider to place at all. `CivilizationDialTest`
+is unchanged: both of its assertions about the two states are about the model, not the
+widget, so they move to the slider as they stand. The eight standing `fail(...)` markers are
+still the same eight.
+
+T2.3c. The sizing screen's content column overflowed the window. It is fixed, and so
+is a second overflow found while fixing it — but the substance of this entry is the
+test, because a suite with a thousand assertions in it could not say where a single
+widget was. Suite unchanged otherwise: the same eight standing `fail(...)` markers.
+
+### What the measurement established, and where the T2.3b note was wrong
+
+The screen is now laid out headlessly — vanilla's own `HeaderAndFooterLayout` and
+`LinearLayout`, the shipped English strings, no client — and every widget's bounds
+read off. At an effective 427x240, which is what an 854x480 window gives at its own
+auto GUI scale:
+
+```
+y=  12..21    DwarfCraft World Sizing          header, on screen
+y= -99..-90   "Sizing for" (label)
+y= -86..-66   Sizing for: Single-player        OFF THE TOP
+y= -58..-38   World size: Medium               OFF THE TOP
+y= -58..-38   Civilization density: Normal     OFF THE TOP
+y= -30..-10   Pre-history: 250 years           OFF THE TOP
+y=  -2..18    Civilizations: from world size   top two pixels clipped
+y=  26..179   (readout block)
+y= 187..207   Advanced: Hidden
+y= 214..234   Done / Cancel                    on screen
+```
+
+**Two claims in the T2.3b note were wrong and one was understated.** The title is not
+cut off — it is in the header frame, which is anchored at `y=0`. Done and Cancel are
+not clipped — the footer is anchored at `height - footerHeight`. What is actually
+lost is **four interactive controls**, one of them **World size**, which makes this a
+different bug report than "the title is cut off": a player at default settings could
+not choose a world size at all, and got Medium without learning a size dial existed.
+
+The cause is one line of vanilla's, and it has no clamp in it:
+
+```java
+contentsFrame.setPosition(0, Math.min(headerHeight + 30, height - footerHeight - contentHeight));
+```
+
+The column is 306 tall. Below an effective height of 326 that second term goes
+negative and the top of the column is positioned above the top of the window.
+`HeaderAndFooterLayout` has no viewport; content taller than the window is not
+clipped or scrolled, it is gone.
+
+| Window | Scale | Effective | Off the top |
+|---|---|---|---|
+| 854x480 | 1 | 854x480 | nothing |
+| 854x480 | **2 (auto)** | 427x240 | mode, **World size**, density, pre-history, civilizations (part) |
+| 1280x720 | 2 | 640x360 | nothing |
+| 1280x720 | **3 (auto)** | 427x240 | mode, **World size**, density, pre-history, civilizations (part) |
+| 1366x768 | 2 | 683x384 | nothing |
+| 1366x768 | **3 (auto)** | 456x256 | mode, **World size**, density, pre-history (part) |
+| 1600x900 | 2 | 800x450 | nothing |
+| 1600x900 | **3 (auto)** | 534x300 | mode |
+| 1920x1080 | 3 | 640x360 | nothing |
+| 1920x1080 | **4 (auto)** | 480x270 | mode, **World size**, density |
+| 2560x1440 | 5 | 512x288 | mode, World size (part), density (part) |
+| 2560x1440 | **6 (auto)** | 427x240 | mode, **World size**, density, pre-history, civilizations (part) |
+
+**This is the common case.** Every window size tested loses the World size dial at
+its own auto GUI scale, and Auto is the default. The configurations that worked were
+the ones where a player had manually lowered the scale below what the game picked.
+
+### Fixed
+
+- **The content column scrolls.** It is wrapped in vanilla's `ScrollableLayout`, sized
+  to `layout.getContentHeight()` and re-sized on every reposition, which is exactly how
+  `DialogScreen` does it. Nothing is off the top at any window size or scale down to
+  the 320x240 floor; what does not fit is below the fold and reachable by the bar.
+  This is the second time letting vanilla's layout do the work removed a whole class
+  of defect rather than an instance, after the entry button moved into the More tab's
+  grid.
+- **The column is 300 wide, not 310.** `ScrollableLayout` reserves a scrollbar's width
+  on *both* sides so content stays centred whether or not the bar is showing — 10 a
+  side. At the 320-wide floor a 310 column came to 330 and hung off both edges. This
+  is a second defect, introduced by the fix for the first and caught by the test in
+  the same run, at the one size no real resolution-and-scale pair produces. The dials
+  are 146 wide so that two and a gap come to exactly 300.
+
+### Added
+
+- **`ScreenGeometryTest`** — the test that was missing, and the point of the entry.
+  The invariant: *at the minimum supported window size and at every standard GUI scale,
+  every interactive widget lies entirely inside the thing that can show it, and no two
+  of them overlap*. A headless assertion over the widget tree — no rendering, no
+  pixels, no timing, nothing to be flaky about.
+  - "The thing that can show it" is the screen, **unless the widget is inside a
+    scrolling container**, in which case it is the band that container's scrollbar can
+    actually travel over. Content below the fold is reached, not lost, and a check
+    that could not tell those apart would have forbidden the fix above.
+  - Overlap is only checked between widgets sharing a clip frame, because a scroll
+    container scissors its children: a dial below the fold is behind the viewport, not
+    on top of the footer.
+  - **It fails on the tree before the fix, with 31 failures naming the exact dials** —
+    which is the check that the test is worth having.
+  - `SizingButton.appendOnce` is now reachable over a bare `GridLayout`, so the same
+    class calls it five times and counts the rows. That is the accumulation defect
+    from T2.3b, retroactively: it fails if the guard is removed. Vanilla's create-world
+    screen cannot be built without a running game, so the grid is built here with two
+    stand-ins for Game Rules and Data Packs — enough for both halves of what went
+    wrong, the stale absolute position and the pile-up.
+- **`FixedWidthFont`** — a `Font` whose glyphs are all 6 wide. Real advances need a
+  loaded resource pack; everything above the glyph, including how tall a wrapped block
+  is, is vanilla's own arithmetic over those advances, and that is what a geometry test
+  checks. The stand-in is an over-estimate for narrow glyphs rather than an under-, so
+  a block measures at least as tall in the test as it draws.
+- **`ShippedLanguage`** — English as it really ships, vanilla's out of the client jar
+  and ours off disk. A geometry test running on raw translation keys measures the
+  wrong strings.
+
+### Changed
+
+- **`SizingScreen` gains a constructor taking its opening sizing and its `Hardware`.**
+  Both were read off the running game, and both are inputs rather than decisions this
+  screen makes: `ModRegistries` throws outside a game (noted at T2.3b), and
+  `Hardware.detect` answers differently on every machine — which would have made the
+  readout's height, and so the whole column's geometry, a property of the test runner.
+- **The test source set now sees the client one.** Four lines in `build.gradle`.
+  `SizingLangTest` reads the client sources as text because no such link existed; that
+  still works and is left alone, but the reason for it is gone.
+
+### Notes
+
+- **The suite could not have caught any of the three.** A footer collision, an
+  accumulating button and a vertical overflow all reached a screenshot, past a lang
+  scan, a marker check, a census and six sizing tests. None is reachable from the
+  model and all three are one assertion, which is the argument for writing the
+  assertion rather than for looking more often.
+- **Adding a screen to the check is one line** — an entry in `screens()`. There is one
+  screen today.
+- **The floor is tested directly as well as swept.** 320x240 is the smallest effective
+  size `Window.calculateScale` will produce, and it is the size that found the width
+  defect; no window-and-scale pair in the sweep lands on it exactly, and a player
+  dragging a window edge does.
+
+---
+
+## [Unreleased] — Civilizations: the menu, rendered
+
+T2.3b. The sizing menu and the create-world screen were opened in a running client
+and looked at, which is the one thing no test in this section could do. Two defects
+came out of it, unrelated to each other, and **both are fixed**. Suite unchanged:
+the same eight standing `fail(...)` markers, none of them new here.
+
+### What the trace established, before anything was changed
+
+**Neither of the two suspected causes was the cause.** The screen was instrumented
+in a dev client and the create-world screen opened programmatically. On a clean
+profile at `HEAD`, the moment the menu opens:
+
+```
+rule civilizations=-1  field=OptionalInt.empty  count=9  defaultFor=9  regions=617
+slider initial=-1  message="Civilizations: from world size (9)"
+```
+
+So the sentinel is not coerced to a position, and the size-derived default is
+consulted. The reported `Civilizations: 1` is a **reachable state, not an opening
+one**, and the dial's own arithmetic says how it is reached:
+
+```
+click at x=4  -> asked=OptionalInt.empty  "Civilizations: from world size (9)"
+click at x=5  -> asked=OptionalInt[0]     "Civilizations: 0"
+click at x=6  -> asked=OptionalInt[1]     "Civilizations: 1"
+two right-arrows -> asked=OptionalInt[1]  "Civilizations: 1"
+```
+
+The dial ran `-1..300` over a 310-pixel track, and vanilla maps the mouse across
+`width - 8` of it: **302 pixels for 302 values, so the absence of a choice was one
+pixel wide**, indistinguishable on screen from 0 and from 1 with the handle hard
+against the end. A stray click on the track, or two presses of an arrow key, turned
+"from world size (9)" into a world founded with one civilization. That is the silent
+wrong world the report was worried about; it arrived by a different door than either
+candidate.
+
+**The button collision is arithmetic, and it is ours.** `run/mods` is empty — a dev
+run with this mod and Fabric API alone — so no other mod's footer is involved. The
+button was placed at a fixed `x = 6..126` against the screen's bottom edge, and
+vanilla centres a 308-wide footer there, so its left edge is `(width - 308) / 2`.
+Measured on the running screen:
+
+| Effective width | Create New World | World Sizing… | Overlap |
+|---|---|---|---|
+| 854 (scale 1) | `x=273..423` | `x=6..126` | none |
+| 427 (scale 2) | `x=59..209` | `x=6..126` | **67 px, clipping the C** |
+| 480 (scale 4) | `x=86..236` | `x=6..126` | **40 px** |
+
+It is therefore **scale-dependent in the general case**: the collision appears at
+every effective width under about 560 scaled pixels and at none above it. A big
+window at scale 1 never shows it, which is why it survived to be found by eye.
+
+### Fixed
+
+- **The civilization default cannot be nudged off by one pixel.** The single dial
+  with an absent position at the bottom is replaced by two controls: a cycle button
+  holding the state — `Civilizations: from world size (9)` against
+  `Civilizations: choose a number` — and a `0..300` slider that **only exists once
+  somebody has left the derived state deliberately**. A cycle button cannot be
+  crossed by a click that lands two pixels off. Choosing starts from the derived
+  count rather than from nought, so the first move of the dial is an adjustment of
+  the default instead of a jump away from it.
+- **The entry button is in vanilla's own grid, not on top of it.** `World Sizing…`
+  is now a row in the More tab's `GridLayout`, directly under Data Packs, at
+  vanilla's own 210-wide button size — `x=135..345, y=123..143` against a footer at
+  `y=230..250`. It cannot collide at any scale, because it is laid out by the same
+  code that lays out the buttons beside it rather than positioned against a screen
+  edge.
+
+### Changed
+
+- **`CivilizationCount.read`** is new and is where the menu's decision moved. It
+  answers which of the two states a dial is in and what number is in it, over an
+  `OptionalInt` and a `WorldShape`. The screen renders that answer instead of
+  working one out — a decision only the client could make was a decision nothing
+  could test, which is exactly the gap the report named.
+- **`SizingButton`** no longer adds a widget to the create-world screen's own list.
+  It finds the More tab through the public tab bar and appends to that tab's layout,
+  once per layout: the old version added on every screen init and **the buttons
+  accumulated** — a scale sweep left six of them at three stale positions, all still
+  clickable. No mixin, and none was needed: `TabNavigationBar.getTabs` and
+  `GridLayoutTab.getLayout` are both public. A fourth tab would have needed one, and
+  Game Rules is not a tab in 26.2 — it is a button on More, which is precisely the
+  precedent for a settings page visited before creation.
+- **Lang** gains `civilizations.chosen` and `civilizations.count`;
+  `dwarfcraft.sizing.civilizations` becomes the control's name rather than a
+  formatted line.
+
+### Added
+
+- **`CivilizationDialTest`** — the test that was missing. An untouched dial reads
+  the size-derived default on every shape; the shape the menu opens on reads 9 at
+  617 regions, which is the line that was showing 1; the readout, the dial and the
+  world that would be founded agree on every rung; and **a chosen count is a
+  different state from the default that happens to equal it**. It would not have
+  caught the pixel — nothing but a running client would — but it catches the two
+  failures the pixel was mistaken for, and those are the ones that found a world
+  with a number nobody chose.
+
+### Notes
+
+- **This entry is the argument for rendering the thing.** Six sizing tests, a
+  census, a lang scan and a marker check were all green across a menu whose default
+  could be destroyed by a stray click and a button that sat on top of Create New
+  World at most window sizes. Neither defect is reachable from the model, and both
+  were obvious within seconds of looking.
+- **`ModRegistries` cannot be loaded from the test source set.** Its static
+  initialiser registers game rules and attachments, and Fabric's attachment registry
+  fails outside a running game (`UnsupportedOperationException: Implemented via
+  mixin`). Compile-time constants off it are fine — the JVM inlines them — but any
+  method call is not, so the rule-value half of the round trip is verified in a
+  client or server run rather than in the suite. Worth knowing before writing the
+  next test that wants a game rule.
+- **A new layout defect was seen, and it is not the one that was open.** At an
+  effective 427x240 the sizing screen's content column overflows: the title and the
+  top two dials are cut off above the viewport, and Done and Cancel are clipped
+  below. At scale 1 on a full-screen window everything fits with room to spare. The
+  *Menu layout unverified* row closes on its own terms — the menu has now been seen
+  rendered, ten lines and a three-entry legend, all five markers, no raw keys — and
+  the overflow opens as its own row, with a measurement under it rather than a
+  suspicion.
+
+---
+
 ## [Unreleased] — Civilizations: a readout term says what it rests on
 
 T2.3. Every term in every sizing readout now carries a marker naming what kind of
@@ -4379,7 +4666,8 @@ and `int quality` against a record that carries `Judgement`.
 | Stranded saves | `world_age` present with no region state — detectable, unhandled |
 | 126 vs 121 regions | Estimate vs actual; the Skeleton is a pure function and could be asked |
 | Region-scope history writes | Fails loudly; unimplemented |
-| Menu layout unverified | 6–8 lines, 13 with Advanced. Never seen rendered |
+| ~~Menu layout unverified~~ | **Closed at T2.3b — it has been seen rendered.** Ten lines and a three-entry legend fit, all five `Grounding` markers appear, no raw keys, the Advanced toggle sits clear of the footer, and the entry button no longer lands on Create New World. Two defects came out of the looking and both are fixed in that entry; what is left is the overflow row below, which is a different claim |
+| ~~The sizing screen overflows a short window~~ | **Closed at T2.3c.** Measured rather than eyeballed, and the by-eye report was wrong twice: the title was never cut off and Done/Cancel were never clipped — both are anchored — while **four dials including World size** were off the top, at every window size tested at its own auto GUI scale. The column now scrolls, and `ScreenGeometryTest` asserts the invariant over the widget tree at every scale down to the 320x240 floor. It fails on the pre-fix tree with 31 failures |
 | Standing divergences re-audit | Under the stricter DF rule, each divergence needs an untranslatability argument or gets reworked. Shuffled sweep order is one. The other was filed as contact-minting and is **restated**: DF's worldgen has no promotion at all, so both our minting doors diverge, and quota top-up is the one that has to justify itself once births exist. **`EthicShift` is a third, and it is larger than it looks.** 0.2.0 shipped a write path where events move a stance, recorded as dated claims. DF has no such path at any tier: an exhaustive .text census finds every access to `historical_entity.ethic` is a read, with no indexed write anywhere, and at mint the ethic block is a 44-byte raw-verbatim copy — so ethics are not merely immutable, they are **template-level rather than per-civ**, identical across every civ of a race from creation. Two claims in this file fall with it: the drift of cultural identity from the civ baseline was inference from struct shape, never verified, and the source records no reader of it at all. `EthicShift` is also one of only two main-source writers into the claim ledger, so removing it leaves the ledger nearly writerless and pulls the belief layer with it — **decide this deliberately rather than letting the civilization entry absorb it**, and note that a world running indefinitely is a reason a stance might want to move, not an untranslatability argument for DF's mechanism |
 | What decides whether a site keeps books | Held with a trigger. The rule is holdings-derived and therefore self-referential: it opens the carried branch exactly once per site, so a region's whole mobile literature is one volume. Measured, not assumed. DF asks whether the site has a library *building* — structural, independent of contents. Closes with site realisation and population, and **must not be closed by a population threshold before then**, since population is itself measured broken and about to move |
 | D11 — do editions occur | Blocked on event-log writers, not on literature. D10 measured the current answer as zero and asserts its own premise, so the day the log gains a writer the founding test fails and names this row. No work is held waiting for it |

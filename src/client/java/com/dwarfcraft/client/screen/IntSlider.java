@@ -37,9 +37,8 @@ final class IntSlider extends AbstractSliderButton {
 	/**
 	 * The same slider with the label worked out per value rather than substituted into one key.
 	 *
-	 * <p>The civilization dial needs it: its lowest position is not a count but the absence of one,
-	 * and a slider that rendered "Civilizations: -1" would be showing a number no world can have
-	 * (§S3.2.1).
+	 * <p>The civilization dial needs it: until somebody moves it, its number is one the world size
+	 * implied rather than one that was chosen, and the label has to say which (§S3.2.1).
 	 */
 	IntSlider(int width, int min, int max, int step, int initial, IntFunction<Component> label,
 			IntConsumer onChange) {

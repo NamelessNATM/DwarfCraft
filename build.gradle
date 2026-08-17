@@ -32,6 +32,11 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+	// The geometry test lays out a real client screen, so the test source set needs the client one
+	// and everything it compiles against. Nothing else in src/test touches it.
+	testImplementation sourceSets.client.output
+	testImplementation sourceSets.client.compileClasspath
+
 	testImplementation platform("org.junit:junit-bom:6.0.0")
 	testImplementation "org.junit.jupiter:junit-jupiter"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"

@@ -1,5 +1,7 @@
 package com.dwarfcraft.sim.sizing;
 
+import java.util.OptionalInt;
+
 /**
  * How many civilizations a world founds with (§S3.2.1): the dial's range, and the default the world
  * size implies when nobody turns it.
@@ -138,5 +140,30 @@ public final class CivilizationCount {
 	/** Whether {@code count} is a value the dial can hold. */
 	public static boolean isInRange(int count) {
 		return count >= NONE && count <= MAX;
+	}
+
+	/**
+	 * What the civilization dial says about {@code asked} over {@code shape}: which of the two things
+	 * it is, and the number in it.
+	 *
+	 * <p><b>Here rather than on the menu, because the menu is the only thing that reads the two
+	 * apart</b> and a decision only the client can make is a decision nothing can test. An untouched
+	 * dial has to reach the screen as the default the size implies (§S3.2.1); a dial coerced into a
+	 * count instead — the sentinel rendered as a position, or the default never consulted — is a
+	 * world founded with a number nobody chose, and it looks exactly like a chosen one on screen.
+	 * Both surfaces of that are this record: {@link Reading#derived} is which, {@link Reading#count}
+	 * is what.
+	 */
+	public static Reading read(OptionalInt asked, WorldShape shape) {
+		return asked.isPresent()
+				? new Reading(false, asked.getAsInt())
+				: new Reading(true, defaultFor(shape));
+	}
+
+	/**
+	 * A civilization count and where it came from: {@code derived} for what the world size implies,
+	 * otherwise what somebody asked for.
+	 */
+	public record Reading(boolean derived, int count) {
 	}
 }

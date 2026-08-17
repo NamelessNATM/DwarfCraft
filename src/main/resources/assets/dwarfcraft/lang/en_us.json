@@ -32,8 +32,8 @@
 
   "dwarfcraft.sizing.players": "Expected players: %s",
   "dwarfcraft.sizing.years": "Pre-history: %s years",
-  "dwarfcraft.sizing.civilizations": "Civilizations: %s",
-  "dwarfcraft.sizing.civilizations.derived": "Civilizations: from world size (%s)",
+  "dwarfcraft.sizing.civilizations.derived": "Civilizations: %s (from world size)",
+  "dwarfcraft.sizing.civilizations.count": "Civilizations: %s",
 
   "dwarfcraft.sizing.derived.dimensions": "Known world: %s x %s blocks, %s civilized regions",
   "dwarfcraft.sizing.derived.civilizations": "Civilizations: %s",

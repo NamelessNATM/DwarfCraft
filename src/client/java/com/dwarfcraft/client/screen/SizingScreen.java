@@ -13,9 +13,12 @@ import com.dwarfcraft.sim.sizing.WorldSizing;
 import com.dwarfcraft.sim.time.WorldAge;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.layouts.CommonLayouts;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
@@ -58,9 +61,19 @@ import java.util.Set;
  * <p><b>The feasibility band warns and never blocks.</b> There is no world this screen refuses to
  * create. Above the line it says so and names the largest world this machine is recommended for.
  *
- * <p><b>The civilization dial is the one with an absent position.</b> Its range is {@code 0..300}
- * and it starts below the bottom of it, on "from world size" — a default a game rule cannot hold,
- * because a rule's default is a constant and this one reads off the size dials above it (§S3.2.1).
+ * <p><b>The civilization count is one dial whose default is not one of its positions.</b> "From
+ * world size" is a default a game rule cannot hold — a rule's default is a constant and this one
+ * reads off the size dials above it (§S3.2.1) — so it is a state, and the state is <em>whether
+ * anybody has touched the dial</em>, not where the handle sits. Untouched, the handle rests on the
+ * count the size implies and the label says where that came from, so the count follows the size
+ * dials and a player who picks Large afterwards gets Large's number. Any move commits that position
+ * as a choice and the label drops the qualifier. The absence is not a position at the bottom of the
+ * range: that shipped at T2.3b, where a click two pixels wide was the whole difference between the
+ * default and a world of one civilization.
+ *
+ * <p>Committing is one-way within a visit — there is no gesture back to the derived state short of
+ * leaving and re-entering. Vanilla's game rules offer no revert either, and the affordance that
+ * suggests itself, a detent at one end of the travel, is the T2.3b defect again.
  *
  * <p><b>Nothing is written until Done.</b> The dials are pending state on this screen; the four
  * game rules they travel in are only touched on the way out, so a cancelled visit leaves the
@@ -69,9 +82,16 @@ import java.util.Set;
 public final class SizingScreen extends Screen {
 	private static final Component TITLE = Component.translatable("dwarfcraft.sizing.title");
 
-	private static final int CONTENT_WIDTH = 310;
+	/**
+	 * 300 rather than vanilla's usual 310, because the column scrolls: {@code ScrollableLayout}
+	 * reserves a scrollbar's width on both sides so the content stays centred whether or not the bar
+	 * is showing, which is 10 a side. At the 320-wide floor a 310 column came to 330 and hung off
+	 * both edges — found by the geometry test at the one size the resolution sweep never produced.
+	 */
+	private static final int CONTENT_WIDTH = 300;
 
-	private static final int DIAL_WIDTH = 150;
+	/** Two of these and one gap is exactly {@link #CONTENT_WIDTH}, so the size row squares up. */
+	private static final int DIAL_WIDTH = 146;
 
 	private final Screen parent;
 
@@ -96,17 +116,39 @@ public final class SizingScreen extends Screen {
 	private HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
 
 	/**
+	 * The content column's viewport. Held across {@link #repositionElements()} because the height it
+	 * has to fit into is only known there, and changes on every resize.
+	 */
+	private ScrollableLayout column;
+
+	/**
 	 * Opens onto {@code rules} — the world-creation screen's own pending rules, which is where the
 	 * three dials live until the world is made. {@code savesDirectory} is what the disk half of the
 	 * feasibility check is measured against, so it has to be the folder this world will land in.
 	 */
 	public SizingScreen(Screen parent, GameRules rules, Path savesDirectory) {
-		super(TITLE);
+		this(Minecraft.getInstance(), Minecraft.getInstance().font, parent, rules,
+				ModRegistries.sizingFrom(rules).sizing(), Hardware.detect(savesDirectory));
+	}
+
+	/**
+	 * The same screen with the two things it cannot work out for itself handed in: the sizing the
+	 * dials open on, and the machine the feasibility band is judged against.
+	 *
+	 * <p>This is what {@code ScreenGeometryTest} builds. The public constructor reads both off
+	 * a running game — {@code ModRegistries}' static initialiser registers game rules and attachments
+	 * and throws outside one — and {@code Hardware.detect} answers differently on every machine,
+	 * which would make the readout's height, and so the whole column's geometry, a property of the
+	 * test runner. Neither is a decision this screen makes; both are inputs, and they are written
+	 * here as inputs.
+	 */
+	SizingScreen(Minecraft client, Font font, Screen parent, GameRules rules, WorldSizing current,
+			Hardware hardware) {
+		super(client, font, TITLE);
 		this.parent = parent;
 		this.rules = rules;
-		this.hardware = Hardware.detect(savesDirectory);
+		this.hardware = hardware;
 
-		WorldSizing current = ModRegistries.sizingFrom(rules).sizing();
 		this.size = current.size();
 		this.density = current.density();
 		this.preHistoryYears = current.preHistoryYears();
@@ -121,7 +163,7 @@ public final class SizingScreen extends Screen {
 		layout = new HeaderAndFooterLayout(this);
 		layout.addTitleHeader(TITLE, font);
 
-		LinearLayout contents = layout.addToContents(LinearLayout.vertical().spacing(8));
+		LinearLayout contents = LinearLayout.vertical().spacing(8);
 
 		contents.addChild(CommonLayouts.labeledElement(font,
 				CycleButton.booleanBuilder(
@@ -179,16 +221,20 @@ public final class SizingScreen extends Screen {
 					refresh();
 				}));
 
-		// Below the size dials because it reads off them: its lowest position is not a count but
-		// "whatever the size implies", and a player has to be able to see the size that is implying
-		// it. The dial's own range is 0..300 (§S3.2.1); the extra position at the bottom is the
-		// absence of a choice, and it is where the slider starts.
-		contents.addChild(new IntSlider(CONTENT_WIDTH, ModRegistries.CIVILIZATIONS_DERIVED,
-				CivilizationCount.MAX, 1, civilizations.orElse(ModRegistries.CIVILIZATIONS_DERIVED),
+		// Below the size dials because it reads off them: "from world size" is only meaningful beside
+		// the size that is implying it.
+		//
+		// The handle opens on the count the size implies, so the first move is an adjustment of the
+		// default rather than a jump away from it — and so that the default is not a position on the
+		// track. The absence used to be one: one step of 302 on a 310-pixel track, where a click two
+		// pixels right of the left edge silently turned "from world size (9)" into "1" with the handle
+		// still hard against the end (§S3.2.1, T2.3b). Leaving the default is the commonest thing a
+		// player does here and it must not be one stray pixel from a world with one civilization in
+		// it. What separates the two states now is whether this callback has ever fired.
+		contents.addChild(new IntSlider(CONTENT_WIDTH, CivilizationCount.NONE, CivilizationCount.MAX,
+				1, CivilizationCount.read(civilizations, current().sizing().shape()).count(),
 				this::civilizationsLabel, count -> {
-					civilizations = count == ModRegistries.CIVILIZATIONS_DERIVED
-							? OptionalInt.empty()
-							: OptionalInt.of(count);
+					civilizations = OptionalInt.of(count);
 					refresh();
 				}));
 
@@ -209,6 +255,15 @@ public final class SizingScreen extends Screen {
 			contents.addChild(new MultiLineTextWidget(advancedText(), font).setMaxWidth(CONTENT_WIDTH));
 		}
 
+		// The column scrolls rather than sitting at an absolute offset. HeaderAndFooterLayout puts its
+		// contents at min(headerHeight + 30, height - footerHeight - contentHeight) and does not clamp
+		// that at zero, so a column taller than the viewport is positioned above the top edge and the
+		// widgets up there are simply gone — not clipped, not scrolled to, unreachable. At T2.3c that
+		// was four dials including World size, at every window size tested at its own auto GUI scale.
+		// This is vanilla's own answer to the same problem, used the way DialogScreen uses it.
+		column = new ScrollableLayout(minecraft, contents, layout.getContentHeight());
+		layout.addToContents(column);
+
 		LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(8));
 		footer.addChild(Button.builder(CommonComponents.GUI_DONE,
 				button -> applyAndClose()).width(Button.DEFAULT_WIDTH).build());
@@ -221,6 +276,10 @@ public final class SizingScreen extends Screen {
 
 	@Override
 	protected void repositionElements() {
+		// The viewport's height is the window's, minus header and footer, and it is only knowable
+		// here — a resize reaches the screen through this method and not through init.
+		column.arrangeElements();
+		column.setMaxHeight(layout.getContentHeight());
 		layout.arrangeElements();
 	}
 
@@ -238,19 +297,24 @@ public final class SizingScreen extends Screen {
 	}
 
 	/**
-	 * The civilization dial's own label: a count, or the size-derived default with the number it
-	 * currently works out to.
+	 * The civilization dial's label at {@code atHandle}: the number, and — until somebody has moved
+	 * it — where that number came from.
 	 *
-	 * <p>The derived value is shown rather than hidden behind the word, because a dial whose default
-	 * position says only "Derived" tells a player nothing about what moving it would change.
+	 * <p>The derived value is shown rather than hidden behind the word, because a control that says
+	 * only "from world size" tells a player nothing about what turning it would change; the qualifier
+	 * is what says the number is not yet a decision. Which of the two states this is, and the number
+	 * in it, is {@link CivilizationCount#read(OptionalInt, com.dwarfcraft.sim.sizing.WorldShape)} —
+	 * the model's answer rather than this screen's, so that a screen coercing the absent dial into a
+	 * count is a failing test rather than a world founded with a number nobody chose.
 	 */
-	private Component civilizationsLabel(int count) {
-		if (count != ModRegistries.CIVILIZATIONS_DERIVED) {
-			return Component.translatable("dwarfcraft.sizing.civilizations", count);
-		}
+	private Component civilizationsLabel(int atHandle) {
+		CivilizationCount.Reading reading = CivilizationCount.read(
+				civilizations.isEmpty() ? OptionalInt.empty() : OptionalInt.of(atHandle),
+				current().sizing().shape());
 
-		return Component.translatable("dwarfcraft.sizing.civilizations.derived",
-				CivilizationCount.defaultFor(current().sizing().shape()));
+		return Component.translatable(reading.derived()
+				? "dwarfcraft.sizing.civilizations.derived"
+				: "dwarfcraft.sizing.civilizations.count", reading.count());
 	}
 
 	/** What the dials imply, as the screen shows it. */
