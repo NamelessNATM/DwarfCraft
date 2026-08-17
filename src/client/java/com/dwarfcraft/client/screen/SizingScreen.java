@@ -330,9 +330,10 @@ public final class SizingScreen extends Screen {
 				Component.translatable("dwarfcraft.sizing.derived.dimensions",
 						estimate.blocksAcross(), estimate.blocksAcross(), estimate.civilizedRegions()));
 
-		// The count no system honours, beside numbers that are projections of measured things. The
-		// marker is what tells them apart; see Grounding for the readout that got quoted without one.
-		add(lines, used, Grounding.UNBUILT,
+		// A dial read back, not a projection: the founding seats exactly this many civilizations, and
+		// the census behind T3.1 measured every shape on this menu doing so. The marker is what tells
+		// it apart from the estimates around it; see Grounding for the readout quoted without one.
+		add(lines, used, Grounding.AS_SET,
 				Component.translatable("dwarfcraft.sizing.derived.civilizations",
 						estimate.civilizations()));
 

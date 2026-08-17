@@ -52,15 +52,13 @@ public enum Grounding {
 	 * anchored sites per region, the founding-time band and the provisional per-figure heap cost.
 	 */
 	FROM_MODEL("estimate, modelled",
-			"projected from a model standing in for a measurement nobody has taken yet"),
+			"projected from a model standing in for a measurement nobody has taken yet");
 
-	/**
-	 * Nothing produces this. It is what the founding will be handed, not a prediction of what the
-	 * founding does with it — the civilization count is the whole of this category today (§S3.2).
-	 */
-	UNBUILT("not built yet",
-			"what the founding will be asked for; no system produces it yet — nothing places a"
-					+ " civilization");
+	// There was a fifth, UNBUILT, and it existed for exactly one term: the civilization count, which
+	// no system honoured. T3.1 built the system, and the census that came with it measured every
+	// shape on the menu seating the whole dial — so the count is a dial read back like the other
+	// three, and AS_SET is what says that. A marker whose explanation reads "nothing places a
+	// civilization" on a build that places them is worse than no marker at all.
 
 	private final String label;
 

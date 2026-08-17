@@ -706,6 +706,135 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a world is founded on its civilizations
+
+T3.1. §S3.3's founding order, built, and wired into both founding paths. **Built, suite green** —
+the eight standing `fail(...)` markers are unchanged and none of them is new here.
+
+**Three built-and-unreachable things close, and two of §S3.3's six steps are deferred with reasons.**
+
+| Owed | Shipped in | State |
+|---|---|---|
+| `CivPlacement` has no founder | T2.5 | **Closed.** `CivFounder` is the mint. |
+| `WorldFounding` runs one attempt | T2.6c | **Closed.** `CivFounding` wraps both founding paths in the attempt loop. |
+| `Figure.primaryEntity` has no writer | T1.5 | **Closed.** The founding ruler's slot holds their civilization. |
+
+Deferred, each with its reason in §S3.3.0a: the **site government** (needs an entity kind, a
+registry and the eight-field snapshot, and is conditional on a site type no table resolves), the
+**territory stamp** (three stores nothing has, stamped per founded site, at a radius §S3.4 says is a
+measurement nobody has taken), and **which office the ruler holds** (no position-assignment store to
+write the backwards scan's answer into — so the scan is deliberately not written, because a scan
+whose result is discarded looks like the mechanism is present).
+
+Verified on a real founding, not only in tests: `/dwarfcraft pregen small sparse 20 confirm` on a
+dev server writes three civilizations — one dwarf, one elf, one goblin — three seats, three reigns,
+three `civ_actor` standings and three figures carrying `primaryEntity`, all in `data/dwarfcraft`.
+
+### Added
+
+- **`CivFounder`** — §S3.3's mint. A template by reference, a name at the `civilization` name type
+  in the founding people's tongue, a seat, and a ruler. Values are step 2 and have no code, which is
+  the step being done right: the block is a function of the id and is derived at every read
+  (§S3.1.2).
+- **`CivSeats`** — the founding site, at the granularity the world tier has. A seat is a civilized
+  region and one civilization takes it; settlements are region-tier and are founded after the world
+  tier's years, so no `SiteId` exists at year 1 to give a civilization.
+- **`CivFounding`** — the wiring. Placement, verdict, re-roll and commit in one call that takes the
+  caller's years as a parameter, so the loading-screen path and `/dwarfcraft pregen` cannot found
+  different worlds. The commit runs inside the accepted attempt and before the caller's years, so it
+  cannot be forgotten and a rejected attempt reaches neither.
+- **`CivFounded`, a fourth door into `FigureLedger.mint`** (§S3.3.1). A founding ruler took no
+  workstation, filled no regional floor and was born to nobody the world records. Nobody pays for
+  them and nobody could: they are minted before any region exists, so there is no headcount to
+  debit. `MintCallSiteTest` and `MintChokepointTest` now guard four doors — that failure is the
+  review a new way of producing people is supposed to get.
+- **`FigureId.ofWorld`** — a world-scale figure id. A founding ruler exists before any region has
+  been generated, so a region-derived id would collide with one that region later hands out.
+- **`Civilization.seat`** — the one per-civ field beside its identity, and the one fact about a
+  civilization that is neither shared with its template nor derivable from its id.
+
+### Changed
+
+- **The civilization count is a dial read back, not a projection.** `Grounding.UNBUILT` is gone and
+  the readouts mark the count `AS_SET`. It existed for exactly one term — the count no system
+  honoured — and its legend read "nothing places a civilization", which is now false on a menu
+  describing a world that will have them.
+- **`CivFounding.found` takes the dial as a parameter** rather than reading the game rules. The
+  command path writes the rules before starting the founding, so a read would have worked — by call
+  order, which is this project's most repeated defect class.
+
+### Removed
+
+- **`Grounding.UNBUILT`** and its two translation keys. See above.
+
+### Notes
+
+- **`CivDensity.sitesPerCivilizedRegion` keeps its job, and here is the argument.** T2.1 deleted a
+  civs-per-region ratio; the question was whether this is that ratio renamed, since DF's site count
+  is emergent from civilizations and years rather than shaped by a density. It is not, on two
+  counts. A settlement *is* a thing that sits in a region, so a density over regions is the right
+  unit; and unlike the deleted ratio it has a consumer that honours it — `RegionSites` draws against
+  it, which is why the menu can promise a settlement count and be held to it. **T3.1 does not make
+  sites descend from civilizations**: it gives a civilization a seat, and the per-civilization
+  site-founding pass that would make settlements descend from civs is site realisation's and is not
+  built. The day that pass lands, a region's settlements come from two sources and this number
+  describes one of them — that is when to ask again. `dwarfcraft.sizing.derived.settlements`, the
+  line T2.1 renamed, stays.
+- **The roster is fixed at founding and is not closed.** `CivFounder` numbers from a supplied base
+  rather than from zero, and the wiring reads how many civilizations the world already has. Nothing
+  in this entry adds a civilization later; the held underworld-breach path will, and it will not
+  have to unpick a founder that assumed a world's civilizations were `0..n`.
+- **The one thing that is now unreachable in a shipped world is the re-roll**, and that is stated
+  rather than fixed. With no site-type table there is no terrain predicate to select seats on, so
+  the only way a legal world raises `NO_PLACEMENT_LOCATIONS` is the capacity case below — which is
+  refused rather than re-rolled. The loop is wired, correct and tested; nothing was invented to make
+  it fire.
+
+### Fixed
+
+- **A world can be too small for its dial, and every attempt fails identically.** Found by wiring
+  T2.6c's re-roll to a real placement, which is what that seam was owed.
+  `RejectReason.NO_PLACEMENT_LOCATIONS` is marked re-rollable because terrain is the seed's — but
+  the civilized extent is a function of the seed *and the sizing*, and every derived attempt of one
+  world gets the same extent. A dial of 300 on a small/sparse world (~75 civilized regions) would
+  have re-rolled on the default toggle until the player killed the game. `RejectReason.rerollable`
+  has nowhere to say "this instance of a re-rollable reason is not re-rollable", so `CivFounding`
+  refuses it once, before the first attempt, naming the dials that can change. It cannot become a
+  menu-level cap: the extent needs a seed, and the seed box may be empty until creation.
+
+### Measured
+
+**Settlements per civilization** — the number §S3.2.1a listed as unmeasurable because nothing placed
+a civilization. The census now runs the real placement at each shape's default dial, nine shapes at
+four seeds, and writes it to `civilizations.properties`.
+
+| Shape | Settlements | Civilizations | Settlements per civ |
+|---|---|---|---|
+| small/sparse | 34 | 3 | 11.3 |
+| small/normal | 120 | 3 | 40.0 |
+| small/crowded | 335 | 4 | 83.8 |
+| medium/sparse | 178 | 9 | 19.8 |
+| medium/normal | 619 | 9 | 68.8 |
+| large/sparse | 432 | 9 | 48.0 |
+| medium/crowded | 1,755 | 9 | 195.0 |
+| large/normal | 1,418 | 9 | 157.6 |
+| large/crowded | 4,040 | 9 | 448.9 |
+
+- **Every rung seats the whole dial.** The census's new `seated` column is the placement's own count
+  and equals the `expected` column on all nine shapes, so the band's arithmetic and the world's
+  behaviour are one number rather than two that agree by inspection. That is the half T2.2 could not
+  check at all.
+- **The spread is 40x and it is density-driven, not size-driven.** Sparse runs 11 / 20 / 48 and
+  crowded 84 / 195 / 449, because the band saturates at 9 while settlements keep growing with the
+  world.
+- **This is T5.1's input and nothing here argues about it.** Whether the cap moves is that entry's
+  decision; what is owed to it is the measurement, which is above.
+- **It is a ratio, not an occupancy.** A civilization holds a seat, not a share of the settlements
+  around it. It becomes an occupancy when site realisation attaches sites to civilizations, and this
+  is the number to re-read then.
+
+---
+
 ## [Unreleased] — Civilizations: an abandoned founding writes nothing on the way down
 
 T2.6j. T2.6f's measurement, acted on. The minute between an abort being accepted and the world

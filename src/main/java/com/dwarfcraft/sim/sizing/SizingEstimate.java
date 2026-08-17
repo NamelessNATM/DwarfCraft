@@ -36,10 +36,12 @@ import java.util.Objects;
  * out none of it, which is the difference between a count somebody chose and a count that fell out
  * of a constant.
  *
- * <p><b>It is also the one number here that no system honours yet.</b> Nothing places a
- * civilization (§S3.2), so this is what the founding will be asked for rather than a prediction of
- * what it produced — unlike the population and byte figures beside it, which are composed from
- * measured rates. Any readout quoting them together owes the reader that distinction.
+ * <p><b>And it is honoured exactly</b> (T3.1). {@code CivFounding} seats this many civilizations at
+ * year 1, one to a civilized region, and the census behind that task measured every shape on the
+ * menu seating the whole dial. So it is a dial read back rather than a projection — which is what
+ * separates it from the population and byte figures beside it, and why the readout marks it
+ * differently. The one world it cannot be honoured in is one whose civilized extent is smaller than
+ * the dial, and that world is refused at creation rather than founded short.
  *
  * <p><b>Region counts are expectations.</b> Whether a given frontier region is civilized is a draw
  * against {@link CivDensity#civilizedChance}; this sums that curve instead of sampling it, so a
@@ -142,9 +144,9 @@ public record SizingEstimate(
 	 * The civilization count, as the menu shows it: the count itself, and whether it was set or
 	 * derived from the size.
 	 *
-	 * <p>That it is a request rather than a prediction is said by {@link Grounding#UNBUILT}, which
-	 * every readout stamps on this term — a marker rather than wording, because wording only marks
-	 * the terms whoever wrote it thought to mark, and this failure has already happened once.
+	 * <p>That it is a dial read back rather than a prediction is said by {@link Grounding#AS_SET},
+	 * which every readout stamps on this term — a marker rather than wording, because wording only
+	 * marks the terms whoever wrote it thought to mark, and this failure has already happened once.
 	 */
 	public String describeCivilizations() {
 		return civilizations + (sizing.civilizations().isPresent() ? " civilizations" : " civilizations (derived)");

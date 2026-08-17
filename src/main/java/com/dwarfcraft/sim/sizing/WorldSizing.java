@@ -139,8 +139,9 @@ public record WorldSizing(WorldSize size, CivDensity density, int preHistoryYear
 	 * How many civilizations this world founds with: what was asked for, or what the size implies.
 	 *
 	 * <p>The one place the two are reconciled, so that no caller has to remember which of them it is
-	 * holding. Nothing places a civilization yet (§S3.2), so today this is a number the menu shows
-	 * and the founding will read; when placement lands it is the seed of its countdown.
+	 * holding. It is the seed of {@code CivPlacement}'s countdown (T3.1): the founding asks for this
+	 * many civilizations and seats them one to a civilized region, so the menu's number and the
+	 * world's are the same number rather than two that agree by inspection.
 	 */
 	public int civilizationCount() {
 		return civilizations.orElseGet(() -> CivilizationCount.defaultFor(shape()));

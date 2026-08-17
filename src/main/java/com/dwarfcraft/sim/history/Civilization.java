@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.history;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.SimIdCodecs;
 import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.race.CivTemplate;
 import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.Race;
@@ -64,20 +65,32 @@ import java.util.Optional;
  * two records of one fact, which is the defect §S3.6.4 refuses to copy from DF — and it would answer
  * the year-300 question to a region catching up at year 40.
  *
- * <p><b>There are no site or territory links yet</b> (§S3.4, §S3.5). Both are append-only stores
+ * <p><b>The seat is where it was founded, and it is not a site link</b> (§S3.3's fourth step). A
+ * founding civilization takes one civilized region and no other civilization takes it (T3.1), which
+ * is the whole of what the world tier can say about where a civilization <em>is</em>: settlements are
+ * region-tier objects founded by {@code RegionSites} after this record exists, so there is no
+ * {@link com.dwarfcraft.sim.id.SiteId} in year 1 for this to hold. It is stored rather than derived
+ * because it depends on the terrain and on which seats the civilizations before it took, neither of
+ * which is a function of {@link #id}.
+ *
+ * <p><b>There are still no site or territory links</b> (§S3.4, §S3.5). Both are append-only stores
  * stamped per founded site, and no site is founded by a civilization yet; they arrive with site
  * realisation, as stores rather than as empty lists nothing appends to.
  *
  * @param template the {@link CivTemplate} this civilization reads. An id rather than the block
  *        itself: the block is shared, and a resolved-at-use id is what keeps it shared.
  * @param race the people that founded it, whose tongue its members' names are composed in
+ * @param seat the civilized region it was founded in, held for as long as the record stands — a
+ *        civilization does not move, and if one ever does this becomes a span like the rest
  */
-public record Civilization(CivId id, Identifier template, Identifier race, Name name, Span span) {
+public record Civilization(CivId id, Identifier template, Identifier race, Name name, RegionPos seat,
+		Span span) {
 	public static final Codec<Civilization> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			SimIdCodecs.CIV.fieldOf("id").forGetter(Civilization::id),
 			Identifier.CODEC.fieldOf("template").forGetter(Civilization::template),
 			Identifier.CODEC.fieldOf("race").forGetter(Civilization::race),
 			Name.CODEC.fieldOf("name").forGetter(Civilization::name),
+			RegionPos.CODEC.fieldOf("seat").forGetter(Civilization::seat),
 			Span.CODEC.forGetter(Civilization::span))
 			.apply(instance, Civilization::new));
 
@@ -86,23 +99,28 @@ public record Civilization(CivId id, Identifier template, Identifier race, Name 
 		Objects.requireNonNull(template, "template");
 		Objects.requireNonNull(race, "race");
 		Objects.requireNonNull(name, "name");
+		Objects.requireNonNull(seat, "seat");
 		Objects.requireNonNull(span, "span");
 	}
 
 	/**
 	 * A civilization of {@code template} founded by {@code race} in {@code year}, still standing.
 	 *
-	 * <p><b>{@code template} is a required field on a persisted record and there is no migration,
-	 * because there is no save that can be missing it.</b> Nothing mints a civilization yet — {@link
-	 * CivPlacement} is built and nothing calls it, and the {@link CivPlacement.Founder} that would
-	 * make one is §S3.3's — so every {@link WorldHistory} on disk holds an empty civilization list,
-	 * which parses under this codec as it did under the last one. {@link
-	 * WorldHistoryData#DATA_VERSION} therefore does not move. The first shipped build that can write
-	 * one is the last moment this reasoning holds.
+	 * <p><b>{@code template} and {@code seat} are required fields on a persisted record and there is
+	 * no migration, because there is no save that can be missing them.</b> Until this build nothing
+	 * minted a civilization at all — {@link CivPlacement} was built with no founder to call — so every
+	 * {@link WorldHistory} written before it holds an empty civilization list, which parses under this
+	 * codec as it did under the last one. {@link WorldHistoryData#DATA_VERSION} therefore does not
+	 * move.
+	 *
+	 * <p><b>This is the last change that may reason that way.</b> {@link CivFounding} is now wired
+	 * into both founding paths, so the next world created writes civilizations to disk; from here on,
+	 * renaming or removing a field on this record is a migration and a load test against a save made
+	 * by this build.
 	 */
 	public static Civilization founded(CivId id, Identifier template, Identifier race, Name name,
-			int year) {
-		return new Civilization(id, template, race, name, Span.opened(year));
+			RegionPos seat, int year) {
+		return new Civilization(id, template, race, name, seat, Span.opened(year));
 	}
 
 	/** Whether it stood in {@code year}. */
@@ -112,7 +130,7 @@ public record Civilization(CivId id, Identifier template, Identifier race, Name 
 
 	/** This civilization, fallen in {@code year}. The record gains a date; nothing is deleted. */
 	public Civilization fallen(int year) {
-		return new Civilization(id, template, race, name, span.ending(year));
+		return new Civilization(id, template, race, name, seat, span.ending(year));
 	}
 
 	/**

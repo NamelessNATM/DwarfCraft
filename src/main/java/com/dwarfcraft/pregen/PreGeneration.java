@@ -1,6 +1,9 @@
 package com.dwarfcraft.pregen;
 
 import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.history.CivFounding;
+import com.dwarfcraft.sim.history.FoundingAbort;
+import com.dwarfcraft.sim.history.FoundingWatchLog;
 import com.dwarfcraft.sim.history.PreHistory;
 import com.dwarfcraft.sim.history.PreHistoryLog;
 import com.dwarfcraft.sim.history.PreHistoryProgress;
@@ -109,6 +112,19 @@ public final class PreGeneration {
 		}
 
 		SkeletonStorage.generateOnce(server, sizing);
+
+		// The founding's first stage, before its first year and on the same terms as the startup
+		// path (§S3.2.4): place the civilizations, decide whether this world is worth keeping, and
+		// commit the accepted placement. An operator has no loading screen to watch and no key to
+		// stop it with, so the watch is the console and nothing aborts.
+		//
+		// The years are the one thing that cannot run inside that call here — a dedicated server's
+		// watchdog is why this class exists — so the accepted attempt returns immediately and the
+		// slices below are its years. Which is safe for the reason the whole class is safe: a
+		// founding this one did not finish is a world that is not founded, and the next start places
+		// the same civilizations from the same seed over the top of themselves.
+		CivFounding.found(server, sizing.civilizationCount(), FoundingAbort.never(),
+				FoundingWatchLog.toLog(), (roster, attemptIndex) -> roster);
 
 		return new PreGeneration(server, sizing,
 				SkeletonStorage.get(server).extent().size());

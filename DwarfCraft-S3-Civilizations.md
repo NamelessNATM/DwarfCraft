@@ -174,10 +174,46 @@ them, so settlements bound the count; where inside that bound to sit is a
 decision about what a world should feel like. At the shipped band it runs from
 one capital in 11 at the smallest world to one in 449 at the largest.
 
-**What the census could not pin, and nobody should claim it did:** settlements
-per civilization. Nothing places a civilization yet, so there is no measured
-occupancy to read — only the ceiling and the band's shape. The number to re-read
-this against is the first founding that actually seats a roster.
+#### 2.1b What the census pinned once placement existed — **built (T3.1)**
+
+Settlements per civilization was the number 2.1a listed as unmeasurable, because
+nothing placed a civilization and there was no occupancy to read. T3.1 built the
+placement and the census now runs it: the real loop, the real pool, the real
+seats, at each shape's default dial.
+
+**Every rung seats the whole dial.** Nine shapes, four seeds each, and the
+`seated` column equals the `expected` column everywhere — so the band's arithmetic
+and the world's behaviour are the same number rather than two that agree by
+inspection. Settlements per civilization, measured:
+
+| Shape | Settlements | Civilizations | Settlements per civ |
+|---|---|---|---|
+| small/sparse | 34 | 3 | **11.3** |
+| small/normal | 120 | 3 | 40.0 |
+| small/crowded | 335 | 4 | 83.8 |
+| medium/sparse | 178 | 9 | 19.8 |
+| medium/normal | 619 | 9 | 68.8 |
+| large/sparse | 432 | 9 | 48.0 |
+| medium/crowded | 1,755 | 9 | 195.0 |
+| large/normal | 1,418 | 9 | 157.6 |
+| large/crowded | 4,040 | 9 | **448.9** |
+
+The spread is **40x**, and it is density-driven rather than size-driven: the three
+sparse rungs sit at 11 / 20 / 48 and the three crowded ones at 84 / 195 / 449.
+That is a consequence of the band saturating at 9 while settlements keep growing
+with the world, and it is the shape 2.1a's one stated judgement — a founding site
+is at most one settlement in ten — put on the ladder without knowing where it
+would land.
+
+**What this is for.** It is what T5.1 reads when it decides whether the cap moves.
+Nothing here argues that it should: the measurement is reported, and the decision
+is that entry's.
+
+**What it is not yet.** A civilization holds one seat, not a share of the
+settlements around it, so "settlements per civilization" is a ratio of two
+independent counts rather than an occupancy. It becomes an occupancy when site
+realisation attaches sites to civilizations, and the number to re-read then is
+this one.
 
 ### 2.2 A second, dormant cap — **built (T2.4)**
 
@@ -336,16 +372,85 @@ become ready, and undo what that loop had already set up.
 
 ---
 
-## 3. What a civilization gets at founding
+## 3. What a civilization gets at founding — **built (T3.1), four of six steps**
 
 Every founding civ, in order, all before year 1's first history stage:
 
-1. **A template**, drawn from the pool, stored by reference.
-2. **Values**, rolled (1.1).
-3. **A name**, generated from the template's translation.
-4. **A founding site**, and a `SiteGovernment` on it (section 5).
-5. **Territory**, stamped (section 4).
-6. **A ruler**, seated (section 3.1).
+1. **A template**, drawn from the pool, stored by reference. — built
+2. **Values**, rolled (1.1). — built, as a derivation and no stored block (1.2)
+3. **A name**, generated from the template's translation. — built, at the
+   `civilization` name type, whose class C row had had no live consumer
+4. **A founding site**, and a `SiteGovernment` on it (section 5). — **the site is
+   built as a seat; the government is deferred**
+5. **Territory**, stamped (section 4). — **deferred**
+6. **A ruler**, seated (section 3.1). — built
+
+`CivFounder` is the mint and `CivFounding` is the wiring; both founding paths —
+the loading screen and `/dwarfcraft pregen` — go through the second, so they
+cannot found different worlds.
+
+### 3.0a The founding site is a seat, and the two deferrals
+
+**A seat is a civilized region, not a settlement.** Settlements are region-tier
+objects and `RegionSites` founds them during `RegionFounding`, which runs *after*
+the world tier's years — so at the moment a civilization is minted, no `SiteId`
+exists to give it. What does exist is the Skeleton, and a seat is drawn from it:
+one civilization to a region, exclusive.
+
+**Exclusivity is ours, and it is what makes a founding able to fail.** DF seats a
+civilization at a site it selects for terrain and two civilizations do not share
+one. We have no site-type table and therefore no terrain predicate (5's
+`default_site_type` is an id nothing resolves), so what is left of that constraint
+is the half that survives the missing table. Without it nothing about placement
+could run out, and `NO_PLACEMENT_LOCATIONS` — the one re-rollable reason, and the
+reason the whole reject loop exists — would be unraisable by construction.
+
+**Deferred: the site government (section 5).** A separate entity derived from the
+civilization needs an entity kind, a registry to mint into, and the eight-field
+snapshot with its opt-in flag mask; and it is conditional on a site type no table
+resolves. Not a line of work.
+
+**Deferred: territory (section 4).** Three append-only stores indexed into
+full-map bitmaps, stamped *per founded site* — and this build founds no sites —
+with a yearly frontier re-test. Section 4 also says in its own text that the
+radius is a measurement in our units rather than DF's 16 world tiles, and that
+measurement has not been taken. Three empty stores and a guessed radius would be
+the shape of the system without the system.
+
+**Deferred: which office the ruler holds (3.1).** The backwards scan is not
+written, deliberately. `Reign` records who ruled and when; 3.2's position
+*assignments* — the store that would say which seat they hold — is deferred with
+the claim work-list, so there is nowhere to write the scan's answer. A scan whose
+result is discarded is worse than an absent one, because it looks like the
+mechanism is there. `CivTemplate` already carries the note that roster order is
+load-bearing.
+
+### 3.0b What wiring the re-roll to a real placement found
+
+T2.6c's reject-and-re-roll had only ever run against a test founder. Against the
+real one it surfaces this:
+
+**A world can be too small for its dial, and no attempt can fix that.**
+`NO_PLACEMENT_LOCATIONS` is marked re-rollable because terrain is the seed's — but
+the civilized extent is a function of the seed *and the sizing*, and every derived
+attempt of one world gets the same extent. A world asked for more civilizations
+than it has civilized regions therefore raises it identically on attempt 0 and on
+attempt ten thousand, and on the default Reject toggle that is a loading screen
+with no end. It is reachable: the dial's ceiling is 300 and small/sparse has ~75
+civilized regions.
+
+`RejectReason.rerollable` cannot express it, because it is a property of the
+world's dials rather than of the reason. So `CivFounding` refuses it once, before
+the first attempt, naming the dials that can change. **It cannot be a menu-level
+cap**: the extent needs a seed and the seed box may be empty until creation.
+
+**The consequence for the re-roll, stated plainly.** With no terrain predicate to
+select seats on, the only way a legal world raises the re-rollable reason is the
+capacity case, and the capacity case is refused rather than re-rolled. So the
+re-roll loop is wired, correct and tested, and **a shipped world does not reach
+it**. It becomes reachable the moment placement gains an eligibility test a
+different draw could pass — which is what a site-type table with terrain
+preferences would give it. Nothing was invented here to make it fire.
 
 ### 3.1 There is a ruler from day one, and it bypasses the position latch
 

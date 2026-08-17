@@ -65,7 +65,7 @@ public final class SizingReadout {
 		// The one term nothing honours. It reads as a count beside counts that are projections of
 		// something, which is exactly how the deleted ratio's number reached the changelog as a
 		// founding measurement.
-		add(lines, used, Grounding.UNBUILT, "civilizations: " + estimate.describeCivilizations());
+		add(lines, used, Grounding.AS_SET, "civilizations: " + estimate.describeCivilizations());
 
 		add(lines, used, Grounding.FROM_MODEL, "settlements: " + estimate.sites());
 		add(lines, used, Grounding.FROM_MEASURED_RATES, "figures: " + estimate.describeFigures());

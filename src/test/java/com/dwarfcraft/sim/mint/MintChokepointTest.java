@@ -12,6 +12,7 @@ import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.history.CivFounded;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -84,8 +85,8 @@ class MintChokepointTest {
 
 	/**
 	 * The other half: of everything the ledger exposes, every method that hands back a figure is
-	 * called {@code mint}. Three of them now (§A6.4, §7.1), distinguished by which door's token they
-	 * take — a producer under any other name is a fourth way in that skipped the review.
+	 * called {@code mint}. Four of them now (§A6.4, §7.1, §S3.3.1), distinguished by which door's
+	 * token they take — a producer under any other name is a fifth way in that skipped the review.
 	 */
 	@Test
 	void theLedgersOnlyProducerIsTheMint() {
@@ -97,7 +98,7 @@ class MintChokepointTest {
 			}
 		}
 
-		assertEquals(List.of("mint", "mint", "mint"), producers);
+		assertEquals(List.of("mint", "mint", "mint", "mint"), producers);
 	}
 
 	/**
@@ -105,8 +106,8 @@ class MintChokepointTest {
 	 * outside {@code com.dwarfcraft.sim.profession}, which is where every encounter, trade, combat
 	 * and proximity path in the mod also sits — so if a {@link ProfessionTaken} were obtainable
 	 * here, it would be obtainable from all of them, and a trigger would stop being what mints. The
-	 * mint is not merely the only producer; it is the only producer that only its three named doors
-	 * can call (§A6.4, §7.1).
+	 * mint is not merely the only producer; it is the only producer that only its four named doors
+	 * can call (§A6.4, §7.1, §S3.3.1).
 	 */
 	@Test
 	void theMintCannotBeCalledFromOutsideTheTrigger() {
@@ -149,8 +150,21 @@ class MintChokepointTest {
 							+ "without going through a birth (§7.1)");
 		}
 
-		// And there is no fourth way in: the mint takes those three tokens and nothing else (§A6.4,
-		// §7.1).
+		assertEquals(0, CivFounded.class.getConstructors().length,
+				"CivFounded has a public constructor; anything can now claim a civilization was "
+						+ "founded and mint a ruler on it");
+
+		for (Method method : CivFounded.class.getDeclaredMethods()) {
+			boolean isFactory = Modifier.isStatic(method.getModifiers())
+					&& CivFounded.class.isAssignableFrom(method.getReturnType());
+
+			assertTrue(!isFactory || !Modifier.isPublic(method.getModifiers()),
+					() -> "CivFounded." + method.getName() + " is a public factory; the mint is "
+							+ "reachable without founding a civilization (§S3.3.1)");
+		}
+
+		// And there is no fifth way in: the mint takes those four tokens and nothing else (§A6.4,
+		// §7.1, §S3.3.1).
 		List<Class<?>> accepted = new ArrayList<>();
 
 		for (Method method : FigureLedger.class.getDeclaredMethods()) {
@@ -164,8 +178,10 @@ class MintChokepointTest {
 
 		accepted.sort(java.util.Comparator.comparing(Class::getSimpleName));
 
-		assertEquals(List.of(Birth.class, ProfessionTaken.class, QuotaTopUp.class), accepted,
-				"FigureLedger.mint accepts something other than the three named doors (§A6.4, §7.1)");
+		assertEquals(List.of(Birth.class, CivFounded.class, ProfessionTaken.class, QuotaTopUp.class),
+				accepted,
+				"FigureLedger.mint accepts something other than the four named doors (§A6.4, §7.1, "
+						+ "§S3.3.1)");
 	}
 
 	/**

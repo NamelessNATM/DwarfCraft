@@ -83,6 +83,7 @@ import com.dwarfcraft.sim.figure.LinkKind;
 import com.dwarfcraft.sim.figure.RelationLedger;
 import com.dwarfcraft.sim.figure.RelationLedgerData;
 import com.dwarfcraft.sim.figure.Relationship;
+import com.dwarfcraft.sim.region.RegionPos;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -429,7 +430,7 @@ class DerivedOverrideStorageTest {
 		WorldHistoryData history = new WorldHistoryData();
 		history.update(WorldHistory.EMPTY.with(
 				Civilization.founded(CivId.of(SEED, 0), TestRaces.MOUNTAIN, TestRaces.DWARF,
-						NAME, 1000)));
+						NAME, new RegionPos(0, 0), 1000)));
 
 		stores.put("actors", encode(ActorRosterData.CODEC, actors));
 		stores.put("world_history", encode(WorldHistoryData.CODEC, history));

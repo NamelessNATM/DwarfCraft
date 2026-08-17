@@ -1,0 +1,302 @@
+package com.dwarfcraft.sim.history;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.dwarfcraft.sim.figure.FigureDraft;
+import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.EntityId;
+import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.lexicon.ShippedLexicon;
+import com.dwarfcraft.sim.name.NameTypes;
+import com.dwarfcraft.sim.name.ShippedNameTypes;
+import com.dwarfcraft.sim.quota.ActorDrafts;
+import com.dwarfcraft.sim.race.CivTemplates;
+import com.dwarfcraft.sim.race.Race;
+import com.dwarfcraft.sim.race.Races;
+import com.dwarfcraft.sim.race.ShippedCivTemplates;
+import com.dwarfcraft.sim.race.ShippedRaces;
+import com.dwarfcraft.sim.random.RandomScope;
+import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionTables;
+import com.dwarfcraft.sim.sizing.CivilizationCount;
+import com.dwarfcraft.sim.skeleton.CivilizedExtent;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
+import com.dwarfcraft.sim.value.ValueTier;
+import com.dwarfcraft.sim.value.Values;
+
+import net.minecraft.resources.Identifier;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * T3.1: §S3.3's mint, and the loop it was owed.
+ *
+ * <p>Three built-and-unreachable things close here and each has its own test below: {@link
+ * CivPlacement} gains the {@link CivPlacement.Founder} it was built without, {@link FoundingAttempts}
+ * gains a real placement to re-roll, and {@code Figure.primaryEntity} gains its first writer.
+ *
+ * <p>Everything here drives {@link CivFounding#place} — the seam that takes tables, an extent and a
+ * stream and has no server, no ledger and no chronicle in reach. That is not a convenience: §S3.2.4
+ * requires that a placement write nothing until the verdict is in, and a seam that <em>cannot</em>
+ * write is a stronger statement of it than a test that checks nothing was written.
+ */
+class CivFoundingTest {
+	private static final long SEED = 0x3C1F_0001L;
+
+	private static final RegionTables TABLES = RegionTables.of(
+			ShippedLexicon.load(), ShippedNameTypes.load(), ShippedRaces.load());
+
+	private static final CivTemplates TEMPLATES = ShippedCivTemplates.load();
+
+	/**
+	 * §S3.3's whole list, read off one founding of the shipped default.
+	 *
+	 * <p>Steps 1, 3, 4 and 6 are assertions here. Step 2 — the values — is asserted by its
+	 * <em>absence</em> from the record and its presence at the read, which is §S3.1.2's storage rule.
+	 * Step 5, territory, is deferred; see {@link CivFounder}.
+	 */
+	@Test
+	void everyFoundingCivilizationGetsWhatSectionThreeSaysItGets() {
+		CivFounding.Roster roster = place(CivilizationCount.CAP, extent(4));
+		Values values = ShippedRegistries.values();
+
+		assertEquals(CivilizationCount.CAP, roster.size(), "the dial was not seated");
+		assertTrue(roster.report().placed().size() == roster.size());
+
+		Set<RegionPos> seats = new LinkedHashSet<>();
+
+		for (CivFounder.Founding founding : roster.founded()) {
+			Civilization civ = founding.civilization();
+			Race people = people(civ.race());
+
+			// 1. A template, by reference, and one the pool actually holds.
+			assertTrue(TEMPLATES.get(civ.template()).isPresent(),
+					civ.template() + " is not a template this world could have drawn");
+
+			// 2. Values, which are nowhere on the record and resolve from the id anyway (§S3.1.2).
+			assertEquals(ValueTier.ENTITY, civ.values(values, TEMPLATES).tier());
+
+			// 3. A name, of the civilization type, composed in the tongue of the people that founded
+			// it — the class C row that has had no live consumer until this task (§S10.17).
+			assertEquals(NameTypes.CIVILIZATION, civ.name().nameType());
+			assertEquals(people.language(), civ.name().language());
+			assertFalse(civ.name().parts().isEmpty());
+
+			// 4. A founding site: a civilized region, and one no other civilization took.
+			assertTrue(extent(4).contains(civ.seat()), civ.seat() + " is outside the civilized world");
+			assertTrue(seats.add(civ.seat()), "two civilizations were seated at " + civ.seat());
+
+			// 6. A ruler, of its people, alive, bound to it, and holding no role they never took.
+			FigureDraft ruler = founding.ruler();
+			assertEquals(people.id(), ruler.race());
+			assertFalse(ruler.isDead());
+			assertEquals(ActorDrafts.UNEXPLAINED, ruler.profession());
+			assertEquals(civ.id(), founding.reign().civ());
+			assertEquals(ruler.id(), founding.reign().ruler());
+			assertTrue(founding.reign().ruledIn(CivFounding.FOUNDING_YEAR));
+		}
+	}
+
+	/**
+	 * T1.5's slot, written. It had a mechanism, a resolver and a value chain and no producer at all;
+	 * this is the producer, and what it puts there is the civilization the ruler founded.
+	 */
+	@Test
+	void theRulerIsBoundToTheCivilizationTheyFounded() {
+		for (CivFounder.Founding founding : place(CivilizationCount.CAP, extent(4)).founded()) {
+			EntityId bound = founding.ruler().primaryEntity().orElseThrow(
+					() -> new AssertionError("a founding ruler belongs to nothing"));
+
+			assertEquals(founding.civilization().id(), bound);
+			assertTrue(bound instanceof CivId, "the slot took something that is not a civilization");
+		}
+	}
+
+	/**
+	 * A ruler is an adult in year 1, so they were born before the world's history starts. Negative
+	 * birth years are the honest encoding of that and not an off-by-one — DF's founding figures have
+	 * the same property.
+	 */
+	@Test
+	void aFoundingRulerWasBornBeforeTheWorldsHistory() {
+		for (CivFounder.Founding founding : place(CivilizationCount.CAP, extent(4)).founded()) {
+			FigureDraft ruler = founding.ruler();
+			Race people = people(founding.civilization().race());
+
+			assertTrue(ruler.birthYear() < CivFounding.FOUNDING_YEAR,
+					"a ruler seated in year 1 was born in year " + ruler.birthYear());
+			assertTrue(people.isAdult(ruler.ageIn(CivFounding.FOUNDING_YEAR)),
+					"the first ruler of a civilization is a child");
+		}
+	}
+
+	/**
+	 * Rulers are not all the same person and not all the same age. The first is a property of the
+	 * ids — a world-scale ordinal per civilization — and the second is the one draw {@link CivFounder}
+	 * makes about them.
+	 */
+	@Test
+	void everyRulerIsTheirOwnPerson() {
+		List<CivFounder.Founding> founded = place(CivilizationCount.CAP, extent(4)).founded();
+
+		Set<FigureId> ids = new HashSet<>();
+		Set<Integer> ages = new HashSet<>();
+
+		for (CivFounder.Founding founding : founded) {
+			assertTrue(ids.add(founding.ruler().id()), "two civilizations share a ruler");
+			ages.add(founding.ruler().birthYear());
+		}
+
+		assertTrue(ages.size() > 1, "every founding ruler in the world is exactly the same age");
+	}
+
+	/**
+	 * The mint's one failure, and the reason {@link RejectReason#NO_PLACEMENT_LOCATIONS} is raisable
+	 * at all: seats are exclusive, so a world with fewer civilized regions than the dial asks for runs
+	 * out of places to put a civilization and the loop's stall detector ends the founding (§S3.2.3).
+	 *
+	 * <p>Reached through the seam rather than through {@link CivFounding#found}, which refuses this
+	 * world outright — see the test below for why.
+	 */
+	@Test
+	void aWorldWithNoSeatsLeftStallsAndRaisesTheRerollableReason() {
+		FoundingAttempts.Placed<CivFounding.Roster> placed = placement(CivilizationCount.CAP, extent(0));
+
+		assertEquals(1, placed.placement().seats(), "a radius-zero world is the origin region alone");
+		assertEquals(1, placed.placement().size(), "one seat seats one civilization");
+		assertTrue(placed.placement().report().stalled());
+		assertEquals(Set.of(RejectReason.NO_PLACEMENT_LOCATIONS), placed.raised());
+	}
+
+	/**
+	 * <b>What wiring the loop found.</b> The re-roll is derived from {@code (worldSeed,
+	 * attemptIndex)} and the civilized extent is derived from the seed and the sizing — so a world
+	 * whose extent is smaller than its dial raises the re-rollable reason on attempt 0, attempt 1 and
+	 * attempt ten thousand, identically. On the default policy that is a loading screen with no end.
+	 *
+	 * <p>{@link RejectReason#rerollable} cannot express it, because it is a property of this world's
+	 * dials rather than of the reason. So {@link CivFounding} refuses it once, before the first
+	 * attempt, and names the two dials that can change.
+	 */
+	@Test
+	void aDialLargerThanTheWorldIsRefusedRatherThanRerolledForever() {
+		IllegalStateException refused = assertThrows(IllegalStateException.class,
+				() -> CivFounding.refuseWorldTooSmall(CivilizationCount.CAP, extent(0)));
+
+		assertTrue(refused.getMessage().contains("civilized regions"), refused.getMessage());
+		assertTrue(refused.getMessage().contains("dial"), refused.getMessage());
+
+		// And the world that fits is not refused, at the boundary rather than somewhere inside it.
+		CivFounding.refuseWorldTooSmall(extent(0).size(), extent(0));
+	}
+
+	/** The dial at its bottom: no civilizations, no seats drawn, and nothing raised. */
+	@Test
+	void aDialOfNoneFoundsNothingAndRaisesNothing() {
+		FoundingAttempts.Placed<CivFounding.Roster> placed =
+				placement(CivilizationCount.NONE, extent(4));
+
+		assertTrue(placed.placement().founded().isEmpty());
+		assertTrue(placed.raised().isEmpty(), "a world asked for none succeeded at having none");
+		assertFalse(placed.placement().report().stalled());
+	}
+
+	/**
+	 * One seed, one attempt, one world. Everything a founding decides — which template sits where,
+	 * what it is called, who rules it — is a function of the seed and the attempt index and of nothing
+	 * else, which is what makes a Minecraft seed a promise the re-roll does not break (§S3.2.4).
+	 */
+	@Test
+	void oneSeedAndOneAttemptAlwaysProduceTheSameWorld() {
+		assertEquals(place(CivilizationCount.CAP, extent(4)).founded(),
+				place(CivilizationCount.CAP, extent(4)).founded());
+	}
+
+	/** And a different attempt of the same seed is a different world, which is what a re-roll is for. */
+	@Test
+	void aLaterAttemptOfOneSeedIsADifferentWorld() {
+		assertNotEquals(placeUnder("attempt:0").founded(), placeUnder("attempt:1").founded(),
+				"two derived attempts of one seed placed identical worlds, so the re-roll re-rolls "
+						+ "nothing");
+	}
+
+	/**
+	 * <b>The roster is fixed at founding and is not closed.</b> Nothing in §S3.3 adds a civilization
+	 * later — but the held underworld-breach path does, and a founder that numbered from zero against
+	 * an empty history would have to be unpicked for it. The base is a parameter, and a founding that
+	 * continues from three produces the ids a world with three already in it needs.
+	 */
+	@Test
+	void aFoundingCanContinueAWorldThatAlreadyHasCivilizations() {
+		List<CivFounder.Founding> first = place(3, extent(4)).founded();
+		List<CivFounder.Founding> later = placeFrom(3, 2, extent(4)).placement().founded();
+
+		Set<CivId> ids = new HashSet<>();
+
+		for (CivFounder.Founding founding : first) {
+			ids.add(founding.civilization().id());
+		}
+
+		for (CivFounder.Founding founding : later) {
+			assertTrue(ids.add(founding.civilization().id()),
+					"a continued founding re-issued " + founding.civilization().id().display());
+		}
+
+		assertEquals(CivId.of(SEED, 3), later.getFirst().civilization().id(),
+				"the fourth civilization of a world is not the fourth ordinal");
+	}
+
+	// ---- fixtures ----
+
+	private static CivFounding.Roster place(int asked, CivilizedExtent extent) {
+		return placement(asked, extent).placement();
+	}
+
+	private static FoundingAttempts.Placed<CivFounding.Roster> placement(int asked,
+			CivilizedExtent extent) {
+		return placeFrom(0, asked, extent);
+	}
+
+	private static FoundingAttempts.Placed<CivFounding.Roster> placeFrom(int firstOrdinal, int asked,
+			CivilizedExtent extent) {
+		try (RandomScope attempts = RandomScope.root(SEED, "founding");
+				RandomScope stream = attempts.push("attempt:0")) {
+			return CivFounding.place(SEED, firstOrdinal, asked, TABLES, TEMPLATES, extent, stream);
+		}
+	}
+
+	private static CivFounding.Roster placeUnder(String attempt) {
+		try (RandomScope attempts = RandomScope.root(SEED, "founding");
+				RandomScope stream = attempts.push(attempt)) {
+			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES, extent(4),
+					stream).placement();
+		}
+	}
+
+	/** A square civilized world of the given radius in regions, every region inside it civilized. */
+	private static CivilizedExtent extent(int radius) {
+		Set<RegionPos> regions = new HashSet<>();
+
+		for (int x = -radius; x <= radius; x++) {
+			for (int z = -radius; z <= radius; z++) {
+				regions.add(new RegionPos(x, z));
+			}
+		}
+
+		return new CivilizedExtent(radius, regions);
+	}
+
+	private static Race people(Identifier id) {
+		Races races = TABLES.races();
+		return races.get(id).orElseThrow(() -> new AssertionError("no people " + id));
+	}
+}

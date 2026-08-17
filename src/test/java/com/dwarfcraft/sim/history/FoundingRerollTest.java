@@ -18,6 +18,7 @@ import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.stage.AnnualCycle;
 import com.dwarfcraft.sim.time.WorldAge;
+import com.dwarfcraft.sim.region.RegionPos;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -193,7 +194,8 @@ class FoundingRerollTest {
 	private static Civilization civ(long seed, Placement placement, int ordinal) {
 		return Civilization.founded(CivId.of(seed, ordinal), placement.template().id(),
 				placement.people().id(), new Name(placement.people().language(), id("civilization"),
-						List.of(new Name.Part(id("iron"), id("noun")))), WorldAge.FIRST_YEAR + 1);
+						List.of(new Name.Part(id("iron"), id("noun")))), new RegionPos(ordinal, 0),
+				WorldAge.FIRST_YEAR + 1);
 	}
 
 	private static Identifier id(String path) {

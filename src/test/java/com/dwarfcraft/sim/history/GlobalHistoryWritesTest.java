@@ -18,6 +18,7 @@ import com.dwarfcraft.sim.stage.StageMachine;
 import com.dwarfcraft.sim.stage.StagePhase;
 import com.dwarfcraft.sim.time.WorldAge;
 import com.dwarfcraft.sim.worklist.WorkListScope;
+import com.dwarfcraft.sim.region.RegionPos;
 
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
@@ -209,7 +210,7 @@ class GlobalHistoryWritesTest {
 	private static WorldHistoryData founded() {
 		WorldHistoryData data = new WorldHistoryData();
 		data.update(WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN,
-				TestRaces.DWARF, NAME, 0)));
+				TestRaces.DWARF, NAME, new RegionPos(0, 0), 0)));
 		data.setDirty(false);
 		return data;
 	}

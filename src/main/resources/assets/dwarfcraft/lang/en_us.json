@@ -51,8 +51,6 @@
   "dwarfcraft.sizing.grounding.from_measured_rates.legend": "[estimate, measured rates] projected from rates measured over whole foundings; a finished world lands a few percent either side",
   "dwarfcraft.sizing.grounding.from_model": "[estimate, modelled]",
   "dwarfcraft.sizing.grounding.from_model.legend": "[estimate, modelled] projected from a model standing in for a measurement nobody has taken yet",
-  "dwarfcraft.sizing.grounding.unbuilt": "[not built yet]",
-  "dwarfcraft.sizing.grounding.unbuilt.legend": "[not built yet] what the founding will be asked for; no system produces it yet — nothing places a civilization",
 
   "dwarfcraft.sizing.band.comfortable": "comfortable",
   "dwarfcraft.sizing.band.tight": "tight",

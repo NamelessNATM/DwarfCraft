@@ -54,10 +54,10 @@ class SizingReadoutTest {
 		require(readout, estimate.civilizedRegions() + " civilized regions", missing);
 
 		// dwarfcraft.sizing.derived.civilizations, and the marker on it saying which kind of number
-		// it is — a request the founding will be handed, beside projections (§S3.2.1)
-		require(readout, Grounding.UNBUILT.mark("civilizations: " + estimate.describeCivilizations()),
+		// it is — a dial read back rather than a projection, which is what it became when T3.1 built
+		// the placement that honours it (§S3.2.1)
+		require(readout, Grounding.AS_SET.mark("civilizations: " + estimate.describeCivilizations()),
 			missing);
-		require(readout, "nothing places a civilization", missing);
 
 		// dwarfcraft.sizing.derived.settlements
 		require(readout, "settlements: " + estimate.sites(), missing);
@@ -136,8 +136,8 @@ class SizingReadoutTest {
 		// The classification is doing work rather than stamping one marker on everything: a readout
 		// where every term were a measurement would pass the check above and mean nothing.
 		assertTrue(seen.containsAll(EnumSet.of(Grounding.AS_SET, Grounding.MEASURED,
-				Grounding.FROM_MEASURED_RATES, Grounding.FROM_MODEL, Grounding.UNBUILT)),
-			"the ladder never printed all five kinds of term: " + seen);
+				Grounding.FROM_MEASURED_RATES, Grounding.FROM_MODEL)),
+			"the ladder never printed all four kinds of term: " + seen);
 	}
 
 	/**

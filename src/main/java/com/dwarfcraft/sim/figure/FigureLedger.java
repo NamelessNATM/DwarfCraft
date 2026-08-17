@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.figure;
 
 import com.dwarfcraft.sim.birth.Birth;
+import com.dwarfcraft.sim.history.CivFounded;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.profession.ProfessionTaken;
@@ -163,6 +164,24 @@ public final class FigureLedger {
 	public Figure mint(Birth birth) {
 		Objects.requireNonNull(birth, "birth");
 		return record(Optional.empty(), birth.draft());
+	}
+
+	/**
+	 * The fourth door (§S3.3.1): a civilization was founded and it is never headless.
+	 *
+	 * <p>The same code and the same guarantees again. What differs is who pays, and the answer is
+	 * nobody for a reason that is structural rather than granted: this is called in year 1, before
+	 * {@code RegionFounding} has generated a single region, so there is no settlement whose headcount
+	 * could have held them and no pool a debit could be taken from. Like a birth, there is no site
+	 * argument here at all, which is what makes the absence unexpressible rather than merely undone.
+	 *
+	 * <p>Idempotent per person like the others, which is what lets a founding that was interrupted and
+	 * restarted mint the same rulers over the top of themselves — the ids are derived from the world
+	 * seed and the civilization ordinal, so the second founding produces the same people.
+	 */
+	public Figure mint(CivFounded founding) {
+		Objects.requireNonNull(founding, "founding");
+		return record(Optional.empty(), founding.draft());
 	}
 
 	/**

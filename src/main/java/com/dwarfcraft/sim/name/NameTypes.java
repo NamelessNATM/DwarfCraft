@@ -54,8 +54,9 @@ public final class NameTypes {
 	public static final Identifier BEAST = DwarfCraft.id("beast");
 
 	/**
-	 * Class C. <b>No live consumer (§S10.17):</b> no civilization is created outside a test, so class
-	 * C's flagship object cannot exercise this and regions carry the class instead.
+	 * Class C, and its flagship object. <b>The live consumer is {@code CivFounder}</b> (T3.1): every
+	 * founding civilization is named through this row, in the tongue of the people that founded it.
+	 * §S10.17's note that class C could not be exercised by the object it was written for is closed.
 	 */
 	public static final Identifier CIVILIZATION = DwarfCraft.id("civilization");
 

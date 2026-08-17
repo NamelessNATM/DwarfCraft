@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.harness.CivCensusRecord;
+import com.dwarfcraft.sim.history.CivFounding;
 import com.dwarfcraft.sim.history.PlacementPool;
 import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.name.ShippedNameTypes;
@@ -107,10 +108,21 @@ class CivilizationCountCensusTest {
 		report(ladder, tables, (System.nanoTime() - started) / 1_000_000L);
 	}
 
-	/** One shape, founded at every seed: the regions it civilizes and the settlements it puts there. */
+	/**
+	 * One shape, founded at every seed: the regions it civilizes, the settlements it puts there, and
+	 * — since T3.1 — the civilizations it actually seats in them.
+	 *
+	 * <p><b>The third of those is what §S3.2.1a said this census could not pin.</b> Settlements per
+	 * civilization was unmeasurable while nothing placed a civilization: the census had the ceiling
+	 * and the band's shape and no occupancy. It has one now, and it is a measurement rather than the
+	 * arithmetic it would otherwise be, because the placement below is the real one — the same loop,
+	 * the same pool, the same seats — and a founding that fell short of its dial would show up here as
+	 * a smaller number rather than as the number the dial promised.
+	 */
 	private static Rung measure(WorldShape shape, RegionTables tables) {
 		long civilized = 0;
 		long sites = 0;
+		long civilizations = 0;
 		int fewestCivilized = Integer.MAX_VALUE;
 		int mostCivilized = 0;
 		int fewestSites = Integer.MAX_VALUE;
@@ -125,8 +137,11 @@ class CivilizationCountCensusTest {
 				seedSites += found(pos, seed, skeleton, tables);
 			}
 
+			int seedCivs = place(seed, shape, skeleton, tables);
+
 			civilized += extent.size();
 			sites += seedSites;
+			civilizations += seedCivs;
 			fewestCivilized = Math.min(fewestCivilized, extent.size());
 			mostCivilized = Math.max(mostCivilized, extent.size());
 			fewestSites = Math.min(fewestSites, seedSites);
@@ -142,7 +157,25 @@ class CivilizationCountCensusTest {
 		return new Rung(shape,
 				(int) Math.round(civilized / (double) SEEDS.length),
 				(int) Math.round(sites / (double) SEEDS.length),
+				(int) Math.round(civilizations / (double) SEEDS.length),
 				fewestCivilized, mostCivilized, fewestSites, mostSites);
+	}
+
+	/**
+	 * One world's civilizations, placed the way production places them (§S3.3) — the whole loop, under
+	 * the attempt scope a first attempt runs under.
+	 *
+	 * <p>Nothing is written and nothing could be: {@link CivFounding#place} is handed tables, an
+	 * extent and a stream, and there is no ledger or chronicle in reach of it.
+	 */
+	private static int place(long seed, WorldShape shape, Skeleton skeleton, RegionTables tables) {
+		int asked = CivilizationCount.defaultFor(shape);
+
+		try (RandomScope attempts = RandomScope.root(seed, "founding");
+				RandomScope stream = attempts.push("attempt:0")) {
+			return CivFounding.place(seed, 0, asked, tables, ShippedCivTemplates.load(),
+					skeleton.extent(), stream).placement().size();
+		}
 	}
 
 	/**
@@ -202,15 +235,30 @@ class CivilizationCountCensusTest {
 		lines.add("the band CivilizationCount puts on this ladder (cap " + CivilizationCount.CAP
 				+ ", floor " + CivilizationCount.FLOOR + ", saturating at "
 				+ CivilizationCount.SATURATION_REGIONS + " regions):");
-		lines.add(String.format(Locale.ROOT, "%-16s %9s %9s %11s %9s",
-				"shape", "measured", "expected", "settlements", "capitals"));
+		lines.add(String.format(Locale.ROOT, "%-16s %9s %9s %9s %11s %9s",
+				"shape", "measured", "expected", "seated", "settlements", "capitals"));
 
 		for (Rung rung : ladder) {
 			int measured = CivilizationCount.defaultForCivilizedRegions(rung.civilizedRegions);
 
-			lines.add(String.format(Locale.ROOT, "%-16s %9d %9d %11d %9s",
-					rung.shape, measured, CivilizationCount.defaultFor(rung.shape), rung.sites,
-					String.format(Locale.ROOT, "1 in %.0f", rung.sites / (double) measured)));
+			// "seated" is the placement's own count and "expected" is the dial's. They agree on every
+			// rung of this ladder, and the column exists because the day they stop agreeing is the day
+			// the capitals column stops being a measurement (§S3.2.1a).
+			lines.add(String.format(Locale.ROOT, "%-16s %9d %9d %9d %11d %9s",
+					rung.shape, measured, CivilizationCount.defaultFor(rung.shape), rung.civilizations,
+					rung.sites,
+					String.format(Locale.ROOT, "1 in %.0f",
+							rung.sites / (double) Math.max(1, rung.civilizations))));
+		}
+
+		lines.add("");
+		lines.add("settlements per civilization — T3.1's measurement, the number §S3.2.1a could not "
+				+ "pin because nothing placed a civilization:");
+
+		for (Rung rung : ladder) {
+			lines.add(String.format(Locale.ROOT, "%-16s %11d settlements / %2d civilizations = %7.1f",
+					rung.shape, rung.sites, rung.civilizations,
+					rung.sites / (double) Math.max(1, rung.civilizations)));
 		}
 
 		for (String line : lines) {
@@ -219,7 +267,7 @@ class CivilizationCountCensusTest {
 
 		CivCensusRecord record = new CivCensusRecord(SEEDS.length, FOUNDED_THROUGH,
 				ladder.stream().map(rung -> new CivCensusRecord.Rung(
-						rung.shape, rung.civilizedRegions, rung.sites)).toList());
+						rung.shape, rung.civilizedRegions, rung.sites, rung.civilizations)).toList());
 		record.write();
 		LOGGER.info("wrote {}", CivCensusRecord.PATH);
 
@@ -244,7 +292,7 @@ class CivilizationCountCensusTest {
 	}
 
 	/** One shape's measurement: the mean over the seeds, and the spread they came in at. */
-	private record Rung(WorldShape shape, int civilizedRegions, int sites,
+	private record Rung(WorldShape shape, int civilizedRegions, int sites, int civilizations,
 			int fewestCivilized, int mostCivilized, int fewestSites, int mostSites) {
 	}
 }

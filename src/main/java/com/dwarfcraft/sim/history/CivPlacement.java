@@ -76,10 +76,11 @@ import java.util.Optional;
  * <h2>What is not here</h2>
  *
  * <p>What a founding civilization <em>gets</em> — values, a name, a site, territory, a ruler (§S3.3)
- * — is the {@link Founder}'s, and no shipped founder exists yet. The loop is built and tested against
- * a supplied one because the countdown, the stall and the quota are decidable without knowing what a
- * civilization is made of, and because the mint failing is a case this loop has to handle rather than
- * one it can wait for.
+ * — is the {@link Founder}'s, and {@link CivFounder} is it (T3.1). The loop was built and tested
+ * against a supplied one before that founder existed, because the countdown, the stall and the quota
+ * are decidable without knowing what a civilization is made of, and because the mint failing is a
+ * case this loop has to handle rather than one it can wait for. Both properties held when the real
+ * founder arrived: nothing here changed to accept it.
  */
 public final class CivPlacement {
 	private CivPlacement() {

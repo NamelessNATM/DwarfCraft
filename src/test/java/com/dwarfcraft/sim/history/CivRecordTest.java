@@ -16,6 +16,7 @@ import com.dwarfcraft.sim.value.ValueDeclaration;
 import com.dwarfcraft.sim.value.ValueProfile;
 import com.dwarfcraft.sim.value.ValueTier;
 import com.dwarfcraft.sim.value.Values;
+import com.dwarfcraft.sim.region.RegionPos;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.nbt.CompoundTag;
@@ -155,6 +156,11 @@ class CivRecordTest {
 	 * <b>What is not on the record</b>, read off the record itself. Everything §S3.1 lists as
 	 * shared — the default site type, the ethics, the offices, the tongue — is reachable only through
 	 * the template pointer, and a stored value block is reachable at all.
+	 *
+	 * <p>The seat is the one per-civ field beside the identity, and it is here because it is the one
+	 * fact about a civilization that is neither shared with its template nor derivable from its id
+	 * (T3.1): which civilized region it was founded in depends on the terrain and on what the
+	 * civilizations before it took. Nothing else may join it without the same argument.
 	 */
 	@Test
 	void theRecordCarriesIdentityATemplateReferenceAndNothingElse() {
@@ -164,10 +170,10 @@ class CivRecordTest {
 			components.add(component.getName());
 		}
 
-		assertEquals(List.of("id", "template", "race", "name", "span"), components,
+		assertEquals(List.of("id", "template", "race", "name", "seat", "span"), components,
 				"the civilization record grew a field; §S3.1 says what a civ is allowed to hold");
 
-		assertEquals(Set.of("id", "template", "race", "name", "from"),
+		assertEquals(Set.of("id", "template", "race", "name", "seat", "from"),
 				keys(Civilization.CODEC, civ(0, MOUNTAIN, DWARF)),
 				"a civilization writes something to disk that §S3.1 keeps on the template");
 	}
@@ -206,7 +212,7 @@ class CivRecordTest {
 	}
 
 	private static Civilization civ(int ordinal, Identifier template, Identifier race) {
-		return Civilization.founded(CivId.of(SEED, ordinal), template, race, NAME, 1);
+		return Civilization.founded(CivId.of(SEED, ordinal), template, race, NAME, new RegionPos(ordinal, 0), 1);
 	}
 
 	private static Identifier id(String path) {

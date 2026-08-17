@@ -46,10 +46,14 @@ class MintCallSiteTest {
 	 * newborn is neither — nobody claimed anything and no floor was short. Routing either through
 	 * profession-taking would have kept the rule's letter by writing something untrue into the
 	 * ledger. What the rule protects is that the ways the world produces people are few, named and
-	 * enumerated here — and a fourth one still fails this test.
+	 * enumerated here — and a fifth one still fails this test.
+	 *
+	 * <p>The fourth is a civilization's founding ruler (§S3.3.1). They took no workstation, filled no
+	 * regional floor and were not born to anybody the world has a record of; they exist because a
+	 * civilization was founded and is never headless.
 	 */
 	@Test
-	void theMintsArgumentsAreBuiltOnlyByTheThreeDoors() {
+	void theMintsArgumentsAreBuiltOnlyByTheFourDoors() {
 		assertEquals(
 				Set.of("ProfessionMint.java"),
 				filesMatching(Pattern.compile("ProfessionTaken\\.of\\(")),
@@ -70,6 +74,12 @@ class MintCallSiteTest {
 				filesMatching(Pattern.compile("Birth\\.of\\(")),
 				"something other than the birth mint can claim a child was born and mint on it "
 						+ "(§7.1)");
+
+		assertEquals(
+				Set.of("CivFounder.java"),
+				filesMatching(Pattern.compile("CivFounded\\.of\\(")),
+				"something other than §S3.3's mint can claim a civilization was founded and mint a "
+						+ "ruler on it (§S3.3.1)");
 	}
 
 	/**
@@ -82,7 +92,7 @@ class MintCallSiteTest {
 	 * <p>The birth door debits nothing either (§7.1) and is not pinned here, because there is
 	 * nothing to pin: it takes no site, so the free mint is the only mint it can express and a
 	 * paying one is not a call somebody could write. What guards it is
-	 * {@link #thereAreExactlyThreeDoorsIntoTheMint} — and the single {@code debitPopulation} call
+	 * {@link #thereAreExactlyFourDoorsIntoTheMint} — and the single {@code debitPopulation} call
 	 * below, which is what makes both free doors free by the same line of code rather than by two
 	 * that can drift.
 	 */
@@ -103,12 +113,13 @@ class MintCallSiteTest {
 	}
 
 	/**
-	 * And the doors themselves are three. This is the test that fails when a fourth appears: a new
+	 * And the doors themselves are four. This is the test that fails when a fifth appears: a new
 	 * capability type accepted by the mint has to be added here, which is the review that a new way
-	 * for the world to produce people deserves.
+	 * for the world to produce people deserves. T3.1 added the fourth and this is where it was
+	 * reviewed.
 	 */
 	@Test
-	void thereAreExactlyThreeDoorsIntoTheMint() {
+	void thereAreExactlyFourDoorsIntoTheMint() {
 		String ledger = read(MAIN.resolve("com/dwarfcraft/sim/figure/FigureLedger.java"));
 		List<String> accepted = Pattern.compile("public Figure mint\\((\\w+) ").matcher(ledger)
 				.results()
@@ -116,8 +127,9 @@ class MintCallSiteTest {
 				.sorted()
 				.toList();
 
-		assertEquals(List.of("Birth", "ProfessionTaken", "QuotaTopUp"), accepted,
-				"the mint accepts a token that is not one of the three named doors (§A6.4, §7.1)");
+		assertEquals(List.of("Birth", "CivFounded", "ProfessionTaken", "QuotaTopUp"), accepted,
+				"the mint accepts a token that is not one of the four named doors (§A6.4, §7.1, "
+						+ "§S3.3.1)");
 	}
 
 	/** Each door is called from the places that own its trigger, and from nowhere else. */

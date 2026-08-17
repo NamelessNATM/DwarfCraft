@@ -82,7 +82,7 @@ final class SizingCommand {
 		// Derived rather than recalled: the Skeleton stores the shape and not the request, because
 		// once civilizations are placed the roster is the record of how many there are. Nothing
 		// places them yet, so this is what this world's size implies and not what it holds.
-		add(lines, used, Grounding.UNBUILT, "  civilizations: " + estimate.civilizations());
+		add(lines, used, Grounding.AS_SET, "  civilizations: " + estimate.civilizations());
 
 		add(lines, used, Grounding.FROM_MODEL, "  sites: " + estimate.sites());
 		add(lines, used, Grounding.FROM_MEASURED_RATES, "  figures: " + estimate.describeFigures());

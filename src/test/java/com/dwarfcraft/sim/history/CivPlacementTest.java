@@ -14,6 +14,7 @@ import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
+import com.dwarfcraft.sim.region.RegionPos;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -275,7 +276,7 @@ class CivPlacementTest {
 	private static Civilization civ(Placement placement, int ordinal) {
 		return Civilization.founded(CivId.of(SEED, ordinal), placement.template().id(),
 				placement.people().id(), new Name(placement.people().language(), id("civilization"),
-						List.of(new Name.Part(id("iron"), id("noun")))), 1);
+						List.of(new Name.Part(id("iron"), id("noun")))), new RegionPos(ordinal, 0), 1);
 	}
 
 	private static CivTemplate template(PlacementPool pool, String path) {

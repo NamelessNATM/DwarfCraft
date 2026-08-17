@@ -60,10 +60,21 @@ public record CivCensusRecord(int seeds, int years, List<Rung> ladder) {
 	 *        predicts — the menu sums the thinning chance and a founded world draws against it
 	 * @param sites settlements founded before year 1, which is the pool a civilization is placed
 	 *        into (§S3.3) and therefore the ceiling on how many can be seated
+	 * @param civilizations what the placement loop actually seated at this shape's default dial
+	 *        (T3.1) — measured, not predicted, which is what makes {@link #settlementsPerCivilization}
+	 *        a measurement rather than the arithmetic §S3.2.1a was careful not to claim
 	 */
-	public record Rung(WorldShape shape, int civilizedRegions, int sites) {
+	public record Rung(WorldShape shape, int civilizedRegions, int sites, int civilizations) {
 		public Rung {
 			Objects.requireNonNull(shape, "shape");
+		}
+
+		/**
+		 * How many settlements stand per civilization at this shape. The number §S3.2.1a listed as
+		 * unmeasurable, and the one T5.1 reads when it decides whether the cap moves.
+		 */
+		public double settlementsPerCivilization() {
+			return civilizations == 0 ? 0.0 : sites / (double) civilizations;
 		}
 	}
 
@@ -92,7 +103,8 @@ public record CivCensusRecord(int seeds, int years, List<Rung> ladder) {
 
 			ladder.add(new Rung(parse(shape),
 					count(properties, shape + ".regions"),
-					count(properties, shape + ".sites")));
+					count(properties, shape + ".sites"),
+					count(properties, shape + ".civilizations")));
 		}
 
 		CivCensusRecord record = new CivCensusRecord(
@@ -150,6 +162,8 @@ public record CivCensusRecord(int seeds, int years, List<Rung> ladder) {
 		for (Rung rung : ladder) {
 			out.append(rung.shape()).append(".regions=").append(rung.civilizedRegions()).append('\n');
 			out.append(rung.shape()).append(".sites=").append(rung.sites()).append('\n');
+			out.append(rung.shape()).append(".civilizations=").append(rung.civilizations())
+					.append('\n');
 		}
 
 		Path record = Path.of(PATH);

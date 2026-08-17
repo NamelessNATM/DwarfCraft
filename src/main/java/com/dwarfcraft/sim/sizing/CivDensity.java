@@ -67,7 +67,24 @@ public enum CivDensity implements StringRepresentable {
 
 	/**
 	 * Settlements in a civilized region, expected. The number the estimate multiplies by, and the
-	 * number the site-generation system will be handed when it exists.
+	 * number {@link com.dwarfcraft.sim.region.RegionSites} draws against.
+	 *
+	 * <p><b>It survived T3.1's re-examination, and here is the argument.</b> T2.1 deleted a
+	 * civs-per-region ratio because a civilization is not a thing that sits in a region and nothing
+	 * consumed the number; the question was then whether this is the same ratio wearing a different
+	 * name, since DF's site count is emergent from its civilization count and the years it runs
+	 * rather than shaped by a density.
+	 *
+	 * <p>It is not, on two counts. A settlement <em>is</em> a thing that sits in a region, so a
+	 * density over regions is the right unit for it — and unlike the deleted ratio this one has a
+	 * consumer that honours it, which is why the sizing menu can promise a settlement count and be
+	 * held to it (§S7.1b). T3.1 gives a civilization a seat rather than a settlement: sites still do
+	 * not descend from civilizations, because the per-civilization site-founding pass that would make
+	 * them do so is site realisation's and is not built.
+	 *
+	 * <p><b>What is owed, and to whom.</b> The day that pass lands, a civilized region's settlements
+	 * come from two sources and this number describes only one of them. That is the moment to ask
+	 * this question again — not before.
 	 */
 	public double sitesPerCivilizedRegion() {
 		return sitesPerCivilizedRegion;
