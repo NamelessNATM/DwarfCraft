@@ -428,7 +428,8 @@ class DerivedOverrideStorageTest {
 		stores.put("region_state", encode(RegionStateData.CODEC, new RegionStateData()));
 		WorldHistoryData history = new WorldHistoryData();
 		history.update(WorldHistory.EMPTY.with(
-				Civilization.founded(CivId.of(SEED, 0), TestRaces.DWARF, NAME, 1000)));
+				Civilization.founded(CivId.of(SEED, 0), TestRaces.MOUNTAIN, TestRaces.DWARF,
+						NAME, 1000)));
 
 		stores.put("actors", encode(ActorRosterData.CODEC, actors));
 		stores.put("world_history", encode(WorldHistoryData.CODEC, history));

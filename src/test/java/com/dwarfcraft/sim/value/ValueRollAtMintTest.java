@@ -8,8 +8,8 @@ import com.dwarfcraft.sim.ethics.ShippedRegistries;
 import com.dwarfcraft.sim.history.Civilization;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.name.Name;
-import com.dwarfcraft.sim.race.Races;
-import com.dwarfcraft.sim.race.ShippedRaces;
+import com.dwarfcraft.sim.race.CivTemplates;
+import com.dwarfcraft.sim.race.ShippedCivTemplates;
 
 import net.minecraft.resources.Identifier;
 
@@ -52,7 +52,7 @@ import java.util.TreeSet;
  *       the defect §1.1's "per value slot" exists to exclude and the one shipped data hides best.
  *   <li><b>A band of zero width</b> — separates "flat because the declaration bands nothing" from
  *       "flat because the band has one member", which no shipped value distinguishes.
- *   <li><b>One value type declared both ways by two peoples</b> — kills a mint keyed on the value
+ *   <li><b>One value type declared both ways by two templates</b> — kills a mint keyed on the value
  *       type rather than on what the template says about it.
  * </ul>
  */
@@ -62,13 +62,16 @@ class ValueRollAtMintTest {
 	/** A second world. The same ordinal there is a different civilization, so a different draw. */
 	private static final long OTHER_SEED = 0x1A2B_3C4D_5E6F_7081L;
 
-	/** How many civs of one people each assertion draws over. Wide bands need fewer; 5 need this. */
+	/** How many civs of one template each assertion draws over. Wide bands need fewer; 5 need this. */
 	private static final int CIVS = 240;
 
 	private static final Identifier PINNED = id("fixture_pinned");
 	private static final Identifier LOOSE = id("fixture_loose");
 
-	/** The pinned people's racial constants, at strengths no band it declares can produce. */
+	/** The people both fixtures are founded by. Values come off the template, so it is a constant. */
+	private static final Identifier ELF = id("elf");
+
+	/** The pinned template's racial constants, at strengths no band it declares can produce. */
 	private static final Identifier LAW = id("law");
 	private static final Identifier TRUTH = id("truth");
 	private static final Identifier PEACE = id("peace");
@@ -83,14 +86,14 @@ class ValueRollAtMintTest {
 			List.of(new Name.Part(id("iron"), id("noun"))));
 
 	private Values values;
-	private Races races;
+	private CivTemplates templates;
 
 	@BeforeEach
 	void loadFixtures(@TempDir Path pack) throws IOException {
-		Path directory = pack.resolve("data/dwarfcraft/dwarfcraft/race");
+		Path directory = pack.resolve("data/dwarfcraft/dwarfcraft/civ_template");
 		Files.createDirectories(directory);
 
-		Files.writeString(directory.resolve("fixture_pinned.json"), people(
+		Files.writeString(directory.resolve("fixture_pinned.json"), template(
 				"\"dwarfcraft:law\": {\"base\": 50}, "
 						+ "\"dwarfcraft:truth\": {\"base\": -50}, "
 						+ "\"dwarfcraft:peace\": {\"base\": 0}, "
@@ -103,27 +106,27 @@ class ValueRollAtMintTest {
 						+ "\"dwarfcraft:merriment\": {\"base\": 7, "
 						+ "\"range\": {\"min\": 7, \"max\": 7}}"));
 
-		// The same two types the pinned people fixes, declared the other way round and the same way
-		// round: law is where the two peoples disagree about the rule, power is where they agree.
-		Files.writeString(directory.resolve("fixture_loose.json"), people(
+		// The same two types the pinned template fixes, declared the other way round and the same way
+		// round: law is where the two templates disagree about the rule, power is where they agree.
+		Files.writeString(directory.resolve("fixture_loose.json"), template(
 				"\"dwarfcraft:law\": {\"base\": 0, \"range\": {\"min\": -50, \"max\": 50}}, "
 						+ "\"dwarfcraft:truth\": {\"base\": -50}, "
 						+ "\"dwarfcraft:power\": {\"base\": -30, "
 						+ "\"range\": {\"min\": -30, \"max\": -26}}"));
 
 		values = ShippedRegistries.values();
-		races = ShippedRaces.load(List.of(pack));
+		templates = ShippedCivTemplates.load(List.of(pack));
 	}
 
 	/**
-	 * <b>The discriminating case.</b> One people, both arms, over the same civilizations: what it
+	 * <b>The discriminating case.</b> One template, both arms, over the same civilizations: what it
 	 * bands spreads across the band, and what it does not is the one number it declared — at ±50,
 	 * where a draw that happened anyway could not pass for a constant.
 	 */
 	@Test
 	void aBandlessValueIsFlatAcrossEveryCivAndABandedOneSpreadsAcrossItsBand() {
 		assertEquals(Set.of(50), spread(PINNED, LAW),
-				"law is bandless and two civs of one people disagree about it");
+				"law is bandless and two civs of one template disagree about it");
 		assertEquals(Set.of(-50), spread(PINNED, TRUTH));
 		assertEquals(Set.of(0), spread(PINNED, PEACE));
 
@@ -133,7 +136,7 @@ class ValueRollAtMintTest {
 	}
 
 	/**
-	 * The declaration is the rule, not the type. One value type, two peoples: fixed for one and
+	 * The declaration is the rule, not the type. One value type, two templates: fixed for one and
 	 * spread for the other, over the same ids in the same world.
 	 */
 	@Test
@@ -200,21 +203,21 @@ class ValueRollAtMintTest {
 	}
 
 	/**
-	 * Deterministic in the civ id, and in nothing else the civ carries: two peoples declaring one
+	 * Deterministic in the civ id, and in nothing else the civ carries: two templates declaring one
 	 * band give the same civ id the same strength, which is §S3.1.2's claim that the race is not a
-	 * term in the digest. A people's contribution is the declaration this reads.
+	 * term in the digest. A template's contribution is the declaration this reads.
 	 */
 	@Test
 	void theDrawIsAFunctionOfTheCivIdAndTheDeclarationAlone() {
 		for (int ordinal = 0; ordinal < 8; ordinal++) {
 			CivId id = CivId.of(SEED, ordinal);
 
-			assertEquals(civ(id, PINNED).values(values, races).strength(POWER),
-					civ(id, LOOSE).values(values, races).strength(POWER),
-					"two peoples declaring one band drew one id differently");
+			assertEquals(civ(id, PINNED).values(values, templates).strength(POWER),
+					civ(id, LOOSE).values(values, templates).strength(POWER),
+					"two templates declaring one band drew one id differently");
 
-			assertEquals(civ(id, PINNED).values(values, races),
-					civ(id, PINNED).values(values, races),
+			assertEquals(civ(id, PINNED).values(values, templates),
+					civ(id, PINNED).values(values, templates),
 					"the same civilization was asked twice and answered twice");
 		}
 	}
@@ -226,9 +229,9 @@ class ValueRollAtMintTest {
 		List<Integer> there = new ArrayList<>();
 
 		for (int ordinal = 0; ordinal < 32; ordinal++) {
-			here.add(civ(CivId.of(SEED, ordinal), LOOSE).values(values, races)
+			here.add(civ(CivId.of(SEED, ordinal), LOOSE).values(values, templates)
 					.strength(LAW).getAsInt());
-			there.add(civ(CivId.of(OTHER_SEED, ordinal), LOOSE).values(values, races)
+			there.add(civ(CivId.of(OTHER_SEED, ordinal), LOOSE).values(values, templates)
 					.strength(LAW).getAsInt());
 		}
 
@@ -243,37 +246,38 @@ class ValueRollAtMintTest {
 	 */
 	@Test
 	void aShippedCivIsMintedOverThirtyThreeSlots() {
-		Races shipped = ShippedRaces.load();
+		CivTemplates shipped = ShippedCivTemplates.load();
 
 		assertEquals(33, values.size(), "Entry 7's value taxonomy");
-		assertEquals(33, civ(CivId.of(SEED, 0), id("dwarf")).values(values, shipped).size(),
-				"a dwarven civilization is minted short of a value its people declares");
+		assertEquals(33, civ(CivId.of(SEED, 0), id("mountain")).values(values, shipped).size(),
+				"a dwarven civilization is minted short of a value its template declares");
 	}
 
-	/** Every strength one people's civs hold {@code type} at, over {@link #CIVS} of them. */
-	private Set<Integer> spread(Identifier people, Identifier type) {
-		return new TreeSet<>(strengths(people, type));
+	/** Every strength one template's civs hold {@code type} at, over {@link #CIVS} of them. */
+	private Set<Integer> spread(Identifier template, Identifier type) {
+		return new TreeSet<>(strengths(template, type));
 	}
 
-	private List<Integer> strengths(Identifier people, Identifier type) {
+	private List<Integer> strengths(Identifier template, Identifier type) {
 		List<Integer> held = new ArrayList<>(CIVS);
 
 		for (int ordinal = 0; ordinal < CIVS; ordinal++) {
-			held.add(civ(CivId.of(SEED, ordinal), people).values(values, races)
+			held.add(civ(CivId.of(SEED, ordinal), template).values(values, templates)
 					.strength(type)
-					.orElseThrow(() -> new AssertionError(people + " holds no position on " + type)));
+					.orElseThrow(() -> new AssertionError(template + " holds no position on " + type)));
 		}
 
 		return held;
 	}
 
-	private ValueDeclaration declaration(Identifier people, Identifier type) {
-		return races.get(people).orElseThrow().civilization().orElseThrow().values().get(type)
-				.orElseThrow(() -> new AssertionError(people + " declares nothing about " + type));
+	private ValueDeclaration declaration(Identifier template, Identifier type) {
+		return templates.get(template).orElseThrow().values().get(type)
+				.orElseThrow(() -> new AssertionError(template + " declares nothing about " + type));
 	}
 
-	private static Civilization civ(CivId id, Identifier race) {
-		return Civilization.founded(id, race, NAME, 1);
+	/** A civilization of {@code template}, founded by the elves — whose people is not a term here. */
+	private static Civilization civ(CivId id, Identifier template) {
+		return Civilization.founded(id, template, ELF, NAME, 1);
 	}
 
 	private static Set<Integer> bandOf(int min, int max) {
@@ -286,14 +290,13 @@ class ValueRollAtMintTest {
 		return band;
 	}
 
-	/** A well-formed people that founds civilizations, carrying {@code values} verbatim. */
-	private static String people(String values) {
-		return "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, \"max\": 170}, "
-				+ "\"adult_age\": 12, \"civilization\": {"
-				+ "\"default_site_type\": \"dwarfcraft:forest_retreat\", "
+	/** A well-formed civ template, founded by the shipped elves, carrying {@code values} verbatim. */
+	private static String template(String values) {
+		return "{\"default_site_type\": \"dwarfcraft:forest_retreat\", "
+				+ "\"races\": [\"dwarfcraft:elf\"], "
 				+ "\"positions\": [\"dwarfcraft:archon\"], "
 				+ "\"ethics\": {\"dwarfcraft:theft\": \"dwarfcraft:acceptable\"}, "
-				+ "\"values\": {" + values + "}}}";
+				+ "\"values\": {" + values + "}}";
 	}
 
 	private static Identifier id(String path) {

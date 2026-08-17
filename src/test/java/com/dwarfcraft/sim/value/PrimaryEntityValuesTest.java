@@ -23,7 +23,9 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.profession.ProfessionMint;
+import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.Races;
+import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.region.RegionPos;
 
@@ -60,8 +62,10 @@ class PrimaryEntityValuesTest {
 
 	private static final Values VALUES = ShippedRegistries.values();
 	private static final Races RACES = ShippedRaces.load();
+	private static final CivTemplates TEMPLATES = ShippedCivTemplates.load();
 
 	private static final Identifier DWARF = id("dwarf");
+	private static final Identifier MOUNTAIN = id("mountain");
 	private static final Identifier MASON = Identifier.withDefaultNamespace("mason");
 
 	private static final RegionId REGION = new RegionPos(3, 5).id(SEED);
@@ -70,12 +74,14 @@ class PrimaryEntityValuesTest {
 	private static final Name NAME = new Name(id("dwarvish"), id("civ"),
 			List.of(new Name.Part(id("iron"), id("noun"))));
 
-	private static final Civilization FIRST = Civilization.founded(CivId.of(SEED, 0), DWARF, NAME, 1);
-	private static final Civilization SECOND = Civilization.founded(CivId.of(SEED, 1), DWARF, NAME, 1);
+	private static final Civilization FIRST = Civilization.founded(CivId.of(SEED, 0), MOUNTAIN,
+			DWARF, NAME, 1);
+	private static final Civilization SECOND = Civilization.founded(CivId.of(SEED, 1), MOUNTAIN,
+			DWARF, NAME, 1);
 
 	private static final WorldHistory HISTORY = WorldHistory.EMPTY.with(FIRST).with(SECOND);
 
-	private static final CivEntityValues ENTITIES = new CivEntityValues(HISTORY, VALUES, RACES);
+	private static final CivEntityValues ENTITIES = new CivEntityValues(HISTORY, VALUES, TEMPLATES);
 
 	/**
 	 * A minted figure, resolved through the ledger's own record: what their civilization holds is
@@ -89,7 +95,7 @@ class PrimaryEntityValuesTest {
 				"the mint dropped the affiliation the draft carried");
 
 		ValueChain chain = chainFor(minted.id(), minted.race(), minted.primaryEntity());
-		ValueProfile held = FIRST.values(VALUES, RACES);
+		ValueProfile held = FIRST.values(VALUES, TEMPLATES);
 		List<Identifier> inherited = new ArrayList<>();
 
 		for (Identifier type : VALUES.ids()) {
@@ -155,8 +161,8 @@ class PrimaryEntityValuesTest {
 	void nobodyCarriesValuesFromAnAffiliationTheyNoLongerHold() {
 		FigureDraft figure = draft(2);
 
-		ValueProfile first = FIRST.values(VALUES, RACES);
-		ValueProfile second = SECOND.values(VALUES, RACES);
+		ValueProfile first = FIRST.values(VALUES, TEMPLATES);
+		ValueProfile second = SECOND.values(VALUES, TEMPLATES);
 
 		ValueChain reassigned = chainFor(figure.id(), figure.race(), Optional.of(SECOND.id()));
 

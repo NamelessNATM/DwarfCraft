@@ -1,6 +1,8 @@
 package com.dwarfcraft.sim.history;
 
+import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.race.CivTemplate;
+import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.race.Races;
 
@@ -8,19 +10,28 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * What a founding civilization is drawn out of, and the quota that empties it (§S3.2.2, §S3.2.3).
  *
- * <p>A pool is drawn down rather than sampled: each people that declares a civilization block enters
- * the pool once per cycle, a draw takes it out, and an empty pool is refilled from the race registry
- * — <b>without the peoples whose quota is spent</b>. With three templates rather than DF's five the
- * pool empties every third placement, so refill-and-retry is the ordinary case here and not an edge
- * one (§S3.2.3).
+ * <h2>The pool is the template/race relation flattened (T2.4b)</h2>
+ *
+ * <p>A {@link CivTemplate} names the peoples it can be founded by, and a people can be named by more
+ * than one template. The pool is that relation as pairs: one {@link Placement} per (template,
+ * people), so a template naming fourteen creature tokens contributes fourteen entries — all holding
+ * the <em>same</em> template instance, which is what the quota below tallies on.
+ *
+ * <p>A pool is drawn down rather than sampled: every eligible pair enters the pool once per cycle,
+ * shuffled, and a draw takes the front of it. An empty pool is refilled — <b>without the pairs whose
+ * template has spent its quota</b>. With three templates rather than DF's five the pool empties every
+ * third placement, so refill-and-retry is the ordinary case here and not an edge one (§S3.2.3).
  *
  * <p>This is the pool half only. The countdown, the stall detector and the mint are the loop's
  * (§S3.2.3, §S3.2.4), and the split is why {@link #draw} and {@link #placed} are two calls: a slot
@@ -30,23 +41,23 @@ import java.util.Objects;
  * <h2>The tally is by template identity, and that is the whole reason the reference is shared</h2>
  *
  * <p>DF stores the template pointer verbatim and never clones it, and the evidence is this counter:
- * it tallies civilizations by pointer equality, which is only a count of a people at all if every
- * civ of that people holds the one pointer. {@link Civilization} keeps that property by storing a
- * race id and dereferencing at use (§S3.1), and this map keeps the other end of it — an {@link
- * IdentityHashMap}, so a clone of a template counts against a quota of its own and a template two
- * peoples genuinely share is one quota covering both.
+ * it tallies civilizations by pointer equality, which is only a count of a template at all if every
+ * civ of it holds the one pointer. {@link Civilization} keeps that property by storing a template id
+ * and dereferencing at use (§S3.1), and this map keeps the other end of it — an {@link
+ * IdentityHashMap}, so a clone of a template counts against a quota of its own and the many pairs a
+ * template contributes share one quota between them.
  *
  * <p>An {@link IdentityHashMap} rather than a {@link Map} keyed on the record, and not for speed:
- * {@link CivTemplate} is a record with value equality, so two peoples that happen to declare
+ * {@link CivTemplate} is a record with value equality, so two templates that happen to declare
  * byte-identical blocks would silently share one quota under a {@code HashMap} — a data coincidence
  * deciding a placement outcome. Identity says exactly what §S3.2.2 says: one template, one quota.
  *
  * <h2>The quota is inert as shipped, and is built anyway</h2>
  *
- * <p>{@link #QUOTA} civilizations of one people, against a dial that stops at 300 over three
+ * <p>{@link #QUOTA} civilizations of one template, against a dial that stops at 300 over three
  * templates: nothing reaches it, and DF's own raws say as much in their margin. What it buys is that
- * an all-goblin world — one people declaring a block, or a quota turned down — is a configuration of
- * the data rather than a special case in the loop, and that the placement architecture is the one
+ * an all-goblin world — one template shipped, or a quota turned down — is a configuration of the
+ * data rather than a special case in the loop, and that the placement architecture is the one
  * §S3.2.3 describes rather than a shuffle that happens to work at three.
  */
 public final class PlacementPool {
@@ -55,16 +66,19 @@ public final class PlacementPool {
 	 * good — DF's raws value, and inert at every count this build's dial can ask for (§S3.2.2).
 	 *
 	 * <p>This is the number {@link com.dwarfcraft.sim.sizing.CivilizationCount#MAX} is derived from:
-	 * three peoples declare a civilization block, so 300 is the most any world could seat before the
-	 * pool refills empty. Moving this moves that ceiling.
+	 * three templates ship, so 300 is the most any world could seat before the pool refills empty.
+	 * Moving this moves that ceiling.
 	 */
 	public static final int QUOTA = 100;
 
-	/** Every people that founds civilizations, in registry order, holding the registry's instances. */
-	private final List<Race> candidates;
+	/** Every (template, people) pair a civilization can be founded from, in registry order. */
+	private final List<Placement> candidates;
 
-	/** The registry's template instance per candidate, by candidate identity. */
-	private final Map<Race, CivTemplate> templates;
+	/** The distinct templates behind {@link #candidates}, in registry order. */
+	private final List<CivTemplate> templates;
+
+	/** The same templates by identity, so a placement from another table is refused rather than counted. */
+	private final Set<CivTemplate> mine = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	/** Civilizations placed per template, by template identity. */
 	private final Map<CivTemplate, Integer> tally = new IdentityHashMap<>();
@@ -72,50 +86,127 @@ public final class PlacementPool {
 	private final int quota;
 
 	/** What is left to draw this cycle. Drawn down by {@link #draw}, rebuilt by {@link #refill}. */
-	private final List<Race> pool = new ArrayList<>();
+	private final List<Placement> pool = new ArrayList<>();
 
-	private PlacementPool(List<Race> candidates, Map<Race, CivTemplate> templates, int quota) {
+	private PlacementPool(List<Placement> candidates, List<CivTemplate> templates, int quota) {
 		this.candidates = candidates;
 		this.templates = templates;
 		this.quota = quota;
+		this.mine.addAll(templates);
 	}
 
-	/** The pool a world is founded from: every people in {@code races} that declares a block. */
-	public static PlacementPool of(Races races) {
-		return of(races, QUOTA);
+	/**
+	 * One entry of the pool: a template and one of the peoples that can found it.
+	 *
+	 * <p>Both halves are the registry's own instances, and the template one has to be — the quota is
+	 * tallied by its identity, so a pair carrying a copy would open a second count of one template
+	 * (§S3.1).
+	 */
+	public record Placement(CivTemplate template, Race people) {
+		public Placement {
+			Objects.requireNonNull(template, "template");
+			Objects.requireNonNull(people, "people");
+		}
+
+		@Override
+		public String toString() {
+			return template.id() + "/" + people.id();
+		}
+	}
+
+	/** The pool a world is founded from: every eligible pair across {@code templates}. */
+	public static PlacementPool of(Races races, CivTemplates templates) {
+		return of(races, templates, QUOTA);
 	}
 
 	/**
 	 * The same pool at a quota of {@code quota}.
 	 *
 	 * <p>Public because the quota is a number in the data and not a law of the loop: turning it down
-	 * to one is how a world of one civilization per people is asked for, and it is how the exhaustion
-	 * path is exercised at all, the shipped value being unreachable (§S3.2.2).
+	 * to one is how a world of one civilization per template is asked for, and it is how the
+	 * exhaustion path is exercised at all, the shipped value being unreachable (§S3.2.2).
 	 */
-	public static PlacementPool of(Races races, int quota) {
+	public static PlacementPool of(Races races, CivTemplates templates, int quota) {
 		Objects.requireNonNull(races, "races");
+		Objects.requireNonNull(templates, "templates");
 
 		if (quota < 1) {
 			throw new IllegalArgumentException("a placement quota of " + quota + " erases every "
-					+ "people before the first draw; a world that founds no civilizations is the "
+					+ "template before the first draw; a world that founds no civilizations is the "
 					+ "dial at zero, which is a count and not a quota");
 		}
 
-		List<Race> candidates = new ArrayList<>();
-		Map<Race, CivTemplate> templates = new IdentityHashMap<>();
+		List<Placement> candidates = new ArrayList<>();
+		List<CivTemplate> contributing = new ArrayList<>();
 
-		// Registry order, which is sorted: a hash-ordered pool would give one seed a different
-		// world on a different JVM.
-		for (Identifier id : races.peoples()) {
-			Race people = races.get(id).orElseThrow();
+		// Registry order, which is sorted, and declaration order within a template: a hash-ordered
+		// pool would give one seed a different world on a different JVM.
+		for (CivTemplate template : templates.all()) {
+			int before = candidates.size();
 
-			people.civilization().ifPresent(template -> {
-				candidates.add(people);
-				templates.put(people, template);
-			});
+			for (Identifier id : template.races()) {
+				Optional<Race> people = races.get(id);
+
+				if (people.isEmpty()) {
+					// A template naming a people the pack has since dropped. A dangling id is a
+					// legal, degrading state (§S3.6.3) — but a template that quietly founds less
+					// than it says is the shortfall-with-no-cause this section refuses to ship, so
+					// it is logged where a pack author can read it.
+					DwarfCraft.LOGGER.warn("civ template {} names {}, which no pack ships; that "
+							+ "pairing cannot be placed", template.id(), id);
+					continue;
+				}
+
+				if (admits(template, people.get())) {
+					candidates.add(new Placement(template, people.get()));
+				}
+			}
+
+			if (candidates.size() > before) {
+				contributing.add(template);
+			}
 		}
 
-		return new PlacementPool(List.copyOf(candidates), templates, quota);
+		return new PlacementPool(List.copyOf(candidates), List.copyOf(contributing), quota);
+	}
+
+	/**
+	 * DF's eligibility filter, in DF's order, and <b>the order is the whole point</b>: a race is
+	 * admitted if it breeds, and only a race that does not falls through to a lifespan test that
+	 * rejects a band of one age or less.
+	 *
+	 * <p>Written the other way round — "the lifespan band is wider than one" — it reads as the same
+	 * filter and is not. Our goblins declare no lifespan at all (§A7.3), because age does not kill
+	 * them; a lifespan-first filter drops them outright, the evil people silently stops being
+	 * foundable, and the census reports a world three peoples short of what it promised with no
+	 * cause attached to it.
+	 *
+	 * <p>The second arm is therefore unreachable for every people shipped, and is built anyway
+	 * because it is the arm that says what the first one means. {@link Race.Lifespan} already
+	 * refuses a band with no width, so a declared band always passes it and only an absent one can
+	 * reach the {@code false}: a people that neither breeds nor ages is a people whose numbers can
+	 * only fall, and a civilization founded on it is one nobody will live in.
+	 */
+	private static boolean admits(CivTemplate template, Race people) {
+		if (people.wild()) {
+			throw new IllegalArgumentException("civ template " + template.id() + " names the wild "
+					+ "race " + people.id() + "; a beast is what a monster is made of and founds "
+					+ "nothing (§A6.5), so the offices and ethics of that pairing are data no path "
+					+ "can ever read");
+		}
+
+		if (people.breeds()) {
+			return true;
+		}
+
+		boolean ages = people.lifespan().map(band -> band.width() > 1).orElse(false);
+
+		if (!ages) {
+			DwarfCraft.LOGGER.warn("civ template {} names {}, which neither breeds nor ages; it "
+					+ "founds nothing (§S3.2.2)", template.id(), people.id());
+		}
+
+		return ages;
 	}
 
 	/** Whether the pool has to be refilled before anything else can be drawn. */
@@ -124,87 +215,106 @@ public final class PlacementPool {
 	}
 
 	/**
-	 * Rebuilds the pool from the race registry, leaving out every people whose quota is spent.
+	 * Rebuilds the pool from the candidates, leaving out every pair whose template is spent, and
+	 * shuffles what is left — the deal happens here so that {@link #draw} is a take from the front
+	 * and the order within a cycle is decided once.
 	 *
 	 * <p>A refill that adds nothing is legal and is the exhausted world: the loop reads it through
 	 * {@link #isEmpty} and its stall detector decides what that means (§S3.2.3), because "the
 	 * terrain cannot support it" and "every template is spent" are the same observation from here.
 	 *
-	 * @throws IllegalStateException if the pool is not empty. Refilling early would deal a people a
+	 * @throws IllegalStateException if the pool is not empty. Refilling early would deal a pair a
 	 *         second entry in a cycle it is already in, which is the quota being outrun by the pool
 	 *         it is supposed to bound.
 	 */
-	public void refill() {
+	public void refill(RandomSource random) {
+		Objects.requireNonNull(random, "random");
+
 		if (!pool.isEmpty()) {
 			throw new IllegalStateException("refilling a placement pool that still holds "
-					+ pool.size() + " peoples; a cycle deals each people once and is refilled when "
-					+ "it is empty (§S3.2.3)");
+					+ pool.size() + " placements; a cycle deals each of them once and is refilled "
+					+ "when it is empty (§S3.2.3)");
 		}
 
-		for (Race people : candidates) {
-			if (!exhausted(people)) {
-				pool.add(people);
+		for (Placement placement : candidates) {
+			if (!exhausted(placement.template())) {
+				pool.add(placement);
 			}
+		}
+
+		// Fisher-Yates against the world's own source rather than Collections.shuffle: the seed is
+		// what makes a founding reproducible, and java.util.Random is not it.
+		for (int i = pool.size() - 1; i > 0; i--) {
+			Collections.swap(pool, i, random.nextInt(i + 1));
 		}
 	}
 
 	/**
-	 * Takes a people out of the pool. The caller places a civilization of it and reports back
+	 * Takes the front pair off the pool. The caller places a civilization of it and reports back
 	 * through {@link #placed}; nothing here assumes it succeeded.
+	 *
+	 * <p>No {@link RandomSource}: the cycle was shuffled at {@link #refill}, so a draw is a deal off
+	 * the top and consumes nothing from the world's stream.
 	 *
 	 * @throws IllegalStateException if the pool is empty — the loop tests {@link #isEmpty} and
 	 *         refills first, and a draw from nothing is that test having been skipped
 	 */
-	public Race draw(RandomSource random) {
-		Objects.requireNonNull(random, "random");
-
+	public Placement draw() {
 		if (pool.isEmpty()) {
 			throw new IllegalStateException("drawing from an empty placement pool; the loop refills "
 					+ "an empty pool and fails on a cycle that placed nothing (§S3.2.3)");
 		}
 
-		return pool.remove(random.nextInt(pool.size()));
+		return pool.removeFirst();
 	}
 
 	/**
-	 * Records that a civilization of {@code people} was placed, against its template's quota.
+	 * Records that a civilization of {@code placement} was placed, against its template's quota.
 	 *
-	 * <p>Called with the completed civ and not before (§S3.2.3). The people must be one the pool
-	 * holds — the registry's own instance — because the tally is by template identity and a copy
-	 * from somewhere else would open a second count of one people.
+	 * <p>Called with the completed civ and not before (§S3.2.3). The placement must be one this pool
+	 * dealt — holding the registry's own template instance — because the tally is by template
+	 * identity and a copy from somewhere else would open a second count of one template.
 	 */
-	public void placed(Race people) {
-		CivTemplate template = templateOf(people);
+	public void placed(Placement placement) {
+		CivTemplate template = known(placement);
 		int placed = count(template);
 
 		if (placed >= quota) {
-			throw new IllegalStateException("a civilization of " + people.id() + " was placed at its "
-					+ "quota of " + quota + "; an exhausted template leaves the pool at the next "
-					+ "refill and cannot be drawn again (§S3.2.2)");
+			throw new IllegalStateException("a civilization of " + placement + " was placed at its "
+					+ "template's quota of " + quota + "; an exhausted template leaves the pool at "
+					+ "the next refill and cannot be drawn again (§S3.2.2)");
 		}
 
 		tally.put(template, placed + 1);
 	}
 
-	/** Whether {@code people}'s template has spent its quota and leaves the pool at the next refill. */
-	public boolean exhausted(Race people) {
-		return count(templateOf(people)) >= quota;
+	/** Whether {@code template} has spent its quota and leaves the pool at the next refill. */
+	public boolean exhausted(CivTemplate template) {
+		return count(Objects.requireNonNull(template, "template")) >= quota;
 	}
 
 	/**
-	 * How many civilizations have been placed against {@code people}'s template — <em>its
-	 * template's</em> count, so two peoples sharing one template read the same number.
+	 * How many civilizations have been placed against {@code template} — <em>its</em> count, so
+	 * every pair that carries it reads the same number.
 	 */
-	public int placedCount(Race people) {
-		return count(templateOf(people));
+	public int placedCount(CivTemplate template) {
+		return count(Objects.requireNonNull(template, "template"));
 	}
 
-	/** Every people that founds civilizations, spent or not, in registry order. */
-	public List<Race> candidates() {
+	/** Every pair a civilization can be founded from, spent or not, in registry order. */
+	public List<Placement> candidates() {
 		return candidates;
 	}
 
-	/** How many peoples are left to deal this cycle. */
+	/**
+	 * The distinct templates the candidates carry, in registry order. One quota each — which is why
+	 * this and not {@link #candidates} is what the dial's ceiling is derived from (§S3.2.1).
+	 */
+	public List<CivTemplate> templates() {
+		return templates;
+	}
+
+	/** How many pairs are left to deal this cycle. */
 	public int size() {
 		return pool.size();
 	}
@@ -217,33 +327,33 @@ public final class PlacementPool {
 		return tally.getOrDefault(template, 0);
 	}
 
-	private CivTemplate templateOf(Race people) {
-		Objects.requireNonNull(people, "people");
-		CivTemplate template = templates.get(people);
+	private CivTemplate known(Placement placement) {
+		Objects.requireNonNull(placement, "placement");
 
-		if (template == null) {
-			throw new IllegalArgumentException(people.id() + " is not a people this placement pool "
-					+ "was built from; the quota tallies by template identity, so a race resolved "
-					+ "from another table counts against a quota of its own (§S3.1)");
+		if (!mine.contains(placement.template())) {
+			throw new IllegalArgumentException(placement + " is not a placement this pool dealt; "
+					+ "the quota tallies by template identity, so a template resolved from another "
+					+ "table counts against a quota of its own (§S3.1)");
 		}
 
-		return template;
+		return placement.template();
 	}
 
 	@Override
 	public String toString() {
 		StringBuilder text = new StringBuilder("PlacementPool[quota ").append(quota).append(", ");
 
-		for (int i = 0; i < candidates.size(); i++) {
-			Race people = candidates.get(i);
-			text.append(i == 0 ? "" : ", ").append(people.id().getPath()).append(' ')
-					.append(placedCount(people));
+		for (int i = 0; i < templates.size(); i++) {
+			CivTemplate template = templates.get(i);
+			text.append(i == 0 ? "" : ", ").append(template.id().getPath()).append(' ')
+					.append(placedCount(template));
 
-			if (exhausted(people)) {
+			if (exhausted(template)) {
 				text.append(" spent");
 			}
 		}
 
-		return text.append(", ").append(pool.size()).append(" left this cycle]").toString();
+		return text.append(", ").append(candidates.size()).append(" pairs, ").append(pool.size())
+				.append(" left this cycle]").toString();
 	}
 }

@@ -208,7 +208,8 @@ class GlobalHistoryWritesTest {
 	/** A world with one civilization and no rulers yet: what the founding runs over. */
 	private static WorldHistoryData founded() {
 		WorldHistoryData data = new WorldHistoryData();
-		data.update(WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME, TestRaces.DWARF, NAME, 0)));
+		data.update(WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN,
+				TestRaces.DWARF, NAME, 0)));
 		data.setDirty(false);
 		return data;
 	}

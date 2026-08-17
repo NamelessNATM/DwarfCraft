@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.harness.CivCensusRecord;
+import com.dwarfcraft.sim.history.PlacementPool;
 import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.name.ShippedNameTypes;
+import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
@@ -190,7 +192,7 @@ class CivilizationCountCensusTest {
 						ladder.getLast().civilizedRegions / (double) ladder.getFirst().civilizedRegions)
 				+ ") and " + ladder.getFirst().sites + " to "
 				+ ladder.stream().mapToInt(rung -> rung.sites).max().orElse(0) + " settlements");
-		lines.add("race templates that can found a civilization: " + foundingRaces(tables));
+		lines.add("pairings that can found a civilization: " + foundingRaces(tables));
 		lines.add("");
 
 		// The band the shipped constants put on the measured ladder, beside the seating bound it
@@ -230,19 +232,11 @@ class CivilizationCountCensusTest {
 	}
 
 	/**
-	 * Peoples that declare a civilization block (§S3.1) — the placement pool's whole membership, and
-	 * the reading that {@link CivilizationCount#FLOOR} agrees with.
+	 * (Template, people) pairs a civilization can be founded from (§S3.2.2) — the placement pool's
+	 * whole membership, and the reading that {@link CivilizationCount#FLOOR} agrees with.
 	 */
 	private static int foundingRaces(RegionTables tables) {
-		int founding = 0;
-
-		for (var id : tables.races().ids()) {
-			if (tables.races().get(id).filter(race -> race.civilization().isPresent()).isPresent()) {
-				founding++;
-			}
-		}
-
-		return founding;
+		return PlacementPool.of(tables.races(), ShippedCivTemplates.load()).candidates().size();
 	}
 
 	private static String spread(int fewest, int most) {

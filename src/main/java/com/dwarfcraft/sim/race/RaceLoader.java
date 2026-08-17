@@ -49,7 +49,7 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 
 	/** What one race file may say. Anything else is a typo, and a typo is a load failure. */
 	private static final Set<String> FIELDS = Set.of("language", "lifespan", "adult_age",
-			"wild", "orientation", "sex", "traits", "civilization");
+			"wild", "orientation", "sex", "traits");
 
 	/**
 	 * What a lifespan may say (§A7.3). Guarded for the reason a value declaration is, and harder:
@@ -68,20 +68,6 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 	 * otherwise take the default and inherit the wrong way in silence.
 	 */
 	private static final Set<String> TRAIT_FIELDS = Set.of("min", "max", "mixing");
-
-	/** What the civ-founding block may say (§S3.1). {@code evil} is the one with no consumer. */
-	private static final Set<String> CIV_FIELDS = Set.of("default_site_type", "ethics", "values",
-			"positions", "evil");
-
-	/**
-	 * What one value declaration may say (§S3.1.1). Checked here for the reason a trait row is: the
-	 * key is a value type a pack names, and {@code range} misspelled is not a codec failure — it is
-	 * a value that quietly stops being per-civ character and becomes a racial constant, which reads
-	 * as thirty-three civilizations that happen to agree.
-	 */
-	private static final Set<String> VALUE_FIELDS = Set.of("base", "range");
-
-	private static final Set<String> RANGE_FIELDS = Set.of("min", "max");
 
 	/**
 	 * Datapack content, not world state, so it hangs off the listener. Written on the reload thread
@@ -168,7 +154,6 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 
 		checkLifespanFields(file, json);
 		checkTraitFields(file, json);
-		checkCivilizationFields(file, json);
 
 		try {
 			return Race.codec(id).parse(JsonOps.INSTANCE, json)
@@ -233,71 +218,6 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 				if (!TRAIT_FIELDS.contains(key)) {
 					throw new IllegalStateException(file + " declares unknown field '" + key
 							+ "' on trait '" + trait.getKey() + "'; a trait accepts " + TRAIT_FIELDS);
-				}
-			}
-		}
-	}
-
-	/**
-	 * Refuses a typo inside the civ-founding block (§S3.1). The ethics rows are not checked against
-	 * the loaded triggers and cannot be — {@code EthicsLoader} is a separate listener with no
-	 * ordering against this one — so what fails here is the token, and the reference fails at the
-	 * dereference, where {@link com.dwarfcraft.sim.ethics.EthicBlock#layer} has the table in hand.
-	 */
-	private static void checkCivilizationFields(Identifier file, JsonObject json) {
-		JsonElement declared = json.get("civilization");
-
-		if (declared == null) {
-			return;
-		}
-
-		JsonObject civ = requireObject(file, declared, "'civilization'",
-				"it is the block a civilization of this people dereferences");
-
-		for (String key : civ.keySet()) {
-			if (!CIV_FIELDS.contains(key)) {
-				throw new IllegalStateException(file + " declares unknown field '" + key
-						+ "' on 'civilization'; the block accepts " + CIV_FIELDS);
-			}
-		}
-
-		checkValueFields(file, civ.get("values"));
-	}
-
-	private static void checkValueFields(Identifier file, JsonElement declared) {
-		if (declared == null) {
-			return;
-		}
-
-		JsonObject values = requireObject(file, declared, "'values'",
-				"it is a table keyed by value type id");
-
-		for (Map.Entry<String, JsonElement> value : values.entrySet()) {
-			JsonObject row = requireObject(file, value.getValue(), "value '" + value.getKey() + "'",
-					"a value declaration is a base and an optional range");
-
-			for (String key : row.keySet()) {
-				if (!VALUE_FIELDS.contains(key)) {
-					throw new IllegalStateException(file + " declares unknown field '" + key
-							+ "' on value '" + value.getKey() + "'; a declaration accepts "
-							+ VALUE_FIELDS);
-				}
-			}
-
-			JsonElement range = row.get("range");
-
-			if (range == null) {
-				continue;
-			}
-
-			JsonObject band = requireObject(file, range, "the range on value '" + value.getKey() + "'",
-					"a range is a min and a max");
-
-			for (String key : band.keySet()) {
-				if (!RANGE_FIELDS.contains(key)) {
-					throw new IllegalStateException(file + " declares unknown field '" + key
-							+ "' on the range of value '" + value.getKey() + "'; a range accepts "
-							+ RANGE_FIELDS);
 				}
 			}
 		}

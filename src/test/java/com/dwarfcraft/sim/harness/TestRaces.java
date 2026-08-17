@@ -18,6 +18,10 @@ import java.util.Map;
 public final class TestRaces {
 	public static final Identifier DWARF = Identifier.fromNamespaceAndPath("dwarfcraft", "dwarf");
 
+	/** The civ template the dwarves found, as {@code civ_template/mountain.json} names them (T2.4b). */
+	public static final Identifier MOUNTAIN = Identifier.fromNamespaceAndPath("dwarfcraft",
+			"mountain");
+
 	/** As {@code data/dwarfcraft/dwarfcraft/race/dwarf.json} declares it. */
 	public static final Race DWARVES = new Race(DWARF,
 			Identifier.fromNamespaceAndPath("dwarfcraft", "dwarvish"), 150, 170, 12);

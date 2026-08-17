@@ -116,18 +116,18 @@ import java.util.Optional;
  * <p>A wild race may declare traits and they mix like anybody's — a beast's reproduction path is a
  * different path but a child of two beasts is still a child of two parents.
  *
- * <h2>Founding a civilization is a block a people either declares or does not (§S3.1)</h2>
+ * <h2>Founding a civilization is a statement the template makes, not this record (T2.4b)</h2>
  *
- * <p>{@link #civilization} is the half of the template a civ dereferences: ethics, value
- * declarations, default site type, position roster, the evil flag. It is optional because the table
- * holds beasts as well as peoples, and a dragon has no offices — absence here means "no
- * civilization of this race is ever founded" rather than a default nobody chose, which is the one
- * reading the age fields could not be given without inventing numbers for a hydra.
+ * <p>This record carried an optional {@link CivTemplate} until T2.4b, and the relation was wrong in
+ * both directions: a template is founded by a list of peoples, and one people can appear under more
+ * than one template. {@link CivTemplate#races} holds it from the correct end, and a race says
+ * nothing at all about whether it founds anything — the answer is "whichever templates name it",
+ * which is a question for {@link com.dwarfcraft.sim.history.PlacementPool} and for nobody else.
  *
- * <p>{@link #language} is the translation token that block would otherwise have carried. It is
- * declared once, out here, where the name composer already reads it by name at every generation;
- * the civ mint asks the same field. Two fields for one tongue is the shape that lets a civ's name
- * and its members' names come out of different languages.
+ * <p>{@link #language} stayed here through that move and is the reason it could: the tongue a civ's
+ * name is composed in is the tongue of the people that founded it, resolved by name at every
+ * generation. A copy on the template would be a second record of one fact that could disagree with
+ * this one — and now that one template can be founded by several peoples, it would have to.
  *
  * @param lifespan the band a death by age is drawn across, absent for a people age never kills
  * @param adultAge the age at which a figure stops being a child
@@ -137,12 +137,9 @@ import java.util.Optional;
  * @param sex how this people's sexes are distributed, drawn against by
  *        {@link com.dwarfcraft.sim.sex.Sexes}
  * @param traits the heritable appearance this people carries, empty in everything shipped
- * @param civilization what a civilization of this people dereferences, absent for a people that
- *        founds none and for every beast
  */
 public record Race(Identifier id, Identifier language, Optional<Lifespan> lifespan, int adultAge,
-		boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits,
-		Optional<CivTemplate> civilization) {
+		boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
 	public Race {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(language, "language");
@@ -150,13 +147,6 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 		Objects.requireNonNull(orientation, "orientation");
 		Objects.requireNonNull(sex, "sex");
 		Objects.requireNonNull(traits, "traits");
-		Objects.requireNonNull(civilization, "civilization");
-
-		if (wild && civilization.isPresent()) {
-			throw new IllegalArgumentException(id + " is a wild race that declares a civilization "
-					+ "template; a beast is what a monster is made of and founds nothing (§A6.5), so "
-					+ "the block would be offices and ethics nothing can ever read");
-		}
 
 		if (adultAge < 0) {
 			throw new IllegalArgumentException(id + " declares a negative adult_age " + adultAge);
@@ -180,7 +170,7 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 	 */
 	public Race(Identifier id, Identifier language, int adultAge) {
 		this(id, language, Optional.empty(), adultAge, false, OrientationOdds.DEFAULT,
-				SexOdds.DEFAULT, Traits.EMPTY, Optional.empty());
+				SexOdds.DEFAULT, Traits.EMPTY);
 	}
 
 	/**
@@ -198,11 +188,11 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 		this(id, language, minAge, maxAge, adultAge, wild, orientation, sex, Traits.EMPTY);
 	}
 
-	/** A race that founds no civilizations: every beast, and any people declaring no block. */
+	/** A race whose lifespan is a flat band rather than the absent one (§A7.3). */
 	public Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge,
 			boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
 		this(id, language, Optional.of(new Lifespan(minAge, maxAge)), adultAge, wild, orientation,
-				sex, traits, Optional.empty());
+				sex, traits);
 	}
 
 	/**
@@ -227,12 +217,28 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 				OrientationOdds.CODEC.optionalFieldOf("orientation", OrientationOdds.DEFAULT)
 						.forGetter(Race::orientation),
 				SexOdds.CODEC.optionalFieldOf("sex", SexOdds.DEFAULT).forGetter(Race::sex),
-				Traits.CODEC.optionalFieldOf("traits", Traits.EMPTY).forGetter(Race::traits),
-				CivTemplate.CODEC.optionalFieldOf("civilization").forGetter(Race::civilization))
+				Traits.CODEC.optionalFieldOf("traits", Traits.EMPTY).forGetter(Race::traits))
 				.apply(instance,
-						(language, lifespan, adultAge, wild, orientation, sex, traits, civ) ->
+						(language, lifespan, adultAge, wild, orientation, sex, traits) ->
 								new Race(id, language, lifespan, adultAge, wild, orientation, sex,
-										traits, civ)));
+										traits)));
+	}
+
+	/**
+	 * Whether this people can produce a next generation of itself, which is the first half of the
+	 * placement pool's eligibility test (§S3.2.2).
+	 *
+	 * <p>Derived rather than declared, from the field that already says it: {@link SexOdds} is
+	 * weights, "a zero on one side removes it outright", and a people with no males is a people
+	 * whose line ends. A {@code breeds} flag beside the distribution would be two records of one
+	 * fact, and the pair where the flag is set and one weight is zero has no meaning anybody chose.
+	 *
+	 * <p>Read by the placement pool and by nothing else. The birth path does not consult it — it
+	 * tests a spouse link and a sex per figure, and a people whose weights make one sex unreachable
+	 * simply never produces a pair, which is the same statement arrived at one figure at a time.
+	 */
+	public boolean breeds() {
+		return sex.male() > 0 && sex.female() > 0;
 	}
 
 	/**
@@ -254,8 +260,7 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 	public String toString() {
 		return id + " (" + (wild ? "wild, " : "") + language + ", adult at " + adultAge + ", "
 				+ lifespan.map(Lifespan::toString).orElse("no lifespan") + ", sex " + sex
-				+ (traits.isEmpty() ? "" : ", " + traits.size() + " traits")
-				+ civilization.map(civ -> ", " + civ).orElse("") + ")";
+				+ (traits.isEmpty() ? "" : ", " + traits.size() + " traits") + ")";
 	}
 
 	/**

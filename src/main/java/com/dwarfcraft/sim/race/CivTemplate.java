@@ -13,21 +13,38 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The half of a race template a civilization dereferences rather than stores (§S3.1).
+ * The half of a civilization a record dereferences rather than stores (§S3.1), and the peoples it
+ * can be founded by.
  *
- * <p>A civilization is small. Everything on this record is shared by every civ of the people that
- * declares it and is read through the template pointer at the point of use — which is why the block
- * lives here and not on the civ record. Two civs of one race cannot differ in their ethics, their
- * default site type or their offices, and nothing downstream is allowed to make them.
+ * <p>A civilization is small. Everything on this record is shared by every civ drawn from this
+ * template and is read through the template pointer at the point of use — which is why the block
+ * lives here and not on the civ record. Two civs of one template cannot differ in their ethics,
+ * their default site type or their offices, and nothing downstream is allowed to make them.
+ *
+ * <h2>The template holds the races, not the other way round (T2.4b)</h2>
+ *
+ * <p>This was a field on {@link Race} — one optional block per people — and the relation was wrong
+ * in both directions. A template is founded by a <em>list</em> of peoples (DF's entity raws name
+ * fourteen creature tokens in one), and one people can appear under more than one template. The
+ * placement pool is that relation flattened: one entry per (template, people) pair, every entry of
+ * a template holding the one template instance, which is what the per-template quota tallies on
+ * (§S3.2.2).
+ *
+ * <p>The shape only looked right because each shipped people has exactly one template. That is
+ * agreement-under-current-data, and it is this project's most repeated defect.
+ *
+ * <p>{@link #races} is a list of ids resolved at use, never {@link Race} objects: the project's
+ * standing reference rule, and here it also means a template naming a people the pack has since
+ * dropped is a dangling id rather than a load failure.
  *
  * <p><b>The one exception is values, and it is not represented here.</b> {@link
  * com.dwarfcraft.sim.value.ValueDeclaration} carries a band a civ's strength is drawn across, so
  * values are the single thing the mint rolls; the declaration is shared, the draw is not.
  *
- * <p><b>The people's tongue is not on this record either.</b> It is {@link Race#language}, which is
- * already the translation token §S3.1 names and is already resolved by name at every generation
- * rather than cached. A second field for one fact is the shape that lets two records of it
- * disagree.
+ * <p><b>The tongue is not on this record.</b> It is {@link Race#language} — the people a civ was
+ * founded by is what its members' names are composed in, and now that one template can be founded
+ * by several peoples, a tongue here would be a second record of that fact that could disagree with
+ * the first.
  *
  * <p><b>There is no tier field and none should be added.</b> Goblins are drawn from the same pool,
  * take the same mint and get the same ruler; what makes them primitive is entirely the data on this
@@ -46,29 +63,26 @@ import java.util.Set;
  * work-list at runtime — offices-at-creation and claims-at-runtime are two halves of one mechanism
  * (§S3.2).
  *
- * @param defaultSiteType what a civilization of this people founds. Not checked against a registry:
- *        there is no site-type table yet, and the id is what site realisation will read.
+ * @param id the resource path the entry was loaded from, so a generated template pack is
+ *        indistinguishable from this one downstream (§S11.1)
+ * @param defaultSiteType what a civilization of this template founds. Not checked against a
+ *        registry: there is no site-type table yet, and the id is what site realisation will read.
  * @param ethics stance per trigger, raw-authored and dereferenced (§S3.1)
  * @param values a base and an optional band per value type (§S3.1.1)
- * @param positions the offices this people's civilizations have, in declaration order
+ * @param positions the offices this template's civilizations have, in declaration order
+ * @param races the peoples a civilization of this template can be founded by, as ids
  * @param evil data with no consumer: what the held underworld-breach mechanic will read (§S3.7).
  *        Deliberately unread — do not add a consumer to justify the field.
  */
-public record CivTemplate(Identifier defaultSiteType, EthicBlock ethics, ValueDeclarations values,
-		List<Identifier> positions, boolean evil) {
-	public static final Codec<CivTemplate> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			Identifier.CODEC.fieldOf("default_site_type").forGetter(CivTemplate::defaultSiteType),
-			EthicBlock.CODEC.fieldOf("ethics").forGetter(CivTemplate::ethics),
-			ValueDeclarations.CODEC.fieldOf("values").forGetter(CivTemplate::values),
-			Identifier.CODEC.listOf().fieldOf("positions").forGetter(CivTemplate::positions),
-			Codec.BOOL.optionalFieldOf("evil", false).forGetter(CivTemplate::evil))
-			.apply(instance, CivTemplate::new));
-
+public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock ethics,
+		ValueDeclarations values, List<Identifier> positions, List<Identifier> races, boolean evil) {
 	public CivTemplate {
+		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(defaultSiteType, "default_site_type");
 		Objects.requireNonNull(ethics, "ethics");
 		Objects.requireNonNull(values, "values");
 		positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
+		races = List.copyOf(Objects.requireNonNull(races, "races"));
 
 		if (ethics.isEmpty()) {
 			throw new IllegalArgumentException("a civ template declares no ethics; §E3's baseline is "
@@ -88,33 +102,58 @@ public record CivTemplate(Identifier defaultSiteType, EthicBlock ethics, ValueDe
 					+ "with no law-making office in it has nobody to seat");
 		}
 
-		requireDistinct(positions);
+		if (races.isEmpty()) {
+			throw new IllegalArgumentException("civ template " + id + " names no races; a template "
+					+ "is founded by the peoples it names (§S3.2.2), so one naming none contributes "
+					+ "no entry to the placement pool and is a block nothing can ever read");
+		}
+
+		requireDistinct(positions, "office", "a roster is offices, and one office is one seat");
+		requireDistinct(races, "race", "a template deals each of its peoples one entry per cycle, "
+				+ "and a people listed twice would be dealt twice against one quota");
 	}
 
-	/** A people whose civilizations are not the evil kind: everything but the goblins. */
-	public CivTemplate(Identifier defaultSiteType, EthicBlock ethics, ValueDeclarations values,
-			List<Identifier> positions) {
-		this(defaultSiteType, ethics, values, positions, false);
+	/** A template whose civilizations are not the evil kind: everything but the goblins. */
+	public CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock ethics,
+			ValueDeclarations values, List<Identifier> positions, List<Identifier> races) {
+		this(id, defaultSiteType, ethics, values, positions, races, false);
 	}
 
 	/**
-	 * Refused because a roster is scanned by position: the same office twice is one seat that can be
-	 * filled twice, and the duplicate would silently win the backwards scan for the ruler.
+	 * The codec for the file declaring {@code id}. The id is the filename, never the body — the
+	 * shape {@link Race#codec} has, and for the same reason.
 	 */
-	private static void requireDistinct(List<Identifier> positions) {
-		Set<Identifier> seen = new HashSet<>(positions.size());
+	public static Codec<CivTemplate> codec(Identifier id) {
+		return RecordCodecBuilder.create(instance -> instance.group(
+				Identifier.CODEC.fieldOf("default_site_type").forGetter(CivTemplate::defaultSiteType),
+				EthicBlock.CODEC.fieldOf("ethics").forGetter(CivTemplate::ethics),
+				ValueDeclarations.CODEC.fieldOf("values").forGetter(CivTemplate::values),
+				Identifier.CODEC.listOf().fieldOf("positions").forGetter(CivTemplate::positions),
+				Identifier.CODEC.listOf().fieldOf("races").forGetter(CivTemplate::races),
+				Codec.BOOL.optionalFieldOf("evil", false).forGetter(CivTemplate::evil))
+				.apply(instance, (site, ethics, values, positions, races, evil) ->
+						new CivTemplate(id, site, ethics, values, positions, races, evil)));
+	}
 
-		for (Identifier position : positions) {
-			if (!seen.add(position)) {
-				throw new IllegalArgumentException("a civ template lists the office " + position
-						+ " twice; a roster is offices, and one office is one seat");
+	/**
+	 * Refused because both lists are scanned by position: the same office twice is one seat that can
+	 * be filled twice, and the duplicate would silently win the backwards scan for the ruler.
+	 */
+	private static void requireDistinct(List<Identifier> entries, String what, String why) {
+		Set<Identifier> seen = new HashSet<>(entries.size());
+
+		for (Identifier entry : entries) {
+			if (!seen.add(entry)) {
+				throw new IllegalArgumentException("a civ template lists the " + what + " " + entry
+						+ " twice; " + why);
 			}
 		}
 	}
 
 	@Override
 	public String toString() {
-		return "CivTemplate[" + defaultSiteType + (evil ? ", evil" : "") + ", " + ethics.size()
-				+ " ethics, " + values.size() + " values, " + positions.size() + " offices]";
+		return "CivTemplate[" + id + (evil ? ", evil" : "") + ", " + races.size() + " races, "
+				+ ethics.size() + " ethics, " + values.size() + " values, " + positions.size()
+				+ " offices]";
 	}
 }

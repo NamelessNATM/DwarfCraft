@@ -4,11 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.harness.CivCensusRecord;
-import com.dwarfcraft.sim.race.Race;
+import com.dwarfcraft.sim.history.PlacementPool;
+import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
-import com.dwarfcraft.sim.race.Races;
 
-import net.minecraft.resources.Identifier;
 
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
@@ -138,23 +137,23 @@ class CivilizationCountTest {
 	 * fail here rather than quietly ship a world one people short.
 	 */
 	@Test
-	void theFloorShowsEveryPeopleThatCanFoundACivilization() {
-		assertEquals(foundingRaces(ShippedRaces.load()), CivilizationCount.FLOOR,
-				"the floor and the number of peoples with a civilization block have come apart; "
-						+ "the smallest world can no longer show every people it ships");
+	void theFloorShowsEveryCivilizationTheWorldCouldFound() {
+		assertEquals(pool().candidates().size(), CivilizationCount.FLOOR,
+				"the floor and the placement pool's membership have come apart; the smallest world "
+						+ "can no longer show every civilization it could found");
 	}
 
 	/**
 	 * The dial's ceiling is the placement pool's, not a number copied off DF's own dial.
 	 *
-	 * <p>§S3.2.2's quota erases a race from the pool at 100 civilizations of it, so three peoples is
-	 * 300 and the loop could seat no more however high the dial went. DF stops at 300 too, on five
+	 * <p>§S3.2.2's quota erases a template from the pool at 100 civilizations of it, so three
+	 * templates is 300 and the loop could seat no more however high the dial went. DF stops at 300 too, on five
 	 * templates — the agreement is arithmetic, and this is the test that would catch it being read
 	 * as a port when a fourth people lands.
 	 */
 	@Test
 	void theCeilingIsWhatThePlacementPoolCouldSeat() {
-		assertEquals(foundingRaces(ShippedRaces.load()) * PER_TEMPLATE_QUOTA, CivilizationCount.MAX,
+		assertEquals(pool().templates().size() * PER_TEMPLATE_QUOTA, CivilizationCount.MAX,
 				"the dial admits a count the placement pool could never seat, or refuses one it "
 						+ "could; the quota and the number of peoples are what set this");
 	}
@@ -174,16 +173,11 @@ class CivilizationCountTest {
 		}
 	}
 
-	/** Peoples that declare a civilization block (§S3.1) — the placement pool's whole membership. */
-	private static int foundingRaces(Races races) {
-		int founding = 0;
-
-		for (Identifier id : races.ids()) {
-			if (races.get(id).flatMap(Race::civilization).isPresent()) {
-				founding++;
-			}
-		}
-
-		return founding;
+	/**
+	 * The shipped pool, which is what both constants are read off (T2.4b): its pairs are the floor's
+	 * membership and its distinct templates are what the quota multiplies into the ceiling.
+	 */
+	private static PlacementPool pool() {
+		return PlacementPool.of(ShippedRaces.load(), ShippedCivTemplates.load());
 	}
 }

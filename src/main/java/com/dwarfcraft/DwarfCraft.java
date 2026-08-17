@@ -27,6 +27,7 @@ import com.dwarfcraft.sim.language.gen.WorldLanguages;
 import com.dwarfcraft.sim.lexicon.LexiconLoader;
 import com.dwarfcraft.sim.name.GrammarLoader;
 import com.dwarfcraft.sim.name.NameGrammarLoader;
+import com.dwarfcraft.sim.race.CivTemplateLoader;
 import com.dwarfcraft.sim.race.RaceLoader;
 import com.dwarfcraft.sim.race.VillagerRaceLifecycle;
 import com.dwarfcraft.sim.race.VillagerRaceStorage;
@@ -66,6 +67,7 @@ public class DwarfCraft implements ModInitializer {
 	private static TextSetLoader textSets;
 	private static ContentFormLoader contentForms;
 	private static RaceLoader races;
+	private static CivTemplateLoader civTemplates;
 	private static CounterLoader counters;
 	private static EventShapeLoader eventShapes;
 
@@ -172,6 +174,11 @@ public class DwarfCraft implements ModInitializer {
 		// Who lives in the world (§S3.1). A datapack table for the same reason literary forms are
 		// one: race is an id everywhere it is stored and nothing in Java branches on which it is.
 		races = RaceLoader.register();
+
+		// What a civilization is made of, and which peoples found it (§S3.1). A table beside the races
+		// rather than a block inside one: a template names several peoples and a people can be named by
+		// several templates, so neither derives from the other (T2.4b).
+		civTemplates = CivTemplateLoader.register();
 
 		// What societies sanction and what people care about (§E1). Two tables, one loader: the
 		// disjointness of their key spaces is checked between them, which needs both in one pass.
@@ -304,6 +311,15 @@ public class DwarfCraft implements ModInitializer {
 		}
 
 		return races;
+	}
+
+	/** The registered civ template loader. Throws before mod init runs, which is a wiring bug. */
+	public static CivTemplateLoader civTemplateLoader() {
+		if (civTemplates == null) {
+			throw new IllegalStateException("civ template loader requested before mod initialisation");
+		}
+
+		return civTemplates;
 	}
 
 	/** The registered knowledge loader. Throws before mod init runs, which is a wiring bug. */

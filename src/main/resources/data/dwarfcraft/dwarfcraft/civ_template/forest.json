@@ -1,0 +1,260 @@
+{
+  "default_site_type": "dwarfcraft:forest_retreat",
+  "races": [
+    "dwarfcraft:elf"
+  ],
+  "positions": [
+    "dwarfcraft:druid",
+    "dwarfcraft:ranger_captain",
+    "dwarfcraft:diplomat"
+  ],
+  "ethics": {
+    "dwarfcraft:assault": "dwarfcraft:punish_serious",
+    "dwarfcraft:eat_sapient_kill": "dwarfcraft:acceptable",
+    "dwarfcraft:eat_sapient_other": "dwarfcraft:shun",
+    "dwarfcraft:kill_animal": "dwarfcraft:justified_if_self_defense",
+    "dwarfcraft:kill_enemy": "dwarfcraft:acceptable",
+    "dwarfcraft:kill_entity": "dwarfcraft:punish_capital",
+    "dwarfcraft:kill_neutral": "dwarfcraft:unthinkable",
+    "dwarfcraft:kill_plant": "dwarfcraft:unthinkable",
+    "dwarfcraft:lying": "dwarfcraft:shun",
+    "dwarfcraft:make_trophy_animal": "dwarfcraft:unthinkable",
+    "dwarfcraft:make_trophy_same_race": "dwarfcraft:unthinkable",
+    "dwarfcraft:make_trophy_sapient": "dwarfcraft:misguided",
+    "dwarfcraft:oath_breaking": "dwarfcraft:unthinkable",
+    "dwarfcraft:slavery": "dwarfcraft:unthinkable",
+    "dwarfcraft:theft": "dwarfcraft:punish_exile",
+    "dwarfcraft:torture_animals": "dwarfcraft:unthinkable",
+    "dwarfcraft:torture_as_example": "dwarfcraft:unthinkable",
+    "dwarfcraft:torture_for_fun": "dwarfcraft:unthinkable",
+    "dwarfcraft:torture_for_information": "dwarfcraft:appalling",
+    "dwarfcraft:treason": "dwarfcraft:punish_capital",
+    "dwarfcraft:trespassing": "dwarfcraft:punish_serious",
+    "dwarfcraft:vandalism": "dwarfcraft:punish_serious"
+  },
+  "values": {
+    "dwarfcraft:artwork": {
+      "base": 25,
+      "range": {
+        "min": 10,
+        "max": 40
+      }
+    },
+    "dwarfcraft:commerce": {
+      "base": -15,
+      "range": {
+        "min": -30,
+        "max": 0
+      }
+    },
+    "dwarfcraft:competition": {
+      "base": -5,
+      "range": {
+        "min": -20,
+        "max": 10
+      }
+    },
+    "dwarfcraft:cooperation": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:craftsmanship": {
+      "base": 10,
+      "range": {
+        "min": -5,
+        "max": 25
+      }
+    },
+    "dwarfcraft:cunning": {
+      "base": 5,
+      "range": {
+        "min": -10,
+        "max": 20
+      }
+    },
+    "dwarfcraft:decorum": {
+      "base": 10,
+      "range": {
+        "min": -5,
+        "max": 25
+      }
+    },
+    "dwarfcraft:eloquence": {
+      "base": 25,
+      "range": {
+        "min": 10,
+        "max": 40
+      }
+    },
+    "dwarfcraft:fairness": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:family": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:friendship": {
+      "base": 25,
+      "range": {
+        "min": 10,
+        "max": 40
+      }
+    },
+    "dwarfcraft:hard_work": {
+      "base": -10,
+      "range": {
+        "min": -25,
+        "max": 5
+      }
+    },
+    "dwarfcraft:harmony": {
+      "base": 30,
+      "range": {
+        "min": 15,
+        "max": 45
+      }
+    },
+    "dwarfcraft:independence": {
+      "base": 20,
+      "range": {
+        "min": 0,
+        "max": 40
+      }
+    },
+    "dwarfcraft:introspection": {
+      "base": 25,
+      "range": {
+        "min": 10,
+        "max": 40
+      }
+    },
+    "dwarfcraft:knowledge": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:law": {
+      "base": 5,
+      "range": {
+        "min": -15,
+        "max": 25
+      }
+    },
+    "dwarfcraft:leisure_time": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:loyalty": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:martial_prowess": {
+      "base": 5,
+      "range": {
+        "min": -15,
+        "max": 25
+      }
+    },
+    "dwarfcraft:merriment": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:nature": {
+      "base": 45
+    },
+    "dwarfcraft:peace": {
+      "base": 25,
+      "range": {
+        "min": 5,
+        "max": 45
+      }
+    },
+    "dwarfcraft:perseverance": {
+      "base": 10,
+      "range": {
+        "min": -5,
+        "max": 25
+      }
+    },
+    "dwarfcraft:power": {
+      "base": -10,
+      "range": {
+        "min": -25,
+        "max": 5
+      }
+    },
+    "dwarfcraft:romance": {
+      "base": 20,
+      "range": {
+        "min": 5,
+        "max": 35
+      }
+    },
+    "dwarfcraft:sacrifice": {
+      "base": 25,
+      "range": {
+        "min": 10,
+        "max": 40
+      }
+    },
+    "dwarfcraft:self_control": {
+      "base": 15,
+      "range": {
+        "min": 0,
+        "max": 30
+      }
+    },
+    "dwarfcraft:skill": {
+      "base": 15,
+      "range": {
+        "min": 0,
+        "max": 30
+      }
+    },
+    "dwarfcraft:stoicism": {
+      "base": 5,
+      "range": {
+        "min": -10,
+        "max": 20
+      }
+    },
+    "dwarfcraft:tradition": {
+      "base": 30
+    },
+    "dwarfcraft:tranquility": {
+      "base": 30,
+      "range": {
+        "min": 15,
+        "max": 45
+      }
+    },
+    "dwarfcraft:truth": {
+      "base": 25,
+      "range": {
+        "min": 10,
+        "max": 40
+      }
+    }
+  }
+}

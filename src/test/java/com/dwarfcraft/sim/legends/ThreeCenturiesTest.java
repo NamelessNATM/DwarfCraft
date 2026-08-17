@@ -431,7 +431,7 @@ class ThreeCenturiesTest {
 				@Override
 				public Chronicle history() {
 					return Chronicle.inMemory(WorldHistory.EMPTY.with(
-							Civilization.founded(MOUNTAINHOME, TestRaces.DWARF,
+							Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF,
 									title(RandomSource.create(SEED)), 0)));
 				}
 

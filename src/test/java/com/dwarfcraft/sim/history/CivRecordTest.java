@@ -10,8 +10,8 @@ import com.dwarfcraft.sim.ethics.ShippedRegistries;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.race.CivTemplate;
-import com.dwarfcraft.sim.race.Races;
-import com.dwarfcraft.sim.race.ShippedRaces;
+import com.dwarfcraft.sim.race.CivTemplates;
+import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.value.ValueDeclaration;
 import com.dwarfcraft.sim.value.ValueProfile;
 import com.dwarfcraft.sim.value.ValueTier;
@@ -36,12 +36,12 @@ import java.util.TreeSet;
 /**
  * T1.2: <b>the civilization record is small, and what it leaves out is the design</b> (§S3.1).
  *
- * <p>Two civilizations of one people are the whole test. They must agree about everything their
- * people declares — because they read the one template rather than each carrying a copy — and they
+ * <p>Two civilizations of one template are the whole test. They must agree about everything that
+ * template declares — because they read the one instance rather than each carrying a copy — and they
  * are allowed to differ about exactly one thing, which is what they care about. The record itself
  * holds no default site type, no spheres and no language, and the last assertion here reads its
  * components to say so: a field added later would compile, run, and pass every behavioural test
- * right up until two civs of one race disagreed about a fact their people had already settled.
+ * right up until two civs of one race disagreed about a fact their template had already settled.
  */
 class CivRecordTest {
 	private static final long SEED = 0x0C1F_2E3D_4A5B_6C7DL;
@@ -49,40 +49,43 @@ class CivRecordTest {
 	private static final Identifier DWARF = id("dwarf");
 	private static final Identifier ELF = id("elf");
 
+	private static final Identifier MOUNTAIN = id("mountain");
+	private static final Identifier FOREST = id("forest");
+
 	private static final Name NAME = new Name(id("dwarvish"), id("civ"),
 			List.of(new Name.Part(id("iron"), id("noun"))));
 
-	/** How many civs of one people the value assertions draw over. */
+	/** How many civs of one template the value assertions draw over. */
 	private static final int CIVS = 16;
 
 	/**
 	 * The dereference: one template instance, not two equal ones. §S3.2.2's per-template quota
-	 * tallies civilizations <em>by template identity</em>, so a record that copied its people's block
-	 * would count every civ against a template of its own and erase nothing from the placement pool.
+	 * tallies civilizations <em>by template identity</em>, so a record that copied the block would
+	 * count every civ against a template of its own and erase nothing from the placement pool.
 	 */
 	@Test
-	void twoCivsOfOnePeopleResolveTheOneTemplateObject() {
-		Races races = ShippedRaces.load();
+	void twoCivsOfOneTemplateResolveTheOneTemplateObject() {
+		CivTemplates templates = ShippedCivTemplates.load();
 
-		CivTemplate first = civ(0, DWARF).template(races).orElseThrow();
-		CivTemplate second = civ(1, DWARF).template(races).orElseThrow();
+		CivTemplate first = civ(0, MOUNTAIN, DWARF).template(templates).orElseThrow();
+		CivTemplate second = civ(1, MOUNTAIN, DWARF).template(templates).orElseThrow();
 
 		assertSame(first, second, "two dwarven civilizations hold two templates");
-		assertNotEquals(first, civ(2, ELF).template(races).orElseThrow(),
-				"the dwarves and the elves dereference the same block");
+		assertNotEquals(first, civ(2, FOREST, ELF).template(templates).orElseThrow(),
+				"the mountain and the forest civilizations dereference the same block");
 	}
 
-	/** Ethics live on that template, so two civs of one people cannot hold different ones. */
+	/** Ethics live on that template, so two civs of one template cannot hold different ones. */
 	@Test
-	void twoCivsOfOnePeopleHaveIdenticalEthics() {
-		Races races = ShippedRaces.load();
+	void twoCivsOfOneTemplateHaveIdenticalEthics() {
+		CivTemplates templates = ShippedCivTemplates.load();
 
-		assertEquals(civ(0, DWARF).template(races).orElseThrow().ethics(),
-				civ(1, DWARF).template(races).orElseThrow().ethics());
+		assertEquals(civ(0, MOUNTAIN, DWARF).template(templates).orElseThrow().ethics(),
+				civ(1, MOUNTAIN, DWARF).template(templates).orElseThrow().ethics());
 
-		assertNotEquals(civ(0, DWARF).template(races).orElseThrow().ethics(),
-				civ(2, ELF).template(races).orElseThrow().ethics(),
-				"the dwarves and the elves agree about everything");
+		assertNotEquals(civ(0, MOUNTAIN, DWARF).template(templates).orElseThrow().ethics(),
+				civ(2, FOREST, ELF).template(templates).orElseThrow().ethics(),
+				"the mountain and the forest peoples agree about everything");
 	}
 
 	/**
@@ -94,15 +97,15 @@ class CivRecordTest {
 	 * loses the racial constants §S3.1.1 exists to express.
 	 */
 	@Test
-	void twoCivsOfOnePeopleMayDifferInValuesAndMayNot() {
+	void twoCivsOfOneTemplateMayDifferInValuesAndMayNot() {
 		Values values = ShippedRegistries.values();
-		Races races = ShippedRaces.load();
-		CivTemplate dwarves = civ(0, DWARF).template(races).orElseThrow();
+		CivTemplates templates = ShippedCivTemplates.load();
+		CivTemplate dwarves = civ(0, MOUNTAIN, DWARF).template(templates).orElseThrow();
 
 		List<ValueProfile> profiles = new ArrayList<>(CIVS);
 
 		for (int ordinal = 0; ordinal < CIVS; ordinal++) {
-			profiles.add(civ(ordinal, DWARF).values(values, races));
+			profiles.add(civ(ordinal, MOUNTAIN, DWARF).values(values, templates));
 		}
 
 		for (Identifier type : dwarves.values().ids()) {
@@ -137,15 +140,15 @@ class CivRecordTest {
 	@Test
 	void aCivsValuesSurviveTheRoundTripWithoutHavingBeenWritten() {
 		Values values = ShippedRegistries.values();
-		Races races = ShippedRaces.load();
-		Civilization minted = civ(3, DWARF);
+		CivTemplates templates = ShippedCivTemplates.load();
+		Civilization minted = civ(3, MOUNTAIN, DWARF);
 
 		Tag encoded = Civilization.CODEC.encodeStart(NbtOps.INSTANCE, minted).getOrThrow();
 		Civilization loaded = Civilization.CODEC.parse(NbtOps.INSTANCE, encoded).getOrThrow();
 
 		assertEquals(minted, loaded);
-		assertEquals(minted.values(values, races), loaded.values(values, races));
-		assertEquals(ValueTier.ENTITY, loaded.values(values, races).tier());
+		assertEquals(minted.values(values, templates), loaded.values(values, templates));
+		assertEquals(ValueTier.ENTITY, loaded.values(values, templates).tier());
 	}
 
 	/**
@@ -161,25 +164,26 @@ class CivRecordTest {
 			components.add(component.getName());
 		}
 
-		assertEquals(List.of("id", "race", "name", "span"), components,
+		assertEquals(List.of("id", "template", "race", "name", "span"), components,
 				"the civilization record grew a field; §S3.1 says what a civ is allowed to hold");
 
-		assertEquals(Set.of("id", "race", "name", "from"), keys(Civilization.CODEC, civ(0, DWARF)),
+		assertEquals(Set.of("id", "template", "race", "name", "from"),
+				keys(Civilization.CODEC, civ(0, MOUNTAIN, DWARF)),
 				"a civilization writes something to disk that §S3.1 keeps on the template");
 	}
 
 	/**
-	 * A civ whose people the pack has since dropped. Its record still reads, its name is still its
-	 * name, and it holds no position on anything — the degrading state {@link Races#get} promises,
-	 * rather than a load that fails on a dangling id (§S3.6.3).
+	 * A civ whose template the pack has since dropped. Its record still reads, its name is still its
+	 * name, and it holds no position on anything — the degrading state {@link CivTemplates#get}
+	 * promises, rather than a load that fails on a dangling id (§S3.6.3).
 	 */
 	@Test
-	void aCivWhosePeopleIsGoneStillReadsAndCaresAboutNothing() {
+	void aCivWhoseTemplateIsGoneStillReadsAndCaresAboutNothing() {
 		Values values = ShippedRegistries.values();
-		Civilization orphan = civ(0, id("kobold"));
+		Civilization orphan = civ(0, id("kobold_kingdom"), id("kobold"));
 
-		assertEquals(Optional.empty(), orphan.template(ShippedRaces.load()));
-		assertTrue(orphan.values(values, ShippedRaces.load()).isEmpty());
+		assertEquals(Optional.empty(), orphan.template(ShippedCivTemplates.load()));
+		assertTrue(orphan.values(values, ShippedCivTemplates.load()).isEmpty());
 		assertTrue(orphan.stoodIn(500));
 	}
 
@@ -201,8 +205,8 @@ class CivRecordTest {
 		return new TreeSet<>(((CompoundTag) encoded).keySet());
 	}
 
-	private static Civilization civ(int ordinal, Identifier race) {
-		return Civilization.founded(CivId.of(SEED, ordinal), race, NAME, 1);
+	private static Civilization civ(int ordinal, Identifier template, Identifier race) {
+		return Civilization.founded(CivId.of(SEED, ordinal), template, race, NAME, 1);
 	}
 
 	private static Identifier id(String path) {

@@ -22,34 +22,53 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
 /**
- * T1.1: the race template carries what a civilization dereferences (§S3.1), and the three peoples
- * differ in it.
+ * T1.1: the civ template carries what a civilization dereferences (§S3.1), and the three shipped
+ * ones differ in it.
+ *
+ * <p>T2.4b: it is a table of its own, and it is the template that names its peoples rather than the
+ * people that declares a template. What that relation produces in the placement pool is {@code
+ * PlacementPoolTest}'s; what a template file is allowed to say is here.
  */
 class CivTemplateTest {
-	private static final Identifier DWARF = id("dwarf");
-	private static final Identifier ELF = id("elf");
-	private static final Identifier GOBLIN = id("goblin");
+	private static final Identifier MOUNTAIN = id("mountain");
+	private static final Identifier FOREST = id("forest");
+	private static final Identifier EVIL = id("evil");
 
-	private static final List<Identifier> PEOPLES = List.of(DWARF, ELF, GOBLIN);
+	private static final List<Identifier> TEMPLATES = List.of(MOUNTAIN, FOREST, EVIL);
 
+	/** The shipped table: three templates, each naming one of the three peoples and no beast. */
 	@Test
-	void theThreePeoplesShipACivTemplateAndTheBeastsShipNone() {
+	void theThreeTemplatesShipAndEachNamesOneLivingPeople() {
+		CivTemplates templates = ShippedCivTemplates.load();
 		Races races = ShippedRaces.load();
 
-		for (Identifier people : PEOPLES) {
-			assertTrue(races.get(people).orElseThrow().civilization().isPresent(),
-					() -> people + " founds no civilizations");
+		assertEquals(List.of(EVIL, FOREST, MOUNTAIN), templates.ids(),
+				"the shipped templates changed; §S3.2.1's floor is derived from this count");
+
+		List<Identifier> named = new ArrayList<>();
+
+		for (Identifier id : TEMPLATES) {
+			CivTemplate template = template(templates, id);
+
+			assertEquals(1, template.races().size(),
+					() -> id + " names something other than one people");
+
+			for (Identifier people : template.races()) {
+				assertFalse(races.get(people).orElseThrow(() -> new AssertionError(people
+						+ " is named by " + id + " and no pack ships it")).wild(),
+						() -> id + " is founded by a beast, which founds nothing (§A6.5)");
+				named.add(people);
+			}
 		}
 
-		for (Identifier id : races.wilds()) {
-			assertTrue(races.get(id).orElseThrow().civilization().isEmpty(),
-					() -> id + " is a beast carrying offices and ethics nothing can read");
-		}
+		assertEquals(races.peoples(), named.stream().sorted().toList(),
+				"a shipped people founds nothing, or a template names one twice");
 	}
 
 	/**
@@ -60,27 +79,27 @@ class CivTemplateTest {
 	@Test
 	void everyShippedBlockResolvesToACompleteCivBaseline() {
 		Ethics ethics = ShippedRegistries.ethics();
-		Races races = ShippedRaces.load();
+		CivTemplates templates = ShippedCivTemplates.load();
 
-		for (Identifier people : PEOPLES) {
-			EthicLayer layer = template(races, people).ethics().layer(ethics);
+		for (Identifier id : TEMPLATES) {
+			EthicLayer layer = template(templates, id).ethics().layer(ethics);
 
 			assertEquals(ethics.triggerCount(), layer.size(),
-					() -> people + " leaves a registered trigger unstanced");
+					() -> id + " leaves a registered trigger unstanced");
 		}
 	}
 
-	/** T1.1's other cross-registry half: every shipped value type is declared by every people. */
+	/** T1.1's other cross-registry half: every shipped value type is declared by every template. */
 	@Test
 	void everyShippedBlockDeclaresEveryValueType() {
 		Values values = ShippedRegistries.values();
-		Races races = ShippedRaces.load();
+		CivTemplates templates = ShippedCivTemplates.load();
 
-		for (Identifier people : PEOPLES) {
-			ValueDeclarations declared = template(races, people).values();
+		for (Identifier id : TEMPLATES) {
+			ValueDeclarations declared = template(templates, id).values();
 
 			assertEquals(values.ids(), declared.ids(),
-					() -> people + " does not declare exactly the shipped value types");
+					() -> id + " does not declare exactly the shipped value types");
 		}
 	}
 
@@ -90,23 +109,23 @@ class CivTemplateTest {
 	 * live in the pack, or the absent state is a code path nothing exercises.
 	 */
 	@Test
-	void everyPeopleShipsBothRacialConstantsAndRolledValues() {
-		Races races = ShippedRaces.load();
+	void everyTemplateShipsBothRacialConstantsAndRolledValues() {
+		CivTemplates templates = ShippedCivTemplates.load();
 
-		for (Identifier people : PEOPLES) {
-			ValueDeclarations values = template(races, people).values();
+		for (Identifier id : TEMPLATES) {
+			ValueDeclarations values = template(templates, id).values();
 			List<Identifier> rolled = values.rolled();
 
-			assertFalse(rolled.isEmpty(), () -> people + " rolls nothing: every civ of it is the same");
+			assertFalse(rolled.isEmpty(), () -> id + " rolls nothing: every civ of it is the same");
 			assertNotEquals(values.ids(), rolled,
-					() -> people + " declares no racial constant, so nothing about it is fixed");
+					() -> id + " declares no racial constant, so nothing about it is fixed");
 		}
 	}
 
-	/** Craftsmanship is the dwarf constant: every dwarven civilization agrees about it. */
+	/** Craftsmanship is the dwarf constant: every mountain civilization agrees about it. */
 	@Test
-	void aValueWithNoRangeIsFlatAcrossEveryCivOfThePeople() {
-		ValueDeclaration craftsmanship = template(ShippedRaces.load(), DWARF).values()
+	void aValueWithNoRangeIsFlatAcrossEveryCivOfTheTemplate() {
+		ValueDeclaration craftsmanship = template(ShippedCivTemplates.load(), MOUNTAIN).values()
 				.get(id("craftsmanship")).orElseThrow();
 
 		assertTrue(craftsmanship.range().isEmpty());
@@ -115,22 +134,22 @@ class CivTemplateTest {
 
 	/** §S3.7: what makes goblins primitive is data on this record, and it is all different data. */
 	@Test
-	void theThreePeoplesDifferInEverythingACivDereferences() {
-		Races races = ShippedRaces.load();
-		CivTemplate dwarf = template(races, DWARF);
-		CivTemplate elf = template(races, ELF);
-		CivTemplate goblin = template(races, GOBLIN);
+	void theThreeTemplatesDifferInEverythingACivDereferences() {
+		CivTemplates templates = ShippedCivTemplates.load();
+		CivTemplate dwarf = template(templates, MOUNTAIN);
+		CivTemplate elf = template(templates, FOREST);
+		CivTemplate goblin = template(templates, EVIL);
 
 		assertEquals(3, Set.of(dwarf.defaultSiteType(), elf.defaultSiteType(),
-				goblin.defaultSiteType()).size(), "two peoples found the same kind of site");
+				goblin.defaultSiteType()).size(), "two templates found the same kind of site");
 
 		assertEquals(3, Set.of(dwarf.positions(), elf.positions(), goblin.positions()).size(),
-				"two peoples have the same offices");
+				"two templates have the same offices");
 
 		// One trigger the three answer three different ways. Theft rather than a survey, so the
 		// assertion names the disagreement instead of counting differences.
 		assertEquals(3, Set.of(stance(dwarf, "theft"), stance(elf, "theft"), stance(goblin, "theft"))
-				.size(), "the three peoples agree about theft");
+				.size(), "the three templates agree about theft");
 
 		assertEquals(id("punish_serious"), stance(dwarf, "theft"));
 		assertEquals(id("punish_exile"), stance(elf, "theft"));
@@ -140,27 +159,28 @@ class CivTemplateTest {
 	/** The permissive block §S3.7 describes, asserted as permissiveness rather than as a list. */
 	@Test
 	void theGoblinBlockIsPermissiveWhereTheOtherTwoAreNot() {
-		Races races = ShippedRaces.load();
-		CivTemplate goblin = template(races, GOBLIN);
+		CivTemplates templates = ShippedCivTemplates.load();
+		CivTemplate goblin = template(templates, EVIL);
 		Identifier acceptable = id("acceptable");
 
 		for (Identifier trigger : List.of(id("slavery"), id("torture_for_fun"), id("lying"),
 				id("make_trophy_sapient"))) {
 			assertEquals(acceptable, goblin.ethics().stance(trigger).orElseThrow(),
 					() -> "goblins hold an opinion about " + trigger);
-			assertNotEquals(acceptable, template(races, DWARF).ethics().stance(trigger).orElseThrow(),
+			assertNotEquals(acceptable, template(templates, MOUNTAIN).ethics().stance(trigger)
+					.orElseThrow(),
 					() -> "dwarves are as permissive about " + trigger + " as goblins are");
 		}
 	}
 
-	/** §S3.7: the flag ships as data, set on exactly one people, and nothing reads it yet. */
+	/** §S3.7: the flag ships as data, set on exactly one template, and nothing reads it yet. */
 	@Test
 	void onlyTheGoblinsAreEvil() {
-		Races races = ShippedRaces.load();
+		CivTemplates templates = ShippedCivTemplates.load();
 
-		assertTrue(template(races, GOBLIN).evil());
-		assertFalse(template(races, DWARF).evil());
-		assertFalse(template(races, ELF).evil());
+		assertTrue(template(templates, EVIL).evil());
+		assertFalse(template(templates, MOUNTAIN).evil());
+		assertFalse(template(templates, FOREST).evil());
 	}
 
 	/**
@@ -169,60 +189,90 @@ class CivTemplateTest {
 	 */
 	@Test
 	void theRosterKeepsTheOrderTheFileWroteItIn(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people("[\"dwarfcraft:zealot\", \"dwarfcraft:archon\", "
+		write(pack, "forest.json", template("[\"dwarfcraft:zealot\", \"dwarfcraft:archon\", "
 				+ "\"dwarfcraft:bard\"]"));
 
 		assertEquals(List.of(id("zealot"), id("archon"), id("bard")),
-				template(ShippedRaces.load(List.of(pack)), ELF).positions());
+				template(ShippedCivTemplates.load(List.of(pack)), FOREST).positions());
 	}
 
 	@Test
 	void anOfficeListedTwiceIsRefused(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people("[\"dwarfcraft:archon\", \"dwarfcraft:archon\"]"));
+		write(pack, "forest.json", template("[\"dwarfcraft:archon\", \"dwarfcraft:archon\"]"));
 
-		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
 	}
 
 	@Test
 	void aRosterWithNoOfficesIsRefused(@TempDir Path pack) throws IOException {
 		// A civilization seats a ruler at founding and is never headless (§S3.1). An empty roster
 		// would present as a founding that throws, or worse, as a civ with nobody in charge.
-		write(pack, "elf.json", people("[]"));
+		write(pack, "forest.json", template("[]"));
 
-		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
+	}
+
+	/**
+	 * T2.4b: the race list is the pool's membership, so a template naming nobody is a block no
+	 * placement can ever reach — refused where it enters, rather than found as a template that
+	 * contributes no entry and quietly lowers the world's civilization count.
+	 */
+	@Test
+	void aTemplateNamingNoRacesIsRefused(@TempDir Path pack) throws IOException {
+		write(pack, "forest.json", template(null, null, null, null, null, "[]"));
+
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
+	}
+
+	@Test
+	void aRaceListedTwiceIsRefused(@TempDir Path pack) throws IOException {
+		// One people dealt twice by one template is two entries against one quota, which is the
+		// quota being outrun by the pool it bounds.
+		write(pack, "forest.json", template(null, null, null, null, null,
+				"[\"dwarfcraft:elf\", \"dwarfcraft:elf\"]"));
+
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
+	}
+
+	/** A template file with no race list at all is a codec failure, not an empty-by-default one. */
+	@Test
+	void aTemplateWithNoRaceFieldIsRefused(@TempDir Path pack) throws IOException {
+		write(pack, "forest.json", template(null).replaceAll(
+				"\"races\": \\[\"dwarfcraft:elf\"\\], ", ""));
+
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
 	}
 
 	/** The ethics registry's posture, kept here: a malformed token fails the reload, named. */
 	@Test
 	void aMalformedStanceTokenFailsTheReloadAndNamesTheFile(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, "\"dwarfcraft:theft\": \"Not A Stance\"", null));
+		write(pack, "forest.json", template(null, "\"dwarfcraft:theft\": \"Not A Stance\"", null));
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
-				() -> ShippedRaces.load(List.of(pack)));
+				() -> ShippedCivTemplates.load(List.of(pack)));
 
-		assertTrue(refused.getMessage().contains("elf.json"),
+		assertTrue(refused.getMessage().contains("forest.json"),
 				() -> "the failure does not name the file to fix: " + refused.getMessage());
 	}
 
 	@Test
 	void aMalformedTriggerTokenFailsTheReload(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, "\"THEFT\": \"dwarfcraft:acceptable\"", null));
+		write(pack, "forest.json", template(null, "\"THEFT\": \"dwarfcraft:acceptable\"", null));
 
-		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
 	}
 
 	/**
 	 * A stance no pack declares is caught at the dereference rather than at load: the two loaders
-	 * have no ordering between them, so the race table cannot resolve against ethics at load. What
-	 * matters is that it fails somewhere, loudly, naming the reference.
+	 * have no ordering between them, so the template table cannot resolve against ethics at load.
+	 * What matters is that it fails somewhere, loudly, naming the reference.
 	 */
 	@Test
 	void aStanceNoPackDeclaresFailsAtTheDereference(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, "\"dwarfcraft:theft\": \"dwarfcraft:mild_tutting\"",
+		write(pack, "forest.json", template(null, "\"dwarfcraft:theft\": \"dwarfcraft:mild_tutting\"",
 				null));
 
-		Races races = ShippedRaces.load(List.of(pack));
-		EthicBlock block = template(races, ELF).ethics();
+		EthicBlock block = template(ShippedCivTemplates.load(List.of(pack)), FOREST).ethics();
 		Ethics ethics = ShippedRegistries.ethics();
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
@@ -234,20 +284,21 @@ class CivTemplateTest {
 	/** A block short of a trigger is caught at the same point, by §E3's completeness rule. */
 	@Test
 	void aBlockMissingATriggerFailsAtTheDereference(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, null, "\"dwarfcraft:theft\": \"dwarfcraft:acceptable\""));
+		write(pack, "forest.json", template(null, null,
+				"\"dwarfcraft:theft\": \"dwarfcraft:acceptable\""));
 
-		EthicBlock block = template(ShippedRaces.load(List.of(pack)), ELF).ethics();
+		EthicBlock block = template(ShippedCivTemplates.load(List.of(pack)), FOREST).ethics();
 		Ethics ethics = ShippedRegistries.ethics();
 
 		assertThrows(IllegalArgumentException.class, () -> block.layer(ethics));
 	}
 
 	@Test
-	void aTypoInTheCivBlockFailsTheReload(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, null, null, "\"positons\": []"));
+	void aTypoInTheTemplateFailsTheReload(@TempDir Path pack) throws IOException {
+		write(pack, "forest.json", template(null, null, null, "\"positons\": []"));
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
-				() -> ShippedRaces.load(List.of(pack)));
+				() -> ShippedCivTemplates.load(List.of(pack)));
 
 		assertTrue(refused.getMessage().contains("positons"), refused.getMessage());
 	}
@@ -263,25 +314,39 @@ class CivTemplateTest {
 	@Test
 	void neitherATierNorAnEthicOverrideIsAcceptedAnywhere(@TempDir Path pack) throws IOException {
 		for (String field : List.of("\"tier\": 1", "\"ethics_override\": {}")) {
-			write(pack, "elf.json", people(null, null, null, field));
+			write(pack, "forest.json", template(null, null, null, field));
 
-			assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)),
-					() -> "a race file declaring " + field + " loaded anyway");
+			assertThrows(IllegalStateException.class,
+					() -> ShippedCivTemplates.load(List.of(pack)),
+					() -> "a template file declaring " + field + " loaded anyway");
 		}
+	}
+
+	/**
+	 * <b>A language field is refused too, and for a reason of its own</b> (T2.4b). The tongue a civ's
+	 * names are composed in is {@link Race#language} — the people that founded it — and one template
+	 * can be founded by several peoples, so a token here would be one answer to a question with
+	 * several correct ones, quietly overriding all of them.
+	 */
+	@Test
+	void aTemplateMayNotDeclareALanguage(@TempDir Path pack) throws IOException {
+		write(pack, "forest.json", template(null, null, null, "\"language\": \"dwarfcraft:elvish\""));
+
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
 	}
 
 	/**
 	 * The one field whose typo would otherwise be silent, the same reading a trait's {@code mixing}
 	 * gets: a misspelled {@code range} leaves the value a racial constant, which reads as a world
-	 * where every civ of a people happens to agree.
+	 * where every civ of a template happens to agree.
 	 */
 	@Test
 	void aTypoInsideAValueDeclarationFailsTheReload(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, null, null, null,
+		write(pack, "forest.json", template(null, null, null, null,
 				"\"dwarfcraft:law\": {\"base\": 10, \"rnage\": {\"min\": 0, \"max\": 20}}"));
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
-				() -> ShippedRaces.load(List.of(pack)));
+				() -> ShippedCivTemplates.load(List.of(pack)));
 
 		assertTrue(refused.getMessage().contains("rnage"), refused.getMessage());
 		assertTrue(refused.getMessage().contains("law"), refused.getMessage());
@@ -289,10 +354,10 @@ class CivTemplateTest {
 
 	@Test
 	void aTypoInsideARangeFailsTheReload(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", people(null, null, null, null,
+		write(pack, "forest.json", template(null, null, null, null,
 				"\"dwarfcraft:law\": {\"base\": 10, \"range\": {\"min\": 0, \"mx\": 20}}"));
 
-		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
+		assertThrows(IllegalStateException.class, () -> ShippedCivTemplates.load(List.of(pack)));
 	}
 
 	@Test
@@ -324,74 +389,67 @@ class CivTemplateTest {
 	}
 
 	@Test
-	void aBeastMayNotDeclareACivilization(@TempDir Path pack) throws IOException {
-		// A dragon has no offices. The block would be data no path can reach, which is the state
-		// this entry refused to ship on purpose.
-		write(pack, "wyrm.json", people(null).replace("\"language\"", "\"wild\": true, \"language\""));
+	void aPackMayAddATemplateWithoutTouchingJava(@TempDir Path pack) throws IOException {
+		// Nothing in Java names the kobolds, and nothing was touched for this test to found them.
+		write(pack, "kobold_kingdom.json", template(null).replace("dwarfcraft:elf",
+				"dwarfcraft:kobold"));
 
-		IllegalStateException refused = assertThrows(IllegalStateException.class,
-				() -> ShippedRaces.load(List.of(pack)));
+		CivTemplate kobolds = template(ShippedCivTemplates.load(List.of(pack)),
+				id("kobold_kingdom"));
 
-		assertTrue(refused.getMessage().contains("wyrm.json"), refused.getMessage());
+		assertEquals(id("forest_retreat"), kobolds.defaultSiteType());
+		assertEquals(List.of(id("archon")), kobolds.positions());
+		assertEquals(List.of(id("kobold")), kobolds.races());
+		assertFalse(kobolds.evil());
 	}
 
-	@Test
-	void aPackMayAddAPeopleThatFoundsCivilizationsWithoutTouchingJava(@TempDir Path pack)
-			throws IOException {
-		// Nothing in Java names kobold, and nothing was touched for this test to found one.
-		write(pack, "kobold.json", people(null));
-
-		CivTemplate kobold = template(ShippedRaces.load(List.of(pack)), id("kobold"));
-
-		assertEquals(id("forest_retreat"), kobold.defaultSiteType());
-		assertEquals(List.of(id("archon")), kobold.positions());
-		assertFalse(kobold.evil());
-	}
-
-	private static CivTemplate template(Races races, Identifier people) {
-		return races.get(people).orElseThrow(() -> new AssertionError("no " + people + " loaded"))
-				.civilization().orElseThrow(() -> new AssertionError(people + " founds nothing"));
+	private static CivTemplate template(CivTemplates templates, Identifier id) {
+		return templates.get(id).orElseThrow(() -> new AssertionError("no " + id + " loaded"));
 	}
 
 	private static Identifier stance(CivTemplate template, String trigger) {
 		return template.ethics().stance(id(trigger)).orElseThrow();
 	}
 
-	/** A people whose civ block is well-formed and minimal, with {@code positions} replaced. */
-	private static String people(String positions) {
-		return people(positions, null, null, null, null);
+	/** A well-formed template with {@code positions} replaced. */
+	private static String template(String positions) {
+		return template(positions, null, null, null, null, null);
 	}
 
-	private static String people(String positions, String ethic, String onlyEthic) {
-		return people(positions, ethic, onlyEthic, null, null);
+	private static String template(String positions, String ethic, String onlyEthic) {
+		return template(positions, ethic, onlyEthic, null, null, null);
 	}
 
-	private static String people(String positions, String ethic, String onlyEthic, String extra) {
-		return people(positions, ethic, onlyEthic, extra, null);
+	private static String template(String positions, String ethic, String onlyEthic, String extra) {
+		return template(positions, ethic, onlyEthic, extra, null, null);
+	}
+
+	private static String template(String positions, String ethic, String onlyEthic, String extra,
+			String value) {
+		return template(positions, ethic, onlyEthic, extra, value, null);
 	}
 
 	/**
-	 * A well-formed people that founds civilizations. The ethics block is whatever {@code onlyEthic}
-	 * says, or the shipped triggers with one row optionally replaced by {@code ethic}; {@code extra}
-	 * is a raw field pasted into the civ block, for the cases that are about a key nobody accepts.
+	 * A well-formed civ template. The ethics block is whatever {@code onlyEthic} says, or one row
+	 * optionally replaced by {@code ethic}; {@code extra} is a raw field pasted in, for the cases
+	 * that are about a key nobody accepts.
 	 */
-	private static String people(String positions, String ethic, String onlyEthic, String extra,
-			String value) {
+	private static String template(String positions, String ethic, String onlyEthic, String extra,
+			String value, String races) {
 		String ethics = onlyEthic != null ? onlyEthic
 				: ethic != null ? ethic + ", \"dwarfcraft:treason\": \"dwarfcraft:unthinkable\""
 				: "\"dwarfcraft:theft\": \"dwarfcraft:acceptable\"";
 
-		return "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, \"max\": 170}, "
-				+ "\"adult_age\": 12, \"civilization\": {"
-				+ "\"default_site_type\": \"dwarfcraft:forest_retreat\", "
+		return "{\"default_site_type\": \"dwarfcraft:forest_retreat\", "
+				+ "\"races\": " + (races == null ? "[\"dwarfcraft:elf\"]" : races) + ", "
 				+ "\"positions\": " + (positions == null ? "[\"dwarfcraft:archon\"]" : positions) + ", "
 				+ "\"ethics\": {" + ethics + "}, "
 				+ "\"values\": {" + (value == null ? "\"dwarfcraft:law\": {\"base\": 10}" : value) + "}"
-				+ (extra == null ? "" : ", " + extra) + "}}";
+				+ (extra == null ? "" : ", " + extra) + "}";
 	}
 
 	private static void write(Path pack, String file, String json) throws IOException {
-		Path directory = pack.resolve("data/dwarfcraft/dwarfcraft/race");
+		Path directory = pack.resolve("data/dwarfcraft/dwarfcraft/civ_template");
 		Files.createDirectories(directory);
 		Files.writeString(directory.resolve(file), json);
 	}

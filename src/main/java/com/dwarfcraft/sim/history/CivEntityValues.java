@@ -2,7 +2,7 @@ package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.EntityId;
-import com.dwarfcraft.sim.race.Races;
+import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.value.EntityValues;
 import com.dwarfcraft.sim.value.ValueProfile;
 import com.dwarfcraft.sim.value.Values;
@@ -19,18 +19,18 @@ import java.util.Optional;
  * work of teaching the resolver about it should surface. A default arm returning empty would instead
  * give every member of that religion the values of nobody, correctly typed and quietly wrong.
  *
- * <p>Holds the history, the value table and the race table, all of which the caller already has, and
- * derives per call: a civilization's block is a function of its id (§S3.1.2), so there is nothing
+ * <p>Holds the history, the value table and the template table, all of which the caller already has,
+ * and derives per call: a civilization's block is a function of its id (§S3.1.2), so there is nothing
  * here worth keeping and something to lose by keeping it — see
- * {@link com.dwarfcraft.sim.value.ValueChains}. A civ the world has lost, or whose people the pack
+ * {@link com.dwarfcraft.sim.value.ValueChains}. A civ the world has lost, or whose template the pack
  * has dropped, resolves to nothing rather than failing (§S3.6.3).
  */
-public record CivEntityValues(WorldHistory history, Values values, Races races)
+public record CivEntityValues(WorldHistory history, Values values, CivTemplates templates)
 		implements EntityValues {
 	public CivEntityValues {
 		Objects.requireNonNull(history, "history");
 		Objects.requireNonNull(values, "values");
-		Objects.requireNonNull(races, "races");
+		Objects.requireNonNull(templates, "templates");
 	}
 
 	@Override
@@ -38,7 +38,7 @@ public record CivEntityValues(WorldHistory history, Values values, Races races)
 		Objects.requireNonNull(entity, "entity");
 
 		return switch (entity) {
-			case CivId civ -> history.civilization(civ).map(found -> found.values(values, races));
+			case CivId civ -> history.civilization(civ).map(found -> found.values(values, templates));
 		};
 	}
 }

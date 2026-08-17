@@ -706,6 +706,103 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a template names its races, not the other way round
+
+T2.4b. `Race -> Optional<CivTemplate>` is deleted and replaced by `CivTemplate -> [Race]`,
+which is the relation DF's raws actually describe: an entity template names a list of
+creature tokens, and one creature can appear under more than one template. The three shipped
+blocks move out of the race files into a table of their own. Suite: the same eight standing
+`fail(...)` markers, sixteen new tests, nothing else moved.
+
+**The old shape was not wrong about the data — it was wrong about the relation, and the data
+agreed with it anyway.** Every people we ship has exactly one template, so a field on `Race`
+answered every question correctly and would have kept doing so right up until a template
+named two peoples. That is agreement-under-current-data, which this project has now recorded
+as a defect three times, and it was cheaper to fix before T2.5's loop existed than after.
+
+### Added
+
+- **`CivTemplate.races`** — the peoples a civilization of this template can be founded by, as
+  ids resolved at use. Non-empty and distinct, both refused at the codec: a template naming
+  nobody contributes no entry to the pool and is a block no path can read, and a people named
+  twice is two entries against one quota.
+- **`CivTemplates` + `CivTemplateLoader`** (`sim.race`) — `data/<ns>/dwarfcraft/civ_template/`,
+  the id from the filename as everywhere else. A table beside `Races` rather than a field
+  inside one, because neither derives from the other.
+  - **An empty table is legal here and refused in `RaceLoader`**, which is the one place the
+    two loaders differ. A pack with no races is a world nobody can live in; a pack with no
+    templates is a world whose peoples found nothing, and §S3.2.4 already owns that outcome
+    with a stall detector and a player-facing toggle. Refusing it at load would take the
+    decision away from the loop that has it. Logged, because a shortfall with no cause
+    attached is the failure this project has recorded twice.
+- **`Race.breeds()`** — derived, not declared: `SexOdds` is weights and a zero on one side
+  removes that sex outright, so a people with no males is already a people whose line ends.
+  A `breeds` flag beside the distribution would be two records of one fact, with a set-flag/
+  zero-weight pair nobody chose the meaning of.
+
+### Changed
+
+- **`PlacementPool` is a pool of `(template, people)` pairs.** The relation flattened: a
+  template naming fourteen creature tokens contributes fourteen entries, every one of them
+  holding the *same* template instance — so T2.4's `IdentityHashMap` and T1.2's `assertSame`
+  are already correct for this and did not change. `draw` returns a `Placement`.
+  - **The deal moved from `draw` to `refill`.** A cycle is shuffled once when it is built
+    (Fisher-Yates against the world's `RandomSource`, never `Collections.shuffle`), and
+    `draw()` takes the front and consumes nothing from the stream. `refill` takes the source;
+    `draw` no longer takes one.
+  - `templates()` is the distinct templates behind the pairs, and it is what
+    `CivilizationCount.MAX` is now read off — one quota each. `candidates()` is the pairs,
+    which is what `FLOOR` is read off. At three shipped templates naming one people apiece
+    the two counts agree; they are not the same question, and the suite asks each of its own.
+- **The eligibility filter is DF's, in DF's order, and the order is the whole entry.** A race
+  is admitted if it breeds, and only a race that does not falls through to a lifespan test
+  that rejects a band of one age or less. Written the other way round — "the band is wider
+  than one" — it reads as the same filter and is not: our goblins declare no `MAXAGE` at all
+  (T1.1b), so a lifespan-first filter drops the evil people outright, the world quietly stops
+  being able to found one of its three templates, and the census reports the shortfall with
+  no cause attached to it. The second arm is unreachable for everything shipped and is built
+  anyway, because it is the arm that says what the first one means.
+- **`Civilization` carries a template id beside its race id.** Forced, not incidental: the
+  template stopped being derivable from the people the moment one people could sit under two
+  templates, so a civ minted from a `Placement` has to store both halves of the pair.
+  `template(CivTemplates)` replaces `template(Races)`; the race field stays and is still what
+  the tongue of its members' names is resolved through.
+- The value and range field whitelists moved from `RaceLoader` to `CivTemplateLoader` with
+  the block they guard.
+
+### Removed
+
+- **`Race.civilization`**, and with it the wild-race check that lived in `Race`'s constructor.
+  A beast founding nothing is now checked where both tables are in hand — `PlacementPool.of`
+  throws on a template naming a wild race — because the two loaders are separate listeners
+  with no ordering between them and neither can see the other at load. A template naming a
+  race no pack ships is logged and skipped instead: a dangling id is a legal degrading state
+  (§S3.6.3), a live contradiction is not.
+
+### Notes
+
+- **`WorldHistoryData.DATA_VERSION` does not move, and the reasoning has an expiry date.**
+  `Civilization`'s new `template` field is required by the codec with no migration path,
+  which is only defensible because nothing in main mints a civilization yet — the placement
+  loop is T2.5 — so every history on disk holds an empty civilization list and parses under
+  the new codec exactly as it did under the old one. That condition is written into
+  `Civilization.founded`'s javadoc rather than left in this file. **The first build that can
+  write a civ is the last moment it holds.**
+- **The shipped templates are `mountain`, `forest` and `evil`** — DF's own entity ids, not the
+  race names, so that a template naming two peoples later does not read as one of them
+  wearing the other's name. Each names one race for now, and the `evil` flag stays a field
+  with no consumer.
+- **A template may not declare a `language`, and the whitelist refuses one by name.** The
+  tongue is `Race.language` and always was; now that one template can be founded by several
+  peoples, a token here would be one answer to a question with several correct ones, quietly
+  overriding all of them.
+- **`DwarfCraft-S3-Civilizations.md` §2.2 and §3 still describe the old shape** — "a cycle
+  deals each people that declares a block once", "a template, drawn from the pool, stored by
+  reference". The code and the design document disagree on this point until those two are
+  amended, which is the drift the top of this file names as the expected failure mode.
+
+---
+
 ## [Unreleased] — Civilizations: a template spends its quota and leaves the pool
 
 T2.4. A per-template placement quota (§S3.2.2), at DF's raws value of 100, against a dial
