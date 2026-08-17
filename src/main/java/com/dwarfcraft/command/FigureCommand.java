@@ -9,6 +9,8 @@ import com.dwarfcraft.sim.figure.FigureView;
 import com.dwarfcraft.sim.figure.RelationLedgerStorage;
 import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.figure.Tombstone;
+import com.dwarfcraft.sim.history.Incumbency;
+import com.dwarfcraft.sim.history.WorldHistoryStorage;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.EnglishRenderer;
@@ -25,6 +27,7 @@ import com.dwarfcraft.sim.region.RegionStateData;
 import com.dwarfcraft.sim.region.RegionStateStorage;
 import com.dwarfcraft.sim.region.RegionStorage;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
+import com.dwarfcraft.sim.time.WorldAgeStorage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -93,7 +96,7 @@ final class FigureCommand {
 		lines.add(id.display());
 		lines.add("  record: " + record(view));
 		lines.add("  origin: " + origin(source.getLevel(), id));
-		lines.addAll(known(server, ledger, view));
+		lines.addAll(known(server, ledger, view, WorldAgeStorage.currentYear(source.getLevel())));
 
 		DwarfCraftCommand.send(source, lines);
 		return Command.SINGLE_SUCCESS;
@@ -152,7 +155,7 @@ final class FigureCommand {
 
 	/** The report proper: the view's own fields, then the ones only a full record carries. */
 	private static List<String> known(MinecraftServer server, FigureLedger ledger,
-			Optional<FigureView> view) {
+			Optional<FigureView> view, int year) {
 		if (view.isEmpty()) {
 			return List.of("  Nothing else is known. Resolution succeeded and returned an absence, "
 					+ "which is what §S2.3 promises for an id nothing has recorded — not an error, "
@@ -176,6 +179,10 @@ final class FigureCommand {
 			case Figure full -> fullRecord(server, ledger, full);
 			case Tombstone stub -> stubRecord(stub);
 		});
+
+		// Outside the branch for the same reason descent is: an office is held between a figure and a
+		// civilization, so stripping the record does not vacate the seat (§S2.3, §S3.2).
+		lines.addAll(offices(server, figure.id(), year));
 
 		// Outside the branch, because descent is not on either shape. It is a link, so a stripped
 		// figure keeps every one of their parents and children — losing a record is not losing a
@@ -205,6 +212,30 @@ final class FigureCommand {
 			for (Identifier deed : figure.deeds().kinds()) {
 				lines.add("    " + deed + " ×" + figure.deeds().count(deed));
 			}
+		}
+
+		return lines;
+	}
+
+	/**
+	 * Which offices of which civilization they hold this year (§S3.2), which for a founding ruler is
+	 * the law-making one their template declared last (§S3.1).
+	 *
+	 * <p>Asked by year like every other question of world history (§A8.2), so an admin inspecting a
+	 * long-dead king is told the seat is not theirs now rather than being shown a seat they held four
+	 * centuries ago as though they still sat in it.
+	 */
+	private static List<String> offices(MinecraftServer server, FigureId id, int year) {
+		List<String> lines = new ArrayList<>();
+
+		for (Incumbency office : WorldHistoryStorage.history(server).officesHeldBy(id, year)) {
+			lines.add("  office: " + office.position() + " of " + office.civ().display()
+					+ ", held since year " + office.span().from() + ", link strength "
+					+ office.strength());
+		}
+
+		if (lines.isEmpty()) {
+			lines.add("  office: none held in year " + year);
 		}
 
 		return lines;

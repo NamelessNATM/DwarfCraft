@@ -90,6 +90,11 @@ public class WorldHistoryData extends SavedData {
 			}
 
 			@Override
+			public void record(Incumbency incumbency) {
+				update(history().with(incumbency));
+			}
+
+			@Override
 			public void record(War war) {
 				update(history().with(war));
 			}

@@ -172,8 +172,9 @@ public final class CivFounding {
 	}
 
 	/**
-	 * Writes an accepted attempt down: the civilizations and their reigns into world history, their
-	 * rulers into the figure ledger, and those rulers onto the actor roster.
+	 * Writes an accepted attempt down: the civilizations, their reigns and the one office each of them
+	 * has filled into world history, their rulers into the figure ledger, and those rulers onto the
+	 * actor roster.
 	 *
 	 * <p>Server thread only, and idempotent: every id is derived from the world seed and a civilization
 	 * ordinal, and all three stores replace by id, so a founding that was interrupted and restarted
@@ -202,6 +203,7 @@ public final class CivFounding {
 			ledger.mint(founding.minting());
 			chronicle.record(founding.civilization());
 			chronicle.record(founding.reign());
+			chronicle.record(founding.office());
 			actors.assign(founding.ruler().id(), ActorCategories.CIV_ACTOR, FOUNDING_YEAR);
 		}
 

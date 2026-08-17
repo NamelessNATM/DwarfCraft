@@ -54,10 +54,18 @@ import java.util.Set;
  *
  * <h2>Roster order is load-bearing</h2>
  *
- * <p>{@link #positions} is a list and is <b>not sorted</b>. A civilization's first ruler is chosen
- * by scanning the roster backwards, so which law-making office is filled at founding is registry
- * order rather than precedence. Reordering a roster looks cosmetic and changes who rules; the list
- * therefore keeps the order the file wrote it in, all the way through the codec.
+ * <p><b>{@link #positions} is a list, is not sorted, and its order decides who rules.</b> A
+ * civilization's first ruler is seated in the office {@link #lawMakingOffice()} returns, which is
+ * the backwards scan §S3.1 asks for — so which office is filled at founding is declaration order
+ * rather than precedence. <b>Reordering a roster looks cosmetic and changes who rules a whole
+ * world.</b> The list therefore keeps the order the file wrote it in, all the way through the
+ * codec: {@link List#copyOf} preserves it, the codec is a plain list codec, and nothing anywhere
+ * sorts it.
+ *
+ * <p>This is the registry, in the sense that matters: an office exists because a roster names it,
+ * and there is no other table of positions to be the authority instead. The shipped rosters
+ * therefore declare their law-making office <b>last</b> — {@code monarch}, {@code druid},
+ * {@code demon} — and a pack that declares one first has written a world its hammerer rules.
  *
  * <p>Offices, never incumbents. Every seat but the ruler's starts vacant and is filled by the claim
  * work-list at runtime — offices-at-creation and claims-at-runtime are two halves of one mechanism
@@ -111,6 +119,31 @@ public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock 
 		requireDistinct(positions, "office", "a roster is offices, and one office is one seat");
 		requireDistinct(races, "race", "a template deals each of its peoples one entry per cycle, "
 				+ "and a people listed twice would be dealt twice against one quota");
+	}
+
+	/**
+	 * The office a civilization of this template seats its first ruler in (§S3.1): the roster scanned
+	 * backwards, which is the last office declared.
+	 *
+	 * <p><b>Backwards, and the direction is the whole mechanism.</b> DF scans an entity's positions
+	 * from the end and takes the first one carrying the law-making responsibility, so a raws file
+	 * that declares its throne after its lesser offices — which every shipped DF entity does — seats
+	 * the throne. We have no responsibility table and no position definitions at all: an office is an
+	 * id a roster names, and nothing anywhere can be asked whether it makes laws. So every office on
+	 * a roster is a candidate, the scan terminates on the first entry it reads, and the law-making
+	 * office is <em>defined</em> as the last one declared.
+	 *
+	 * <p>That is a weaker statement than DF's and it is deliberately not papered over. A predicate
+	 * that returned true for everything would be a filtered scan wearing a table's clothes, and would
+	 * read as though the responsibility data were present. When positions gain definitions this
+	 * becomes a filtered backwards scan and the shipped rosters keep their answers unchanged, because
+	 * their law-making office is already the last entry.
+	 *
+	 * <p>Total, never optional: an empty roster is refused at construction, because a civilization is
+	 * never headless and a template with nobody to seat could not found one.
+	 */
+	public Identifier lawMakingOffice() {
+		return positions.getLast();
 	}
 
 	/** A template whose civilizations are not the evil kind: everything but the goblins. */

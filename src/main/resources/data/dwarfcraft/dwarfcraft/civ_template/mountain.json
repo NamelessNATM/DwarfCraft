@@ -4,11 +4,11 @@
     "dwarfcraft:dwarf"
   ],
   "positions": [
-    "dwarfcraft:monarch",
     "dwarfcraft:general",
     "dwarfcraft:diplomat",
     "dwarfcraft:broker",
-    "dwarfcraft:hammerer"
+    "dwarfcraft:hammerer",
+    "dwarfcraft:monarch"
   ],
   "ethics": {
     "dwarfcraft:assault": "dwarfcraft:punish_serious",

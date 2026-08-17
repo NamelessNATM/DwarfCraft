@@ -35,6 +35,13 @@ public interface Chronicle {
 	 */
 	void record(Reign reign);
 
+	/**
+	 * Records {@code incumbency}, replacing the same holder's tenure of the same office — the same
+	 * shape as a reign, and for the same reason: leaving an office updates the record that says the
+	 * holder took it.
+	 */
+	void record(Incumbency incumbency);
+
 	/** Records {@code war}, replacing any record under the same id. */
 	void record(War war);
 
@@ -77,6 +84,11 @@ public interface Chronicle {
 			}
 
 			@Override
+			public void record(Incumbency incumbency) {
+				history = history.with(incumbency);
+			}
+
+			@Override
 			public void record(War war) {
 				history = history.with(war);
 			}
@@ -106,6 +118,12 @@ public interface Chronicle {
 		@Override
 		public void record(Reign reign) {
 			throw refuse("reign of " + reign.ruler().display() + " over " + reign.civ().display());
+		}
+
+		@Override
+		public void record(Incumbency incumbency) {
+			throw refuse(incumbency.holder().display() + " in " + incumbency.position() + " of "
+					+ incumbency.civ().display());
 		}
 
 		@Override

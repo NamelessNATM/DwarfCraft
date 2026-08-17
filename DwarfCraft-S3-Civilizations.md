@@ -379,7 +379,7 @@ become ready, and undo what that loop had already set up.
 
 ---
 
-## 3. What a civilization gets at founding — **built (T3.1), four of six steps**
+## 3. What a civilization gets at founding — **built (T3.1, T3.2), five of six steps**
 
 Every founding civ, in order, all before year 1's first history stage:
 
@@ -391,7 +391,8 @@ Every founding civ, in order, all before year 1's first history stage:
    tier has (3.0a). — built. **The `SiteGovernment` of section 5 is not deferred
    but out of reach**, and the seat is a divergence with its own argument (§8)
 5. **Territory**, stamped (section 4). — **deferred**
-6. **A ruler**, seated (section 3.1). — built
+6. **A ruler**, seated in an office (section 3.1). — built. The backwards scan
+   landed in T3.2 with the assignment store it was waiting for
 
 `CivFounder` is the mint and `CivFounding` is the wiring; both founding paths —
 the loading screen and `/dwarfcraft pregen` — go through the second, so they
@@ -448,13 +449,25 @@ radius is a measurement in our units rather than DF's 16 world tiles, and that
 measurement has not been taken. Three empty stores and a guessed radius would be
 the shape of the system without the system.
 
-**Deferred: which office the ruler holds (3.1).** The backwards scan is not
-written, deliberately. `Reign` records who ruled and when; 3.2's position
-*assignments* — the store that would say which seat they hold — is deferred with
-the claim work-list, so there is nowhere to write the scan's answer. A scan whose
-result is discarded is worse than an absent one, because it looks like the
-mechanism is there. `CivTemplate` already carries the note that roster order is
-load-bearing.
+**Built, and it was the store that was missing (T3.2): which office the ruler
+holds (3.1).** T3.1 held the backwards scan back because there was nowhere to
+write its answer, and the fix was to write the missing half rather than the scan.
+`Incumbency` is 3.2's position assignment — one office of one civilization, its
+holder, the link strength and a span — and a founding writes exactly one of them
+per civ. `Reign` is untouched and still says who led the civilization; the
+incumbency says which office they led it from, and the two diverge the moment a
+seat fills that is not the throne.
+
+**What the scan cannot say, stated rather than papered over.** DF takes the last
+position carrying the law-making responsibility. We have no position definitions
+at all — an office is an id a roster names — so no office can be asked whether it
+makes laws, every entry is a candidate, and the scan terminates on the first one
+it reads. *The law-making office is therefore defined as the last one declared.*
+A predicate returning true for everything would have been a filtered scan wearing
+a table's clothes. The shipped rosters were reordered to put their throne last —
+`monarch`, `druid`, `demon` — and a test pins those three by name, because
+without it moving `monarch` up a line is a diff that looks like tidying and a
+world its hammerer rules.
 
 ### 3.0b What wiring the re-roll to a real placement found
 
@@ -483,7 +496,7 @@ it**. It becomes reachable the moment placement gains an eligibility test a
 different draw could pass — which is what a site-type table with terrain
 preferences would give it. Nothing was invented here to make it fire.
 
-### 3.1 There is a ruler from day one, and it bypasses the position latch
+### 3.1 There is a ruler from day one, and it bypasses the position latch — **built (T3.1, T3.2)**
 
 A real named figure holding the law-making office at link strength 100,
 registered as a civ actor, cull-immune, profession reset.
@@ -494,14 +507,30 @@ So a civilization is never headless, and the bootstrapping problem that would
 otherwise exist does not.
 
 The incumbent is chosen by scanning the position roster **backwards**, so which
-law-making position fills is registry order rather than precedence. Copy it, and
-**note at the registry that its ordering is load-bearing** — otherwise a
-reordering that looks cosmetic changes who rules.
+law-making position fills is registry order rather than precedence. Copied, and
+**the note is at the registry** — `CivTemplate.positions`, which is the registry
+in the only sense that exists here, since an office is an id a roster names and
+no other table of positions is the authority instead. Otherwise a reordering that
+looks cosmetic changes who rules.
 
-### 3.2 Offices exist; incumbents do not
+Cull-immunity is structural rather than a flag: the ruler is minted at world
+scale and never enters a region's scratch buffer, so §7.4's notability cut has no
+path to them. The profession reset is `UNEXPLAINED` — nobody claimed a role — and
+the civ-actor registration is a standing on the actor roster from year 1.
+
+### 3.2 Offices exist; incumbents do not — **the store built with T3.2**
 
 The derived-entity copy carries the position roster and never the assignments.
 Every seat starts vacant except the one seated in 3.1.
+
+`Incumbency` is that assignment store, and **a vacancy is the absence of a
+record** rather than a record holding nobody: an office with no incumbent is not
+a fact worth a row on an always-resident structure, and one row per office per
+civilization would be the storage of nothing. It also means a history written
+before the store existed reads as a world whose offices are all vacant — which is
+what it was — so the field is an absent list rather than a save version. One
+office held by two people in one year is refused where the record is built, on
+the same terms as two rulers at once (§A8.3).
 
 This closes a loop with Entry 9d: the `possible_claimable` work-list that
 actually drains is what fills them. Offices-without-incumbents at creation and a

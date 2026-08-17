@@ -706,6 +706,76 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the throne is the last line of the file
+
+T3.2. §S3.1's ruler, seated in an office. **Built, suite green** — 1,746 tests, the eight standing
+`fail(...)` markers unchanged and none of them new here.
+
+T3.1 minted the ruler and left one clause of §S3.1 unbuilt: *holding the law-making office at link
+strength 100*. It held the backwards scan back on purpose, because there was nowhere to write the
+answer and a scan whose result is discarded reads as a mechanism that is present. **The fix was to
+build the missing half rather than the scan** — §S3.2's assignment store — after which the scan is
+one line.
+
+**Registry order decides who rules, and the shipped data said the wrong thing.** DF scans an
+entity's positions from the end and takes the first carrying the law-making responsibility. We have
+no position definitions at all — an office is an id a roster names — so nothing can be asked whether
+it makes laws, every entry is a candidate, and the scan stops on the first one it reads. *The
+law-making office is therefore defined as the last one declared*, and all three shipped rosters
+declared their throne **first**: a backwards scan over them would have crowned the hammerer, the
+diplomat and the snatcher. The rosters were reordered, and a test pins the three thrones by name so
+that moving `monarch` up a line fails loudly instead of shipping a world its hammerer rules.
+
+A predicate returning true for every office was rejected: it would have been a filtered scan wearing
+a table's clothes, and would have read as though the responsibility data were present.
+
+### Added
+
+- **`Incumbency`** — §S3.2's position assignment. One office of one civilization, its holder, the
+  link strength and a span. A founding writes exactly one per civ, at strength 100.
+- **`CivTemplate.lawMakingOffice()`** — the backwards scan, with what it cannot say written at it
+  rather than around it. Total, never optional: an empty roster is already refused at construction,
+  because a civilization is never headless.
+- **`WorldHistory.holderOf` / `officesOf` / `officesHeldBy`** — all three take the year, like every
+  other query on the type (§A8.2). `DatedWorldStateTest`'s reflection guard caught the new record accessor on the
+  commit that added it, which is what it is for.
+- **`/dwarfcraft figure` prints the office** — which seat of which civilization, since when, at what
+  link strength, asked by year. The ruler is state a player is affected by, so it is inspectable
+  (§S3 legibility). Printed outside the full-record/tombstone branch for the reason descent is:
+  stripping a record does not vacate a seat.
+
+### Changed
+
+- **The three shipped rosters declare their throne last** — `monarch`, `druid`, `demon`. The order
+  in those files is now load-bearing data, and `CivTemplate` says so at the list.
+- **`CivFounder.Founding` carries four values, not three.** The office lands in a fourth store, and
+  `CivFounding.commit` writes it beside the reign.
+
+### Notes
+
+- **`Reign` is untouched, and the overlap with it is deliberate.** A reign answers *who led this
+  civilization*; an incumbency answers *who holds this office*. They coincide for one seat in year 1
+  and diverge as soon as the claim work-list fills a seat that is not the throne — those incumbencies
+  have no reign at all, because holding the brokership is not ruling. Deriving the general case from
+  the special one is the shape that was refused. Where they do coincide, `CivFounder` writes both
+  from one scan and one figure, so the founding pair cannot be written inconsistent.
+- **No save version.** A vacancy is the absence of a record (§S3.2), so a history written before the
+  store existed reads as a world whose offices are all vacant — which is what it was. There is no old
+  value to salvage and therefore no sentinel to invent; the field is an absent list. Tested both
+  ways: a seated world round-trips, and a pre-offices history still reads.
+- **Nothing reads the link strength**, and nothing should be given to read it to justify the field.
+  Its consumer is §D3.3's prestige score, whose other two inputs — office precedence and hero
+  reputation — do not exist here. It is stored rather than assumed because the succession and the
+  claim work-list will write links at other strengths against the same positions, and a constant
+  would have to become a field then.
+- **The Entry 9b/9c latch is not consulted, and the test says why rather than only that.** At year 1
+  a civilization's population is nobody, so *every* civ in the suite is one below any requirement a
+  position could state, and every one is still seated. The stronger statement is structural:
+  `CivFounding.place` takes tables, an extent and a stream, so no population source is in reach and
+  no requirement *can* be read — the same argument that makes the seam unable to write.
+
+---
+
 ## [Unreleased] — Civilizations: a seat is not a site, and §S3.5 is out of reach
 
 T3.1b. **Design only — no code changed, nothing built, no suite run.** T3.1 gave a civilization a

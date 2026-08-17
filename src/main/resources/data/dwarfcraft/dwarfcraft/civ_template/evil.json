@@ -5,10 +5,10 @@
     "dwarfcraft:goblin"
   ],
   "positions": [
-    "dwarfcraft:demon",
     "dwarfcraft:warlord",
     "dwarfcraft:lasher",
-    "dwarfcraft:snatcher"
+    "dwarfcraft:snatcher",
+    "dwarfcraft:demon"
   ],
   "ethics": {
     "dwarfcraft:assault": "dwarfcraft:acceptable",

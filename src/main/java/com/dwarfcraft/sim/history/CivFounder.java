@@ -16,6 +16,7 @@ import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ import java.util.Optional;
  *     a settlement, for the reason that class gives. <b>The site government is not minted</b> — see
  *     below.
  * <li><b>Territory</b>, stamped. <b>Deferred</b>, and see below.
- * <li><b>A ruler</b>, seated, and that is the whole of §S3.3.1 this build can express — see below.
+ * <li><b>A ruler</b>, seated in the office the backwards scan chose (§S3.1) — see below.
  * </ol>
  *
  * <h2>What is deferred, and why each is a task rather than a line</h2>
@@ -67,14 +68,6 @@ import java.util.Optional;
  * the seventeen hardcoded ones are not — and {@link com.dwarfcraft.sim.race.CivTemplate#defaultSiteType}
  * is an id no table resolves yet.
  *
- * <p><b>Which office the ruler holds (§S3.1).</b> The roster is scanned backwards so that registry
- * order rather than precedence decides which law-making position fills, and {@code CivTemplate}
- * already records that its ordering is load-bearing. What is missing is somewhere to write the
- * answer: {@link Reign} records who ruled and when, and §S3.2's position <em>assignments</em> — the
- * store that would say which seat they hold — is the half deferred with the claim work-list. The scan
- * is deliberately not written here, because a scan whose result is discarded is worse than an absent
- * one: it looks like the mechanism is present.
- *
  * <h2>The ruler</h2>
  *
  * <p>A real named figure, minted through {@link CivFounded} — a fourth door into the ledger — with
@@ -82,6 +75,19 @@ import java.util.Optional;
  * T1.5). Unconditional, and the placement contains no read of any population requirement: a
  * civilization is never headless, so the bootstrapping problem that latch would otherwise create does
  * not exist (§S3.1).
+ *
+ * <p><b>Which office they hold, which T3.1 left deferred (T3.2).</b> The roster is scanned backwards
+ * by {@link com.dwarfcraft.sim.race.CivTemplate#lawMakingOffice()}, so declaration order rather than
+ * precedence decides which office fills — and the answer now has somewhere to go, which is what the
+ * deferral was waiting for. {@link Incumbency} is §S3.2's position assignment: this writes the one
+ * that is filled at founding, at {@link Incumbency#MAXIMUM} link strength, and every other seat on
+ * the roster stays vacant by having no record at all.
+ *
+ * <p><b>Nothing here consults the position population requirement.</b> The latch Entries 9b and 9c
+ * resolved governs offices claimed later; there is no read of it on this path and there must not be
+ * one, because at year 1 a civilization has no population to satisfy it with. The seating is not
+ * routed through the claim work-list for the same reason: a claim is how a <em>living world</em>
+ * fills a vacancy, and there is no living world yet.
  *
  * <p><b>Cull-immunity is structural here rather than a flag.</b> §S3.3.1 asks for it because DF's
  * founding ruler would otherwise be eligible for its historical-figure cull; ours is minted at world
@@ -103,21 +109,25 @@ import java.util.Optional;
  */
 public final class CivFounder implements CivPlacement.Founder {
 	/**
-	 * What one completed civilization amounts to: the record, its first ruler, and the reign that
-	 * says so.
+	 * What one completed civilization amounts to: the record, its first ruler, the reign that says so,
+	 * and the office they hold it from.
 	 *
-	 * <p>Three values rather than one because they land in three stores, and none of them lands
-	 * anywhere until the attempt is accepted. {@link CivPlacement.Founder} can only hand back the
-	 * civilization, so the other two are collected here and read off {@link #founded()} afterwards.
+	 * <p>Four values rather than one because they land in four stores, and none of them lands anywhere
+	 * until the attempt is accepted. {@link CivPlacement.Founder} can only hand back the civilization,
+	 * so the rest are collected here and read off {@link #founded()} afterwards.
 	 *
 	 * @param ruler still a draft: minting is a write, and nothing an attempt does may outlive a
 	 *        rejected attempt (§S3.2.4)
+	 * @param office the one seat of this civilization that is not vacant (§S3.2), and the reign's
+	 *        other half — the reign says they led it, this says which office they led it from
 	 */
-	public record Founding(Civilization civilization, FigureDraft ruler, Reign reign) {
+	public record Founding(Civilization civilization, FigureDraft ruler, Reign reign,
+			Incumbency office) {
 		public Founding {
 			Objects.requireNonNull(civilization, "civilization");
 			Objects.requireNonNull(ruler, "ruler");
 			Objects.requireNonNull(reign, "reign");
+			Objects.requireNonNull(office, "office");
 		}
 
 		/** The mint door for this ruler. Package-private capability, handed to the ledger at commit. */
@@ -203,10 +213,14 @@ public final class CivFounder implements CivPlacement.Founder {
 			Civilization civilization = Civilization.founded(id, placement.template().id(),
 					people.id(), name, seat.get(), year);
 
-			// Step 6, and it is unconditional: a civilization is never headless (§S3.1).
+			// Step 6, and it is unconditional: a civilization is never headless (§S3.1). Nothing on
+			// this line reads a population, a requirement or a claim — see the class note.
 			FigureDraft ruler = ruler(id, people, ordinal, random);
+			Identifier office = placement.template().lawMakingOffice();
 
-			founded.add(new Founding(civilization, ruler, Reign.acceded(id, ruler.id(), year)));
+			founded.add(new Founding(civilization, ruler, Reign.acceded(id, ruler.id(), year),
+					Incumbency.seated(id, office, ruler.id(), year)));
+
 			return Optional.of(civilization);
 		}
 	}

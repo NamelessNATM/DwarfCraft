@@ -4,9 +4,9 @@
     "dwarfcraft:elf"
   ],
   "positions": [
-    "dwarfcraft:druid",
     "dwarfcraft:ranger_captain",
-    "dwarfcraft:diplomat"
+    "dwarfcraft:diplomat",
+    "dwarfcraft:druid"
   ],
   "ethics": {
     "dwarfcraft:assault": "dwarfcraft:punish_serious",

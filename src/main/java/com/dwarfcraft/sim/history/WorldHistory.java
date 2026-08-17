@@ -1,9 +1,12 @@
 package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.WarId;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,29 +30,41 @@ import java.util.Optional;
  * consistent with a world that will not exist for two and a half centuries, and nothing fails. With
  * spans, the year-40 question is answerable and the year-300 question is the same method.
  *
- * <p><b>Immutable, and small.</b> It holds civilizations, reigns and wars — not people, not sites,
- * not events — so it is a structure the whole world can keep resident and a worker can be handed a
- * snapshot of without a lock (§S4.5). Every mutator returns a new history.
+ * <p><b>Immutable, and small.</b> It holds civilizations, reigns, offices and wars — not people, not
+ * sites, not events — so it is a structure the whole world can keep resident and a worker can be
+ * handed a snapshot of without a lock (§S4.5). Every mutator returns a new history.
  *
  * <p>Overlapping reigns for one civilization are refused at construction rather than checked
  * annually: two rulers in one year is self-referential state of exactly the kind DF hard-fails on
- * (§A8.3), and catching it where the record is built names the write that did it.
+ * (§A8.3), and catching it where the record is built names the write that did it. One office held by
+ * two people at once is refused on the same terms and for the same reason.
+ *
+ * <p><b>{@code incumbencies} is sparse and reads empty on every save written before it existed.</b>
+ * A vacant office stores nothing (§S3.2), so a history with none of them is a world whose offices
+ * are all vacant — which is exactly what a pre-T3.2 save was. That is why the field is an absent
+ * list rather than a save version: there is no old value to salvage and no sentinel to invent.
  */
-public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns, List<War> wars) {
-	public static final WorldHistory EMPTY = new WorldHistory(List.of(), List.of(), List.of());
+public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
+		List<Incumbency> incumbencies, List<War> wars) {
+	public static final WorldHistory EMPTY =
+			new WorldHistory(List.of(), List.of(), List.of(), List.of());
 
 	public static final Codec<WorldHistory> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Civilization.CODEC.listOf().optionalFieldOf("civilizations", List.of())
 					.forGetter(WorldHistory::civilizations),
 			Reign.CODEC.listOf().optionalFieldOf("reigns", List.of()).forGetter(WorldHistory::reigns),
+			Incumbency.CODEC.listOf().optionalFieldOf("incumbencies", List.of())
+					.forGetter(WorldHistory::incumbencies),
 			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars))
 			.apply(instance, WorldHistory::new));
 
 	public WorldHistory {
 		civilizations = List.copyOf(civilizations);
 		reigns = List.copyOf(reigns);
+		incumbencies = List.copyOf(incumbencies);
 		wars = List.copyOf(wars);
 		rejectOverlappingReigns(reigns);
+		rejectContestedOffices(incumbencies);
 	}
 
 	// ---- Queries. Every one of them takes the year it is asking about. ----
@@ -91,6 +106,54 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		return Optional.empty();
+	}
+
+	/**
+	 * Who held {@code position} in {@code civ} in {@code year}, or an absence — and an absence is the
+	 * ordinary answer, because every office but the ruler's starts vacant (§S3.2).
+	 */
+	public Optional<Incumbency> holderOf(CivId civ, Identifier position, int year) {
+		Objects.requireNonNull(civ, "civ");
+		Objects.requireNonNull(position, "position");
+
+		for (Incumbency incumbency : incumbencies) {
+			if (incumbency.isSeat(civ, position) && incumbency.heldIn(year)) {
+				return Optional.of(incumbency);
+			}
+		}
+
+		return Optional.empty();
+	}
+
+	/** Every office of {@code civ} that was filled in {@code year}. The vacant ones are not here. */
+	public List<Incumbency> officesOf(CivId civ, int year) {
+		Objects.requireNonNull(civ, "civ");
+		List<Incumbency> filled = new ArrayList<>();
+
+		for (Incumbency incumbency : incumbencies) {
+			if (incumbency.civ().equals(civ) && incumbency.heldIn(year)) {
+				filled.add(incumbency);
+			}
+		}
+
+		return List.copyOf(filled);
+	}
+
+	/**
+	 * Every office {@code holder} held in {@code year}, across every civilization. Empty for almost
+	 * everybody: an office-holder is a rounding error against the people a world has.
+	 */
+	public List<Incumbency> officesHeldBy(FigureId holder, int year) {
+		Objects.requireNonNull(holder, "holder");
+		List<Incumbency> held = new ArrayList<>();
+
+		for (Incumbency incumbency : incumbencies) {
+			if (incumbency.holder().equals(holder) && incumbency.heldIn(year)) {
+				held.add(incumbency);
+			}
+		}
+
+		return List.copyOf(held);
 	}
 
 	/** Which wars were running in {@code year}. */
@@ -149,7 +212,7 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(civilization);
-		return new WorldHistory(merged, reigns, wars);
+		return new WorldHistory(merged, reigns, incumbencies, wars);
 	}
 
 	/**
@@ -173,7 +236,33 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(reign);
-		return new WorldHistory(civilizations, merged, wars);
+		return new WorldHistory(civilizations, merged, incumbencies, wars);
+	}
+
+	/**
+	 * This history with {@code incumbency} in it, replacing the same holder's tenure of the same
+	 * office of the same civilization.
+	 *
+	 * <p>Keyed by (civ, position, holder, accession) for the reason {@link #with(Reign)} is: ending a
+	 * tenure is an update to the record that exists, and a holder who takes an office, leaves it and
+	 * takes it again is two tenures rather than one that lost its middle.
+	 */
+	public WorldHistory with(Incumbency incumbency) {
+		Objects.requireNonNull(incumbency, "incumbency");
+		List<Incumbency> merged = new ArrayList<>(incumbencies.size() + 1);
+
+		for (Incumbency existing : incumbencies) {
+			boolean same = existing.isSeat(incumbency.civ(), incumbency.position())
+					&& existing.holder().equals(incumbency.holder())
+					&& existing.span().from() == incumbency.span().from();
+
+			if (!same) {
+				merged.add(existing);
+			}
+		}
+
+		merged.add(incumbency);
+		return new WorldHistory(civilizations, reigns, merged, wars);
 	}
 
 	/** This history with {@code war} in it, replacing any record under the same id. */
@@ -188,7 +277,7 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(war);
-		return new WorldHistory(civilizations, reigns, merged);
+		return new WorldHistory(civilizations, reigns, incumbencies, merged);
 	}
 
 	/** The war under {@code id}, whenever it ran. For closing one; queries go by year. */
@@ -218,7 +307,8 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 	}
 
 	public boolean isEmpty() {
-		return civilizations.isEmpty() && reigns.isEmpty() && wars.isEmpty();
+		return civilizations.isEmpty() && reigns.isEmpty() && incumbencies.isEmpty()
+				&& wars.isEmpty();
 	}
 
 	private static void rejectOverlappingReigns(List<Reign> reigns) {
@@ -240,5 +330,41 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 				}
 			}
 		});
+	}
+
+	/**
+	 * One office of one civilization, held by two people in the same year, refused where the record
+	 * is built (§A8.3).
+	 *
+	 * <p>Keyed on the seat and not on the civilization: two people holding two <em>different</em>
+	 * offices of one civilization is the ordinary case and the whole point of a roster. The
+	 * self-referential state is a seat with two incumbents, which is what a succession that seated a
+	 * new holder without ending the old one's tenure would leave behind.
+	 */
+	private static void rejectContestedOffices(List<Incumbency> incumbencies) {
+		Map<Seat, List<Incumbency>> bySeat = new HashMap<>();
+
+		for (Incumbency incumbency : incumbencies) {
+			bySeat.computeIfAbsent(new Seat(incumbency.civ(), incumbency.position()),
+					seat -> new ArrayList<>()).add(incumbency);
+		}
+
+		bySeat.forEach((seat, held) -> {
+			for (int i = 0; i < held.size(); i++) {
+				for (int j = i + 1; j < held.size(); j++) {
+					if (held.get(i).span().overlaps(held.get(j).span())) {
+						throw new IllegalArgumentException("civilization " + seat.civ().display()
+								+ " has two holders of " + seat.position() + " at once: "
+								+ held.get(i).holder().display() + " " + held.get(i).span() + " and "
+								+ held.get(j).holder().display() + " " + held.get(j).span()
+								+ " (§A8.3)");
+					}
+				}
+			}
+		});
+	}
+
+	/** One office of one civilization: what an {@link Incumbency} is a tenure of. Grouping key only. */
+	private record Seat(CivId civ, Identifier position) {
 	}
 }

@@ -138,6 +138,7 @@ class DatedWorldStateTest {
 					|| method.getName().equals("isEmpty")
 					|| method.getName().equals("civilizations")
 					|| method.getName().equals("reigns")
+					|| method.getName().equals("incumbencies")
 					|| method.getName().equals("wars")
 					|| method.getName().equals("equals")
 					|| method.getName().equals("hashCode")
