@@ -39,6 +39,27 @@ import java.util.Optional;
  * (§A8.3), and catching it where the record is built names the write that did it. One office held by
  * two people at once is refused on the same terms and for the same reason.
  *
+ * <h2>Dead gates the answer, and the gate is {@link #stoodIn} (§S3.6.1a)</h2>
+ *
+ * <p>DF tests a dead flag at 62 sites with one polarity: dead means the work is skipped, by returning
+ * at the head or continuing the loop. Most of that is free here because a dissolved civilization
+ * leaves the live collection and every iterating pass skips it without a gate — but <b>an id still
+ * resolves</b>, so the by-id queries are exactly the sites where DF's flag test survives, and they
+ * carry it. {@link #rulerOf}, {@link #holderOf}, {@link #officesOf} and {@link #atWar} return at the
+ * head; {@link #officesHeldBy} continues the loop. Both arms are DF's, in DF's polarity.
+ *
+ * <p>The flag itself does not survive: what is tested is the span, because {@link #stoodIn} is a
+ * question about a year and a flag is a question about now. That is the same substitution §A8.1 makes
+ * everywhere else, applied to liveness — a region catching up at year 40 asks whether a civilization
+ * stood <em>in year 40</em>, and gets a different answer than global history at 300 for exactly the
+ * civilizations that fell in between.
+ *
+ * <p><b>Two queries take no year and are deliberately not gated.</b> {@link #civilization} resolves a
+ * record whether or not it still stands — that is the tombstone posture §S3.6.3 requires, and a
+ * tombstone that read as a missing entity would turn every skip site into an error path.
+ * {@link #lineOf} is a line of succession rather than a point in time, so there is no year for a
+ * gate to test.
+ *
  * <p><b>{@code incumbencies} is sparse and reads empty on every save written before it existed.</b>
  * A vacant office stores nothing (§S3.2), so a history with none of them is a world whose offices
  * are all vacant — which is exactly what a pre-T3.2 save was. That is why the field is an absent
@@ -95,9 +116,16 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		return false;
 	}
 
-	/** Who ruled {@code civ} in {@code year}, or an absence — an interregnum is an ordinary answer. */
+	/**
+	 * Who ruled {@code civ} in {@code year}, or an absence — an interregnum is an ordinary answer, and
+	 * so is a civilization that had not been founded yet or had already fallen (§S3.6.1a).
+	 */
 	public Optional<Reign> rulerOf(CivId civ, int year) {
 		Objects.requireNonNull(civ, "civ");
+
+		if (!stoodIn(civ, year)) {
+			return Optional.empty();
+		}
 
 		for (Reign reign : reigns) {
 			if (reign.civ().equals(civ) && reign.ruledIn(year)) {
@@ -116,6 +144,10 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		Objects.requireNonNull(civ, "civ");
 		Objects.requireNonNull(position, "position");
 
+		if (!stoodIn(civ, year)) {
+			return Optional.empty();
+		}
+
 		for (Incumbency incumbency : incumbencies) {
 			if (incumbency.isSeat(civ, position) && incumbency.heldIn(year)) {
 				return Optional.of(incumbency);
@@ -128,6 +160,11 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 	/** Every office of {@code civ} that was filled in {@code year}. The vacant ones are not here. */
 	public List<Incumbency> officesOf(CivId civ, int year) {
 		Objects.requireNonNull(civ, "civ");
+
+		if (!stoodIn(civ, year)) {
+			return List.of();
+		}
+
 		List<Incumbency> filled = new ArrayList<>();
 
 		for (Incumbency incumbency : incumbencies) {
@@ -148,6 +185,14 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		List<Incumbency> held = new ArrayList<>();
 
 		for (Incumbency incumbency : incumbencies) {
+			// The loop-body arm of the same gate (§S3.6.1a): an office of a civilization that did not
+			// stand in this year is skipped rather than reported, so a holder is never shown sitting in
+			// the seat of a world that had ended. Linear inside linear, which costs nothing — offices
+			// are a handful per civilization and civilizations are a handful per world.
+			if (!stoodIn(incumbency.civ(), year)) {
+				continue;
+			}
+
 			if (incumbency.holder().equals(holder) && incumbency.heldIn(year)) {
 				held.add(incumbency);
 			}
@@ -173,6 +218,10 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 	public boolean atWar(CivId one, CivId other, int year) {
 		Objects.requireNonNull(one, "one");
 		Objects.requireNonNull(other, "other");
+
+		if (!stoodIn(one, year) || !stoodIn(other, year)) {
+			return false;
+		}
 
 		for (War war : wars) {
 			if (war.ranIn(year) && war.involves(one) && war.involves(other)) {

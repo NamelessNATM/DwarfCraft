@@ -706,6 +706,99 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: fourteen sites, and the tombstone already handles four of them
+
+T3.7. §S3.6.1a's liveness gate, audited and closed. **Built, suite green** — 1,777 tests, the eight
+standing `fail(...)` markers unchanged and none of them new here.
+
+**The count is the result, so it goes first: fourteen sites.** DF gates on its dead flag in 62
+places across 43 functions; a cross-cutting audit of this tree that reported two sites would not
+have been done, and one that reported sixty would have been auditing DF. Fourteen is what one entity
+kind buys you — §5 is out of reach at T3.1b so no site government exists, DF's eight live clocks are
+out of scope, and a civilization is the only thing in the tree that can be dead.
+
+**Four of them iterate, and the tombstone means they were already correct** — the build
+(`CivListProducer`, which is the year filter every pass below it inherits), the step
+(`ActorStepStage.drift`), the close (`ValidateStage.checkCivilizations`), and the declared-empty
+`per_civ` economy slot, which steps nothing. That is the free case §S3.6.1a predicted, and it is now
+asserted rather than assumed: the shipped cycle runs 181 years over a fixture holding a fallen
+civilization, and the drift stage is never handed it while the standing one drifts.
+
+**Five resolve by id, and those are where DF's flag test had to survive**, because an id still
+resolves — to a tombstone. `rulerOf`, `holderOf`, `officesOf` and `atWar` return at the head;
+`officesHeldBy` continues the loop. Both of DF's arms, in DF's polarity, and neither invented: the
+loop arm is there because that query is keyed by the holder and reaches the civilization one record
+at a time, which is the shape DF's per-entity sweeps have.
+
+**The flag itself does not survive, and the substitution is §A8.1's.** `stoodIn(civ, year)` is the
+gate. DF's flag answers about now; a span answers about the year it is asked, so a region catching
+up at year 40 and global history at 300 disagree about exactly the civilizations that fell in
+between — which is the whole reason this build has no `isDead()` to test.
+
+**One hole, found by the audit and closed in it.** Reigns were held to containment inside their
+civilization's span; offices, which arrived at T3.2, never were. That was harmless until this entry
+and stopped being harmless the moment the gate landed: a tenure running past the fall is state the
+gate silently stops reporting, and from outside, an absence of work and a loss of state look
+identical. `ValidateStage` now refuses the year, which is what makes the gate's silence provably the
+first one.
+
+**Nothing can be dead yet, and that is the right order.** Phase 4 builds dissolution; this is the
+guard written before the thing it guards. Every assertion here therefore runs against a
+hand-built fixture — a civilization given a fall date by hand — and none of it is evidence about a
+civilization the simulation dissolved on its own. **T4.1 owes that check** and this entry does not
+discharge it.
+
+Not verified on a dev server. Nothing here has a path a server can walk: no world can dissolve a
+civilization, which is the same sentence as the paragraph above.
+
+### Added
+
+- **`DeadGatesTheSimulationTest`** — seven cases, and the audit itself lives in its class doc rather
+  than in this file, so the count is next to the code that would change it. The structural one finds
+  the head-returning by-id queries **by reflection**, for the reason `DatedWorldStateTest`'s
+  year-taking check does: a fifth one added later with the gate forgotten fails on the commit that
+  adds it. It also pins the audited set by name — the count is part of the result, so a query
+  arriving or leaving is a fact the suite states rather than absorbs.
+- **The fixture leaves the fallen civ's reign, office and war open, running past the fall**, and
+  that is the only shape that can tell a gate from an accident. A dissolution that also closed every
+  span would answer "nothing" to every dated query on a tree with no gate in it, and the test would
+  pass having proved nothing.
+
+### Changed
+
+- **`WorldHistory`'s five dated by-id queries gate on the span.** `officesOf` returns an empty list
+  rather than a filtered one, `rulerOf`/`holderOf` an absence, `atWar` false; `officesHeldBy` skips
+  per record. For `rulerOf` and `atWar` the gate cannot change an answer today, because reign and war
+  spans are already validated inside their civilizations' — it is the invariant made executable at
+  the point of use, which is where a future writer will meet it.
+- **`ValidateStage` checks an office against its civilization's span**, symmetric with the reign
+  check beside it and stated in the doc as the check that makes the gate's silence legible.
+
+### Notes
+
+- **Two queries take no year and are deliberately not gated, and both would be defects if they
+  were.** `civilization(id)` is the tombstone read itself — §S3.6.3 is explicit that a tombstone
+  reading as a missing entity converts 62 uniform skip sites into 62 error paths, which is a worse
+  trade than the memory saved. `lineOf` is a line of succession rather than a point in time, so
+  there is no year for a gate to test.
+- **Three more resolve by id and stay open on stated grounds.** `ValidateStage`'s span checks must
+  see fallen civilizations or they stop checking the spans that ended; `CivEntityValues` derives a
+  block that is a function of the id alone (§S3.1.2), so gating it on "stands now" would be the
+  current-value path §A8.1 removes; and `/dwarfcraft region` names a claimant out of its record,
+  which is the readability the tombstone exists to keep.
+- **The stores keyed by `CivId` were audited and are not sites.** `Territory`, `Frontier`,
+  `CultureBook` and `ArtifactLedger`'s claims hold no dated question, so there is nothing in them for
+  a gate to test — a fallen civilization's claim is the same historical fact after the fall as
+  before it, which is the append-only posture §S3.4 already commits to. Named here so the next audit
+  does not re-derive that they were considered.
+- **`TombstoneLedgerScaleTest` flaked once under full-suite load** (`resolve is not O(1): 70ns at 1k
+  vs 454ns at 1M`) and passes alone. It reads `FigureLedger`, which this entry does not touch. A
+  wall-clock ratio assertion running beside the rest of the suite on a RAM-constrained machine is
+  measuring the machine; worth converting to something load-independent before it fails on a day
+  when something really did regress.
+
+---
+
 ## [Unreleased] — Civilizations: a frontier is maintained by growth, and nothing here grows
 
 T3.4. §S3.4's frontier, derived. **Built, suite green** — 1,770 tests, the eight standing
@@ -6019,6 +6112,7 @@ and `int quality` against a record that carries `Judgement`.
 | The civilization layer | **Not built, and the settlement plan said it was.** No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages. ~~**The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run.~~ **The fork is closed, and it dissolves rather than resolving.** DF places every founding civilization at year 1, behind the stage driver's first branch and ahead of the dispatch, so the whole placement path is unreachable from year 2 onward. A roster fixed before one stage of history steps is seed-time data, which any worker can read without holding a chronicle — the constraint that made this a fork never applies to it. **One exception, and it is held with a trigger, not a counter-example:** stage 12 mints a live type-0 civilization when a site breaches the underworld, drawn from races flagged EVIL (GOBLIN alone in vanilla raws). It needs a site on the ground and a resolved feature shell, so it blocks on site realisation exactly as holy relic minting does, and lands in the same held-with-a-trigger row shape rather than being stubbed. **Research is on file — Entry 7 (Category 2), confirmed by Entry 24 — but its territory finding is now falsified and must not be built from.** ~~Territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations.~~ The bitmap is computed **purely from where sites are**, and the tiers are not three radii of one thing: `areas` and `territory` hold block coords (world tile >> 4) and are indexes into two full-map bitmaps on `world_data`, while only `territory_frontier` holds world-tile coords and is derived as claimed tiles having an unclaimed neighbour. All three exist at year 0. Claiming is **per-site stamping at a hardcoded radius of 16 world tiles** across all 17 call sites, never diffusion, and **no contest or border-pressure step exists anywhere**. `areas` and `territory` are append-only with no erase; the frontier alone is maintained, re-tested yearly in stage 8 and erased where a tile is no longer on an edge. So territory is not a partition question and never was — it is a stamp per site plus one yearly edge sweep |
 | Vanilla villager breeding | Villagers become the custom races, so their bed-and-food breeding gate is on the path. DF gates on marriage, shared location and a cooldown. Decide whether vanilla's gate is replaced or left running alongside — two breeding systems on one creature is the failure mode |
 | Heirloom claims | **Held with a trigger — the races rework.** A claim is a family heirloom if the claimant's kind breeds in mated pairs and can learn, and a personal treasure otherwise. The rule is derived at claim time from race and caste, never stored, so it is not a migration when it lands. Held rather than hard-coded because "our figures have families" is exactly the answer the races rework exists to give, and hard-coding it now would make the branch look settled. Until then every claim is Treasure — which loses nothing mechanically, since Heirloom and Treasure both generate theft plots and only Heirloom routes to the family registry. **Do not close this with a blanket "all figures have families" flag before races land.** Note the DF branch may itself be dead in vanilla: `MATES_TO_BREED` appears in no shipped raws and sits in an engine-derived block, so whether the heirloom arm ever fires there is unproven |
+| Site governments and the derivation copy (T3.5, T3.6) | **Held with a trigger — a pass that founds sites *owned by* civilizations.** One blocker for both tasks, and it is record-level ownership, **not** site realisation on the ground (§S3.10, T3.1b): the entity kind, the mint and the snapshot are all specified and none of them can be built against a world where no civilization founds a site. **Do not substitute** a seat, or the nearest settlement in a seat's region — the proxy drops the part that makes the mechanic worth having, the same refusal as holy relic minting below. What the two tasks are owed, so the later pass does not re-derive it: **T3.5** mints site, government and event in one atomic block (§5), and only for civ-founded sites on the default-site-type path — the five hardcoded types (camp, monument, lair, shrine, cave) get none, and the guard asserting that is written before the thing it guards; conquest mints a **fresh** government rather than transferring, so governments accumulate and their count is not derivable from site count; the fortress arm inherits no offices and is reproduced as its own arm rather than smoothed. **T3.6** is the one-shot snapshot with no back-reference (§5.1) — template by reference, race, exactly three flag bits, performed forms, ethics, values, scholar flag, permitted skills; deities and worship unless the child is a religion; positions deep-copied only for non-fortress governments; and flag propagation built as **two** steps, a narrow masked copy then explicit per-bit re-add, because one wider mask agrees with DF on today's bits and diverges the moment a bit is added. Not copied, and the list is load-bearing: belief systems, resources, position assignments, law, diplomacy, honors, artifact claims, site links, **entity links**, id, name — DF writes links by hand at call sites after the creator returns (T0.3), so no civ-to-government link is written here and the derived entity holds no reference to its parent at all. **T0.6 reports this unblocked of its own question:** the ethic-overriding government inside civ placement is a guardian takeover on a path no vanilla world reaches, not the founding-site government — build neither it nor the entity-level override. Done-when: a derived government has offices and zero incumbents (§3.2), the other half of Entry 9d's claim work-list |
 | Holy relic minting | **Held with a trigger — site realisation.** DF's condition is physical: at least twenty-five points of religious infrastructure at a site, devoted to the claiming entity, checked in the yearly worldgen sweep. Nothing on the ground means nothing to count. The other seven worldgen artifact triggers are unaffected and can ship without it. **A substitute condition was considered and rejected** — any proxy available today (civ has deities, site has a temple in its abstract layer) drops the part that makes the mechanic worth having, which is that a relic appears where worship physically accumulated rather than where a civ is nominally religious. Holy relics are also the one claim type that generates no motivation, so their absence costs no downstream behaviour |
 
 ---

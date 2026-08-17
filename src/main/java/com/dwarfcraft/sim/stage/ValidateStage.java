@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.stage;
 import com.dwarfcraft.sim.figure.FigureBook;
 import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.history.Civilization;
+import com.dwarfcraft.sim.history.Incumbency;
 import com.dwarfcraft.sim.history.Reign;
 import com.dwarfcraft.sim.history.War;
 import com.dwarfcraft.sim.history.WorldHistory;
@@ -74,6 +75,11 @@ import java.util.Set;
  * <li><b>A reign fits inside the civilization it ruled, and that civilization exists.</b> A reign
  * running past its civ's fall says somebody ruled nothing; a reign over an unknown civ is a
  * dangling reference that every later "who ruled in year N" resolves against.
+ * <li><b>An office fits inside the civilization that declared it</b>, on the same terms and for a
+ * sharper reason (§S3.6.1a). {@code WorldHistory}'s by-id queries gate on the civ's span, so a tenure
+ * running past the fall would never be reported — it would simply stop being visible, which is a
+ * record contradicting itself in a way nothing else in the tree would ever notice. This is the check
+ * that makes the gate's silence provably an absence of work rather than a loss of state.
  * <li><b>A war fits inside both belligerents.</b> A civilization at war before it was founded or
  * after it fell is the same defect wearing a different record.
  * </ul>
@@ -249,6 +255,20 @@ public final class ValidateStage implements Stage {
 						+ reign.civ().display() + " " + reign.span() + ", outside the years that "
 						+ "civilization stood (" + civilization.span() + "), detected in year " + year
 						+ " for " + scope + "; a reign is a span inside its civilization's (§A8.1)");
+			}
+		}
+
+		for (Incumbency incumbency : history.incumbencies()) {
+			Civilization civilization = civilizationOf(history, incumbency.civ(), "tenure of "
+					+ incumbency.position() + " by " + incumbency.holder().display() + " "
+					+ incumbency.span(), year, scope);
+
+			if (!civilization.span().containsAll(incumbency.span())) {
+				throw new IllegalStateException("figure " + incumbency.holder().display() + " held "
+						+ incumbency.position() + " of " + incumbency.civ().display() + " "
+						+ incumbency.span() + ", outside the years that civilization stood ("
+						+ civilization.span() + "), detected in year " + year + " for " + scope
+						+ "; an office is a span inside its civilization's (§A8.1, §S3.6.1a)");
 			}
 		}
 

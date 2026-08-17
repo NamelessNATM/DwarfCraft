@@ -796,7 +796,7 @@ anything notified it. That property is why this transfers cleanly to
 region-on-demand, and it should be preserved rather than optimised into an
 event-driven update.
 
-### 6.1a Dead gates the simulation, everywhere
+### 6.1a Dead gates the simulation, everywhere — **audited and gated (T3.7)**
 
 Not a label. The flag is read at 62 sites across 43 functions with uniform
 polarity — **dead means the work is skipped**, either by returning at the function
@@ -808,6 +808,48 @@ For us most of this is free, because a tombstoned civ leaves the live collection
 and iterating passes skip it without a gate. The sites that still need one are
 those resolving an entity **by id**, since an id resolves across dissolution. Assert
 the free case rather than assuming it.
+
+**The audit found fourteen sites**, and the count is part of the result: this is
+one entity kind, no site governments (§5, blocked at T3.1b) and none of DF's eight
+live clocks, so a number in the sixties would have meant the wrong tree was
+audited. In three parts:
+
+- **Four iterate and need no gate** — `CivListProducer.produce` (the build, which is
+  the year filter every pass below it inherits), `ActorStepStage.drift` (the step),
+  `ValidateStage.checkCivilizations` (the close), and the declared-empty `per_civ`
+  economy-sweep slot, which steps nothing.
+- **Five resolve by id in a year and carry the gate** — `WorldHistory.rulerOf`,
+  `.holderOf`, `.officesOf` and `.atWar` return at the head; `.officesHeldBy`
+  continues the loop. Both of DF's arms, in DF's polarity.
+- **Five resolve by id and are deliberately ungated**, each for a reason that would
+  make a gate a defect — `WorldHistory.civilization` is the tombstone read itself
+  (§6.3); `.lineOf` is a line rather than a point in time; `ValidateStage`'s span
+  checks must see fallen civs or they stop checking the spans that ended;
+  `CivEntityValues` derives a block that is a function of the id alone (§1.2); and
+  `/dwarfcraft region` names a claimant from its record, which is the readability
+  the tombstone exists to keep.
+
+**The flag does not survive the port; the span replaces it.** `stoodIn(civ, year)`
+is the gate, and it is a question about a year where DF's flag is a question about
+now — the same substitution §A8.1 makes everywhere else. A region catching up at
+year 40 and global history at 300 therefore disagree about exactly the
+civilizations that fell in between, which a flag could not express.
+
+**One hole was found and closed.** Reigns were checked for containment inside their
+civilization's span; offices, which arrived at T3.2, were not. Left open, a tenure
+running past the fall is state the new gate silently stops reporting — and from
+outside, an absence of work and a loss of state look identical. `ValidateStage` now
+refuses the year, which is what makes the gate's silence provably the first.
+
+**Nothing can be dead yet**, so every assertion is against a hand-built fixture:
+Phase 4 builds dissolution, and this is the guard written before the thing it
+guards. **The first real dissolved civilization is owed at T4.1** and is not
+discharged here.
+
+The stores keyed by `CivId` — `Territory`, `Frontier`, `CultureBook`,
+`ArtifactLedger`'s claims — were audited and are not sites. They hold no dated
+question, and a fallen civ's claim is the same historical fact after the fall as
+before it, which is the append-only posture §4 already commits to.
 
 ### 6.2 Dead is a one-way latch, and it is inherited
 
