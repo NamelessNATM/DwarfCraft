@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.actor.ActorRoster;
+import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -207,7 +208,7 @@ class GlobalHistoryWritesTest {
 	/** A world with one civilization and no rulers yet: what the founding runs over. */
 	private static WorldHistoryData founded() {
 		WorldHistoryData data = new WorldHistoryData();
-		data.update(WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME, NAME, 0)));
+		data.update(WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME, TestRaces.DWARF, NAME, 0)));
 		data.setDirty(false);
 		return data;
 	}

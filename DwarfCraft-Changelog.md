@@ -706,6 +706,76 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the record
+
+T1.2. The civilization record gains the one thing it is allowed to hold about its
+people — a reference to their template — and a civ's values become a derivation
+rather than a field (§S3.1, §S3.1.2). **Built, suite green** — the eight standing
+`fail(...)` markers are unchanged and none of them is new here. Nothing mints a
+civilization yet; this entry ships the record a mint will fill.
+
+### Scope
+
+*Shipping:* `Civilization.race`, the template dereference through the race
+registry, `CivValues` as the derived civ tier of §E4's chain, and the record test
+that says what the record is not allowed to hold.
+
+*Not shipping, and not a gap:* the mint, the placement loop and the pool (T2),
+site governments, territory. A ruler field and site or territory links — see the
+notes.
+
+**O2 is answered and the derive branch is the one built.** T0.2 reports no writer
+targeting a Civilization and no runtime writer at all, so a civ's value block is
+write-once at mint from inputs that never change, which is the definition of a
+fact that should be recomputed. §S3.1.2 and §9's O2 row are updated in the design
+doc rather than left for a later pass to re-open.
+
+### Added
+
+- **`Civilization.race`**, the id of the people whose `CivTemplate` the civ
+  dereferences, with `template(Races)` resolving it. A reference, never a copy:
+  §S3.2.2's per-template quota tallies civilizations by template identity, and a
+  cloned block would count every civ against a template of its own and erase
+  nothing from the placement pool. Two civs of one race get back the one object.
+- **`CivValues`**, DF's single mint RNG call written as a derivation from the
+  civ id. A value the template bands is drawn inside the band; one it does not is
+  the template's base, flat across every civilization of that people (§S3.1.1).
+  Sibling to `PersonalValues`, `Orientations` and the derived natural-death year,
+  and nothing it produces is written down.
+- **`Civilization.values(Values, Races)`**, so the input tuple lives in one place
+  and no caller can invent a different one.
+
+### Notes
+
+- **The derivation takes the id and not the seed.** §S3.1.2 names `(civId,
+  worldSeed)` and a `CivId` is derived from `(worldSeed, ordinal)`, so the seed is
+  already inside it — the fifth civ of two worlds is two ids and gets two draws.
+  A second parameter would make every caller fetch a value the id carries, for a
+  distinction it cannot make. `Orientations` made the same call for the same
+  reason.
+- **There is no ruler field, and this is the pre-existing design rather than a
+  deferral.** A ruler is a `Reign` whose span contains the year asked about, and
+  §A8.2 enforces the absence of the alternative: there is no `currentRuler()`
+  anywhere on `WorldHistory`. A ruler on the civ record would be a second record
+  of one fact — §S3.6.4's defect, the one this entry's own doc refuses to copy —
+  and it would answer the year-300 question to a region catching up at year 40.
+  T3.2 seats the first ruler; it writes a reign.
+- **There are no site or territory links yet.** Both are append-only stores
+  stamped per founded site (§S3.4) and no civilization founds one. Empty lists
+  nothing appends to are what T1.1 already refused once: a field nothing writes is
+  indistinguishable from a field someone forgot.
+- **No migration arm, because no save can hold a civilization.** Nothing in main
+  constructs one — the record is written only by tests — so every existing world
+  encodes an empty list and reads back under the new codec unchanged.
+  `WorldHistoryData.DATA_VERSION` stays at 1. The first mint is what makes this
+  record's shape a compatibility surface.
+- **A civ whose people the pack has dropped is a legal state.** Its template
+  resolves to empty, its ethics fall through to the baseline and its values to
+  neutral, and its record, name and history stay readable — the posture §S3.6.3
+  requires of every dangling reference, and what `Races.get` already promised.
+
+---
+
 ## [Unreleased] — Civilizations: the absent max age
 
 T1.1b. The lifespan a race declares becomes one optional field, and its absence

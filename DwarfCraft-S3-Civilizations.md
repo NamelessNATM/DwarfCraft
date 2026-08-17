@@ -78,17 +78,19 @@ dead 31.**
 ### 1.2 Storage: derive, do not store
 
 Ethics dereference through the template, so they are not stored. Language is
-resolved by string at every name generation, so it is not stored. Values are the
-open case:
+resolved by string at every name generation, so it is not stored. Values were the
+open case, and **O2 is answered: no writer targets a Civilization**, and there is
+no runtime writer at all — the two kinds that overwrite values are both out of
+scope. A civ's block is write-once at mint.
 
-- **If nothing writes values after mint** (open question O2), they derive from
-  `(civId, worldSeed)` and the civ record stores *nothing* beyond identity,
-  ruler, and links. This is the existing derive-then-overwrite pattern from
-  0.2.0.
-- **If something does write them**, values are stored and ethics and language
-  still are not.
+So values derive from `(civId, worldSeed)`, and the civ record stores *nothing*
+beyond identity, the template reference, name, ruler and links. The seed is
+already inside the id — a `CivId` is derived from `(worldSeed, ordinal)` — so the
+derivation takes the id and nothing else.
 
-Build behind that answer. Do not store defensively.
+**Do not add a stored value block against the day a religion needs one.** The
+trigger is recorded here rather than pre-built: it reopens with the first entity
+kind that overwrites values, which is a live-clock kind and out of this entry.
 
 **The late-bound language lookup is deliberate.** Resolving the translation
 token by name at each generation means nothing is cached and nothing can go
@@ -417,7 +419,7 @@ Each needs an untranslatability argument or gets reworked.
 
 ## 9. Open questions
 
-Three, none of which changes the shape above.
+One still open, and it does not change the shape above.
 
 | Id | Question | What it decides |
 |---|---|---|
@@ -425,7 +427,7 @@ Three, none of which changes the shape above.
 | ~~**O4**~~ | ~~Bit 26 rides with the dead bit — what is it?~~ **ANSWERED: a might-have optimisation hint, not a lifecycle state.** Co-occurrence was the inheritance mask, not shared meaning. Not built — it gates curse-checking during muster and we have neither. | Closed. No collapse risk. |
 | ~~**O5**~~ | ~~Other creation-time ethic overrides?~~ **ANSWERED: seven non-canonical writers, all at `KILL_NEUTRAL`/`KILL_ENEMY`.** One is inside civ placement, on a site government, after the raws copy. Two are live-play runtime toggles on a personality-facet threshold. No writer targets a Civilization. | Ethics need a sparse per-entity override; §1's "never on the entity" was wrong for derived entities. |
 | ~~**O6**~~ | ~~Which site government gets the militant override?~~ **ANSWERED: a guardian government that takes over a site it did not found, drawn from a template pool no vanilla entity declares and no generator fills.** Unconditional on its path, but the path is unreachable. | Closed. Founding governments are not militant; the override is not built, and neither is the entity-level override field. |
-| **O2** | Does anything write entity values after mint? | Whether the civ record stores anything at all (1.2). |
+| ~~**O2**~~ | ~~Does anything write entity values after mint?~~ **ANSWERED: no writer targets a Civilization, and there is no runtime writer at all.** The two kinds that overwrite values are both out of scope for this entry. | Closed. Values derive from the id and the civ record stores no value block (1.2). |
 | **O3** | At the underworld breach, which entity holds the parent link — parent's or child's? | Edge direction. The only place the parent edge is seen being written. |
 
 Two smaller settle-bys carried from research: whether a same-year founding-and-death is ever reachable (the seated ruler should prevent it), and whether the no-translation-no-utterances template arm behaves as the resolver's miss path implies.

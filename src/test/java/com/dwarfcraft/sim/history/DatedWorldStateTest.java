@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.actor.ActorRoster;
+import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -62,9 +63,9 @@ class DatedWorldStateTest {
 	 * every question.
 	 */
 	private static final WorldHistory WORLD = WorldHistory.EMPTY
-			.with(Civilization.founded(MOUNTAINHOME, NAME, 12))
-			.with(Civilization.founded(THE_LOWLANDS, NAME, 20).fallen(120))
-			.with(Civilization.founded(LATECOMERS, NAME, 250))
+			.with(Civilization.founded(MOUNTAINHOME, TestRaces.DWARF, NAME, 12))
+			.with(Civilization.founded(THE_LOWLANDS, TestRaces.DWARF, NAME, 20).fallen(120))
+			.with(Civilization.founded(LATECOMERS, TestRaces.DWARF, NAME, 250))
 			.with(Reign.acceded(MOUNTAINHOME, OLD_KING, 30).ended(95))
 			.with(Reign.acceded(MOUNTAINHOME, YOUNG_KING, 95))
 			.with(War.declared(FIRST_WAR, MOUNTAINHOME, THE_LOWLANDS, 38).ended(120));
