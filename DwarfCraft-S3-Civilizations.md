@@ -242,7 +242,7 @@ well, written as a discard and a re-entry, and it is the one step above that the
 pseudocode does not have — because DF's pool is one entry per template and ours
 is one per (template, race) pair.
 
-### 2.4 Failure is a world-scale outcome, and a player setting
+### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6)**
 
 Three failure reasons: no placement locations, no entity definitions, no
 *controllable* entity definitions. Each has a Reject / Ignore toggle, defaulting
@@ -265,6 +265,20 @@ is precisely the failure this project has recorded twice.
 
 The third reason — no controllable entity — is the worldgen half of player figure
 binding. **Build the slot, leave it unsatisfiable-by-construction for now.**
+
+**A Reject is only a re-roll if the seed decides the reason, and two of the three
+do not.** Terrain is the seed's, so *no placement locations* is worth another
+attempt. *No entity definitions* and *no controllable entity* are the loaded
+packs' — every derived attempt raises them identically, so rejecting on one is
+not a regeneration but a session spent founding worlds to discard behind a
+loading screen with no abort button. `RejectReason.rerollable` carries the
+split and `FoundingAttempts` refuses that loop out loud, naming the toggle and
+the packs as the two things that can change. What is *not* bounded is the
+re-rollable reason: a world whose terrain seats nothing re-rolls without limit,
+as DF's does, and no attempt cap is invented for it here — a guessed bound is
+what 2.3 refused for the stall detector, and the caller that could know whether
+more attempts help is section 3's. Every attempt logs what it cost, which is
+what keeps that gap visible rather than silent.
 
 ---
 

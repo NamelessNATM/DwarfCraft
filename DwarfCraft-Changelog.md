@@ -706,6 +706,89 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a rejected world is re-rolled, not regenerated
+
+T2.6. §S3.2.4's failure handling — the three reasons a founding can fail at world scale, the
+Reject/Ignore toggle on each, and the derived re-roll a Reject means. Suite: the same eight
+standing `fail(...)` markers, nineteen new tests, nothing else moved.
+
+The half that is *not* built is the demand behind the third reason, and that is the section's
+own instruction rather than an omission: player figure binding is deferred, so nothing yet
+asks for a civilization a player could be bound to. The reason, its toggle, its default and
+its handling all exist; what it has no source of is a demand. **Retrofitting a third reason
+into a policy that had shipped with two means changing a persisted setting's shape rather
+than turning a constant**, which is why the slot is built inert now.
+
+### Added
+
+- **`RejectReason`** (`sim.history`) — §S3.2.4's three failure reasons, and the bridge from
+  §S3.2.3's report to them.
+  - `raisedBy(pool, report)` is written once so the mint's caller does not invent a second
+    reading of the same report. A founding that seated its dial raises nothing, and that
+    includes a dial of zero.
+  - **The two reachable reasons are told apart by the pool, not by the loop.** From inside
+    the placement loop they are one observation — a cycle that placed nothing. The difference
+    is whether there was anything to place: no candidate pairs is `NO_ENTITY_DEFINITIONS`,
+    pairs that could not be seated is `NO_PLACEMENT_LOCATIONS`.
+  - **`rerollable` is the load-bearing field**, because Reject means *regenerate*. Terrain is
+    the seed's, so another attempt is another answer; which templates and peoples ship is the
+    loaded packs' and is identical on every derived attempt.
+  - Quota exhaustion is not a third case: it also ends in a barren cycle and reads as
+    `NO_PLACEMENT_LOCATIONS`, which is unreachable rather than wrong — `CivilizationCount.MAX`
+    is *derived* from `PlacementPool.QUOTA` × the shipped templates, so no dial can outrun the
+    quotas.
+- **`RejectPolicy`** (`sim.history`) — the toggles, defaulting to Reject.
+  - **A policy is total, and the default is a property of the record.** A reason left out of
+    the map is filled in as Reject at construction rather than answered at lookup, so
+    `new RejectPolicy(Map.of())` *is* the shipped default and a policy saved before a fourth
+    reason existed still answers for it. There is no path on which a reason has no answer.
+- **`FoundingAttempts`** (`sim.history`) — the re-roll loop. `found(worldSeed, policy,
+  founding)` returns the world that was kept and what the discarded ones cost.
+  - **The re-roll is derived, which is what makes Reject portable at all.** DF regenerates
+    from a fresh seed; a Minecraft seed is a promise. Attempt *N* runs under the named scope
+    `founding/attempt:N` of the world seed's stream tree, so one seed always yields one
+    accepted world, and yields it again on a world re-created from the same seed and packs.
+  - **The attempt index is not stored, and must not be.** It is a position in a derivation,
+    re-walked from zero; a saved "accepted on attempt 3" would be a second answer able to
+    disagree with the derivation that produced it (§1e).
+  - **The cost of a rejected attempt is measured rather than assumed**, which is §S3.2.4's own
+    instruction. Each attempt is timed; each rejection logs what that attempt cost and what
+    the rejections have cost in total, and `Founded` carries both out of the loop. "Founding
+    is ~8s, so a handful of attempts is seconds" is now checkable against a log line.
+  - **Ignore keeps the world and says so.** The reasons the policy chose to live with come out
+    on `Founded.ignored` and each is logged at the point the world is accepted.
+
+### Notes
+
+- **A Reject on a reason no attempt could satisfy is refused, loudly.** Two of the three
+  reasons are the packs' answer, so re-rolling against one is not a regeneration but a
+  loading screen that never ends — at a whole founding per turn. The loop throws instead,
+  naming the reason, the toggle that would accept the world, and the fact that the data is
+  what has to change. The seed is never the thing to act on.
+- **What is not bounded is the re-rollable reason.** A world whose terrain seats nothing
+  re-rolls without limit, exactly as DF's does — and DF's player has an abort button where
+  ours has a loading screen. No attempt cap is invented for it: a guessed bound is what
+  §S3.2.3 refused for the stall detector, and the caller that could know whether more attempts
+  help is §S3.3's, which does not exist yet. **This is an open gap, not a resolved one**; what
+  keeps it visible rather than silent is that every discarded attempt announces its cost.
+- **Logging the Ignore short-fall is not a divergence** (§S3.8). DF's Ignore branch is silent
+  and does not even bump its own counter; copying the mechanic means falling short when the
+  toggle says fall short, and saying so changes no simulation outcome. It is observability. It
+  is stated at the call site so that a later reader does not record a divergence that is not
+  one.
+- **The third reason is inert by one constant.** `raisedBy` reaches its arm only when a
+  founding demands a controllable civilization, and
+  `PLAYER_BINDING_DEMANDS_A_CONTROLLABLE_CIV` is `false` because nothing can yet satisfy such
+  a demand — a reason raised against a demand nobody makes would reject every world ever
+  generated, on the default toggle. `theControllableReasonHasNoSourceYet` pins that nothing
+  raises it; the Ignore and the refusal tests drive it directly, so the handling around it is
+  tested rather than merely present.
+- **Nothing calls this yet.** The founding that would be rejected is §S3.3's mint, so no save
+  is affected and `WorldHistoryData`'s version does not move. `WorldFounding` is untouched:
+  wiring the attempt loop around it is the mint's arrival, not this entry's.
+
+---
+
 ## [Unreleased] — Civilizations: the countdown is spent on a civilization that exists
 
 T2.5. §S3.2.3's placement loop — the dial's countdown, the refillable pool, and the stall
