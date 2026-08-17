@@ -242,19 +242,43 @@ well, written as a discard and a re-entry, and it is the one step above that the
 pseudocode does not have — because DF's pool is one entry per template and ours
 is one per (template, race) pair.
 
-### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6, T2.6b)**
+### 2.4 Failure is a world-scale outcome, and a player setting — **built (T2.6, T2.6b, T2.6c)**
 
 Three failure reasons: no placement locations, no entity definitions, no
 *controllable* entity definitions. Each has a Reject / Ignore toggle, defaulting
 to Reject.
 
-- **Reject** → discard the whole world and regenerate. Available to us, because
-  our founding also runs before the player sees anything — **but only if the
-  re-roll is derived.** A Minecraft player enters a seed and expects that seed's
-  world. Derive attempt *N* from `(worldSeed, attemptIndex)` so the same seed
-  always produces the same accepted world. Founding costs ~8s, so a handful of
-  attempts is seconds; measure rather than assume.
+- **Reject** → discard the world and regenerate. Available to us, because our
+  founding also runs before the player sees anything — **but only if the re-roll
+  is derived.** A Minecraft player enters a seed and expects that seed's world.
+  Derive attempt *N* from `(worldSeed, attemptIndex)` so the same seed always
+  produces the same accepted world.
 - **Ignore** → history starts with fewer civs.
+
+**The verdict comes before the years, which is where DF puts it (T2.6c).** DF
+rejects a world *before its history runs*: civ placement sits at year 1, ahead of
+the stage dispatch, and it returns a failure the driver discards the whole world
+on. The three hundred years never happen on a rejected attempt. So a founding is
+two stages with the verdict between them — **place, decide, then run the years** —
+and every one of the three reasons is knowable the moment 2.3's placement loop
+ends. The verdict is a function of placement alone.
+
+Three things follow, and they are why the seam goes here rather than after a
+whole founding:
+
+- **A discard is free and needs no undo.** Nothing has been written when the
+  verdict is reached, so there is nothing to unwrite. At the later seam the
+  attempt has already committed its years to saved data and a Reject has nothing
+  it can throw away.
+- **The attempt index only has to reach the placement's derivation.** The world
+  tier's stream is rooted at the world seed and each region derives its own from
+  that same seed, so `founding/attempt:N` at the later seam reaches neither and
+  attempt 1 draws attempt 0's numbers. One stream has to move, and it is the one
+  this loop owns.
+- **A rejected attempt costs a placement, not a founding.** Which retires the
+  arithmetic that used to be in this bullet list — a discard is a pool of pairs
+  dealt, not eight seconds — and changes what the abort below is for: it guards
+  the years, which are minutes, rather than the re-rolls, which are cheap.
 
 **The silence is not copied, and this is not a divergence.** DF's Ignore branch
 zeroes the countdown, returns success, and does not even bump its own counter.
@@ -270,8 +294,8 @@ binding. **Build the slot, leave it unsatisfiable-by-construction for now.**
 do not.** Terrain is the seed's, so *no placement locations* is worth another
 attempt. *No entity definitions* and *no controllable entity* are the loaded
 packs' — every derived attempt raises them identically, so rejecting on one is
-not a regeneration but a session spent founding worlds to discard behind a
-loading screen with no abort button. `RejectReason.rerollable` carries the
+not a regeneration but a session spent placing worlds to discard behind a
+loading screen that never ends. `RejectReason.rerollable` carries the
 split and `FoundingAttempts` refuses that loop out loud, naming the toggle and
 the packs as the two things that can change.
 

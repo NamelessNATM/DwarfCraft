@@ -706,6 +706,94 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the re-roll seam moves to where DF's is, which is before the years
+
+T2.6c. Wiring T2.6b's abort exposed two defects in T2.6's re-roll, and one move fixes both: the
+verdict goes ahead of the years, where DF has it. Suite: the same eight standing `fail(...)`
+markers, eight new tests, nothing else moved.
+
+### The two defects, which turned out to be one
+
+**Attempt 1 drew attempt 0's numbers.** `FoundingAttempts` re-rolls by running attempt *N* under
+`founding/attempt:N` — and at T2.6's seam that scope reached nothing. The world tier's stream is
+rooted at the world seed (`RandomScope.root(overworld().getSeed(), "global")`) and every region
+derives its own from that same seed, neither of them passed down from the attempt. A second attempt
+would have redone the first, been rejected for the same reason, and re-rolled until the player
+stopped it.
+
+**And there was nothing to discard it with.** By the time a verdict existed the attempt had already
+committed its years to saved data — the age captured, the chronicle written, every region's span
+run. A Reject at that seam needs an undo, and no undo exists or should.
+
+Both are the same defect: **the verdict was in the wrong place.** T2.6 read DF's Reject as "discard
+the world and generate another" and put the decision after a whole founding. DF makes it before
+one. Civ placement sits at year 1, ahead of the stage dispatch; it returns a failure and the driver
+throws the world away there. **The three hundred years never happen on a rejected attempt.**
+
+### Changed
+
+- **`FoundingAttempts` is two stages with the verdict between them** — `Placing` seats the
+  civilizations, `RejectReason.raisedBy` reads what that raised, and **`Years` runs only on the
+  attempt the policy kept**. Every one of §S3.2.4's three reasons is knowable the moment §S3.2.3's
+  placement loop ends, so the verdict is a function of placement alone and needs nothing the years
+  would produce. `Attempt` is now `Placed`, because it is a placement and not a founding.
+- **Nothing is written before the verdict, so a discard costs nothing and needs no undo.** That is
+  the whole of the fix for the second defect, and it is an absence rather than a mechanism:
+  `Placing` is documented as the stage nothing may outlive, and a placement that commits to saved
+  data has moved the seam back to where T2.6 had it.
+- **The attempt index reaches one derivation instead of every derivation.** Only the placement runs
+  under `founding/attempt:N`; the attempt's scope is closed before the years begin, and the world
+  tier and the regions keep the seed-rooted streams they have always had. They need no re-rooting,
+  because the attempt that reaches them is the only one whose years run.
+- **A rejected attempt costs a placement, not a founding**, which retires §2.4's "founding is ~8s,
+  so a handful of attempts is seconds". A discard is a pool of pairs dealt. `FoundingWatchLog` says
+  so — "discarded before its years" — and what the number is now *for* has changed with it: not
+  whether a re-roll is affordable, but whether it is making progress, which is the question a player
+  watching an unbounded one actually has.
+- **This changes what T2.6b's abort is for.** It guards the years, which are minutes; it does not
+  guard the re-rolls, which are cheap. The abort is unchanged in code — asked once per attempt and
+  at every year boundary through `checkedEachYear` — and the second of those is now the load-bearing
+  one.
+- **§S3.2.4 corrected rather than extended.** The Reject bullet described the re-roll at a seam that
+  does not work; the section now says where the verdict goes and lists the three things that follow
+  from it.
+- **`WorldFounding.FIRST_ATTEMPT`'s justification is rewritten**, because both reasons it gave are
+  gone. What is missing now is the *placement*: §S3.3's mint does not exist, so `CivPlacement` has
+  no founder to call and the loop has no first stage. Wiring it half-built would be worse than not
+  wiring it — a placement with no mint seats nothing, stalls, raises `NO_PLACEMENT_LOCATIONS`, and
+  that is the re-rollable reason, so every world ever created would re-roll on the default toggle.
+  **The loop is correct and has nothing to run.**
+
+### Added
+
+- **`FoundingRerollTest`** — the claim §S3.2.4 rests on, run against a real founding for the first
+  time. T2.6 asserted "one seed yields one accepted world" over supplied attempts, which could only
+  ever prove that the loop hands out different streams; what it could not reach is whether a real
+  placement *uses* them, and that is exactly where the defect was. This drives the whole chain —
+  `PlacementPool` over the shipped packs, `CivPlacement`'s countdown and stall detector,
+  `RejectReason.raisedBy`'s verdict, `PreHistory` over global scope — and asks one seed for two
+  worlds. The mint is the one thing still supplied, standing in for the half of a placement the seed
+  decides: whether there is a site to seat this pair at.
+
+### Notes
+
+- **A trace, not a count, is what tells two attempts apart.** The obvious assertion — that two
+  attempts placed different civilizations — passes by accident when both place none. Each attempt
+  records every pair the loop dealt and whether it seated, which two attempts share only if they
+  share a stream. Under the old derivation all four traces would have been identical, and the
+  founding would not have terminated at all.
+
+### Measured
+
+- **The test seed accepts on attempt 3**: four placements, three discarded, at the shipped dial of
+  nine over the three shipped templates with a mint that seats half of what it is dealt. Four
+  distinct traces, and the same four on a re-created world.
+- **The whole class runs in well under a tenth of a second** — six accepted foundings of twenty
+  world-tier years each, and the twenty-four placements of the attempts around them. Which is the
+  point of the entry stated as a number: what a re-roll costs is the small half.
+
+---
+
 ## [Unreleased] — Civilizations: the unbounded re-roll gets DF's bound, which is the abort
 
 T2.6b. The half of §S3.2.4's re-roll that T2.6 left out: the attempts on the screen the player is

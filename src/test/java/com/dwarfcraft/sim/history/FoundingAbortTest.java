@@ -7,7 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.dwarfcraft.sim.history.FoundingAttempts.Attempt;
+import com.dwarfcraft.sim.history.FoundingAttempts.Placed;
+import com.dwarfcraft.sim.history.FoundingAttempts.Years;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -50,16 +51,17 @@ class FoundingAbortTest {
 							attempted.add(attempt);
 							stopped[0] = attempt >= 2;
 							return barren();
-						}));
+						}, Years.none()));
 
 		assertEquals(List.of(0, 1, 2), attempted, "the loop ran an attempt after being stopped");
 		assertEquals(3, aborted.attemptIndex(), "the abort does not name the attempt it stopped at");
 	}
 
 	/**
-	 * The abort is asked between attempts and never inside one. A founding is the unit that can be
-	 * thrown away whole; half of one is not a world, and stopping mid-way would leave the partial
-	 * state §A8.1's per-year commit exists to prevent.
+	 * The abort is asked between attempts and never inside one. A placement is the unit that can be
+	 * thrown away whole, and since T2.6c it is also short — waiting out the one already running costs
+	 * a pool of pairs rather than a founding. The minutes are the years, and those are asked at every
+	 * year boundary instead ({@link #aFoundingIsAlsoStoppableAtAYearBoundary}).
 	 */
 	@Test
 	void theAbortIsAskedBetweenAttemptsAndNotInsideOne() {
@@ -73,7 +75,7 @@ class FoundingAbortTest {
 							stopped[0] = true;
 							ranToTheEnd[0] = true;
 							return barren();
-						}));
+						}, Years.none()));
 
 		assertTrue(ranToTheEnd[0], "an attempt already running was interrupted part-way");
 	}
@@ -87,8 +89,8 @@ class FoundingAbortTest {
 				FoundingAttempts.found(SEED, RejectPolicy.DEFAULT, () -> true, FoundingWatch.none(),
 						(stream, attempt) -> {
 							attempts[0]++;
-							return Attempt.clean("world");
-						}));
+							return Placed.clean("world");
+						}, Years.none()));
 
 		assertEquals(0, attempts[0], "a world was founded after the player had already left");
 		assertEquals(0, aborted.attemptIndex());
@@ -102,7 +104,7 @@ class FoundingAbortTest {
 	void nothingIsCappedWhenNobodyIsWatching() {
 		FoundingAttempts.Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
 				FoundingAbort.never(), FoundingWatch.none(),
-				(stream, attempt) -> attempt < 50 ? barren() : Attempt.clean("world"));
+				(stream, attempt) -> attempt < 50 ? barren() : Placed.clean("world"), Years.none());
 
 		assertEquals(50, founded.attemptIndex(), "the loop invented a bound of its own");
 	}
@@ -112,7 +114,7 @@ class FoundingAbortTest {
 	void anUnstoppedFoundingIsUnchanged() {
 		FoundingAttempts.Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
 				FoundingAbort.never(), FoundingWatch.none(), (stream, attempt) ->
-						attempt < 2 ? barren() : Attempt.clean("world " + attempt));
+						attempt < 2 ? barren() : Placed.clean("world " + attempt), Years.none());
 
 		assertEquals("world 2", founded.world());
 		assertEquals(2, founded.attemptIndex());
@@ -260,18 +262,18 @@ class FoundingAbortTest {
 					long rejectedNanos) {
 				said.add("accepted " + attemptIndex);
 			}
-		}, (stream, attempt) -> attempt < 2 ? barren() : Attempt.clean("world"));
+		}, (stream, attempt) -> attempt < 2 ? barren() : Placed.clean("world"), Years.none());
 
 		assertEquals(List.of("begun 0", "discarded 0 [NO_PLACEMENT_LOCATIONS]",
 				"begun 1", "discarded 1 [NO_PLACEMENT_LOCATIONS]",
 				"begun 2", "accepted 2"), said);
 	}
 
-	/** The default channel is still the log, so nothing that already called this had to change. */
+	/** The short call is still the log and still nobody watching, which is what a test founds with. */
 	@Test
-	void theOldCallSignatureStillFoundsAndStillCannotBeStopped() {
+	void theUnwatchedCallSignatureStillFoundsAndStillCannotBeStopped() {
 		FoundingAttempts.Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> attempt < 1 ? barren() : Attempt.clean("world"));
+				(stream, attempt) -> attempt < 1 ? barren() : Placed.clean("world"), Years.none());
 
 		assertEquals(1, founded.attemptIndex());
 	}
@@ -286,14 +288,15 @@ class FoundingAbortTest {
 		Throwable refused = assertThrows(IllegalStateException.class, () ->
 				FoundingAttempts.found(SEED, RejectPolicy.DEFAULT, FoundingAbort.never(),
 						FoundingWatch.none(), (stream, attempt) ->
-								new Attempt<>("world", Set.of(RejectReason.NO_ENTITY_DEFINITIONS))));
+								new Placed<>("world", Set.of(RejectReason.NO_ENTITY_DEFINITIONS)),
+						Years.none()));
 
 		assertFalse(refused instanceof FoundingAborted,
 				"a data defect and a player leaving unwind the same way");
 	}
 
 	/** An attempt that stalled on the one reason another attempt might not raise. */
-	private static Attempt<String> barren() {
-		return new Attempt<>("barren", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS));
+	private static Placed<String> barren() {
+		return new Placed<>("barren", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS));
 	}
 }

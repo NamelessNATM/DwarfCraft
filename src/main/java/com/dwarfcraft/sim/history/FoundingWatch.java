@@ -28,7 +28,8 @@ public interface FoundingWatch {
 	 *
 	 * @param reasons why the policy rejected it — the reasons, not the world, because a discarded
 	 *        world is not a thing anybody may look at afterwards
-	 * @param attemptNanos what this attempt cost
+	 * @param attemptNanos what this attempt cost, which is a placement and not a founding (T2.6c):
+	 *        the verdict is reached before the years, so a discarded attempt never ran any
 	 * @param rejectedNanos what the discarded attempts have cost between them, this one included
 	 */
 	void discarded(int attemptIndex, Set<RejectReason> reasons, long attemptNanos,
@@ -38,6 +39,7 @@ public interface FoundingWatch {
 	 * Attempt {@code attemptIndex} was kept, and the founding is over.
 	 *
 	 * @param ignored reasons the kept world raised that the policy chose to live with
+	 * @param acceptedNanos what the kept attempt cost, its placement and its years together
 	 */
 	void accepted(int attemptIndex, Set<RejectReason> ignored, long acceptedNanos,
 			long rejectedNanos);

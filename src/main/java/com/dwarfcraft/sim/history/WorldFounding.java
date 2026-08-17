@@ -44,17 +44,20 @@ public final class WorldFounding {
 	/**
 	 * The attempt a startup founding is.
 	 *
-	 * <p><b>Always the first, and the attempt loop is deliberately not wired around this.</b>
-	 * {@link FoundingAttempts} re-rolls by running attempt <em>N</em> under a derived stream and
-	 * throwing the previous world away; neither half is available here. The world tier's stream is
-	 * rooted at the world seed and every region derives its own from the same seed, so a second
-	 * attempt would draw the same numbers as the first — and the first has already committed its
-	 * years to saved data, which nothing here can discard. Rejecting a world only becomes possible
-	 * when §S3.3's mint can raise a reason, and it is the same entry that has to supply the discard
-	 * and re-derive both tiers under {@code founding/attempt:N}.
+	 * <p><b>Always the first, and the attempt loop is deliberately not wired around this.</b> One
+	 * thing is missing now, and it is not the seam: T2.6c moved the verdict ahead of the years, so a
+	 * rejected attempt discards a placement that wrote nothing and the attempt index reaches the one
+	 * derivation it has to. What no longer exists to wire is the <em>placement</em> — §S3.3's mint,
+	 * without which {@link CivPlacement} has no founder to call and this method has no first stage at
+	 * all.
 	 *
-	 * <p>What is wired now is the half that does not need any of that: the board and the abort. A
-	 * five-hundred-year founding is minutes long today and there has been no way out of it.
+	 * <p><b>And wiring it half-built would be worse than not wiring it.</b> A placement with no mint
+	 * seats nothing, every founding stalls, {@link RejectReason#NO_PLACEMENT_LOCATIONS} is raised on
+	 * the default toggle, and that reason is the re-rollable one — so every world ever created would
+	 * re-roll for as long as the player let it. The loop is correct and has nothing to run.
+	 *
+	 * <p>What is wired now is the half that needs neither: the board and the abort. A five-hundred-
+	 * year founding is minutes long today and there has been no way out of it.
 	 */
 	private static final int FIRST_ATTEMPT = 0;
 

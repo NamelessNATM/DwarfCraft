@@ -32,11 +32,12 @@ public final class FoundingWatchLog implements FoundingWatch {
 	@Override
 	public void discarded(int attemptIndex, Set<RejectReason> reasons, long attemptNanos,
 			long rejectedNanos) {
-		// The measurement, at the only place that has it. A rejected attempt is a whole founding
-		// thrown away, and the design's estimate of what that costs is checkable here and nowhere
-		// else.
-		DwarfCraft.LOGGER.warn("Attempt {} is discarded and the world re-rolled: {}. That attempt "
-				+ "cost {}ms; {}ms has now been spent on worlds nobody will see (§S3.2.4)",
+		// The measurement, at the only place that has it. A rejected attempt is a placement thrown
+		// away and not a founding (T2.6c) — the years never ran — so what this line is for is
+		// whether an unbounded re-roll is making progress, not whether it is affordable.
+		DwarfCraft.LOGGER.warn("Attempt {} is discarded before its years and the world re-rolled: {}. "
+				+ "That placement cost {}ms; {}ms has now been spent placing worlds nobody will see "
+				+ "(§S3.2.4)",
 				attemptIndex, describe(reasons), millis(attemptNanos), millis(rejectedNanos));
 	}
 
@@ -44,8 +45,8 @@ public final class FoundingWatchLog implements FoundingWatch {
 	public void accepted(int attemptIndex, Set<RejectReason> ignored, long acceptedNanos,
 			long rejectedNanos) {
 		if (attemptIndex > 0) {
-			DwarfCraft.LOGGER.info("The world is founded on derived attempt {} of {}; the {} discarded "
-					+ "before it cost {}ms", attemptIndex, attemptIndex + 1, attemptIndex,
+			DwarfCraft.LOGGER.info("The world is founded on derived attempt {} of {}; the {} placements "
+					+ "discarded before it cost {}ms", attemptIndex, attemptIndex + 1, attemptIndex,
 					millis(rejectedNanos));
 		}
 

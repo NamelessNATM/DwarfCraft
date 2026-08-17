@@ -8,38 +8,64 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Reject and re-roll: a founding run again on a derived attempt until the player's
- * {@link RejectPolicy} accepts what came out (§S3.2.4).
+ * Reject and re-roll: a world placed again on a derived attempt until the player's
+ * {@link RejectPolicy} accepts what came out, and only then given its years (§S3.2.4).
+ *
+ * <h2>The seam is the placement, not the founding (T2.6c)</h2>
+ *
+ * <p>DF rejects a world <em>before its history runs</em>. Civ placement sits at year 1, ahead of the
+ * stage dispatch, and a placement that cannot seat the world's civilizations returns a failure the
+ * driver discards the whole world on. The three hundred years never happen on a rejected attempt.
+ *
+ * <p>So an attempt here is two stages and the verdict sits between them: {@link Placing} seats the
+ * civilizations, {@link RejectReason#raisedBy} reads what that placement raised, and {@link Years}
+ * runs only if the policy kept it. Every one of §S3.2.4's three reasons is knowable the moment the
+ * placement loop ends, which is what makes the split possible at all — the verdict is a function of
+ * placement alone and needs nothing the years would produce.
+ *
+ * <p><b>Two defects close on that seam, and they are the same defect.</b> T2.6 put the verdict after
+ * a whole founding, where the years had already committed themselves to saved data — so a Reject had
+ * nothing it could discard and would have needed an undo nobody has written. And a re-roll at that
+ * seam had to reroot the world tier's stream and every region's, which is rooted at the world seed
+ * rather than passed down, so {@code founding/attempt:N} never reached the derivations it was meant
+ * to move and attempt 1 drew attempt 0's numbers. Placing first fixes both: nothing is written before
+ * the verdict, so discarding costs nothing and needs no undo, and the attempt index only has to reach
+ * the placement's derivation — one stream, threaded through this loop's own scope.
  *
  * <h2>The re-roll is derived, which is what makes Reject portable at all</h2>
  *
  * <p>DF discards the world and generates a fresh one from a fresh seed. A Minecraft seed is a
  * promise — the player typed it and expects that world — so attempt <em>N</em> is derived from
- * {@code (worldSeed, attemptIndex)} instead: the stream of each attempt is a named child of the
+ * {@code (worldSeed, attemptIndex)} instead: each attempt's placement runs under a named child of the
  * world seed's tree ({@code founding/attempt:N}), so one seed always yields one accepted world, and
  * yields it again on a re-created world with the same seed and the same packs. The mechanic and the
  * promise both survive; that is the argument in §S3.8's table.
+ *
+ * <p><b>The years do not run under that scope</b>, and the attempt's scope is closed before they
+ * start. They are the world tier's and each region's, rooted at the world seed as they have always
+ * been (§A1) — and they do not need re-rooting, because the attempt that reached them is the only one
+ * whose years ever run.
  *
  * <p><b>The attempt index is not stored anywhere</b>, and must not be: it is a position in a
  * derivation, re-walked from zero by anything that re-founds the same seed. A saved "we accepted on
  * attempt 3" would be a second answer able to disagree with the derivation that produced it (§1e).
  *
- * <h2>The cost of a rejected attempt is measured, not assumed</h2>
+ * <h2>A rejected attempt costs a placement, not a founding</h2>
  *
- * <p>Every rejected attempt is a whole founding thrown away, and founding costs about eight seconds
- * of the loading screen. So each attempt is timed and each rejection logs what it cost and what the
- * rejections have cost in total — an operator watching a world take a minute to create is owed the
- * arithmetic, and "a handful of attempts is seconds" is a claim that has to be checkable against a
- * log rather than believed.
+ * <p>Which retires the arithmetic T2.6 wrote here. A discarded attempt is a placement loop over a
+ * pool of pairs — microseconds — and not the eight seconds of a founding, because the years it would
+ * have cost are the years that did not run. Each attempt is still timed and each rejection still logs
+ * what it cost, but what the numbers are there to answer has changed: not "can we afford to re-roll"
+ * — we can — but "is the loop making progress", which is the question a player watching an unbounded
+ * re-roll actually has.
  *
  * <h2>A Reject on a reason the seed does not decide is refused</h2>
  *
  * <p>Two of the three reasons are functions of the loaded packs and not of the seed
  * ({@link RejectReason#rerollable}), so every derived attempt raises them identically and the loop
- * would spend the rest of the session founding worlds it will discard. That is not a re-roll, it is
- * a hang with a progress bar, so it throws instead — naming the reason, the toggle that would accept
- * it, and the fact that the data is what has to change. Failing loudly in dev is the house rule; a
- * loading screen that never ends is the alternative.
+ * would spend the rest of the session placing worlds it will discard. That is not a re-roll, so it
+ * throws instead — naming the reason, the toggle that would accept it, and the fact that the data is
+ * what has to change. Failing loudly in dev is the house rule.
  *
  * <h2>The re-rollable reason is bounded by the player, and by nothing else</h2>
  *
@@ -51,10 +77,11 @@ import java.util.concurrent.TimeUnit;
  * number.
  *
  * <p>So both halves are copied. {@link FoundingWatch} carries the attempt out to where somebody can
- * see it, and {@link FoundingAbort} carries their answer back in. The loop asks the abort between
- * attempts — never inside one, because half a founding is not a world — and gives up by throwing
- * {@link FoundingAborted}, which is a decision and not a failure and is a different type from the
- * refusal above for exactly that reason.
+ * see it, and {@link FoundingAbort} carries their answer back in. The loop asks the abort once per
+ * attempt, before that attempt's placement; the years of the accepted attempt ask it at every year
+ * boundary through {@link FoundingAbort#checkedEachYear}, which is where the minutes are. Giving up
+ * throws {@link FoundingAborted}, which is a decision and not a failure and is a different type from
+ * the refusal above for exactly that reason.
  */
 public final class FoundingAttempts {
 	/** The root of the attempt streams. Changing it re-rolls every world's accepted attempt. */
@@ -64,49 +91,82 @@ public final class FoundingAttempts {
 	}
 
 	/**
-	 * One attempt's outcome: what it founded, and which of §S3.2.4's reasons it raised.
+	 * One attempt's placement: what it seated, and which of §S3.2.4's reasons that raised.
 	 *
-	 * <p>Both, always — a world that raised a reason still produced something, and whether that
-	 * something is kept is the policy's answer and not the attempt's. Use
+	 * <p>Both, always — a placement that raised a reason still seated something, and whether that
+	 * something is kept is the policy's answer and not the placement's. Use
 	 * {@link RejectReason#raisedBy} to fill {@code raised} from a placement report rather than
 	 * deciding it a second way.
 	 */
-	public record Attempt<T>(T world, Set<RejectReason> raised) {
-		public Attempt {
-			Objects.requireNonNull(world, "world");
+	public record Placed<P>(P placement, Set<RejectReason> raised) {
+		public Placed {
+			Objects.requireNonNull(placement, "placement");
 			raised = raised == null || raised.isEmpty()
 					? EnumSet.noneOf(RejectReason.class)
 					: EnumSet.copyOf(raised);
 		}
 
-		/** An attempt nobody can reject. */
-		public static <T> Attempt<T> clean(T world) {
-			return new Attempt<>(world, EnumSet.noneOf(RejectReason.class));
+		/** A placement nobody can reject. */
+		public static <P> Placed<P> clean(P placement) {
+			return new Placed<>(placement, EnumSet.noneOf(RejectReason.class));
 		}
 	}
 
 	/**
-	 * A founding, run over the stream its attempt was given.
+	 * The half of a founding a Reject is decided on: every civilization seated, and nothing written.
 	 *
 	 * <p>Handed the scope rather than a {@link net.minecraft.util.RandomSource} so that everything
 	 * downstream keeps its own named position under it (§A1): two attempts of one seed differ because
 	 * their scopes differ, and nothing inside has to know an attempt index exists.
+	 *
+	 * <p><b>Nothing an implementation does here may outlive the call on a rejected attempt.</b> That
+	 * is the whole of what makes a discard free — there is no undo, and the reason there is no undo is
+	 * that there is nothing to undo. A placement that commits to saved data has moved the seam back to
+	 * where T2.6 had it.
 	 */
 	@FunctionalInterface
-	public interface Founding<T> {
-		Attempt<T> found(RandomScope stream, int attemptIndex);
+	public interface Placing<P> {
+		Placed<P> place(RandomScope stream, int attemptIndex);
+	}
+
+	/**
+	 * The years of the world that was kept: the expensive half, run once, on an accepted placement.
+	 *
+	 * <p>Runs outside the attempt's random scope, which is closed before it is called. Its streams are
+	 * the world tier's and each region's, rooted at the world seed (§A1) and unaffected by which
+	 * attempt reached them — there is only ever one attempt whose years run.
+	 *
+	 * <p>It takes the attempt index for what a founding says about itself, not for what it draws: the
+	 * abort and the progress channel both name the attempt they belong to.
+	 */
+	@FunctionalInterface
+	public interface Years<P, T> {
+		T run(P placement, int attemptIndex);
+
+		/**
+		 * No years: the accepted placement is the whole of what was founded.
+		 *
+		 * <p>For exercising the decide half on its own. Nothing in production founds a world this way
+		 * — a world with no pre-history is a dial of zero years, which is {@link PreHistory}'s answer
+		 * and still runs through the machine (§A9).
+		 */
+		static <P> Years<P, P> none() {
+			return (placement, attemptIndex) -> placement;
+		}
 	}
 
 	/**
 	 * The world that was kept, and what the discarded ones cost.
 	 *
-	 * @param world what the accepted attempt founded
+	 * @param world what the accepted attempt founded — its placement, given its years
 	 * @param attemptIndex which derived attempt it was; {@code 0} on a world accepted first time
 	 * @param ignored reasons the accepted world raised and the policy chose to live with — a world
 	 *        that starts with fewer civilizations than the readout promised, and knows it
-	 * @param acceptedNanos what the kept attempt cost
-	 * @param rejectedNanos what the discarded attempts cost between them, which is the number the
-	 *        design's "founding is ~8s, so a handful of attempts is seconds" has to be checked against
+	 * @param acceptedNanos what the kept attempt cost, placement and years together — which is the
+	 *        whole of what a founding costs, because the discarded attempts never reached the years
+	 * @param rejectedNanos what the discarded attempts cost between them. Placements only (T2.6c), so
+	 *        this is the number that says whether the loop is making progress rather than the one
+	 *        T2.6 wrote it for
 	 */
 	public record Founded<T>(T world, int attemptIndex, Set<RejectReason> ignored,
 			long acceptedNanos, long rejectedNanos) {
@@ -117,7 +177,7 @@ public final class FoundingAttempts {
 					: EnumSet.copyOf(ignored);
 		}
 
-		/** How many worlds were founded in all, the kept one included. */
+		/** How many worlds were placed in all, the kept one included. */
 		public int attempts() {
 			return attemptIndex + 1;
 		}
@@ -135,51 +195,58 @@ public final class FoundingAttempts {
 		public String toString() {
 			return "accepted attempt " + attemptIndex + " of " + attempts() + " in "
 					+ millis(totalNanos()) + "ms"
-					+ (rejectedNanos > 0 ? " (" + millis(rejectedNanos) + "ms discarded)" : "")
+					+ (rejectedNanos > 0 ? " (" + millis(rejectedNanos) + "ms of discarded placements)"
+							: "")
 					+ (ignored.isEmpty() ? "" : ", ignoring " + ignored);
 		}
 	}
 
 	/**
-	 * Founds {@code worldSeed}'s world, re-rolling a derived attempt for as long as {@code policy}
-	 * rejects what comes out.
+	 * Founds {@code worldSeed}'s world, re-placing a derived attempt for as long as {@code policy}
+	 * rejects what comes out, and running {@code years} over the one it keeps.
 	 *
 	 * @param worldSeed the seed the player entered. Every attempt derives from it, so the accepted
 	 *        world is a function of this and the loaded packs and of nothing else.
 	 * @param policy the three toggles (§S3.2.4). {@link RejectPolicy#DEFAULT} rejects on all three.
-	 * @param founding one whole founding, run once per attempt and discarded whole if rejected
+	 * @param placing one placement, run once per attempt and discarded whole if rejected
+	 * @param years the accepted world's pre-history, run once and never on a rejected attempt
 	 * @throws IllegalStateException if a rejected reason is one no attempt could stop raising
 	 */
-	public static <T> Founded<T> found(long worldSeed, RejectPolicy policy, Founding<T> founding) {
-		return found(worldSeed, policy, FoundingAbort.never(), FoundingWatchLog.toLog(), founding);
+	public static <P, T> Founded<T> found(long worldSeed, RejectPolicy policy, Placing<P> placing,
+			Years<P, T> years) {
+		return found(worldSeed, policy, FoundingAbort.never(), FoundingWatchLog.toLog(), placing,
+				years);
 	}
 
 	/**
 	 * The same founding, watched and abortable (§S3.2.4).
 	 *
-	 * <p>This is the whole of the bound on the re-rollable reason: {@code watch} is how a player
-	 * comes to know that a fourth world has been thrown away, and {@code abort} is how they say to
-	 * stop. There is no cap, and adding one would be the guess §S3.2.3 refused.
+	 * <p>This is the whole of the bound on the re-rollable reason: {@code watch} is how a player comes
+	 * to know that a fourth world has been thrown away, and {@code abort} is how they say to stop.
+	 * There is no cap, and adding one would be the guess §S3.2.3 refused.
 	 *
-	 * @param abort asked once per attempt, before that attempt runs. Never mid-attempt: a founding is
-	 *        the unit that can be discarded whole, and half of one is not a world.
+	 * @param abort asked once per attempt, before that attempt's placement runs. Never mid-placement:
+	 *        a placement is the unit that can be discarded whole, and it is short enough that waiting
+	 *        out the one already running costs nothing. The years — which are the minutes — ask it at
+	 *        every year boundary through {@link FoundingAbort#checkedEachYear}.
 	 * @param watch told what every attempt cost, whether it was kept or thrown away
 	 * @throws FoundingAborted if {@code abort} answers yes — a player deciding, not a failure
 	 */
-	public static <T> Founded<T> found(long worldSeed, RejectPolicy policy, FoundingAbort abort,
-			FoundingWatch watch, Founding<T> founding) {
+	public static <P, T> Founded<T> found(long worldSeed, RejectPolicy policy, FoundingAbort abort,
+			FoundingWatch watch, Placing<P> placing, Years<P, T> years) {
 		Objects.requireNonNull(policy, "policy");
 		Objects.requireNonNull(abort, "abort");
 		Objects.requireNonNull(watch, "watch");
-		Objects.requireNonNull(founding, "founding");
+		Objects.requireNonNull(placing, "placing");
+		Objects.requireNonNull(years, "years");
 
 		long rejectedNanos = 0;
 
 		try (RandomScope attempts = RandomScope.root(worldSeed, ROOT_TAG)) {
 			for (int attemptIndex = 0; ; attemptIndex++) {
-				// Asked before the attempt rather than after it, so that the answer costs nothing:
-				// a player who has decided at attempt 3 does not then wait out a whole fourth
-				// founding to be told it was thrown away too.
+				// Asked before the attempt rather than after it, so that the answer costs nothing: a
+				// player who has decided at attempt 3 does not then wait out a fourth placement to be
+				// told it was thrown away too.
 				if (abort.requested()) {
 					throw new FoundingAborted(attemptIndex);
 				}
@@ -187,32 +254,42 @@ public final class FoundingAttempts {
 				watch.begun(attemptIndex);
 
 				long start = System.nanoTime();
-				Attempt<T> attempt;
+				Placed<P> placed;
 
-				// One scope per attempt, closed before the next opens: a discarded world's stream is
-				// discarded with it, and the next attempt's numbers come from its own name rather
-				// than from wherever the last one stopped drawing.
+				// One scope per attempt, closed before the next opens — and closed before the years of
+				// an accepted one begin. A discarded placement's stream is discarded with it, and the
+				// next attempt's numbers come from its own name rather than from wherever the last one
+				// stopped drawing.
 				try (RandomScope stream = attempts.push("attempt:" + attemptIndex)) {
-					attempt = Objects.requireNonNull(
-							founding.found(stream, attemptIndex), "founding produced no attempt");
+					placed = Objects.requireNonNull(
+							placing.place(stream, attemptIndex), "an attempt placed nothing at all");
 				}
+
+				Set<RejectReason> rejecting = rejecting(placed.raised(), policy);
+
+				if (!rejecting.isEmpty()) {
+					refuseUnrerollable(rejecting, attemptIndex);
+
+					// The discard, and it is the whole of it: the placement went out of scope having
+					// written nothing, and the years it would have cost are the years that did not run.
+					long discarded = System.nanoTime() - start;
+
+					rejectedNanos += discarded;
+					watch.discarded(attemptIndex, rejecting, discarded, rejectedNanos);
+					continue;
+				}
+
+				// Accepted — and only now is anything committed. Every reject reason was decidable
+				// above; nothing below can raise one.
+				T world = Objects.requireNonNull(years.run(placed.placement(), attemptIndex),
+						"the accepted attempt founded no world");
 
 				long elapsed = System.nanoTime() - start;
-				Set<RejectReason> rejecting = rejecting(attempt.raised(), policy);
+				Set<RejectReason> ignored = placed.raised();
 
-				if (rejecting.isEmpty()) {
-					Set<RejectReason> ignored = attempt.raised();
-					Founded<T> founded =
-							new Founded<>(attempt.world(), attemptIndex, ignored, elapsed, rejectedNanos);
+				watch.accepted(attemptIndex, ignored, elapsed, rejectedNanos);
 
-					watch.accepted(attemptIndex, ignored, elapsed, rejectedNanos);
-					return founded;
-				}
-
-				refuseUnrerollable(rejecting, attemptIndex);
-
-				rejectedNanos += elapsed;
-				watch.discarded(attemptIndex, rejecting, elapsed, rejectedNanos);
+				return new Founded<>(world, attemptIndex, ignored, elapsed, rejectedNanos);
 			}
 		}
 	}
@@ -242,7 +319,7 @@ public final class FoundingAttempts {
 				throw new IllegalStateException("attempt " + attemptIndex + " is rejected for "
 						+ reason + " — " + reason.description() + " — and every further attempt of "
 						+ "this seed raises it identically, because it is decided by the loaded packs "
-						+ "and not by the seed. Re-rolling would found worlds to discard until the "
+						+ "and not by the seed. Re-rolling would place worlds to discard until the "
 						+ "session ended. Set that reason's toggle to Ignore to accept the world, or "
 						+ "load packs that supply what it is missing (§S3.2.4)");
 			}
