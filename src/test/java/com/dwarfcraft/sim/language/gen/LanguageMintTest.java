@@ -71,7 +71,11 @@ class LanguageMintTest {
 
 		assertTrue(languages.ids().contains(DIVINE), "the minted language must still be loaded");
 		assertFalse(languages.authored().contains(DIVINE));
-		assertEquals(List.of(id("dwarfcraft:dwarvish")), languages.authored());
+		// The shipped tongues, whichever they are: the exclusion is the minted one and only it, and
+		// a hardcoded roster would fail the day a people gets a language rather than the day the
+		// branch does.
+		assertEquals(languages.ids().stream().filter(id -> !id.equals(DIVINE)).toList(),
+				languages.authored());
 
 		// Every draw, not one: an exclusion that holds on average is not an exclusion.
 		RandomSource random = RandomSource.create(SEED);

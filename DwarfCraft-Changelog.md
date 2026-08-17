@@ -706,6 +706,133 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the tongue is resolved at use
+
+T1.4. A people's translation token is looked up in the language pool afresh at
+every composition and every render, and nothing between the race table and the
+renderer holds a `Language` (§S3.1, §S3.1.2). **Built, suite green** — the eight
+standing `fail(...)` markers are unchanged and none of them is new here.
+
+### Scope
+
+*Shipping:* the elvish and goblin ciphers, `LateBoundLanguageTest`, and the note
+§1.2 asked for at the resolver.
+
+*Not shipping, and not a gap:* a language field or accessor on `Civilization`, and
+`primeval` — see the notes. There was no resolution code to write: composition
+already read `Race.language` per name and rendering already resolved it per slot,
+so this entry ships the tongues that make the property observable and the test
+that pins it.
+
+**Elvish and goblin were the reason it could not be observed.** Every people but
+the dwarves named itself in a tongue no pack defined, so a name composed through a
+stale cache and a name composed correctly rendered to the same English string.
+The fallback was hiding the mechanism, not just the vocabulary.
+
+### Added
+
+- **`language/elvish.json` and `language/goblin.json`**, each ciphering all 22
+  lexicon concepts. Elf and goblin names now render natively — *Nerathlethien
+  Oreleth*, *Krakskurn Gorak* — which closes T1.1's note that their names fall
+  through to English.
+- **`LateBoundLanguageTest`**, in four parts: every people's tongue ships and
+  ciphers the whole lexicon; a race file that renames a people's tongue renames
+  what the next figure of that people is called, with the already-composed name
+  untouched and the same seed drawing the same concepts; one stored tuple renders
+  through the shipped pool, an empty pool and the shipped pool again, in that
+  order, so a cipher held anywhere would win the middle call; and `RegionTables`
+  is read off its own components to say a generation worker is handed no language
+  pool at all.
+- **The note §1.2 asked for, on `Languages.get`** — the one method the resolution
+  goes through. Resolving once at mint and keeping the index is the cache that
+  outlives its source: a reload swaps the table underneath it and every name from
+  before the reload renders in a tongue no pack ships.
+
+### Changed
+
+- **`RendererTest`'s unknown-language case no longer uses elvish**, which now
+  ships. A test that goes green because the thing it declared missing arrived is a
+  test that quietly stopped running; the token is now one no race declares.
+- **`LanguageMintTest` no longer hardcodes the authored roster.** It asserts every
+  loaded tongue but the minted one, so it fails the day the generated-language
+  branch breaks rather than the day a people gets a language.
+
+### Notes
+
+- **There is still no language field or accessor on the civilization**, and none
+  was added to give this entry something to call. `CivRecordTest` already reads the
+  record's components to say so; a `language(Races)` helper with no caller is the
+  stub T1.3 refused, and the mint that would want one is T2.
+- **`primeval` deliberately still does not ship.** The beasts declare it and no
+  pack defines it, which keeps §S10.4's widening a live path with a real consumer
+  rather than a branch only fixtures reach — the new test finds that race by
+  searching for an unshipped tongue and says so if one day there is none.
+- **Word forms and glue are not the language's business.** A name in an unknown
+  tongue widens per *slot*, so it comes out with English words in the native shape
+  — *Ironoath Mountains*, not *Ironoath of Mountains*. That is §S10.2's split
+  showing through, and the test asserts the string rather than "it equals the
+  English rendering", which it does not.
+
+---
+
+## [Unreleased] — Civilizations: one roll per value slot
+
+T1.3. §1.1's two arms — absent range is the template's flat base, present range is
+a uniform draw inside it — are pinned by a test that can tell them apart. **Built,
+suite green** — the eight standing `fail(...)` markers are unchanged and none of
+them is new here.
+
+### Scope
+
+*Shipping:* `ValueRollAtMintTest`, on fixture peoples written for the purpose.
+
+*Not shipping, and not a gap:* the roll itself, which landed with T1.2's
+`CivValues` and needed no change to satisfy §1.1. The 33 value types have shipped
+since Entry 7; DF's other 31 slots are the ones its parser never reaches and are
+still not built.
+
+**The existing coverage was true and could not discriminate.** `CivRecordTest`
+asserts the rule over dwarves, and it has to — the mechanism must be live in the
+pack we ship. But every dwarven band is authored around its base, every base sits
+in the middle stretch of the scale, and no two values share a band, so several
+wrong mints agree with the right one on every number a dwarf can produce. The
+fixtures here are pushed off shipped data in the specific directions that separate
+them.
+
+### Added
+
+- **`ValueRollAtMintTest`**, over two fixture peoples in a temp pack: constants at
+  ±50 outside every band declared, bands with the base at an edge, two values
+  sharing one band, a band of zero width, and one value type declared bandless by
+  one people and across the whole scale by the other.
+
+### Measured
+
+Each wrong mint written into `CivValues` in turn, and what caught it:
+
+| Mutation | `CivRecordTest` | `ValueRollAtMintTest` |
+|---|---|---|
+| One roll per civ, reused across every slot | **passes** | fails |
+| Always the base | fails | fails (4 cases) |
+| The bandless arm draws too, base ±10 | fails | fails |
+| Centred on the base, not across the band | fails | fails |
+
+The first row is the entry. §1.1 says *per value slot*, and until now nothing in
+the tree could tell one roll per civilization from thirty-three.
+
+### Notes
+
+- **A zero-width band is flat for a different reason than a bandless value**, and
+  the test says which path it took rather than only that the numbers agreed. The
+  two are indistinguishable from outside, which is what makes them worth
+  separating: they are the arms the whole §S3.1.1 mechanism consists of.
+- **The race is not a term in the digest**, and the test now asserts it: two
+  peoples declaring one band give one civ id one strength. A people's contribution
+  is the declaration the draw reads, not the hash it is drawn from — §S3.1.2's
+  claim, previously stated only in prose.
+
+---
+
 ## [Unreleased] — Civilizations: the record
 
 T1.2. The civilization record gains the one thing it is allowed to hold about its

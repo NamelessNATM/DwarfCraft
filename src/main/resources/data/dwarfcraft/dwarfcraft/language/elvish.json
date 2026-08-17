@@ -1,0 +1,26 @@
+{
+  "cipher": {
+    "dwarfcraft:anvil": "sarnil",
+    "dwarfcraft:axe": "velthir",
+    "dwarfcraft:blood": "iaren",
+    "dwarfcraft:death": "nulweth",
+    "dwarfcraft:deep": "annuir",
+    "dwarfcraft:delve": "esdil",
+    "dwarfcraft:fire": "faelor",
+    "dwarfcraft:forge": "thanor",
+    "dwarfcraft:gem": "irissa",
+    "dwarfcraft:gold": "malaren",
+    "dwarfcraft:hammer": "tulmar",
+    "dwarfcraft:iron": "nerath",
+    "dwarfcraft:king": "ondiel",
+    "dwarfcraft:mountain": "oreleth",
+    "dwarfcraft:oath": "lethien",
+    "dwarfcraft:shadow": "vaelen",
+    "dwarfcraft:shield": "coreth",
+    "dwarfcraft:silver": "mirenth",
+    "dwarfcraft:star": "aelira",
+    "dwarfcraft:stone": "gathiel",
+    "dwarfcraft:war": "narith",
+    "dwarfcraft:water": "aluin"
+  }
+}

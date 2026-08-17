@@ -170,13 +170,19 @@ class RendererTest {
 		assertFalse(renderer.translatesFully(IRONOATH));
 	}
 
-	/** A name in a language no pack defines still renders — every slot falls back to English. */
+	/**
+	 * A name in a language no pack defines still renders — every slot falls back to English.
+	 *
+	 * <p>The token is one no race declares, deliberately: this used to be elvish, which ships as of
+	 * T1.4, and a case that goes green because the tongue arrived is a case that stopped being
+	 * tested.
+	 */
 	@Test
 	void anUnknownLanguageWidensToEnglish() {
-		Name elvish = new Name(id("dwarfcraft:elvish"), PERSON, IRONOATH.parts());
+		Name untongued = new Name(id("dwarfcraft:no_such_tongue"), PERSON, IRONOATH.parts());
 
-		assertEquals("Ironoath Mountains", nativeRenderer().render(elvish));
-		assertFalse(nativeRenderer().translatesFully(elvish));
+		assertEquals("Ironoath Mountains", nativeRenderer().render(untongued));
+		assertFalse(nativeRenderer().translatesFully(untongued));
 	}
 
 	/** An unknown tag renders as a standalone noun rather than failing (§S10.4). */

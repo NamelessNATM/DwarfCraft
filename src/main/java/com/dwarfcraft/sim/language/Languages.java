@@ -42,6 +42,18 @@ public final class Languages {
 		return byId.isEmpty() ? EMPTY : new Languages(byId);
 	}
 
+	/**
+	 * The tongue {@code language} names, or empty if no pack ships it.
+	 *
+	 * <p><b>This lookup is made afresh every time a name is composed or rendered, and that is
+	 * deliberate (§S3.1.2).</b> A race declares a translation token; nothing between the race table
+	 * and this call holds a {@link Language}, and nothing stores one — a {@link
+	 * com.dwarfcraft.sim.name.Name} carries the token, not the cipher, and a civilization carries
+	 * neither. The obvious optimisation is to resolve once at mint and keep the index, which is
+	 * exactly the cache that outlives its source: a datapack reload swaps the table underneath it and
+	 * every name generated before the reload goes on rendering through a tongue no pack ships any
+	 * more. A map lookup per slot is not a cost worth that.
+	 */
 	public Optional<Language> get(Identifier language) {
 		return Optional.ofNullable(byId.get(language));
 	}

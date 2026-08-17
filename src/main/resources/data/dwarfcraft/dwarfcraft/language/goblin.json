@@ -1,0 +1,26 @@
+{
+  "cipher": {
+    "dwarfcraft:anvil": "krung",
+    "dwarfcraft:axe": "zakh",
+    "dwarfcraft:blood": "gurz",
+    "dwarfcraft:death": "nak",
+    "dwarfcraft:deep": "zung",
+    "dwarfcraft:delve": "grubz",
+    "dwarfcraft:fire": "raz",
+    "dwarfcraft:forge": "urgak",
+    "dwarfcraft:gem": "skrit",
+    "dwarfcraft:gold": "grazh",
+    "dwarfcraft:hammer": "bozg",
+    "dwarfcraft:iron": "krak",
+    "dwarfcraft:king": "murzk",
+    "dwarfcraft:mountain": "gorak",
+    "dwarfcraft:oath": "skurn",
+    "dwarfcraft:shadow": "murk",
+    "dwarfcraft:shield": "skalg",
+    "dwarfcraft:silver": "zilk",
+    "dwarfcraft:star": "glimz",
+    "dwarfcraft:stone": "durg",
+    "dwarfcraft:war": "vrak",
+    "dwarfcraft:water": "shluk"
+  }
+}
