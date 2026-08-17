@@ -13,6 +13,8 @@ import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
+import com.dwarfcraft.sim.territory.TerritoryData;
+import com.dwarfcraft.sim.territory.TerritoryStorage;
 import com.dwarfcraft.sim.time.WorldAge;
 
 import net.minecraft.server.MinecraftServer;
@@ -161,7 +163,7 @@ public final class CivFounding {
 
 		CivSeats seats = CivSeats.over(extent, stream.random());
 
-		CivFounder founder = CivFounder.over(worldSeed, firstOrdinal, FOUNDING_YEAR, seats,
+		CivFounder founder = CivFounder.over(worldSeed, firstOrdinal, FOUNDING_YEAR, seats, extent,
 				tables.requireLexicon(), tables.requireGrammar(), stream);
 
 		CivPlacement.Report report = CivPlacement.place(asked, pool, stream.random(), founder);
@@ -173,13 +175,14 @@ public final class CivFounding {
 
 	/**
 	 * Writes an accepted attempt down: the civilizations, their reigns and the one office each of them
-	 * has filled into world history, their rulers into the figure ledger, and those rulers onto the
-	 * actor roster.
+	 * has filled into world history, their rulers into the figure ledger, those rulers onto the actor
+	 * roster, and what each of them claims into the territory record.
 	 *
 	 * <p>Server thread only, and idempotent: every id is derived from the world seed and a civilization
-	 * ordinal, and all three stores replace by id, so a founding that was interrupted and restarted
-	 * commits the same records over the top of themselves (which is what {@code PreGeneration} relies
-	 * on).
+	 * ordinal, and every store replaces by id — the territory record by union, which comes to the same
+	 * thing for a claim that is a function of the seat — so a founding that was interrupted and
+	 * restarted commits the same records over the top of themselves (which is what
+	 * {@code PreGeneration} relies on).
 	 *
 	 * <p><b>The ruler is minted before the reign is recorded.</b> A reign naming a figure the ledger
 	 * has never heard of is a succession that resolves to nobody, and the order is the cheapest way to
@@ -195,6 +198,7 @@ public final class CivFounding {
 
 		Chronicle chronicle = WorldHistoryStorage.chronicle(server);
 		ActorRosterData actors = ActorRosterStorage.actors(server);
+		TerritoryData territory = TerritoryStorage.state(server);
 
 		FigureLedger ledger = FigureLedgerStorage.ledger(server,
 				PopulationRegionStorage.forServer(server));
@@ -205,10 +209,12 @@ public final class CivFounding {
 			chronicle.record(founding.reign());
 			chronicle.record(founding.office());
 			actors.assign(founding.ruler().id(), ActorCategories.CIV_ACTOR, FOUNDING_YEAR);
+			territory.claim(founding.civilization().id(), founding.claim());
 		}
 
-		DwarfCraft.LOGGER.info("The world is founded on {} civilizations: {}", roster.size(),
-				roster.report());
+		DwarfCraft.LOGGER.info("The world is founded on {} civilizations: {}, claiming {} of its {} "
+				+ "civilized regions", roster.size(), roster.report(),
+				territory.territory().claimedRegions(), roster.seats());
 	}
 
 	/**

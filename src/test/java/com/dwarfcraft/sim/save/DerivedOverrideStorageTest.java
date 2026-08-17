@@ -61,6 +61,7 @@ import com.dwarfcraft.sim.region.RegionStateData;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
+import com.dwarfcraft.sim.territory.TerritoryData;
 import com.dwarfcraft.sim.time.WorldAge;
 import com.dwarfcraft.sim.value.PersonalValues;
 import com.dwarfcraft.sim.value.ValueProfile;
@@ -435,6 +436,14 @@ class DerivedOverrideStorageTest {
 		stores.put("actors", encode(ActorRosterData.CODEC, actors));
 		stores.put("world_history", encode(WorldHistoryData.CODEC, history));
 		stores.put("skeleton", encode(Skeleton.CODEC, SkeletonGenerator.generate(SEED, WorldShape.DEFAULT.over(300))));
+
+		// What that civilization claims (§S3.4). Populated rather than encoded empty: a claim is a
+		// record about a civilization and a place, which is the shape a stored ethic or value block
+		// would most plausibly ride along on if one ever escaped the derivation.
+		TerritoryData territory = new TerritoryData();
+		territory.claim(CivId.of(SEED, 0), Set.of(new RegionPos(0, 0), new RegionPos(1, 0)));
+
+		stores.put("territory", encode(TerritoryData.CODEC, territory));
 
 		// The world's age (§A9). One int, and it is the one this test wants to see stay one int:
 		// the pre-history dial is exactly the sort of world-scale record a per-figure stance table

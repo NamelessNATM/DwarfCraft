@@ -60,9 +60,8 @@ class CivFoundingTest {
 	/**
 	 * §S3.3's whole list, read off one founding of the shipped default.
 	 *
-	 * <p>Steps 1, 3, 4 and 6 are assertions here. Step 2 — the values — is asserted by its
+	 * <p>Steps 1, 3, 4, 5 and 6 are assertions here. Step 2 — the values — is asserted by its
 	 * <em>absence</em> from the record and its presence at the read, which is §S3.1.2's storage rule.
-	 * Step 5, territory, is deferred; see {@link CivFounder}.
 	 */
 	@Test
 	void everyFoundingCivilizationGetsWhatSectionThreeSaysItGets() {
@@ -94,6 +93,14 @@ class CivFoundingTest {
 			// 4. A founding site: a civilized region, and one no other civilization took.
 			assertTrue(extent(4).contains(civ.seat()), civ.seat() + " is outside the civilized world");
 			assertTrue(seats.add(civ.seat()), "two civilizations were seated at " + civ.seat());
+
+			// 5. Territory, stamped around that seat and clipped to the civilized world (§S3.4).
+			// Around the seat rather than a founded site, which is a substitution with an argument —
+			// see TerritoryStamp — and the seat's own region is the one region it certainly holds.
+			assertTrue(founding.claim().contains(civ.seat()),
+					civ.id().display() + " does not claim the region it was founded in");
+			assertTrue(extent(4).civilized().containsAll(founding.claim()),
+					civ.id().display() + " claims a region outside the civilized world");
 
 			// 6. A ruler, of its people, alive, bound to it, and holding no role they never took.
 			FigureDraft ruler = founding.ruler();

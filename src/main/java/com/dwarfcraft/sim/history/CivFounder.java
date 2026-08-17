@@ -15,6 +15,8 @@ import com.dwarfcraft.sim.quota.ActorDrafts;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.skeleton.CivilizedExtent;
+import com.dwarfcraft.sim.territory.TerritoryStamp;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * §S3.3's mint: what a founding civilization gets, in the order it gets it, all in year 1 and all
@@ -49,18 +52,22 @@ import java.util.Optional;
  * <li><b>A founding site</b>: a seat out of {@link CivSeats}, which is a civilized region rather than
  *     a settlement, for the reason that class gives. <b>The site government is not minted</b> — see
  *     below.
- * <li><b>Territory</b>, stamped. <b>Deferred</b>, and see below.
+ * <li><b>Territory</b>, stamped around the seat at {@link TerritoryStamp#RADIUS_REGIONS} and clipped
+ *     to the civilized extent (§S3.4) — see below.
  * <li><b>A ruler</b>, seated in the office the backwards scan chose (§S3.1) — see below.
  * </ol>
  *
- * <h2>What is deferred, and why each is a task rather than a line</h2>
+ * <h2>Territory, and why a seat can carry this stamp when it cannot carry a site government</h2>
  *
- * <p><b>Territory (§S3.4).</b> Three append-only stores — areas, territory and a derived frontier —
- * indexed into full-map bitmaps, stamped per founded site at a fixed radius, with a yearly pass that
- * re-tests frontier tiles. None of the three exists, the stamping is <em>per site</em> and this build
- * founds no sites, and §S3.4 says in its own text that the radius is a measurement in our units
- * rather than DF's 16 world tiles and has not been taken. Three empty stores and a guessed radius
- * would be the shape of the system without the system.
+ * <p>§S3.4 stamps per founded site and this build founds none a civilization owns — the same absence
+ * that puts §S3.5 out of reach. It does not put this out of reach, because the two need different
+ * things from the site: a government takes it as an <em>object</em> to govern, and a stamp takes it
+ * as a <em>position</em> to be centred on. A civilization has such a position from year 1 and it is
+ * its seat, so the stamp lands here in step 5's own place in the order, at a radius measured in
+ * regions rather than ported from DF's world tiles. {@link TerritoryStamp} carries the argument, what
+ * the substitution costs, and the measurement.
+ *
+ * <h2>What is out of reach, and why it is not a line</h2>
  *
  * <p><b>The site government (§S3.5).</b> A separate entity derived from the civilization, which needs
  * an entity kind, a registry to mint it into, and the eight-field snapshot with its opt-in flag mask.
@@ -112,7 +119,7 @@ public final class CivFounder implements CivPlacement.Founder {
 	 * What one completed civilization amounts to: the record, its first ruler, the reign that says so,
 	 * and the office they hold it from.
 	 *
-	 * <p>Four values rather than one because they land in four stores, and none of them lands anywhere
+	 * <p>Five values rather than one because they land in five stores, and none of them lands anywhere
 	 * until the attempt is accepted. {@link CivPlacement.Founder} can only hand back the civilization,
 	 * so the rest are collected here and read off {@link #founded()} afterwards.
 	 *
@@ -120,14 +127,18 @@ public final class CivFounder implements CivPlacement.Founder {
 	 *        rejected attempt (§S3.2.4)
 	 * @param office the one seat of this civilization that is not vacant (§S3.2), and the reign's
 	 *        other half — the reign says they led it, this says which office they led it from
+	 * @param claim the regions this civilization claims (§S3.4). A pure function of the seat, the
+	 *        radius and the extent, so it is carried rather than recomputed at commit only to keep
+	 *        the mint the one place that says what a founding civilization gets
 	 */
 	public record Founding(Civilization civilization, FigureDraft ruler, Reign reign,
-			Incumbency office) {
+			Incumbency office, Set<RegionPos> claim) {
 		public Founding {
 			Objects.requireNonNull(civilization, "civilization");
 			Objects.requireNonNull(ruler, "ruler");
 			Objects.requireNonNull(reign, "reign");
 			Objects.requireNonNull(office, "office");
+			claim = Set.copyOf(Objects.requireNonNull(claim, "claim"));
 		}
 
 		/** The mint door for this ruler. Package-private capability, handed to the ledger at commit. */
@@ -140,18 +151,20 @@ public final class CivFounder implements CivPlacement.Founder {
 	private final int firstOrdinal;
 	private final int year;
 	private final CivSeats seats;
+	private final CivilizedExtent extent;
 	private final Lexicon lexicon;
 	private final NameGrammar grammar;
 	private final RandomScope stream;
 
 	private final List<Founding> founded = new ArrayList<>();
 
-	private CivFounder(long worldSeed, int firstOrdinal, int year, CivSeats seats, Lexicon lexicon,
-			NameGrammar grammar, RandomScope stream) {
+	private CivFounder(long worldSeed, int firstOrdinal, int year, CivSeats seats,
+			CivilizedExtent extent, Lexicon lexicon, NameGrammar grammar, RandomScope stream) {
 		this.worldSeed = worldSeed;
 		this.firstOrdinal = firstOrdinal;
 		this.year = year;
 		this.seats = seats;
+		this.extent = extent;
 		this.lexicon = lexicon;
 		this.grammar = grammar;
 		this.stream = stream;
@@ -161,6 +174,11 @@ public final class CivFounder implements CivPlacement.Founder {
 	 * A founder that seats civilizations out of {@code seats}, numbering them from
 	 * {@code firstOrdinal}.
 	 *
+	 * <p>{@code extent} is what the territory stamp is clipped against, and it is the same one
+	 * {@code seats} was dealt from — passed rather than recovered, because {@link CivSeats} deals its
+	 * pool down and a claim has to be clipped against the whole civilized world rather than against
+	 * whatever is left unseated.
+	 *
 	 * <p><b>{@code firstOrdinal} is not always zero, and assuming it is would close the roster.</b>
 	 * The founding roster is fixed at founding and nothing in §S3.3 may add to it later — but the
 	 * held underworld-breach path does add a civilization to a world that already has some, and code
@@ -169,8 +187,9 @@ public final class CivFounder implements CivPlacement.Founder {
 	 * civilizations the world already has.
 	 */
 	public static CivFounder over(long worldSeed, int firstOrdinal, int year, CivSeats seats,
-			Lexicon lexicon, NameGrammar grammar, RandomScope stream) {
+			CivilizedExtent extent, Lexicon lexicon, NameGrammar grammar, RandomScope stream) {
 		Objects.requireNonNull(seats, "seats");
+		Objects.requireNonNull(extent, "extent");
 		Objects.requireNonNull(lexicon, "lexicon");
 		Objects.requireNonNull(grammar, "grammar");
 		Objects.requireNonNull(stream, "stream");
@@ -180,7 +199,7 @@ public final class CivFounder implements CivPlacement.Founder {
 					+ "; the ordinal is a position in a derivation and counts from zero");
 		}
 
-		return new CivFounder(worldSeed, firstOrdinal, year, seats, lexicon, grammar, stream);
+		return new CivFounder(worldSeed, firstOrdinal, year, seats, extent, lexicon, grammar, stream);
 	}
 
 	@Override
@@ -208,10 +227,13 @@ public final class CivFounder implements CivPlacement.Founder {
 				return Optional.empty();
 			}
 
-			// Step 5, territory, is deferred; see the class note.
-
 			Civilization civilization = Civilization.founded(id, placement.template().id(),
 					people.id(), name, seat.get(), year);
+
+			// Step 5. Drawless and deterministic on purpose: a claim is a function of the seat, the
+			// radius and the extent, so stamping it here costs the founding no random numbers and
+			// cannot move what any civilization founded after this one gets (§S3.4).
+			Set<RegionPos> claim = TerritoryStamp.around(seat.get(), extent);
 
 			// Step 6, and it is unconditional: a civilization is never headless (§S3.1). Nothing on
 			// this line reads a population, a requirement or a claim — see the class note.
@@ -219,7 +241,7 @@ public final class CivFounder implements CivPlacement.Founder {
 			Identifier office = placement.template().lawMakingOffice();
 
 			founded.add(new Founding(civilization, ruler, Reign.acceded(id, ruler.id(), year),
-					Incumbency.seated(id, office, ruler.id(), year)));
+					Incumbency.seated(id, office, ruler.id(), year), claim));
 
 			return Optional.of(civilization);
 		}

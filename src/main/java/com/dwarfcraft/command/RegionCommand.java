@@ -1,5 +1,11 @@
 package com.dwarfcraft.command;
 
+import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.history.WorldHistory;
+import com.dwarfcraft.sim.history.WorldHistoryStorage;
+import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.name.NativeRenderer;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
 import com.dwarfcraft.sim.region.CatchUpSpan;
@@ -13,6 +19,7 @@ import com.dwarfcraft.sim.region.SiteDraft;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.seed.RegionSeedStorage;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
+import com.dwarfcraft.sim.territory.TerritoryStorage;
 import com.dwarfcraft.sim.time.WorldAgeStorage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -60,6 +67,7 @@ final class RegionCommand {
 				+ ", z " + pos.minChunkZ() + ".." + pos.maxChunkZ());
 		lines.add("  id: " + pos.id(level.getSeed()).display());
 		lines.add("  civilized: " + civilized(server, pos));
+		lines.add("  claimed by: " + claimants(server, pos));
 		lines.add("  seed: " + seed(level, pos));
 
 		int presentYear = WorldAgeStorage.currentYear(level);
@@ -90,6 +98,40 @@ final class RegionCommand {
 		} catch (IllegalStateException notGenerated) {
 			return "unknown — the Skeleton is not generated yet";
 		}
+	}
+
+	/**
+	 * Which civilizations claim this region (§S3.4), by name, so that a claim is inspectable in-game
+	 * rather than only in the save.
+	 *
+	 * <p><b>More than one is an ordinary answer and the line does not pick between them.</b> Claims
+	 * overlap freely and nothing resolves the overlap — printing a single owner would be inventing a
+	 * contest step the simulation does not have.
+	 */
+	private static String claimants(MinecraftServer server, RegionPos pos) {
+		List<CivId> claiming = TerritoryStorage.territory(server).claimants(pos);
+
+		if (claiming.isEmpty()) {
+			return "nobody";
+		}
+
+		WorldHistory history = WorldHistoryStorage.history(server);
+		List<String> names = new ArrayList<>(claiming.size());
+
+		for (CivId civ : claiming) {
+			names.add(history.civilization(civ)
+					.map(civilization -> render(civilization.name()) + " (" + civ.display() + ")")
+					.orElseGet(civ::display));
+		}
+
+		return String.join(", ", names);
+	}
+
+	/** A civilization's name in its own tongue, the way {@code /dwarfcraft figure} prints one. */
+	private static String render(Name name) {
+		return new NativeRenderer(DwarfCraft.grammarLoader().grammar(),
+				DwarfCraft.languageLoader().languages(),
+				DwarfCraft.lexiconLoader().lexicon()).render(name);
 	}
 
 	private static String seed(ServerLevel level, RegionPos pos) {

@@ -34,6 +34,7 @@ should not be built.
 | Deferred | Why | Closes with |
 |---|---|---|
 | **§5 entire — site governments and their derivation** | **Out of reach rather than unstarted.** A site government governs a site, and the mint is atomic with founding a civ-owned one. There is no such site: year 1 has none at all, and the settlements `RegionSites` founds afterwards belong to no civilization and have no type to test §5's governed/ungoverned split against. Building the entity kind and the snapshot first would produce a mint with nothing to mint against | A pass that founds sites **owned by** civilizations — a record-level pass, and **not** the registry work §3.0a first named as the blocker |
+| **§4's other two stores and its event** | Three separate reasons, not one (4.3). The **influence index** would hold byte-identical content to the ownership one while there is a single stamp per civilization; the **founding event** needs an event ledger, and this build has a read seam with no producer behind it; the **yearly frontier re-test** maintains growth, and nothing here grows a claim | The influence index with a writer that fills one and not the other; the event with the event ledger; the re-test with the civ-owned site pass |
 | The eight live-clock entity kinds | All mint per living figure per year, none at founding | A live-entities entry |
 | Underworld-breach civ minting | Needs a site on the ground and a resolved feature shell | Site realisation |
 | Cultural identity tier | DF snapshots it after worldgen ends; our worlds do not end (see *Divergences*) | An explicit decision, not this entry |
@@ -379,7 +380,7 @@ become ready, and undo what that loop had already set up.
 
 ---
 
-## 3. What a civilization gets at founding — **built (T3.1, T3.2), five of six steps**
+## 3. What a civilization gets at founding — **built (T3.1, T3.2, T3.3), all six steps**
 
 Every founding civ, in order, all before year 1's first history stage:
 
@@ -390,7 +391,9 @@ Every founding civ, in order, all before year 1's first history stage:
 4. **A seat** — what is left of DF's founding site at the granularity the world
    tier has (3.0a). — built. **The `SiteGovernment` of section 5 is not deferred
    but out of reach**, and the seat is a divergence with its own argument (§8)
-5. **Territory**, stamped (section 4). — **deferred**
+5. **Territory**, stamped (section 4). — built (T3.3), **around the seat rather
+   than a founded site**, at a radius measured in regions. The substitution has
+   its own argument (4.1) and the radius its own measurement (4.2)
 6. **A ruler**, seated in an office (section 3.1). — built. The backwards scan
    landed in T3.2 with the assignment store it was waiting for
 
@@ -442,12 +445,17 @@ which is the shape §3.0a already refuses for the ruler's backwards scan. So §5
 leaves this entry's scope rather than sitting in it unstarted — see the Scope
 table.
 
-**Deferred: territory (section 4).** Three append-only stores indexed into
-full-map bitmaps, stamped *per founded site* — and this build founds no sites —
-with a yearly frontier re-test. Section 4 also says in its own text that the
-radius is a measurement in our units rather than DF's 16 world tiles, and that
-measurement has not been taken. Three empty stores and a guessed radius would be
-the shape of the system without the system.
+**Built, and it did not need the site (T3.3): territory (section 4).** T3.1
+deferred the stamp on the same absence, and the absence is real — the stamping is
+per founded site and this build founds none. It does not bind, because a stamp
+needs a site as a *position* and not as an *object*: a seat is one, and §5's
+refusal of a substitute site turned on the second. So the claim is stamped around
+the seat, in regions, at a radius that has now been measured against our own
+ladder rather than ported from DF's 16 world tiles. What is deferred with it is
+narrower and each piece has its own reason (4.3): the influence index, which would
+be the ownership index copied; the founding event, which needs an event ledger
+this build does not have; and the yearly frontier pass, which has nothing to
+maintain while nothing grows a claim.
 
 **Built, and it was the store that was missing (T3.2): which office the ruler
 holds (3.1).** T3.1 held the backwards scan back because there was nowhere to
@@ -538,7 +546,7 @@ claim work-list at runtime are two halves of one mechanism.
 
 ---
 
-## 4. Territory
+## 4. Territory — **built (T3.3), stamped around the seat**
 
 Much smaller than Entry 7 implied. **Entry 7's "independent of settlement" is
 falsified** — the claim is computed purely from where sites are.
@@ -566,6 +574,131 @@ borders — there are none to model.
 
 Our radius is a **measurement**, not a port: DF's 16 is in world tiles and ours
 would be in regions.
+
+### 4.1 Not blocked on the missing site, and the reason is not the seat's availability
+
+T3.1b established that a civilization holds no site at year 1, which put §5 out of
+reach. **It does not put this out of reach, and the difference is what the missing
+site would have been used for.** A site government takes a site as its **object**:
+it governs one, its mint is atomic with founding one, its offices are conditional
+on that one's type, and §5.1's snapshot is taken at the moment it is founded. A
+stamp takes a site as a **position**: somewhere to be centred, and nothing else.
+A civilization has such a position from year 1, exclusively and for keeps, and it
+is its seat. So §5's refusal of a substitute site does not carry over here — it
+turned on a proxy dropping the part that makes the mechanic worth having, and a
+coarser coordinate for a centre drops resolution rather than the mechanic.
+
+**This is a substitution and it is stated as one.** The unit changes from a site
+position to a civilized region, and two things follow:
+
+- **The radius is a count of regions around a seat**, which is a different
+  quantity from the one this section called an unmeasured measurement, and it has
+  now been measured against that different quantity (4.2).
+- **The frontier (T3.4) inherits the change**: it derives from claimed *regions*
+  with an unclaimed neighbouring region, and what is left of its yearly
+  maintenance is a smaller question than it was (4.3).
+
+**What is lost, said plainly.** Resolution, and multiplicity — one stamp per
+civilization rather than one per site, for as long as a civilization has one
+place. Neither is a step of the mechanism. The other sixteen call sites arrive
+with the pass that founds civ-owned sites, and they arrive as more calls to the
+same stamp, not as a different system.
+
+**What must not be read into it.** Entry 7's decoupled claim layer stays
+falsified: the claim is computed purely from where the civilization is, exactly as
+DF's is. And a claim is not an assertion about the settlements standing inside it
+— those are drawn from the global race table and descend from nobody (3.0a).
+A claimed region is a region a civilization claims, and that is all.
+
+### 4.2 The radius, measured — **6 regions**
+
+The quantity that ports is neither DF's 16 nor its units: it is **how much of its
+world a founding civilization's claim covers**, as a civilization's claim over the
+map area per civilization. Above 1.00 means the world's claims overlap, which in
+DF they very freely do.
+
+DF's ladder, at a 33x33-tile stamp and the count its own formula gives (§2.1):
+
+| Size | Tiles | Civs | Ratio |
+|---|---|---|---|
+| pocket | 289 | 5 | 18.84 |
+| smaller | 1,089 | 5 | 5.00 |
+| **small** | **4,225** | **10** | **2.58** |
+| medium | 16,641 | 40 | 2.62 |
+| large | 66,049 | 40 | 0.66 |
+
+**The two ladders do not have the same shape, so the match is at one point.** DF
+spans 228x in map area against 8x in count; ours spans 27x in civilized regions
+against a band of 3 to 9. One radius cannot match both ends of the menu, and
+fitting a curve to that would be fitting a coincidence. **The judgement, stated
+because it is not a measurement:** the ladders are matched at their middles — the
+middle rung of our menu claims the share of its world that the middle size of DF's
+does. Both are medians of their own ladder rather than rungs picked for the
+answer they give.
+
+Our middle rung is medium/normal, at 619 civilized regions and 9 civilizations.
+What each radius puts there, before the extent clips it:
+
+| Radius | Regions claimed | Ratio | Of DF's |
+|---|---|---|---|
+| 4 | 81 | 1.18 | 0.46x |
+| 5 | 121 | 1.76 | 0.68x |
+| **6** | **169** | **2.46** | **0.95x** |
+| 7 | 225 | 3.27 | 1.27x |
+| 8 | 289 | 4.20 | 1.63x |
+
+**6 wins outright** — 0.95x against 0.68x and 1.27x either side — so unlike §2.1a's
+cap there is no interval to choose the middle of. Six regions is 6,656 blocks
+across at the shipped region size.
+
+**The number is derived and not written down.** `TerritoryRadiusTest` recomputes it
+from the checked-in civilization census on every build and fails when the census
+stops picking it, so a re-census that moves our ladder moves the radius with it.
+
+**And what a founded world actually claims is lower, because the extent clips it.**
+Measured over the nine shapes at four seeds (`TerritoryRadiusCensusTest`), the
+middle rung stamps 1.29 rather than 2.46, and the share of the civilized world
+claimed by somebody runs 90% at small/sparse, 69% at medium/normal and 42% at
+large/crowded. The gap is our extent, which is a thinned, irregular blob rather
+than DF's filled square: a seat anywhere near the frontier loses half its claim to
+regions that are not civilized. The derivation deliberately reads the unclipped
+number — DF's side of the comparison is unclipped too, and a radius read off the
+clipped one would move when a seat did.
+
+### 4.3 What is not built, each with the reason
+
+- **The influence index (`areas`).** DF's second bitmap is stamped by the same
+  pass at the same radius. With one stamp per civilization the two would hold
+  byte-identical content on every world, forever, and a test of the second could
+  only assert that it equals the first. It becomes a store the moment something
+  writes one without the other; nothing here can. Adding it later is additive, for
+  the reason `incumbencies` was — an absent list reads as a world that claimed no
+  influence, which is what these saves are.
+- **The founding event.** §4 has every stamp preceded by a history event carrying
+  the site id. **There is no event ledger**: `EventLog` is a read seam, nothing in
+  this build produces an event, and every shipped scope answers `none()`. The
+  event is not a line this task withheld — it is a store that does not exist, and
+  minting one for this would be building the ledger. It lands when the ledger does,
+  and the stamp is where it attaches.
+- **The yearly frontier pass (T3.4).** DF re-tests stored frontier tiles because
+  its claims grow as sites are founded. Nothing in this build grows a claim: one
+  stamp per civilization, at founding, never added to. A yearly pass over every
+  civilized region of every world, forever, to re-derive a set that cannot have
+  changed, would be the cost of the mechanism without the mechanism. See 4.4.
+
+### 4.4 What T3.4 is left holding
+
+Two things, and they are smaller than the task read as before this one.
+
+1. **The frontier's unit is regions**, and its definition follows: a claimed region
+   with an unclaimed neighbouring region. At the edge of the civilized world every
+   claimed region is a frontier region, because uncivilized is unclaimed.
+2. **Whether it is a store at all.** DF stores it and maintains it yearly because
+   deriving it means sweeping a full-map bitmap; ours is a walk over a few hundred
+   coordinates, and §1.2's own rule is derive rather than store. If it derives,
+   the yearly pass has nothing to maintain and T3.4 is a query and a readout — and
+   the maintenance arrives with the growth it exists to service, which is the
+   civ-owned site pass §5 is also waiting on.
 
 ---
 
@@ -730,6 +863,7 @@ Each needs an untranslatability argument or gets reworked.
 | Divergence | Argument |
 |---|---|
 | **A seat instead of a founding site** | DF founds a civilization and its first site in one block at year 1, on a bounded map generated once and never evicted. Ours cannot, and the reason is not that regions are founded lazily — they are not, every civilized region is founded eagerly at world creation (§S7.1, and §S7.2 withdrew presence-driven density outright). It is that a region is the **unit of realisation and eviction** (§S1, §S4.2) and its generation runs on lockless parallel workers that may read only what was fixed before they started (§S4.1, §S4.5). Site-scale content therefore has to be region-owned, and the civilization roster has to be seed-time data fixed above it — so at year 1 there is nothing at site granularity to hand out. The seat is that constraint's residue: the finest thing the world tier can name, taken exclusively so placement can still run out (3.0a). **Sound, and deliberately bounded** — it argues a civilization holds no site *at year 1*, not that it never holds one. When a pass founds civ-owned sites this row becomes a statement about scheduling, and the seat becomes what it already reads as: where the civilization began. |
+| **A territory stamp around a seat, in regions** | The same constraint as the row above, one step downstream: there is nothing at site granularity at year 1 to centre a stamp on, and the finest thing the world tier can name is a region. What makes this translatable where the site government is not is *what the site is used for* — a government takes one as its object and a stamp takes one as a position, and a civilization has a position from year 1 (4.1). The radius is then a measurement rather than a port, because 16 world tiles and 16 regions are not the same distance, and it was taken against our own ladder (4.2). **Sound, and bounded the same way**: one stamp per civilization is what a world with one place per civilization has, and the other sixteen call sites arrive as more calls to the same stamp. |
 | **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound. |
 | **Cultural identity tier** | DF mints it in a finalizing phase *after all history*, from an entity immutable since mint — a terminal snapshot that exists because worldgen ends. Ours never ends, so there is no moment at which it could be taken. Genuinely untranslatable; the tier needs an explicit decision, not a port. Note that DF's "cultural drift" is representable in its schema and **never happens**. |
 | **Logging the Ignore short-fall** | Observability, not behaviour. Not a divergence at all — stated so a reader does not record one. |

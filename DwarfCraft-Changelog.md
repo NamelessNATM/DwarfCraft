@@ -706,6 +706,146 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a claim is centred on a place, and a seat is one
+
+T3.3. §S3.4's territory stamp, built around the seat. **Built, suite green** — 1,761 tests, the
+eight standing `fail(...)` markers unchanged and none of them new here. (`TombstoneLedgerScaleTest`
+also failed on the final run at 345 ns against its 300 ns ceiling and passed on the run before it;
+it is a timing assertion on a loaded machine, not a finding.)
+
+**The question this task opened with was whether territory was blocked on the same absence as §S3.5,
+and it is not.** T3.1b established that no civilization holds a site — at year 1 there is none, and
+the settlements the region tier founds afterwards belong to nobody. §S3.5 is out of reach on that,
+because a site government takes a site as its **object**: it governs one, its mint is atomic with
+founding one, its offices are conditional on that one's type. **A stamp takes a site as a
+position** — somewhere to be centred, and nothing else about it. A civilization has a position from
+year 1, exclusively and for keeps, and it is its seat. §S3.5's refusal of a substitute site does not
+carry over, because that refusal turned on a proxy dropping the part that makes the mechanic worth
+having, and a coarser coordinate for a centre drops resolution instead.
+
+**So this is a substitution, recorded as one, and it changes the unit.** Not a site position but a
+civilized region; not DF's 16 world tiles but a count of regions; and the frontier (T3.4) inherits
+the change, since it derives from whatever the claim is stamped in. What is lost is resolution and
+multiplicity — one stamp per civilization for as long as a civilization has one place. Neither is a
+step of the mechanism, and the other sixteen call sites arrive with the civ-owned site pass as more
+calls to the same stamp.
+
+**Entry 7 stays falsified.** The claim is computed purely from where the civilization is, exactly as
+DF's is. It is also not a statement about the settlements standing inside it: those are drawn from
+the global race table and descend from nobody (§S3.3.0a), and a claimed region is a region a
+civilization claims.
+
+Verified on a real founding, not only in tests: `/dwarfcraft pregen small sparse 20 confirm` on a
+dev server founds three civilizations claiming **60 of that world's 64 civilized regions**, writes
+`territory.dat` beside `world_history.dat`, and `/dwarfcraft region 0 0` afterwards names all three
+of them as claimants of the origin region — which is the overlap case, from a world rather than a
+fixture.
+
+### Added
+
+- **`Territory`** — the ownership index, per civilization, in region coordinates. Append-only with
+  no erase, and structurally so: the one mutator unions and there is no counterpart to it. A claim
+  that could be dropped would be a border that could move, which is the growth-and-pressure system
+  §S3.4 says does not exist in DF and must not be invented here.
+- **`TerritoryStamp`** — the stamp, and where the substitution's argument lives. Square of the
+  radius around the seat under the metric `RegionPos.distanceTo` already uses, clipped to the
+  civilized extent. Drawless and deterministic: a claim is a function of a seat, a radius and the
+  extent, so it costs the founding no random numbers and cannot move what any civilization founded
+  after it gets.
+- **`TerritoryData` / `TerritoryStorage`** — the save, hung off the overworld beside world history
+  and created implicitly, because an empty record is the correct reading of a world whose
+  civilizations claim nothing.
+- **`TerritoryRadiusCensusTest`** and **`TerritoryRadiusDerivation`** — AR15, for the radius. See
+  *Measured*.
+- **`TerritoryRadiusTest`** — the radius, re-derived from the checked-in civilization census on
+  every build. The number is not written down anywhere it could go stale: a re-census that moves our
+  ladder moves the radius, and a build that keeps the old one fails here.
+- **`/dwarfcraft region` prints who claims it**, by name, beside whether the region is civilized —
+  a claim is state a player is affected by, so it is inspectable in-game (§S3 legibility). It lists
+  every claimant rather than picking one, because printing a single owner would be inventing the
+  contest step the simulation does not have.
+
+### Changed
+
+- **`CivFounder.Founding` carries five values, not four**, and step 5 of §S3.3's order is no longer
+  a comment saying it is deferred. `CivFounding.commit` writes the claim beside the reign and the
+  office, and the founding log line now says how much of the world its civilizations claim.
+- **`CivFounder.over` takes the civilized extent**, which is what the stamp is clipped against. It
+  is passed rather than recovered from `CivSeats`, because the seat pool deals itself down and a
+  claim has to be clipped against the whole civilized world rather than against what is left
+  unseated.
+- **§S3.4 gains 4.1 to 4.4**: the substitution argument, the measurement, the three things not built
+  and their separate reasons, and what T3.4 is left holding. §S3.3's step 5, §S3.3.0a's deferral
+  paragraph, the Scope deferral table and §S3.8's divergence table all follow it.
+
+### Notes
+
+- **The store's write method is `claim` and not `stamp`, and that is not a preference.**
+  `OneCensusTest` holds the artifact ledger's belief writer to one caller by scanning the tree for
+  `.stamp(`, and a second unrelated `.stamp(` in `CivFounding` tripped it. Renaming this one was the
+  fix; widening that scan to admit a new call is exactly the tidy-looking diff the test exists to
+  catch.
+- **The two guards that failed on the new store both failed correctly.** `SaveIntegrityTest` caught
+  a saved-data type before its integrity check knew about it and `DerivedOverrideStorageTest` caught
+  a store written into a save without the derived-override scan looking inside it. Both were updated
+  by adding the store, which is what they ask for.
+- **The claim is stamped where the mint is, not where the commit is.** It is a pure function of the
+  seat and could have been recomputed at commit; carrying it keeps `CivFounder` the one place that
+  says what a founding civilization gets, and keeps a rejected attempt's claim as discardable as its
+  ruler.
+- **Overlap is ordinary and nothing resolves it.** Two civilizations seated within twice the radius
+  both claim what lies between them, and neither wins it. There is no diffusion step, no contest and
+  no border pressure, because there is none in DF.
+
+### Measured
+
+**The radius: 6 regions.** DF's 16 is in world tiles and does not port — 16 regions would be a claim
+eight kilometres from its seat in every direction. What ports is *how much of its world a founding
+civilization's claim covers*: the claim over the map area per civilization, which is above 1.00
+exactly when a world's claims overlap.
+
+DF's ladder is 18.84 / 5.00 / **2.58** / 2.62 / 0.66 across its five map sizes. Ours spans 27x in
+civilized regions against a count band of 3 to 9, where DF spans 228x against 8x, so **one radius
+cannot match both ends of the menu** and fitting a curve to that would be fitting a coincidence.
+*The judgement, stated because it is not a measurement:* the ladders are matched at their middles —
+DF's small world, and our medium/normal rung at 619 civilized regions and 9 civilizations. Both are
+medians of their own ladder rather than rungs picked for the answer they give.
+
+| Radius | Regions claimed | Ratio | Of DF's |
+|---|---|---|---|
+| 4 | 81 | 1.18 | 0.46x |
+| 5 | 121 | 1.76 | 0.68x |
+| **6** | **169** | **2.46** | **0.95x** |
+| 7 | 225 | 3.27 | 1.27x |
+| 8 | 289 | 4.20 | 1.63x |
+
+**6 wins outright**, so unlike §S3.2.1a's cap there is no interval to choose the middle of — and the
+test asserts the strict win rather than the number, because a tie would mean the ladders match at a
+point the derivation cannot resolve.
+
+**What a founded world actually claims is about half of that**, and the gap is worth carrying
+forward. Nine shapes at four seeds, stamping around the seats the real placement dealt:
+
+| Shape | Civilized | Civs | Covered | Stamped |
+|---|---|---|---|---|
+| small/sparse | 75 | 3 | 90% | 1.94 |
+| small/normal | 120 | 3 | 84% | 1.78 |
+| small/crowded | 168 | 4 | 88% | 1.97 |
+| medium/sparse | 362 | 9 | 68% | 1.24 |
+| medium/normal | 619 | 9 | 69% | 1.29 |
+| large/sparse | 854 | 9 | 41% | 0.51 |
+| medium/crowded | 877 | 9 | 68% | 1.26 |
+| large/normal | 1,418 | 9 | 45% | 0.53 |
+| large/crowded | 2,020 | 9 | 42% | 0.53 |
+
+The middle rung stamps 1.29 against the 2.46 it was chosen by, because **our extent is a thinned,
+irregular blob rather than DF's filled square**: a seat anywhere near the frontier loses half its
+claim to regions that are not civilized. The derivation reads the unclipped number deliberately —
+DF's side of the comparison is unclipped too, and a radius read off the clipped one would move when
+a seat did. Both numbers are reported so that neither can be quoted as the other.
+
+---
+
 ## [Unreleased] — Civilizations: the throne is the last line of the file
 
 T3.2. §S3.1's ruler, seated in an office. **Built, suite green** — 1,746 tests, the eight standing
