@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.figure;
 
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
@@ -50,6 +51,7 @@ public final class Figure implements FigureView {
 	private final Optional<Identifier> deathCause;
 	private final Identifier profession;
 	private final Optional<SiteId> homeSite;
+	private final Optional<EntityId> primaryEntity;
 	private final DeedCounts deeds;
 	private final Genome genes;
 
@@ -62,6 +64,7 @@ public final class Figure implements FigureView {
 		this.deathCause = draft.deathCause();
 		this.profession = draft.profession();
 		this.homeSite = draft.homeSite();
+		this.primaryEntity = draft.primaryEntity();
 		this.deeds = draft.deeds();
 		this.genes = draft.genes();
 	}
@@ -81,9 +84,10 @@ public final class Figure implements FigureView {
 	 */
 	static Figure restore(FigureId id, Name name, Identifier race, int birthYear,
 			OptionalInt deathYear, Optional<Identifier> deathCause, Identifier profession,
-			Optional<SiteId> homeSite, DeedCounts deeds, Genome genes) {
+			Optional<SiteId> homeSite, Optional<EntityId> primaryEntity, DeedCounts deeds,
+			Genome genes) {
 		return new Figure(new FigureDraft(id, name, race, birthYear, deathYear, deathCause,
-				profession, homeSite, deeds, genes));
+				profession, homeSite, primaryEntity, deeds, genes));
 	}
 
 	@Override
@@ -127,6 +131,26 @@ public final class Figure implements FigureView {
 		return homeSite;
 	}
 
+	/**
+	 * What this person belongs to: their civilization today, and whatever they are affiliated with
+	 * when there is more than one kind of thing to belong to (§E4).
+	 *
+	 * <p><b>Not named for a civilization, deliberately.</b> This is the tier §E4's chain resolves
+	 * through, and a religion or a military unit occupies it on exactly the same terms — DF's own
+	 * field holds any entity id, which is what makes that possible there. A {@code civId} would be
+	 * wrong the first time somebody was reassigned and would be wrong without failing.
+	 *
+	 * <p>Empty means unaffiliated, which is a state and not a hole: every figure minted before any
+	 * entity exists to belong to genuinely belongs to nothing, and their values resolve from culture
+	 * and their own profile alone.
+	 *
+	 * <p>An id, resolved at use like every other reference here (§S2.1). Nothing caches the profile
+	 * behind it — see {@link com.dwarfcraft.sim.value.ValueChains}.
+	 */
+	public Optional<EntityId> primaryEntity() {
+		return primaryEntity;
+	}
+
 	/** What they have done, as tallies rather than as a list that grows for life. */
 	public DeedCounts deeds() {
 		return deeds;
@@ -161,6 +185,7 @@ public final class Figure implements FigureView {
 				&& deathCause.equals(figure.deathCause)
 				&& profession.equals(figure.profession)
 				&& homeSite.equals(figure.homeSite)
+				&& primaryEntity.equals(figure.primaryEntity)
 				&& deeds.equals(figure.deeds)
 				&& genes.equals(figure.genes);
 	}
@@ -168,7 +193,7 @@ public final class Figure implements FigureView {
 	@Override
 	public int hashCode() {
 		return Objects.hash(id, name, race, birthYear, deathYear, deathCause, profession, homeSite,
-				deeds, genes);
+				primaryEntity, deeds, genes);
 	}
 
 	@Override

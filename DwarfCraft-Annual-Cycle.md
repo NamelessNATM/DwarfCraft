@@ -160,8 +160,14 @@ because what it steps is a pool of couples and the per-site step has a site.
 11. **Advance the year.**
 
 **§A4.1 — Empty slots are declared, not omitted.** A deferred stage exists in the
-list and runs as a no-op. Inserting its system later changes no ordering above it,
-which is the same reasoning as §E3's reserved belief tier.
+list and runs as a no-op. Inserting its system later changes no ordering above it.
+
+*This used to cite §E4's reserved belief tier as the same reasoning, and that tier
+has since been retired (T1.5).* The reasoning is not what failed there — the
+premise was, because religion turned out to need an entity rather than a rung, so
+the slot being reserved was reserving the wrong shape. A stage slot is not in that
+position: the order of the annual pass is the thing being held, and it is known.
+Reserve a slot when the shape is settled and only its contents are missing.
 
 **§A4.2 — The year increments last. DIVERGENCE.** DF increments at stage 13, so
 stages 14–16 are logically part of the following year while stages 1–12 belong to

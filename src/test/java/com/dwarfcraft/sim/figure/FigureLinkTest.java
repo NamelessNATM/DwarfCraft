@@ -196,7 +196,7 @@ class FigureLinkTest {
 		FigureId child = figure(1);
 
 		records.put(Figure.restore(mother, NAME, DWARF, 100, OptionalInt.of(190),
-				Optional.of(DeathCauses.OLD_AGE), MASON, Optional.empty(),
+				Optional.of(DeathCauses.OLD_AGE), MASON, Optional.empty(), Optional.empty(),
 				DeedCounts.EMPTY, Genome.EMPTY));
 
 		links.relate(child, LinkKind.MOTHER, mother, 140);

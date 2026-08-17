@@ -600,7 +600,7 @@ class RegionByteCostTest {
 						i % 4 == 0 ? HUMAN : DWARF, birth,
 						alive ? OptionalInt.empty() : OptionalInt.of(birth + 40 + i % 30),
 						alive ? Optional.empty() : Optional.of(DeathCauses.OLD_AGE),
-						PROFESSIONS.get(i % PROFESSIONS.size()), Optional.of(site),
+						PROFESSIONS.get(i % PROFESSIONS.size()), Optional.of(site), Optional.empty(),
 						alive ? DeedCounts.EMPTY : deeds(i), Genome.EMPTY));
 				committed.add(figureId);
 			}

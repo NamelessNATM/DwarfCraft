@@ -145,7 +145,7 @@ class CivRecordTest {
 
 		assertEquals(minted, loaded);
 		assertEquals(minted.values(values, races), loaded.values(values, races));
-		assertEquals(ValueTier.CIV, loaded.values(values, races).tier());
+		assertEquals(ValueTier.ENTITY, loaded.values(values, races).tier());
 	}
 
 	/**

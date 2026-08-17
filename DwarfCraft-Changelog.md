@@ -706,6 +706,107 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the primary-entity slot
+
+T1.5. A figure holds one primary entity id, §E4's chain resolves its bottom tier
+through that slot at every query, and the reserved belief tier is gone (§E4, §E6).
+**Built, suite green** — the eight standing `fail(...)` markers are unchanged and
+none of them is new here.
+
+### Scope
+
+*Shipping:* `EntityId`, the slot on the figure record and its save version,
+`ValueChains`, `EntityValues`, `CivEntityValues`, the three-tier chain, and
+`PrimaryEntityValuesTest`.
+
+*Not shipping, and not a gap:* anything that reassigns. No code path in this build
+founds a religion or a military unit, so the slot is written once and points at a
+civilization. `FigureDraft.withPrimaryEntity` is the mechanism and has no caller;
+the trigger that exercises it is the first live-clock entity kind.
+
+**Collapsing four tiers to three is adopting DF's shape, not diverging from it.**
+DF's figures hold an entity id and its resolver walks personal → cultural → that
+entity → zero. Our fourth layer was the divergence and had no untranslatability
+argument behind it — see the note below on why the reservation looked right.
+
+**It had to be now.** The entity tier was unreachable until this entry, because
+figures carried a home site and no affiliation; the civilization layer is what
+first gives it a referent. And a belief tier retired before religion populates it
+costs a rename, while one retired afterwards costs a migration.
+
+### Added
+
+- **`EntityId`, a sealed marker over the ids a figure can belong to**, permitting
+  `CivId` today. The slot is typed on it rather than on `CivId` for the reason the
+  field is not named `civId`: a religion occupies it on identical terms, and a
+  civ-typed field is wrong on the first reassignment without failing. `CivId` is
+  otherwise untouched — same tag, same derivation, same bytes.
+- **`SimIdCodecs.ENTITY`**, kind-dispatched rather than a bare uuid. Every save
+  this build writes holds a civ in that slot, so a uuid would round-trip today and
+  decode a religion's id as a civ's the day one exists. The kind is written now so
+  it never has to be added.
+- **`Figure.primaryEntity`**, empty for the unaffiliated — which is everybody, and
+  is a state rather than a hole. Ledger `dataVersion` 6; the v5 layout is frozen as
+  a reader and every figure it produces comes back unaffiliated, which is what a
+  world with nothing to belong to actually recorded.
+- **`ValueChains`**, the only supported way to obtain a chain, and it rebuilds one
+  every time. `EntityValues` is the one-method lookup it resolves the slot through,
+  implemented by `CivEntityValues` over `WorldHistory`. The interface exists so
+  `sim.value` stays a leaf — civilizations live in `sim.history`, which reads the
+  value package already — and so a religion registry can implement it without the
+  resolver learning about religions.
+- **`PrimaryEntityValuesTest`**, in five parts: a minted figure inherits what their
+  civilization holds and the tier says so; reassigning the slot moves the resolved
+  values with no refresh, re-mint or invalidation, and moves nothing above the
+  entity tier; after reassignment nothing answers with the civ they left, and a slot
+  naming a civ the world does not have answers with nothing rather than failing; the
+  unaffiliated resolve through an empty tier; and the slot survives a save while a
+  v5 world loads unaffiliated.
+
+### Changed
+
+- **`ValueTier.CIV` is `ValueTier.ENTITY`**, and `ValueResolution.ORDER` is
+  personal → culture → entity. A civilization is one occupant of that tier, so
+  `CivValues.derive` produces an `ENTITY` profile; nothing about the draw changed.
+- **`CivEntityValues` switches exhaustively over the sealed `EntityId`**, so the
+  day a religion can be belonged to, that class stops compiling. A default arm
+  returning empty would instead give every follower the values of nobody.
+- **§E4 and §E6 rewritten** to the three tiers, the slot, and the no-cache rule.
+  §A4.1's "same reasoning as the reserved belief tier" cross-reference is rewritten
+  rather than deleted: the reasoning is not what failed, the premise was, and a
+  stage slot is not in the same position because the ordering it holds is known.
+
+### Removed
+
+- **`ValueTier.BELIEF`**, and the belief profile every chain carried. It was built,
+  traversed and populated by nothing, in every chain the game ever assembled. The
+  reservation argument — that inserting a tier later moves every path above it —
+  was sound about a chain where religion needed a rung of its own, and religion
+  does not: it is an entity, and it goes in the slot below. `ValueResolutionTest`
+  now asserts over `ValueTier.values()`, so a fourth tier reintroduced anywhere
+  fails there.
+- **`ValueChain.of(values, civ, culture, personal)`**, the four-argument
+  convenience, which the canonical constructor now is.
+
+### Notes
+
+- **Resolution does not cache, and the test is what makes that mean something.** A
+  chain assembled per query and one flattened at mint agree on every assertion
+  anybody writes about a figure who never moves. Only a figure who moves separates
+  them, which is why the reassignment case exists in an entry that reassigns
+  nobody. DF caches this and its cache is stale-capable by construction.
+- **The two civilizations the test moves between are of one people**, so their value
+  blocks differ because their ids do and for no other reason. A resolver reading the
+  race, the template or the pack instead of the slot would see two identical
+  entities and pass everything.
+- **The culture tier is now the only built-and-empty tier**, and it is not the belief
+  tier's case: culture is a rung in DF and in §E4, and what it lacks is a producer.
+  Recorded as §E9.6 rather than acted on here — but "built, traversed and empty" is
+  now a live description of exactly one thing, and it should be answered rather than
+  inherited.
+
+---
+
 ## [Unreleased] — Civilizations: the tongue is resolved at use
 
 T1.4. A people's translation token is looked up in the language pool afresh at

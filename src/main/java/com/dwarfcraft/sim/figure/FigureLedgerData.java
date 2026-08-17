@@ -34,7 +34,7 @@ import java.util.Set;
  * minting has to reach region storage and a {@link SavedData} has to be no-arg constructible.
  */
 public class FigureLedgerData extends SavedData {
-	public static final int DATA_VERSION = 5;
+	public static final int DATA_VERSION = 6;
 
 	private static final Codec<List<Figure>> ENTRIES_CODEC =
 			FigureCodecs.FIGURE.codec().listOf().validate(FigureLedgerData::rejectDuplicates);
@@ -55,6 +55,10 @@ public class FigureLedgerData extends SavedData {
 	private static final Codec<List<Salvaged>> V4_ENTRIES_CODEC =
 			FigureCodecs.FIGURE_V4.listOf().validate(FigureLedgerData::rejectDuplicateSalvage);
 
+	/** Frozen (§S6.5): v5 figures had no primary entity, because there was nothing to belong to (§E4). */
+	private static final Codec<List<Salvaged>> V5_ENTRIES_CODEC =
+			FigureCodecs.FIGURE_V5.listOf().validate(FigureLedgerData::rejectDuplicateSalvage);
+
 	private static final MapCodec<FigureLedgerData> V1 = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			V1_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::salvage))
 			.apply(instance, FigureLedgerData::fromSalvage));
@@ -72,14 +76,19 @@ public class FigureLedgerData extends SavedData {
 			.apply(instance, FigureLedgerData::fromSalvage));
 
 	private static final MapCodec<FigureLedgerData> V5 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			V5_ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::salvage))
+			.apply(instance, FigureLedgerData::fromSalvage));
+
+	private static final MapCodec<FigureLedgerData> V6 = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			ENTRIES_CODEC.optionalFieldOf("figures", List.of()).forGetter(FigureLedgerData::entries))
 			.apply(instance, FigureLedgerData::new));
 
-	public static final SaveFormat<FigureLedgerData> FORMAT = SaveFormat.writing(DATA_VERSION, V5)
+	public static final SaveFormat<FigureLedgerData> FORMAT = SaveFormat.writing(DATA_VERSION, V6)
 			.alsoReading(1, V1)
 			.alsoReading(2, V2)
 			.alsoReading(3, V3)
 			.alsoReading(4, V4)
+			.alsoReading(5, V5)
 			.build();
 
 	public static final Codec<FigureLedgerData> CODEC = FORMAT.codec();
@@ -144,9 +153,9 @@ public class FigureLedgerData extends SavedData {
 		setDirty();
 	}
 
-	/** Only a pre-v5 reader ever produces one; the writer has no descent to hand back. */
+	/** Only an older reader ever produces one; the writer has no descent to hand back. */
 	private List<Salvaged> salvage() {
-		throw new IllegalStateException("the pre-v5 figure layouts are readers; version "
+		throw new IllegalStateException("the pre-v6 figure layouts are readers; version "
 				+ DATA_VERSION + " is what writes");
 	}
 

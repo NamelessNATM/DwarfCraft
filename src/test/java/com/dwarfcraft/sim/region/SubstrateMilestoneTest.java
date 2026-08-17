@@ -489,7 +489,7 @@ class SubstrateMilestoneTest {
 
 			return new FigureDraft(figureId(region, born, index), NAME, DWARF, born, died,
 				died.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(), MASON,
-				Optional.of(site), deeds, Genome.EMPTY);
+				Optional.of(site), Optional.empty(), deeds, Genome.EMPTY);
 		}
 
 		/**

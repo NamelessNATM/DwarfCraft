@@ -4,21 +4,24 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * The four tiers of §E4 assembled for one figure, plus the table they were built against.
+ * The three tiers of §E4 assembled for one figure, plus the table they were built against.
  *
  * <p>One entry point, unlike §E3's chain: values are personal (§E1.3), so there is no jurisdiction
- * to root a second walk at. A civilization does not have opinions about TRUTH that its members can
- * be judged against — it has a baseline its members inherit, and what any of them ends up caring
- * about is read from the figure down.
+ * to root a second walk at. An entity does not have opinions about TRUTH that its members can be
+ * judged against — it has a baseline its members inherit, and what any of them ends up caring about
+ * is read from the figure down.
  *
- * <p><b>{@link ValueTier#BELIEF} is populated by nothing and traversed by everything.</b> Every
- * chain carries an empty belief profile today, so resolution walks through a tier that never
- * answers. That is the cost of the reservation, paid once here, in exchange for religion landing
- * later without moving a single resolution path above it.
+ * <p><b>The entity tier is a slot, not a civilization.</b> Whatever the figure's primary entity
+ * resolved to when the chain was assembled sits here — a civilization today, a religion or a
+ * military unit when either can be belonged to. That is why there is no fourth rung: an entity kind
+ * is a different occupant of this tier, never a tier of its own.
  *
  * <p>The chain is a snapshot of the current contents of its tiers and holds no route to any of their
- * owners — no site, no region, no ledger. §E6 requires resolution to load nothing, and the cheapest
- * way to keep that true against future edits is for resolution to have nothing to load from.
+ * owners — no site, no region, no ledger, and no {@code EntityId}. §E6 requires resolution to load
+ * nothing, and the cheapest way to keep that true against future edits is for resolution to have
+ * nothing to load from. It follows that a chain is worth exactly as much as the moment it was built
+ * in: hold one past a reassignment and it answers with the affiliation the figure has left. Build it
+ * per query — {@link ValueChains} is the only thing that should be building one at all.
  *
  * <p>Assembled per query, not flattened at mint (§E6): a figure minted in year 40 must answer with
  * their culture's year-300 profile.
@@ -27,40 +30,29 @@ import java.util.Objects;
  * chain's — an unregistered type is a different answer from an unheld one, and only {@link Values}
  * can tell them apart.
  */
-public record ValueChain(Values values, ValueProfile civ, ValueProfile culture, ValueProfile belief,
+public record ValueChain(Values values, ValueProfile entity, ValueProfile culture,
 		ValueProfile personal) {
 	public ValueChain {
 		Objects.requireNonNull(values, "values");
-		requireTier(civ, ValueTier.CIV);
+		requireTier(entity, ValueTier.ENTITY);
 		requireTier(culture, ValueTier.CULTURE);
-		requireTier(belief, ValueTier.BELIEF);
 		requireTier(personal, ValueTier.PERSONAL);
 	}
 
 	/**
-	 * A chain with nothing above the baseline: an undrifted culture, no religion, and a figure whose
-	 * profile has not been generated yet.
+	 * A chain with nothing above the baseline: an undrifted culture and a figure whose profile has
+	 * not been generated yet.
 	 */
-	public static ValueChain of(Values values, ValueProfile civ) {
-		return new ValueChain(values, civ, ValueProfile.empty(ValueTier.CULTURE),
-				ValueProfile.empty(ValueTier.BELIEF), ValueProfile.empty(ValueTier.PERSONAL));
-	}
-
-	/**
-	 * A chain for a figure of a culture, with the reserved belief tier empty — which is every chain
-	 * the game builds today (§E4).
-	 */
-	public static ValueChain of(Values values, ValueProfile civ, ValueProfile culture,
-			ValueProfile personal) {
-		return new ValueChain(values, civ, culture, ValueProfile.empty(ValueTier.BELIEF), personal);
+	public static ValueChain of(Values values, ValueProfile entity) {
+		return new ValueChain(values, entity, ValueProfile.empty(ValueTier.CULTURE),
+				ValueProfile.empty(ValueTier.PERSONAL));
 	}
 
 	/** The profile at {@code tier}. */
 	public ValueProfile profile(ValueTier tier) {
 		return switch (Objects.requireNonNull(tier, "tier")) {
-			case CIV -> civ;
+			case ENTITY -> entity;
 			case CULTURE -> culture;
-			case BELIEF -> belief;
 			case PERSONAL -> personal;
 		};
 	}

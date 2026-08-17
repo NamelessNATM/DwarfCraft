@@ -168,8 +168,8 @@ class NotabilityFilterTest {
 	void aParentGeneratedByAnotherRegionIsSimplyNotThisRegionsToKeep() {
 		FigureId elsewhere = FigureId.of(new RegionPos(9, 9).id(WORLD_SEED), 0);
 		FigureDraft orphan = new FigureDraft(FigureId.of(REGION, 0), NAME, DWARF, 100,
-			OptionalInt.empty(), Optional.empty(), MASON, Optional.of(SITE), DeedCounts.EMPTY,
-			Genome.EMPTY);
+			OptionalInt.empty(), Optional.empty(), MASON, Optional.of(SITE), Optional.empty(),
+			DeedCounts.EMPTY, Genome.EMPTY);
 
 		// The in-batch parent comes back, the out-of-batch one resolves to an absence (§S2.3); the
 		// closure neither reaches for it nor fails on it.
@@ -251,7 +251,8 @@ class NotabilityFilterTest {
 
 	private static FigureDraft dead(int ordinal, DeedCounts deeds) {
 		return new FigureDraft(FigureId.of(REGION, ordinal), NAME, DWARF, 100, OptionalInt.of(160),
-			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), deeds, Genome.EMPTY);
+			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), Optional.empty(), deeds,
+			Genome.EMPTY);
 	}
 
 	/**

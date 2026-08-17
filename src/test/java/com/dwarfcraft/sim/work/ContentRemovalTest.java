@@ -318,7 +318,7 @@ class ContentRemovalTest {
 		return new ProfessionMint(figures).professionTaken(MONASTERY,
 				new FigureDraft(PLAYER, STONEBEARD, id("dwarf"), 1080, OptionalInt.empty(),
 						Optional.empty(), Identifier.withDefaultNamespace("librarian"),
-						Optional.of(MONASTERY), DeedCounts.EMPTY, Genome.EMPTY));
+						Optional.of(MONASTERY), Optional.empty(), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private static WrittenContent work(int ordinal, FigureId author, int pages) {

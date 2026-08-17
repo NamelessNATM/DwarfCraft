@@ -277,7 +277,7 @@ class LineageClosureTest {
 
 	private static FigureDraft dead(RegionId region, int ordinal) {
 		return new FigureDraft(FigureId.of(region, ordinal), NAME, DWARF, 100, OptionalInt.of(160),
-			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE),
+			Optional.of(DeathCauses.OLD_AGE), MASON, Optional.of(SITE), Optional.empty(),
 			DeedCounts.EMPTY, Genome.EMPTY);
 	}
 
@@ -295,7 +295,7 @@ class LineageClosureTest {
 	private static PendingFigure notable(FigureDraft draft) {
 		return pending(new FigureDraft(draft.id(), draft.name(), draft.race(), draft.birthYear(),
 			draft.deathYear(), draft.deathCause(), draft.profession(), draft.homeSite(),
-			DeedCounts.of(Deeds.SLEW_BEAST, 1), Genome.EMPTY));
+			draft.primaryEntity(), DeedCounts.of(Deeds.SLEW_BEAST, 1), Genome.EMPTY));
 	}
 
 	private static Identifier id(String path) {

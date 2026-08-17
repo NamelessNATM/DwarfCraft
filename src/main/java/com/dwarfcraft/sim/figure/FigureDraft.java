@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.figure;
 
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
@@ -46,6 +47,7 @@ public record FigureDraft(
 		Optional<Identifier> deathCause,
 		Identifier profession,
 		Optional<SiteId> homeSite,
+		Optional<EntityId> primaryEntity,
 		DeedCounts deeds,
 		Genome genes) {
 	public FigureDraft {
@@ -56,6 +58,7 @@ public record FigureDraft(
 		Objects.requireNonNull(deathCause, "deathCause");
 		Objects.requireNonNull(profession, "profession");
 		Objects.requireNonNull(homeSite, "homeSite");
+		Objects.requireNonNull(primaryEntity, "primaryEntity");
 		Objects.requireNonNull(deeds, "deeds");
 		Objects.requireNonNull(genes, "genes");
 
@@ -75,11 +78,16 @@ public record FigureDraft(
 	/**
 	 * A living person with nothing recorded against them yet — the ordinary case (§S3.2): a villager
 	 * who has just claimed a workstation and is being minted for it.
+	 *
+	 * <p>Unaffiliated, and not because affiliation was forgotten here: no code path in this build
+	 * founds an entity anybody can belong to, so a slot filled at this call would be filled with
+	 * something invented. It is set by whoever founds the affiliation, through
+	 * {@link #withPrimaryEntity}.
 	 */
 	public static FigureDraft living(FigureId id, Name name, Identifier race, int birthYear,
 			Identifier profession, Optional<SiteId> homeSite, Genome genes) {
 		return new FigureDraft(id, name, race, birthYear, OptionalInt.empty(), Optional.empty(),
-				profession, homeSite, DeedCounts.EMPTY, genes);
+				profession, homeSite, Optional.empty(), DeedCounts.EMPTY, genes);
 	}
 
 	/**
@@ -102,13 +110,32 @@ public record FigureDraft(
 		}
 
 		return new FigureDraft(id, name, race, birthYear, OptionalInt.of(year), Optional.of(cause),
-				profession, homeSite, deeds, genes);
+				profession, homeSite, primaryEntity, deeds, genes);
 	}
 
 	/** This person with one more {@code deed} to their tally (§S8.1). */
 	public FigureDraft withDeed(Identifier deed) {
 		return new FigureDraft(id, name, race, birthYear, deathYear, deathCause, profession, homeSite,
-				deeds.plus(deed, 1), genes);
+				primaryEntity, deeds.plus(deed, 1), genes);
+	}
+
+	/**
+	 * This person, affiliated with {@code entity} — the one write the slot has (§E4).
+	 *
+	 * <p>Reassignment, not just assignment: whatever they belonged to before is replaced, and the
+	 * values they inherited from it stop resolving on the next query, because nothing anywhere holds
+	 * a chain built against the old one. That is the property the slot exists for and the reason
+	 * resolution refuses to cache.
+	 *
+	 * <p>No caller in this build reassigns. A civilization founds its members once, and the entity
+	 * kinds that take people away from it — a religion, a military unit — are live-clock kinds that
+	 * are not built. What is here is the mechanism, not a use of it.
+	 */
+	public FigureDraft withPrimaryEntity(EntityId entity) {
+		Objects.requireNonNull(entity, "entity");
+
+		return new FigureDraft(id, name, race, birthYear, deathYear, deathCause, profession, homeSite,
+				Optional.of(entity), deeds, genes);
 	}
 
 	/** Their age in {@code year}, which is a subtraction and never a stored field (§A7.1). */

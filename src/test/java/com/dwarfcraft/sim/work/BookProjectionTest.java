@@ -259,7 +259,8 @@ class BookProjectionTest {
 		return new ProfessionMint(figures).professionTaken(ORIGIN,
 				new FigureDraft(FigureId.of(REGION, ordinal), STONEBEARD, DWARF, 1102,
 						OptionalInt.empty(), Optional.empty(),
-						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN), DeedCounts.EMPTY, Genome.EMPTY));
+						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN),
+						Optional.empty(), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private WrittenContent work(int ordinal, Optional<TitleTuple> title, int pages) {

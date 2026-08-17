@@ -31,9 +31,10 @@ anyone has to remember:
    individual's psychology. An individual *inherits* ethical stances and may
    override sparsely; they *have* values natively.
 4. **Religion contributes values but not ethics.** A belief system generates a
-   64-slot value profile and sits in the values chain. It does not appear in the
-   ethics chain at all. Faith shapes what you care about, not what your society
-   criminalises.
+   64-slot value profile and reaches its followers through the values chain's
+   entity slot (§E4) — it is a thing to belong to, not a tier of its own. It does
+   not appear in the ethics chain at all. Faith shapes what you care about, not
+   what your society criminalises.
 
 **They are allowed to contradict, and nothing reconciles it.** A figure valuing
 LAW at +45 inside a culture where THEFT is ACCEPTABLE is not an inconsistency to
@@ -90,16 +91,29 @@ No religion tier. That is deliberate, not an omission (§E1.4).
 
 ## §E4 — The values chain
 
-Four tiers, one deeper than ethics:
+Three tiers, the same depth as ethics:
 
 ```
-Civilization baseline  →  Cultural identity  →  Belief system  →  Personal profile
+Primary entity  →  Cultural identity  →  Personal profile
 ```
 
-**The belief system tier is reserved now and empty until religion is designed.**
-Resolution passes through it. Building the chain three-deep and inserting a
-fourth later would change every resolution path above it; an empty reserved tier
-costs a pass-through and nothing else.
+**The bottom tier is a slot, not a kind.** A figure holds one primary entity id —
+`Figure.primaryEntity` — and the entity tier is whatever that id resolves to when
+somebody asks. Today it is always a civilization, set at founding. A religion or
+a military unit occupies the same slot on the same terms, which is how DF does it
+and is the whole reason its field is named for an entity rather than for a civ.
+The field must not be called `civId`: a name that says "civ" is wrong the first
+time somebody is reassigned, and wrong without failing.
+
+**Reassignment is what the slot is for**, so nothing may cache what it resolves
+to. §E6 says why.
+
+*This retires a fourth tier.* BELIEF sat between culture and the baseline,
+reserved and empty, on the argument that inserting a tier later would move every
+resolution path above it. The argument was sound and the premise was wrong:
+religion needs an entity and a generator, not a rung. Retiring it while it was
+still empty cost a rename. Retiring it after a religion had populated it would
+have cost a migration.
 
 Belief systems carry a 64-slot value profile generated independently per
 religion. Strengths run on a stated scale (Entry 7 gives −50..50); the exact
@@ -150,7 +164,15 @@ drift is a designed behaviour (§E3). A figure minted in year 40 must reflect
 their culture's year-300 stance, not a snapshot taken at birth.
 
 Resolution order for ethics: personal → culture → civ → `NOT_APPLICABLE`.
-For values: personal → belief system → culture → civ → neutral.
+For values: personal → culture → primary entity → neutral.
+
+**The entity tier resolves live, from the slot, on every query.** The chain holds
+three profiles and no route back to their owners, so a chain built once and kept
+answers with whatever the figure belonged to when it was built — silently, since
+a stale chain resolves exactly as well as a fresh one. DF caches this and its
+cache is stale-capable by construction. The same late-binding rule governs the
+tongue a name renders in (§S3.1.2). A later pass that wants the cache back for
+cost invalidates explicitly and says on what.
 
 Resolution is a pure function of the chain's current contents. It performs no
 loads and never fails — a missing entry at every tier resolves to the documented
@@ -211,3 +233,9 @@ later shows it to be hot, the fix is a per-pass memo keyed on
    override at all, §E3's third tier should be revisited rather than assumed.
 5. **Cultural drift mechanism.** §E3 states that culture may drift from the civ
    baseline. What drives drift is History's problem, not this section's.
+6. **The culture tier is built, traversed and empty.** Nothing produces a cultural
+   profile, so every chain the game assembles walks through it — which is the
+   state the belief tier was retired for (§E4). It is not the same case: culture
+   is a rung in DF and here, and what it lacks is a producer. But that is now the
+   only tier in the chain with no source, and S3 §8 already owes it an explicit
+   decision rather than an inheritance.

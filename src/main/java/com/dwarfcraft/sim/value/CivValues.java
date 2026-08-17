@@ -65,8 +65,12 @@ public final class CivValues {
 	}
 
 	/**
-	 * The civ tier of §E4's chain for the civilization {@code id} names, over what {@code
-	 * declarations} — its people's template — says about each value.
+	 * The entity tier of §E4's chain as one civilization fills it, over what {@code declarations} —
+	 * its people's template — says about each value.
+	 *
+	 * <p>The tier is {@link ValueTier#ENTITY} rather than a civ-specific one because a civilization
+	 * is one kind of thing to belong to and not a rung: a religion's profile would sit in the same
+	 * slot, produced by its own generator, read by the same walk.
 	 *
 	 * <p>Complete over the declarations rather than sparse, unlike {@link PersonalValues}: this tier
 	 * is the baseline a people's members inherit by falling through, so a type the template declares
@@ -85,7 +89,7 @@ public final class CivValues {
 			}
 		}
 
-		return ValueProfile.of(ValueTier.CIV, values, held);
+		return ValueProfile.of(ValueTier.ENTITY, values, held);
 	}
 
 	/**

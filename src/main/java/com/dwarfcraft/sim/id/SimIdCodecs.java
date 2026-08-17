@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.id;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import io.netty.buffer.ByteBuf;
@@ -52,6 +53,27 @@ public final class SimIdCodecs {
 			KIND.fieldOf("kind").forGetter(SimId::kind),
 			UUIDUtil.CODEC.fieldOf("uuid").forGetter(SimId::uuid))
 			.apply(instance, SimIds::of));
+
+	/**
+	 * Any {@link EntityId}: what a figure's primary-entity slot persists through.
+	 *
+	 * <p><b>Kind-dispatched rather than a bare uuid, and that is a decision about the future rather
+	 * than about today.</b> A civilization is the only thing that can occupy the slot now, so
+	 * {@link #CIV} would round-trip every save this build writes — and the day a religion can occupy
+	 * it, every one of those saves would decode a religion's uuid as a civ id, or force a format
+	 * version to say which kind the field held. The kind is written now, into saves whose slot is
+	 * always a civ, so that it never has to be added.
+	 *
+	 * <p>An id of a non-entity kind is a decode error rather than a throw: the file is what is
+	 * wrong, and §S6.5 stops the server over a save it cannot read rather than guessing.
+	 */
+	public static final Codec<EntityId> ENTITY = ANY.flatXmap(
+			id -> id instanceof EntityId entity
+					? DataResult.success(entity)
+					: DataResult.error(() -> id.display() + " is not an entity anyone can be affiliated "
+							+ "with; the primary-entity slot holds " + IdKind.CIV + " and nothing else "
+							+ "this build knows about"),
+			entity -> DataResult.success(entity));
 
 	private SimIdCodecs() {
 	}

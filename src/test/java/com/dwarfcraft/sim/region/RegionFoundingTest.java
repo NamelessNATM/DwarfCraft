@@ -397,7 +397,7 @@ class RegionFoundingTest {
 					FigureId.of(region.id(), (long) year * PER_YEAR + index),
 					NAME, DWARF, year, died,
 					died.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(),
-					MASON, Optional.of(site), DeedCounts.EMPTY, Genome.EMPTY);
+					MASON, Optional.of(site), Optional.empty(), DeedCounts.EMPTY, Genome.EMPTY);
 		}
 	}
 }

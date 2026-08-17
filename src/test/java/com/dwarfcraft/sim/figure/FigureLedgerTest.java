@@ -174,7 +174,7 @@ class FigureLedgerTest {
 		CompoundTag rewritten = (CompoundTag) FigureLedgerData.CODEC.encodeStart(NbtOps.INSTANCE, loaded)
 				.getOrThrow();
 		assertEquals(FigureLedgerData.DATA_VERSION, rewritten.getIntOr("dataVersion", 0));
-		assertEquals(List.of(1, 2, 3, 4, 5), FigureLedgerData.FORMAT.readableVersions());
+		assertEquals(List.of(1, 2, 3, 4, 5, 6), FigureLedgerData.FORMAT.readableVersions());
 	}
 
 	/**
@@ -271,7 +271,7 @@ class FigureLedgerTest {
 	private static FigureDraft figure(int ordinal, OptionalInt deathYear) {
 		return new FigureDraft(FigureId.of(REGION, ordinal), NAME, DWARF, 1102, deathYear,
 				deathYear.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(),
-				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN),
+				Identifier.withDefaultNamespace("weaponsmith"), Optional.of(ORIGIN), Optional.empty(),
 				DeedCounts.EMPTY, Genome.EMPTY);
 	}
 

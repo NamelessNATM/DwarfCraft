@@ -117,12 +117,17 @@ public record Civilization(CivId id, Identifier race, Name name, Span span) {
 	 * <p>Recomputed rather than read (§S3.1.2), so the answer is the same in every year, on every
 	 * load, and on both sides of a reload — and no save carries it. A civ whose people the pack has
 	 * dropped holds no position on anything and its members inherit from the tier above.
+	 *
+	 * <p>This is a {@link ValueTier#ENTITY} profile because a civilization is one of the things a
+	 * figure can belong to, not a rung of its own (§E4). It reaches a member through their
+	 * primary-entity slot and {@link CivEntityValues}, and it reaches nobody who does not name this
+	 * civilization there.
 	 */
 	public ValueProfile values(Values values, Races races) {
 		Objects.requireNonNull(values, "values");
 
 		return template(races)
 				.map(template -> CivValues.derive(values, id, template.values()))
-				.orElseGet(() -> ValueProfile.empty(ValueTier.CIV));
+				.orElseGet(() -> ValueProfile.empty(ValueTier.ENTITY));
 	}
 }

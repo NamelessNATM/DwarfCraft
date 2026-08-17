@@ -223,7 +223,8 @@ class AuthorViewTest {
 		return new ProfessionMint(figures).professionTaken(ORIGIN,
 				new FigureDraft(FigureId.of(REGION, ordinal), name(concept), id("dwarf"), 1102,
 						OptionalInt.empty(), Optional.empty(),
-						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN), DeedCounts.EMPTY, Genome.EMPTY));
+						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN),
+						Optional.empty(), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private static Name name(String concept) {

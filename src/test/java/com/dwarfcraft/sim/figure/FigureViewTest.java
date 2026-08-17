@@ -107,7 +107,7 @@ class FigureViewTest {
 		return Figure.restore(ID, NAME, id("dwarf"), 1102, deathYear,
 				deathYear.isPresent() ? Optional.of(DeathCauses.OLD_AGE) : Optional.empty(),
 				Identifier.withDefaultNamespace("weaponsmith"),
-				Optional.of(SiteId.of(REGION, 3)),
+				Optional.of(SiteId.of(REGION, 3)), Optional.empty(),
 				DeedCounts.of(id("kill"), 11).plus(id("work_authored"), 2), Genome.EMPTY);
 	}
 

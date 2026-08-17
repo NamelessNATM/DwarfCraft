@@ -1,0 +1,23 @@
+package com.dwarfcraft.sim.id;
+
+/**
+ * An id a figure can be affiliated with: the type of §E4's entity tier and of
+ * {@code Figure.primaryEntity}.
+ *
+ * <p><b>The slot is typed on this rather than on {@link CivId}, and that is the whole point of the
+ * interface existing.</b> A civilization is the only entity kind the game founds today, so a
+ * civ-typed field would compile, persist and read correctly for as long as that stayed true — and
+ * would be wrong on the first reassignment, silently, because a religion or a military unit is an
+ * affiliation of exactly the same kind and cannot occupy a field named for a civilization. Adding a
+ * kind means adding it to the permits clause and to {@link IdKind}; it does not mean touching the
+ * figure record, the value resolver, or any save written before it existed.
+ *
+ * <p>Sealed for the reason {@link SimId} is: this narrows what may be affiliated with, and a slot
+ * that accepted a {@link SiteId} or a {@link WorkId} would be a reference into the wrong ledger with
+ * no compiler between it and a save.
+ *
+ * <p>Not every world-scale id is one of these. A {@link WarId} names something civilizations do
+ * rather than something a person belongs to, and nobody's values resolve through a war.
+ */
+public sealed interface EntityId extends SimId permits CivId {
+}

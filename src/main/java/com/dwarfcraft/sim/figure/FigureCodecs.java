@@ -68,6 +68,7 @@ public final class FigureCodecs {
 			Identifier.CODEC.optionalFieldOf("deathCause").forGetter(Figure::deathCause),
 			Identifier.CODEC.fieldOf("profession").forGetter(Figure::profession),
 			SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(Figure::homeSite),
+			SimIdCodecs.ENTITY.optionalFieldOf("primaryEntity").forGetter(Figure::primaryEntity),
 			DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(Figure::deeds),
 			Genome.CODEC.optionalFieldOf("genes", Genome.EMPTY).forGetter(Figure::genes))
 			.apply(instance, Figure::restore));
@@ -163,6 +164,20 @@ public final class FigureCodecs {
 	public static final Codec<Salvaged> FIGURE_V4 = FigureV4.CODEC.flatXmap(
 			FigureV4::upgrade,
 			figure -> DataResult.error(() -> "the v4 figure layout is a reader; version "
+					+ FigureLedgerData.DATA_VERSION + " is what writes"));
+
+	/**
+	 * The frozen v5 figure entry (§S6.5): the last layout written before a person could belong to
+	 * anything (§E4). Decode only, for the reason the others are.
+	 *
+	 * <p>A v5 record and a v6 record with no affiliation are the same bytes, so this reader is the
+	 * case {@link #FIGURE_V3}'s note describes: it is frozen for the field list rather than for the
+	 * bytes, so that the next field added to {@link Figure} does not silently become one v5 saves
+	 * were expected to carry.
+	 */
+	public static final Codec<Salvaged> FIGURE_V5 = FigureV5.CODEC.flatXmap(
+			FigureV5::upgrade,
+			figure -> DataResult.error(() -> "the v5 figure layout is a reader; version "
 					+ FigureLedgerData.DATA_VERSION + " is what writes"));
 
 	private FigureCodecs() {
@@ -294,7 +309,8 @@ public final class FigureCodecs {
 					: DeedCounts.of(UNATTRIBUTED_DEED, deeds.size());
 
 			return salvage(Figure.restore(id, name, UNRECORDED_RACE, birthYear, deathYear,
-					unrecordedCauseFor(deathYear), profession, homeSite, counts, Genome.EMPTY), parents);
+					unrecordedCauseFor(deathYear), profession, homeSite, Optional.empty(), counts,
+					Genome.EMPTY), parents);
 		}
 	}
 
@@ -323,7 +339,8 @@ public final class FigureCodecs {
 
 		DataResult<Salvaged> upgrade() {
 			return salvage(Figure.restore(id, name, race, birthYear, deathYear,
-					unrecordedCauseFor(deathYear), profession, homeSite, deeds, Genome.EMPTY), parents);
+					unrecordedCauseFor(deathYear), profession, homeSite, Optional.empty(), deeds,
+					Genome.EMPTY), parents);
 		}
 	}
 
@@ -360,7 +377,7 @@ public final class FigureCodecs {
 		 */
 		DataResult<Salvaged> upgrade() {
 			return salvage(Figure.restore(id, name, race, birthYear, deathYear, deathCause, profession,
-					homeSite, deeds, Genome.EMPTY), parents);
+					homeSite, Optional.empty(), deeds, Genome.EMPTY), parents);
 		}
 	}
 
@@ -393,7 +410,44 @@ public final class FigureCodecs {
 
 		DataResult<Salvaged> upgrade() {
 			return salvage(Figure.restore(id, name, race, birthYear, deathYear, deathCause, profession,
-					homeSite, deeds, genes), parents);
+					homeSite, Optional.empty(), deeds, genes), parents);
+		}
+	}
+
+	/** The v5 figure, exactly as v5 wrote it: a person with no affiliation on the record. Frozen. */
+	private record FigureV5(
+			FigureId id,
+			Name name,
+			Identifier race,
+			int birthYear,
+			OptionalInt deathYear,
+			Optional<Identifier> deathCause,
+			Identifier profession,
+			Optional<SiteId> homeSite,
+			DeedCounts deeds,
+			Genome genes) {
+		static final Codec<FigureV5> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				SimIdCodecs.FIGURE.fieldOf("id").forGetter(FigureV5::id),
+				Name.CODEC.fieldOf("name").forGetter(FigureV5::name),
+				Identifier.CODEC.fieldOf("race").forGetter(FigureV5::race),
+				Codec.INT.fieldOf("birthYear").forGetter(FigureV5::birthYear),
+				optionalInt("deathYear").forGetter(FigureV5::deathYear),
+				Identifier.CODEC.optionalFieldOf("deathCause").forGetter(FigureV5::deathCause),
+				Identifier.CODEC.fieldOf("profession").forGetter(FigureV5::profession),
+				SimIdCodecs.SITE.optionalFieldOf("homeSite").forGetter(FigureV5::homeSite),
+				DEEDS.optionalFieldOf("deeds", DeedCounts.EMPTY).forGetter(FigureV5::deeds),
+				Genome.CODEC.optionalFieldOf("genes", Genome.EMPTY).forGetter(FigureV5::genes))
+				.apply(instance, FigureV5::new));
+
+		/**
+		 * Unaffiliated, and that is what the save says rather than a default standing in for what it
+		 * does not say. Nothing in a v5 world could be belonged to: no civilization is founded outside
+		 * a test, so every figure on that disk genuinely belonged to nothing, and the slot's empty
+		 * state is the honest reading rather than a lossy one.
+		 */
+		DataResult<Salvaged> upgrade() {
+			return DataResult.success(Salvaged.of(Figure.restore(id, name, race, birthYear, deathYear,
+					deathCause, profession, homeSite, Optional.empty(), deeds, genes)));
 		}
 	}
 

@@ -135,9 +135,10 @@ class SaveFormatTest {
 	void theModsOwnFormatsCarryTheReadersTheyDeclare() {
 		// v2 added race and swapped the deed list for tallies; v3 added the cause of death (§A7.1);
 		// v4 stores the genes that used to be derived from a walk up the line (§D3); v5 took descent
-		// off the record entirely, and its reader migrates the old field into links (§5.2). Worlds
-		// written under any of the four still load through §S6.5.
-		assertEquals(List.of(1, 2, 3, 4, 5), FigureLedgerData.FORMAT.readableVersions());
+		// off the record entirely, and its reader migrates the old field into links (§5.2); v6 added
+		// the primary-entity slot, which no earlier world could have filled because none of them had
+		// anything to belong to (§E4). Worlds written under any of the five still load through §S6.5.
+		assertEquals(List.of(1, 2, 3, 4, 5, 6), FigureLedgerData.FORMAT.readableVersions());
 		assertEquals(List.of(1), TombstoneLedgerData.FORMAT.readableVersions());
 		assertEquals(List.of(1), RegionSeedData.FORMAT.readableVersions());
 		assertEquals(List.of(1), PopulationPoolData.FORMAT.readableVersions());

@@ -10,10 +10,10 @@ import java.util.OptionalInt;
 /**
  * The answer to "how much does this person care about this abstraction" (§E4, §E6).
  *
- * <p>{@link #ORDER} is §E6's walk written once: personal, belief, culture, civ, then
- * {@link ValueStrength#NEUTRAL}. The reserved belief tier is a member of that list rather than a
- * branch inside the loop, so the day religion arrives nothing in this class changes — a populated
- * belief profile is read by the same step that reads an empty one today.
+ * <p>{@link #ORDER} is §E6's walk written once: personal, culture, entity, then
+ * {@link ValueStrength#NEUTRAL}. The entity tier is one step rather than one per kind of thing to
+ * belong to, so the day religion arrives nothing in this class changes — a religion's profile is
+ * read by the same step that reads a civilization's, because it arrives in the same slot.
  *
  * <p><b>Nothing here loads and nothing here throws</b> (§E6). Resolution takes a chain and a type
  * id: there is no site, no region and no ledger in the signature, so there is nothing for a later
@@ -31,7 +31,7 @@ import java.util.OptionalInt;
 public record ValueResolution(Identifier type, int strength, Optional<ValueTier> tier) {
 	/** §E6's order for values. Public because it is the claim the chain's shape rests on. */
 	public static final List<ValueTier> ORDER =
-			List.of(ValueTier.PERSONAL, ValueTier.BELIEF, ValueTier.CULTURE, ValueTier.CIV);
+			List.of(ValueTier.PERSONAL, ValueTier.CULTURE, ValueTier.ENTITY);
 
 	public ValueResolution {
 		Objects.requireNonNull(type, "type");
@@ -40,8 +40,8 @@ public record ValueResolution(Identifier type, int strength, Optional<ValueTier>
 	}
 
 	/**
-	 * What this figure cares about {@code type} at: personal, then belief, then culture, then civ,
-	 * then neutral.
+	 * What this figure cares about {@code type} at: personal, then culture, then whatever they
+	 * belong to, then neutral.
 	 */
 	public static ValueResolution of(ValueChain chain, Identifier type) {
 		Objects.requireNonNull(chain, "chain");
@@ -59,9 +59,11 @@ public record ValueResolution(Identifier type, int strength, Optional<ValueTier>
 	}
 
 	/**
-	 * Which tier answered, or empty when the chain fell through to neutral. Legibility: "your faith
-	 * holds this dear" and "your people do" are different sentences, and the difference is the only
-	 * reason resolution reports the tier at all.
+	 * Which tier answered, or empty when the chain fell through to neutral. Legibility: "you hold
+	 * this dear" and "your people do" are different sentences, and the difference is the only reason
+	 * resolution reports the tier at all. Which entity answered is not here — the tier says the
+	 * answer came from what they belong to, and the caller knows what that is because it supplied
+	 * it.
 	 */
 	@Override
 	public Optional<ValueTier> tier() {

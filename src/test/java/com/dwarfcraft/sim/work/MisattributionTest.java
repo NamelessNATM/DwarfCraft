@@ -266,7 +266,8 @@ class MisattributionTest {
 		return new ProfessionMint(figures).professionTaken(ORIGIN,
 				new FigureDraft(FigureId.of(REGION, ordinal), called, DWARF, 1102,
 						OptionalInt.empty(), Optional.empty(),
-						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN), DeedCounts.EMPTY, Genome.EMPTY));
+						Identifier.withDefaultNamespace("librarian"), Optional.of(ORIGIN),
+						Optional.empty(), DeedCounts.EMPTY, Genome.EMPTY));
 	}
 
 	private static Name name(String concept) {

@@ -6,8 +6,11 @@ import java.util.UUID;
 /**
  * Identifies a civilization. World-scale (§A8): derived from the world seed and an
  * ordinal, because a civilization outlives and outgrows any region it started in.
+ *
+ * <p>An {@link EntityId}, so it can sit in a figure's primary-entity slot — the one entity kind
+ * that can today. Nothing about the id changes for it: same tag, same derivation, same bytes.
  */
-public record CivId(UUID uuid) implements SimId {
+public record CivId(UUID uuid) implements EntityId {
 	public CivId {
 		Objects.requireNonNull(uuid, "uuid");
 	}

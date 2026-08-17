@@ -129,7 +129,7 @@ class ValueProseTest {
 
 		// The neutral default is the same silence, arrived at from no tier at all.
 		ValueChain indifferent = ValueChain.of(SHIPPED.values(),
-				ValueProfile.empty(ValueTier.CIV));
+				ValueProfile.empty(ValueTier.ENTITY));
 
 		assertEquals(List.of(), SHIPPED.prose().forFigure(indifferent, "Urist"));
 
@@ -165,8 +165,8 @@ class ValueProseTest {
 		ValueProfile drifted = ValueProfile.of(ValueTier.CULTURE, SHIPPED.values(), Map.of(LAW, -50));
 		ValueChain before = chain(Map.of(LAW, 50));
 		ValueChain after = new ValueChain(SHIPPED.values(),
-				ValueProfile.of(ValueTier.CIV, SHIPPED.values(), Map.of(LAW, 50)), drifted,
-				ValueProfile.empty(ValueTier.BELIEF), ValueProfile.empty(ValueTier.PERSONAL));
+				ValueProfile.of(ValueTier.ENTITY, SHIPPED.values(), Map.of(LAW, 50)), drifted,
+				ValueProfile.empty(ValueTier.PERSONAL));
 
 		assertEquals(SHIPPED.prose().template(LAW, REVERE).map(t -> t.replace("{name}", "Urist")),
 				SHIPPED.prose().sentence(before, LAW, "Urist"));
@@ -313,7 +313,7 @@ class ValueProseTest {
 	}
 
 	private static ValueChain chain(Map<Identifier, Integer> personal) {
-		return ValueChain.of(SHIPPED.values(), ValueProfile.empty(ValueTier.CIV),
+		return new ValueChain(SHIPPED.values(), ValueProfile.empty(ValueTier.ENTITY),
 				ValueProfile.empty(ValueTier.CULTURE),
 				ValueProfile.of(ValueTier.PERSONAL, SHIPPED.values(), personal));
 	}

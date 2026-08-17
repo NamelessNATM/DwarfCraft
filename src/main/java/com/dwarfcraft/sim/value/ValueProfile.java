@@ -12,11 +12,10 @@ import java.util.OptionalInt;
 /**
  * What one tier of §E4's chain cares about: value type to strength, and nothing else.
  *
- * <p>The same class serves all four tiers, including the reserved {@link ValueTier#BELIEF} one. A
- * belief system's 64-slot profile (§E4) is the same statement about the same types as a
- * civilization's or a figure's, differing only in who holds it — so religion, when it arrives,
- * needs a generator and an owner, not a profile type of its own. That is what keeps the reserved
- * tier a real slot rather than a placeholder that will be replaced.
+ * <p>The same class serves all three tiers. A belief system's 64-slot profile (§E4) is the same
+ * statement about the same types as a civilization's or a figure's, differing only in who holds it
+ * — so religion, when it arrives, needs a generator and an entity to be, not a profile type and not
+ * a tier of its own.
  *
  * <p><b>Types and strengths are checked here, not at query time.</b> §E6 promises resolution never
  * fails, and a profile holding a type no pack declares or a strength off the scale would be a
@@ -67,7 +66,7 @@ public final class ValueProfile {
 
 	/**
 	 * A tier that cares about nothing — the usual state of every tier but the baseline, and the
-	 * permanent state of {@link ValueTier#BELIEF} until religion exists (§E4).
+	 * state of {@link ValueTier#ENTITY} for anybody who belongs to nothing (§E4).
 	 */
 	public static ValueProfile empty(ValueTier tier) {
 		return new ValueProfile(Objects.requireNonNull(tier, "tier"), Map.of());

@@ -122,7 +122,7 @@ class AgeIsNotStoredTest {
 
 		Figure minted = Figure.restore(draft.id(), draft.name(), draft.race(), draft.birthYear(),
 				OptionalInt.of(1160), Optional.of(DeathCauses.OLD_AGE), draft.profession(),
-				draft.homeSite(), draft.deeds(), Genome.EMPTY);
+				draft.homeSite(), draft.primaryEntity(), draft.deeds(), Genome.EMPTY);
 
 		assertEquals(58, minted.ageIn(minted.deathYear().getAsInt()), "age at death is a subtraction");
 		assertTrue(minted.ageIn(1402) > minted.ageIn(minted.deathYear().getAsInt()),
