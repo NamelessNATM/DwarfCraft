@@ -1,14 +1,13 @@
 package com.dwarfcraft.client.screen;
 
 import com.dwarfcraft.DwarfCraft;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.client.server.IntegratedServer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.WorldStem;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -16,6 +15,7 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Taking a world creation back (§S3.2.4): stop the server that was founding, delete the world it was
@@ -50,15 +50,18 @@ public final class AbandonedCreation {
 	/**
 	 * Says what is happening, before anything that blocks.
 	 *
-	 * <p>Separate from {@link #unwind} and called first, because stopping the server takes as long
-	 * as it takes and the client thread is what does the waiting. Everything in {@code unwind}
-	 * happens with no frame drawn between its start and its end, so a screen set inside it would
-	 * appear only once it was no longer true. This one is set while the client thread can still get
-	 * back to its own loop and draw it.
+	 * <p>Separate from {@link #unwind} and called first, because stopping the server takes as long as
+	 * it takes and the client thread is what does the waiting.
+	 *
+	 * <p><b>Shown, not merely set</b> (T2.6f). {@code setScreenAndShow} is vanilla's own set-and-draw:
+	 * it sets the screen and renders one frame there and then, on this thread. Setting it and trusting
+	 * the client to draw a frame before it reaches {@link #unwind} is a race against task ordering
+	 * that this side loses — the queued unwind can be drained before the next frame, and then the
+	 * first thing the player sees after clicking is the loading screen they were trying to leave,
+	 * frozen for the length of the shutdown save.
 	 */
 	public static void announce(Minecraft client) {
-		client.gui.setScreen(
-				new GenericMessageScreen(Component.translatable("dwarfcraft.founding.abandoning")));
+		client.setScreenAndShow(new AbandoningWorld());
 	}
 
 	/**
@@ -79,14 +82,53 @@ public final class AbandonedCreation {
 	public static void unwind(Minecraft client, IntegratedServer server,
 			LevelStorageSource.LevelStorageAccess access, WorldStem stem,
 			Optional<GameRules> rules) {
-		// Blocking, because everything after it needs the level's files closed and its session lock
-		// released. The founding notices the abort at its next year boundary — milliseconds — and
-		// throws out of itself; this waits for that and for the ordinary shutdown of a world nobody
-		// ever joined.
-		server.halt(true);
-
+		stop(client, server);
 		delete(client, access);
 		reopen(client, stem, rules);
+	}
+
+	/**
+	 * Waits for the founding's server to be gone, drawing the screen the whole time.
+	 *
+	 * <p>Everything after this needs the level's files closed and its session lock released, so the
+	 * wait is not optional: the founding notices the abort at its next year boundary — measured at
+	 * about two seconds — throws out of itself, and then the ordinary shutdown save runs. That last
+	 * part was measured at 56 seconds after twelve seconds of a medium founding, and it is
+	 * <em>ours</em>: vanilla's one {@code Saving chunks} line covers the level save, and what the
+	 * level save writes is 87 MB of {@code data/dwarfcraft} ledgers for a directory that is deleted a
+	 * second later (T2.6f). It scales with how far into the founding the abort landed rather than
+	 * with the dials. Making it cheap is a change to persistence and is not this method's job; making
+	 * it survivable is.
+	 *
+	 * <p><b>What is our business is that it used to be 56 seconds of nothing</b> (T2.6f).
+	 * {@code halt(true)} joins the server thread, so the client thread sat inside a single call with
+	 * no frame drawn and no window event answered; the compositor marked the window not responding,
+	 * and a player who reads that as a crash and kills the game gets the husk this delete exists to
+	 * prevent. So the join is unrolled into vanilla's own shape — the loop in
+	 * {@code Minecraft.disconnect}, which halts without waiting and renders frames until the server
+	 * thread is dead — with {@code pollEvents} added for the same reason
+	 * {@link com.dwarfcraft.client.mixin.MinecraftWorldLoadMixin} adds it: vanilla's saves are short
+	 * enough that nobody notices a window that has stopped answering, and this one is not.
+	 *
+	 * <p>{@code isShutdown()} is the server thread having ended, which is the same thing
+	 * {@code halt(true)}'s join waited for, so nothing downstream is any less safe than it was.
+	 */
+	private static void stop(Minecraft client, IntegratedServer server) {
+		long began = System.nanoTime();
+
+		server.halt(false);
+
+		while (!server.isShutdown()) {
+			RenderSystem.pollEvents();
+			client.renderFrame(false);
+		}
+
+		// Logged as one number because it is the number: this is the whole of what the player waits
+		// through after the click, and every abort from here on records its own rather than leaving it
+		// to be reconstructed from two vanilla timestamps.
+		DwarfCraft.LOGGER.info("The abandoned world's server stopped in {}ms, nearly all of it the "
+				+ "shutdown save of the history the founding had written (§S3.2.4)",
+				TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - began));
 	}
 
 	/**

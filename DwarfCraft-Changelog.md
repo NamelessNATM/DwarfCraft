@@ -706,6 +706,78 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the minute after the abort has something on the screen, and the minute is ours
+
+T2.6f. The abort is accepted in about two seconds and the world is gone about a minute later, and for
+that minute the client drew nothing and answered nothing: one `Saving chunks` line in the log, a
+window the compositor marks not responding, and a player whose only evidence is that the game froze
+right after they clicked. **Killing it there is the one action that leaves the husk the delete
+exists to prevent.** The screen now stays up for the whole stop, with a clock on it.
+
+**And the wait is not vanilla's.** Measured on a dedicated server, the shutdown save that appears
+under vanilla's one `Saving chunks` line is almost entirely DwarfCraft's own ledgers —
+`data/dwarfcraft/*.dat`, 87 MB of them after twelve seconds of a medium founding — written into a
+level directory that is deleted one second later.
+
+### Changed
+
+- **`AbandonedCreation.stop` replaces `server.halt(true)` with vanilla's own shape.** `halt(false)`,
+  then frames drawn in a loop until `isShutdown()` — which is the server thread having ended, the
+  same thing the join waited for, so nothing downstream is less safe. This is what
+  `Minecraft.disconnect` does for its own saving screen, for the same reason, plus a
+  `RenderSystem.pollEvents()` per turn: vanilla's saves are short enough that nobody notices a
+  window that has stopped answering the window manager, and this one is not.
+- **`AbandoningWorld`, a screen with a clock on it.** Three lines: the click landed, *Minecraft* is
+  saving the world before deleting it, and the settings come back when it is done. The clock is the
+  part that does the work — a static message and a hung game look identical, and this player has
+  just been given a reason to suspect a hang.
+- **`announce` uses `setScreenAndShow`, not `gui.setScreen`.** Setting the screen and trusting a
+  frame to be drawn before the queued unwind is a race against task ordering that this side loses;
+  `setScreenAndShow` sets it and renders one frame on the calling thread, which is vanilla's
+  set-and-draw and the only way the message is guaranteed to be seen at all.
+- **The stop logs its own duration**, so the figure below is recorded by every abort from here on
+  rather than reconstructed from two vanilla timestamps.
+
+### Measured
+
+Dedicated server, this machine, `stop` sent a fixed time into a founding started from
+`/dwarfcraft pregen`. The save is the span from `Saving chunks … overworld` to
+`All dimensions are saved`; the bytes are `dimensions/minecraft/overworld/data/dwarfcraft`.
+
+| Run | Dials | Stopped | Ours on disk | Shutdown save |
+| --- | --- | --- | --- | --- |
+| A | no founding at all | at `Done` | 0 | under 1s |
+| B | medium/normal 1000y | 4s in | 21 MB | 6s |
+| C | large/normal 1000y | 11s in | 80 MB | 39s |
+| D | medium/normal 1000y | 12s in | 87 MB | 54s |
+
+- **It tracks how far into the founding the abort lands, not the dial.** D reproduces the reported
+  56s at the reported dials to within two seconds, and C — a world more than twice as wide, stopped
+  a second earlier — is *faster*. The founding writes ledger state at roughly the same rate whatever
+  the extent; what the size and year dials change is how long it runs before somebody gives up on
+  it, and the vanilla spawn area is 2.5 MB of the directory either way.
+- **So 56s is not a worst case.** It is the price of aborting twelve seconds in, and it is roughly
+  linear in the wait that preceded it: a player who watches a large founding for two minutes before
+  abandoning it pays proportionally more. The screen is what makes that survivable; it is not a
+  ceiling anyone should plan against.
+
+### Notes
+
+- **Nothing here makes the abort faster, deliberately.** The claim that "the delay is not ours" is
+  what the measurement overturned, and the fix that follows from it — an abandoned founding marking
+  its storages clean, so that vanilla's level save writes nothing for a directory on its way out —
+  is a change to persistence and to T2.6e's guarantee, not a screen. It is the next task, not this
+  one. T2.6e's caveat already named the gap: DwarfCraft adds no writes of its own, and vanilla saves
+  the level on the way down regardless.
+- **What is unrun.** The screen has not been walked on a real client: reaching it needs a world
+  created through the creation screen and a button clicked, which no `--quickPlay` flag reaches. The
+  three lines are covered by `AbandoningWorldTest` against the shipped language file, and the wait
+  loop is vanilla's own, transcribed from `Minecraft.disconnect` in 26.2. The client-side numbers
+  above are from the dedicated server, where `stop` stands in for the abort — the shutdown save is
+  the same vanilla call on both paths, and it reproduces the client's figure.
+
+---
+
 ## [Unreleased] — Civilizations: an interrupted founding and a failed one are not the same sentence
 
 T2.6i. T2.6h's residual risk, closed. Anything other than the abort thrown between the marker's

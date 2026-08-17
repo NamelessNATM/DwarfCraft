@@ -93,6 +93,8 @@
   "dwarfcraft.founding.reason": "The last was thrown away: %s",
   "dwarfcraft.founding.abort": "Abandon and change settings",
   "dwarfcraft.founding.abandoning": "Abandoning this world...",
+  "dwarfcraft.founding.abandoning.saving": "Saving this world before deleting it — %s",
+  "dwarfcraft.founding.abandoning.next": "This can take a minute. Your settings come back when it is done.",
 
   "dwarfcraft.founding.unfounded.title": "This world was never founded",
   "dwarfcraft.founding.unfounded.message": "The founding of '%s' was interrupted: %s years of history were asked for and never finished running, so its records are dated against years that did not happen. A world in this state cannot be played. Delete it and create it again.",
