@@ -706,6 +706,64 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a template spends its quota and leaves the pool
+
+T2.4. A per-template placement quota (§S3.2.2), at DF's raws value of 100, against a dial
+that stops at 300 over three templates — **it is inert as shipped and it is built anyway**.
+Suite: the same eight standing `fail(...)` markers, nine new tests, nothing else moved.
+
+The reason to build a dormant number is that the mechanism it implies is the placement
+architecture. A quota that erases a race from the pool only means anything if the pool is a
+thing that gets refilled, and a pool that is refilled without the spent templates is
+§S3.2.3's loop rather than a shuffle that happens to work at three peoples. It is also what
+makes an all-goblin world a data configuration — one people declaring a block, or the quota
+turned down — instead of a special case somebody writes into the loop later.
+
+### Added
+
+- **`PlacementPool`** (`sim.history`) — what a founding civilization is drawn out of. Each
+  people that declares a civilization block enters the pool once per cycle, a draw takes it
+  out, and an empty pool is refilled from the race registry **without the peoples whose
+  quota is spent**. `PlacementPool.QUOTA` is the 100.
+  - **`draw` and `placed` are two calls, and that is §S3.2.3's decrement rule.** A slot is
+    spent on a *completed* civ, so a placement that fails downstream has drawn without
+    having tallied and neither the countdown nor the quota moves. Nothing here assumes a
+    draw succeeded.
+  - **This is the pool half only.** The countdown, the stall detector and the mint are the
+    loop's, and the loop is not built. What the pool exposes to it is `isEmpty` after a
+    refill: "every template is spent" and "the terrain cannot support it" are the same
+    observation from in here, and deciding what that means is §S3.2.4's, not the pool's.
+  - A refill of a pool that still holds peoples throws, as does a draw from an empty one.
+    Both are the loop's own emptiness test having been skipped, and both would deal a
+    people twice in one cycle.
+  - Registry order, which is sorted — a hash-ordered pool would give one seed a different
+    world on a different JVM, which is the same reason `Races` sorts.
+
+### Notes
+
+- **The tally is an `IdentityHashMap`, and not for speed.** It is keyed on the
+  `CivTemplate` instance, so this is the other end of the reference rule T1.2 built: DF
+  never clones a template because *this counter* compares pointers, and a count by pointer
+  is a count of a people only if every civ of that people holds the one pointer. Under a
+  plain `HashMap` — `CivTemplate` is a record, so equality is by value — two peoples that
+  happened to declare byte-identical blocks would silently share one quota, which is a data
+  coincidence deciding a placement outcome. `PlacementPoolTest` pins both directions: two
+  peoples holding the *same* template instance share one quota and leave the pool together;
+  a people holding an equal-but-cloned one gets a quota of its own and stays. A race
+  resolved from another table is refused outright rather than counted twice.
+- **`CivilizationCount.MAX` now names the constant it was derived from.** 300 was already
+  documented as the quota over the three peoples that declare a block; it links to
+  `PlacementPool.QUOTA` instead of restating the number, so the two cannot drift apart
+  silently. The suite asserts the arithmetic directly, and asserts the inertness the design
+  claims: placing a full dial of 300 gives each people exactly 100 and exhausts all three
+  at once, so the ceiling is precisely where the pool runs out for good.
+- **The exhaustion path is only reachable at a lowered quota**, which is why
+  `PlacementPool.of(races, quota)` is public rather than test-only. The number is data
+  about a world, not a law of the loop; a quota below 1 is refused, because a world that
+  founds no civilizations is the dial at zero and that is a count, not a quota.
+
+---
+
 ## [Unreleased] — Civilizations: the menu, measured
 
 T2.3d. The civilizations control is one slider again. The cycle button T2.3b added is

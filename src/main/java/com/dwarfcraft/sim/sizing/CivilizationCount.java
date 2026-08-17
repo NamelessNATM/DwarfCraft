@@ -44,7 +44,8 @@ public final class CivilizationCount {
 	 * The dial's ceiling, and the whole of its player-facing range with {@link #NONE}: {@code 0..300}.
 	 *
 	 * <p><b>Derived, and it coincides with DF's rather than being taken from it.</b> §2.2's dormant
-	 * per-template quota erases a race from the placement pool once 100 civilizations of it exist,
+	 * per-template quota — {@link com.dwarfcraft.sim.history.PlacementPool#QUOTA}, built at T2.4 —
+	 * erases a race from the placement pool once 100 civilizations of it exist,
 	 * and this build ships three race templates that declare a civilization block, so 300 is the
 	 * most the placement loop could ever seat before the pool is empty for good. DF's own dial stops
 	 * at 300 too, on five templates, where the quota would allow 500 — so the agreement is a

@@ -179,7 +179,7 @@ per civilization. Nothing places a civilization yet, so there is no measured
 occupancy to read — only the ceiling and the band's shape. The number to re-read
 this against is the first founding that actually seats a roster.
 
-### 2.2 A second, dormant cap
+### 2.2 A second, dormant cap — **built (T2.4)**
 
 A per-template quota erases a race from the placement pool once that many civs of
 it exist. In DF it is inert — 100 per template against a budget of at most 300,
@@ -188,6 +188,12 @@ and the shipped raws say so in their own margin.
 Build it anyway, at DF's raws value, because the mechanism it implies **is** the
 placement architecture (2.3), and because it makes an all-goblin world a data
 configuration rather than a special case.
+
+`PlacementPool` is the pool half of 2.3 and this quota together: a cycle deals each
+people that declares a block once, a draw takes it out, and an empty pool refills
+from the race registry without the templates whose quota is spent. The tally is an
+identity map on the template instance, which is 1's shared pointer read from the
+other end. The countdown, the stall detector and the mint are not built.
 
 ### 2.3 Placement is a loop over a refillable pool
 
