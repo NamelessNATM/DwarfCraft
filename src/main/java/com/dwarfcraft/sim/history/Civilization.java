@@ -93,9 +93,10 @@ public record Civilization(CivId id, Identifier template, Identifier race, Name 
 	 * A civilization of {@code template} founded by {@code race} in {@code year}, still standing.
 	 *
 	 * <p><b>{@code template} is a required field on a persisted record and there is no migration,
-	 * because there is no save that can be missing it.</b> Nothing mints a civilization yet — the
-	 * placement loop is T2.5 — so every {@link WorldHistory} on disk holds an empty civilization
-	 * list, which parses under this codec as it did under the last one. {@link
+	 * because there is no save that can be missing it.</b> Nothing mints a civilization yet — {@link
+	 * CivPlacement} is built and nothing calls it, and the {@link CivPlacement.Founder} that would
+	 * make one is §S3.3's — so every {@link WorldHistory} on disk holds an empty civilization list,
+	 * which parses under this codec as it did under the last one. {@link
 	 * WorldHistoryData#DATA_VERSION} therefore does not move. The first shipped build that can write
 	 * one is the last moment this reasoning holds.
 	 */

@@ -706,6 +706,84 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the countdown is spent on a civilization that exists
+
+T2.5. §S3.2.3's placement loop — the dial's countdown, the refillable pool, and the stall
+detector that ends a founding the terrain cannot support. Suite: the same eight standing
+`fail(...)` markers, eleven new tests, nothing else moved.
+
+The loop is transcribed from §S3.2.3 with one step added, and the added step is the
+divergence T2.4 left open (Notes). What it does *not* do is mint: what a founding
+civilization gets — values, a name, a site, territory, a ruler — is §S3.3's, and the loop is
+built and tested against a supplied founder because the countdown, the stall and the quota
+are all decidable without knowing what a civilization is made of. **The mint failing is a
+case this loop has to handle rather than one it could wait for**, and it is half the suite.
+
+### Added
+
+- **`CivPlacement`** (`sim.history`) — the loop half of §S3.2.3, against `PlacementPool`'s
+  pool half. `place(asked, pool, random, founder)` returns a `Report`.
+  - **The decrement is in the same block as the mint.** A slot is spent on a *completed*
+    civilization; every upstream failure loops back with the countdown, the quota and the
+    ordinal all untouched, having consumed only the pair it drew. **No partial or aborted
+    civilization is representable**, and that is a property of the `Founder` signature
+    rather than of a check — it returns a finished `Civilization` or nothing, so there is no
+    half-built record to discard and no path on which one is written, counted or seen.
+  - **The stall detector is copied exactly, and it is not an attempt limit.** The countdown
+    is snapshotted at each refill and compared at the next; one complete cycle that placed
+    nothing ends the founding. It scales with the world rather than with a guessed bound — a
+    dial of 300 against a founder that never succeeds tries *three* pairs and stops, which
+    is the test that says so. The snapshot opens at `-1` because no cycle has been dealt
+    when the first refill happens.
+  - **The refill path is tested as an ordinary case**, because at three templates it is: a
+    cycle is three pairs, so any dial above three crosses a refill and the shipped default
+    of nine crosses three of them. A dial of four already needs two.
+  - **The randomness stays in one place.** The cycle is shuffled once at `refill` and a draw
+    is a take from the front, so the only call in the loop that touches the world's stream
+    is the refill; the founder is handed no source at all. One seed founds one world, and
+    the suite pins it in both directions.
+  - `Report` carries what was placed, what was asked, and how many cycles were dealt.
+    `shortfall` and `stalled` are derived from the first two rather than stored — a
+    founding ends at zero or at a barren cycle, so a shortfall *is* a stall and a second
+    field recording it would be a second answer able to disagree (§S3.6.4).
+  - The `ordinal` handed to the founder is the count of completed civilizations, so a
+    world's civs are numbered densely however many mints failed on the way. A gap in it
+    would be a `CivId` nothing holds.
+
+### Notes
+
+- **Two mechanisms bound the quota, and they are not one rule.** DF erases *one pair at a
+  time*: the draw tests the front pair, an over-quota one is deleted, and the new front is
+  tested — so the several pairs of a spent template come out across successive iterations
+  and the template-level effect is emergent from pairwise deletion. T2.4 reaches the same
+  end state from the other side: a refill rebuilds the pool *without* the spent templates,
+  so those pairs are never dealt. **The second does not subsume the first**, and that is why
+  this is written down rather than left to read as one rule — refill-time exclusion cannot
+  reach a cycle already dealt, so a template that spends its quota halfway through a cycle
+  still has its remaining pairs in the pool, and drawing one is exactly the over-quota
+  placement `PlacementPool.placed` refuses. `CivPlacement` therefore carries DF's
+  erase-and-retest as a discard-and-re-enter, and the exclusion keeps it off the common
+  path. `aPairWhoseTemplateSpentItsQuotaMidCycleIsDiscardedRatherThanPlaced` is the test
+  that makes it load-bearing; without the discard it throws. A reader who assumed the
+  exclusion was the whole rule would read that step as dead code and delete it.
+- **§S3.2.4's second failure reason arrives with no branch written for it.** A pool with no
+  candidates at all — no people declares a template, or the pack ships none — refills empty,
+  and the second look at that emptiness is a stall like any other. "Every template is spent"
+  and "the terrain cannot support it" are the same observation from inside the loop, which
+  is why there is one test for it and not two.
+- **Giving up is reported, not decided.** §S3.2.4's Reject/Ignore toggle is not built; the
+  loop returns the shortfall and logs it. That log line is the section's own requirement
+  rather than debugging noise — a founding that quietly seats fewer civilizations than the
+  readout promised is the failure this project has recorded twice.
+- **A dial of zero is not a stall.** It founds nothing, touches neither the pool nor the
+  stream, and returns a report with no shortfall. A world the player asked to have no
+  civilizations is a world that succeeded at having none.
+- **Nothing calls this yet**, so no save can hold a civilization and `WorldHistoryData`'s
+  version still does not move. `Civilization.founded`'s javadoc names T2.5 as the moment
+  that reasoning expires; it expires at the founder, not here.
+
+---
+
 ## [Unreleased] — Civilizations: a template names its races, not the other way round
 
 T2.4b. `Race -> Optional<CivTemplate>` is deleted and replaced by `CivTemplate -> [Race]`,

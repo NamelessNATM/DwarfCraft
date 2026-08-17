@@ -193,9 +193,10 @@ configuration rather than a special case.
 people that declares a block once, a draw takes it out, and an empty pool refills
 from the race registry without the templates whose quota is spent. The tally is an
 identity map on the template instance, which is 1's shared pointer read from the
-other end. The countdown, the stall detector and the mint are not built.
+other end. The countdown and the stall detector are 2.3's and arrived at T2.5; the
+mint is section 3's and has not.
 
-### 2.3 Placement is a loop over a refillable pool
+### 2.3 Placement is a loop over a refillable pool — **built (T2.5)**
 
 ```
 seed civsLeftToPlace from the dial
@@ -227,6 +228,19 @@ Two properties to preserve:
 **This path matters more for us than for DF.** With three race templates instead
 of five, the pool empties sooner, so refill-and-retry is an ordinary case rather
 than an edge case. Build and test it as one.
+
+**Two mechanisms bound the quota, and they are not one rule.** DF erases one pair
+at a time: the draw tests the front pair, an over-quota one is deleted, and the
+new front is tested, so the several pairs of a spent template come out across
+successive iterations and the template-level effect is emergent from pairwise
+deletion. 2.2's pool reaches the same end state from the other side — a refill
+rebuilds without the spent templates, so those pairs are never dealt. **The
+second does not subsume the first**: a template that spends its quota halfway
+through a cycle still has its remaining pairs in the pool, and drawing one is an
+over-quota placement. `CivPlacement` therefore carries DF's erase-and-retest as
+well, written as a discard and a re-entry, and it is the one step above that the
+pseudocode does not have — because DF's pool is one entry per template and ours
+is one per (template, race) pair.
 
 ### 2.4 Failure is a world-scale outcome, and a player setting
 

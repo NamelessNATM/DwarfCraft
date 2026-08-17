@@ -33,8 +33,8 @@ import java.util.Set;
  * template has spent its quota</b>. With three templates rather than DF's five the pool empties every
  * third placement, so refill-and-retry is the ordinary case here and not an edge one (§S3.2.3).
  *
- * <p>This is the pool half only. The countdown, the stall detector and the mint are the loop's
- * (§S3.2.3, §S3.2.4), and the split is why {@link #draw} and {@link #placed} are two calls: a slot
+ * <p>This is the pool half only. The countdown and the stall detector are {@link CivPlacement}'s and
+ * the mint is §S3.3's, and the split is why {@link #draw} and {@link #placed} are two calls: a slot
  * is spent on a <em>completed</em> civ, so a placement that fails downstream loops back having drawn
  * without having tallied, and neither the countdown nor the quota moves.
  *
@@ -255,6 +255,13 @@ public final class PlacementPool {
 	 *
 	 * <p>No {@link RandomSource}: the cycle was shuffled at {@link #refill}, so a draw is a deal off
 	 * the top and consumes nothing from the world's stream.
+	 *
+	 * <p><b>A drawn pair is not necessarily a placeable one</b>, and the caller tests {@link
+	 * #exhausted} before minting: a template that spends its quota partway through a cycle still has
+	 * its remaining pairs sitting in the pool, and the refill that drops them has not happened yet.
+	 * That test is DF's erase-and-retest and {@link CivPlacement} is where it lives — a deal that
+	 * silently skipped a spent pair here would make a cycle deal fewer pairs than it holds, which is
+	 * the one thing {@link #refill} is written to prevent.
 	 *
 	 * @throws IllegalStateException if the pool is empty — the loop tests {@link #isEmpty} and
 	 *         refills first, and a draw from nothing is that test having been skipped
