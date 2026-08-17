@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -37,7 +38,7 @@ class SizingReadoutTest {
 
 	/**
 	 * Every fact the sizing menu shows has a line here. The list is the menu's own readout, key by
-	 * key: dimensions, civilizations, settlements, founding time, world data, the two caveats,
+	 * key: dimensions, civilizations, settlements, founding time, world data, the marker legend,
 	 * and how it sits on this machine.
 	 */
 	@Test
@@ -52,10 +53,11 @@ class SizingReadoutTest {
 		require(readout, estimate.blocksAcross() + " x " + estimate.blocksAcross() + " blocks", missing);
 		require(readout, estimate.civilizedRegions() + " civilized regions", missing);
 
-		// dwarfcraft.sizing.derived.civilizations, and the marker under it saying which kind of
-		// number it is — a request the founding will be handed, beside measurements (§S3.2.1)
-		require(readout, "civilizations: " + estimate.describeCivilizations(), missing);
-		require(readout, "nothing places them yet", missing);
+		// dwarfcraft.sizing.derived.civilizations, and the marker on it saying which kind of number
+		// it is — a request the founding will be handed, beside projections (§S3.2.1)
+		require(readout, Grounding.UNBUILT.mark("civilizations: " + estimate.describeCivilizations()),
+			missing);
+		require(readout, "nothing places a civilization", missing);
 
 		// dwarfcraft.sizing.derived.settlements
 		require(readout, "settlements: " + estimate.sites(), missing);
@@ -64,8 +66,9 @@ class SizingReadoutTest {
 		require(readout, estimate.generationTime().description(), missing);
 		require(readout, estimate.describeWorldData(), missing);
 
-		// dwarfcraft.sizing.derived.estimated — the caveat, not just the numbers it is about
-		require(readout, "estimated from a measured population rate", missing);
+		// The legend, not just the markers it explains: a bracketed phrase nothing defines is worse
+		// than no marker, because it looks like it was defined somewhere
+		require(readout, "a finished world lands a few percent either side", missing);
 
 		// dwarfcraft.sizing.derived.feasibility, and the advanced block beneath it
 		require(readout, Feasibility.assess(estimate, ROOMY).band().description(), missing);
@@ -75,6 +78,94 @@ class SizingReadoutTest {
 
 		assertTrue(missing.isEmpty(), () -> "the console readout is missing what the menu shows: "
 				+ missing);
+	}
+
+	/**
+	 * §S3.2.1: every term in the readout says whether it is a measurement, an estimate, or a promise
+	 * about a system nobody has built.
+	 *
+	 * <p>This is the general form of the defect, and the reason it is asserted over every line rather
+	 * than over the terms known to be trouble. The failure was not that one civilization count was
+	 * wrong — it was that a reader in good faith could not tell that count apart from the numbers
+	 * beside it, so any future term that outruns its evidence fails the same way silently. A caveat
+	 * sentence covers the terms whoever wrote it thought about; this covers the ones nobody has
+	 * written yet.
+	 *
+	 * <p>Walked across the whole ladder because the readout's shape moves with it: the recommendation
+	 * and the no-comfortable-world advice only appear on a machine that is over the line.
+	 */
+	@Test
+	void everyReadoutLineSaysWhatItRestsOn() {
+		Set<String> unmarked = new TreeSet<>();
+		Set<Grounding> seen = EnumSet.noneOf(Grounding.class);
+
+		for (Hardware hardware : List.of(ROOMY, CRAMPED)) {
+			for (WorldSize size : WorldSize.values()) {
+				for (CivDensity density : CivDensity.values()) {
+					List<String> lines = SizingReadout.describe(
+							new WorldSizing(size, density, 1000), hardware);
+
+					for (String line : lines) {
+						if (isLegend(line)) {
+							continue;
+						}
+
+						Grounding marker = markerOn(line);
+
+						if (marker == null) {
+							unmarked.add(line);
+							continue;
+						}
+
+						seen.add(marker);
+
+						// The marker is only worth having if the readout says what it means, and
+						// the legend is per readout — so it has to be in this one, not in some
+						// other sizing this loop happened to visit.
+						assertTrue(lines.contains("  " + marker.legend()),
+							"marker " + marker.marker() + " is used with no legend under it: "
+									+ String.join("\n", lines));
+					}
+				}
+			}
+		}
+
+		assertTrue(unmarked.isEmpty(), () -> "readout lines that could be quoted as measurements: "
+				+ unmarked);
+
+		// The classification is doing work rather than stamping one marker on everything: a readout
+		// where every term were a measurement would pass the check above and mean nothing.
+		assertTrue(seen.containsAll(EnumSet.of(Grounding.AS_SET, Grounding.MEASURED,
+				Grounding.FROM_MEASURED_RATES, Grounding.FROM_MODEL, Grounding.UNBUILT)),
+			"the ladder never printed all five kinds of term: " + seen);
+	}
+
+	/**
+	 * A capped sizing's refusals are terms too. They are prepended outside the marked readout, which
+	 * is exactly the seam a new unmarked line would be added at.
+	 */
+	@Test
+	void theCapLinesAreMarkedAsWell() {
+		for (String line : SizingReadout.describe(WorldSizing.forPlayers(5_000, 300), ROOMY)) {
+			assertTrue(isLegend(line) || markerOn(line) != null,
+				"an unmarked line reached the capped readout: " + line);
+		}
+	}
+
+	/** The legend and its heading, which explain the markers rather than carrying one. */
+	private static boolean isLegend(String line) {
+		return line.equals("markers:") || line.startsWith("  [");
+	}
+
+	/** The marker on {@code line}, or {@code null} if it carries none. */
+	private static Grounding markerOn(String line) {
+		for (Grounding grounding : Grounding.values()) {
+			if (line.endsWith("  " + grounding.marker())) {
+				return grounding;
+			}
+		}
+
+		return null;
 	}
 
 	/** The dials themselves, so an operator can read back what they asked for before confirming. */

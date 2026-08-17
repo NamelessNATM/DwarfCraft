@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.sizing.CivDensity;
 import com.dwarfcraft.sim.sizing.Feasibility;
+import com.dwarfcraft.sim.sizing.Grounding;
 import com.dwarfcraft.sim.sizing.WorldSize;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -81,6 +82,45 @@ class SizingLangTest {
 		}
 
 		assertTrue(missing.isEmpty(), () -> "untranslated ladder steps or bands: " + missing);
+	}
+
+	/**
+	 * The grounding markers and their legends, whose keys are derived in {@code Grounding} rather
+	 * than written on the screen — so no literal in the client source names them and the check above
+	 * cannot see them.
+	 *
+	 * <p>The failure this catches is worse than a raw key elsewhere on the menu: a term whose marker
+	 * did not render is a number with nothing saying whether it was measured, which is the state
+	 * §S3.2.1 exists to end.
+	 */
+	@Test
+	void everyGroundingMarkerAndItsLegendIsTranslated() {
+		JsonObject lang = lang();
+		Set<String> missing = new TreeSet<>();
+
+		for (Grounding grounding : Grounding.values()) {
+			require(lang, grounding.translationKey(), missing);
+			require(lang, grounding.legendKey(), missing);
+		}
+
+		assertTrue(missing.isEmpty(), () -> "untranslated grounding markers: " + missing);
+	}
+
+	/**
+	 * The menu's markers say what the console's markers say. They are two strings by necessity — the
+	 * console cannot resolve a key — and two strings drift, which is the same failure
+	 * {@code SizingReadoutTest} exists for one level up.
+	 */
+	@Test
+	void theMenusMarkersReadTheSameAsTheConsoles() {
+		JsonObject lang = lang();
+
+		for (Grounding grounding : Grounding.values()) {
+			assertTrue(grounding.marker().equals(lang.get(grounding.translationKey()).getAsString()),
+				"the menu and the console disagree about " + grounding + "'s marker");
+			assertTrue(grounding.legend().equals(lang.get(grounding.legendKey()).getAsString()),
+				"the menu and the console disagree about " + grounding + "'s legend");
+		}
 	}
 
 	/** The game rules the menu writes are edited on vanilla's screen too, so they need names. */

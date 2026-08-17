@@ -139,12 +139,12 @@ public record SizingEstimate(
 	}
 
 	/**
-	 * The civilization count, as the menu shows it, said to be a request rather than a prediction.
+	 * The civilization count, as the menu shows it: the count itself, and whether it was set or
+	 * derived from the size.
 	 *
-	 * <p>The wording is the marker: every other line in the readout is a number read back from
-	 * measured rates, and this one is what the founding will be handed. Printing "9 civilizations"
-	 * beside them would put a promise about an unbuilt system in the same voice as a measurement,
-	 * which is the exact failure the deleted ratio was removed for.
+	 * <p>That it is a request rather than a prediction is said by {@link Grounding#UNBUILT}, which
+	 * every readout stamps on this term — a marker rather than wording, because wording only marks
+	 * the terms whoever wrote it thought to mark, and this failure has already happened once.
 	 */
 	public String describeCivilizations() {
 		return civilizations + (sizing.civilizations().isPresent() ? " civilizations" : " civilizations (derived)");

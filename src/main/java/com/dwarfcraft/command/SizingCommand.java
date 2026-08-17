@@ -2,6 +2,7 @@ package com.dwarfcraft.command;
 
 import com.dwarfcraft.registry.ModRegistries;
 import com.dwarfcraft.sim.sizing.Feasibility;
+import com.dwarfcraft.sim.sizing.Grounding;
 import com.dwarfcraft.sim.sizing.Hardware;
 import com.dwarfcraft.sim.sizing.SizingCap;
 import com.dwarfcraft.sim.sizing.SizingEstimate;
@@ -18,7 +19,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * {@code /dwarfcraft sizing} — what this world was created as, what that works out to, and what the
@@ -33,6 +36,13 @@ import java.util.List;
  *
  * <p>The detected hardware goes here as well, because this is the command a bug report should be
  * asked to paste: "founding took forever" is unactionable without the heap it took forever in.
+ *
+ * <p><b>And every line says which kind of number it is</b> ({@link Grounding}). This report is the
+ * one that reads a founded world — its extent is measured — while everything under it is projected
+ * and one term of it is produced by nothing at all. A paste of this into a bug report or a changelog
+ * has to survive being read months later by someone who was not here, which the version without
+ * markers did not: a projected civilization count out of this shape of report was written up as a
+ * founding result.
  */
 final class SizingCommand {
 	private SizingCommand() {
@@ -51,49 +61,63 @@ final class SizingCommand {
 		Feasibility.Assessment feasibility = Feasibility.assess(estimate, hardware);
 
 		List<String> lines = new ArrayList<>();
-		lines.add("World sizing — " + captured);
-		lines.add("  boundary: " + estimate.blocksAcross() + " x " + estimate.blocksAcross()
-				+ " blocks, radius " + estimate.radiusRegions() + " regions");
+		Set<Grounding> used = EnumSet.noneOf(Grounding.class);
 
-		// The world's own extent first and the estimate beside it. Frontier membership is a
-		// per-region draw, so the two never match exactly; a wide gap means the menu and the
-		// generator have come apart, and this is where anyone would look for that.
-		lines.add("  civilized regions: " + skeleton.extent().size() + " of "
-				+ estimate.regionsInRadius() + " (the menu estimated " + estimate.civilizedRegions()
-				+ ")");
+		lines.add("World sizing — " + captured);
+		add(lines, used, Grounding.AS_SET, "  boundary: " + estimate.blocksAcross() + " x "
+				+ estimate.blocksAcross() + " blocks, radius " + estimate.radiusRegions()
+				+ " regions");
+
+		// The world's own extent, and the estimate on its own line under it. Frontier membership is
+		// a per-region draw, so the two never match exactly; a wide gap means the menu and the
+		// generator have come apart, and this is where anyone would look for that. They are two
+		// lines rather than one because they are two kinds of number — this command is the only
+		// readout with a real measurement in it, and pairing it with a prediction inside one
+		// sentence is what made the founding line in the changelog unreadable after the fact.
+		add(lines, used, Grounding.MEASURED, "  civilized regions: " + skeleton.extent().size()
+				+ " of " + estimate.regionsInRadius());
+		add(lines, used, Grounding.FROM_MODEL, "    the menu estimated "
+				+ estimate.civilizedRegions());
+
 		// Derived rather than recalled: the Skeleton stores the shape and not the request, because
 		// once civilizations are placed the roster is the record of how many there are. Nothing
 		// places them yet, so this is what this world's size implies and not what it holds.
-		lines.add("  civilizations: " + estimate.civilizations()
-				+ " (derived from the size; nothing places them yet)");
-		lines.add("  sites: " + estimate.sites());
-		lines.add("  figures: " + estimate.describeFigures());
-		lines.add("  world data: " + estimate.describeWorldData());
-		lines.add("  founding: " + estimate.generationTime().description() + " ("
-				+ estimate.scopeYears() + " scope-years)");
+		add(lines, used, Grounding.UNBUILT, "  civilizations: " + estimate.civilizations());
 
-		// Said out loud rather than left for someone to infer from the width of the ranges above.
-		lines.add("  figures and world data are ranges because the population model is provisional:");
-		lines.add("    no History system exists to measure, so the estimate spans the census model");
-		lines.add("    and the hottest region-scale run observed. They narrow when there is a real");
-		lines.add("    pass to measure.");
+		add(lines, used, Grounding.FROM_MODEL, "  sites: " + estimate.sites());
+		add(lines, used, Grounding.FROM_MEASURED_RATES, "  figures: " + estimate.describeFigures());
+		add(lines, used, Grounding.FROM_MEASURED_RATES,
+				"  world data: " + estimate.describeWorldData());
+		add(lines, used, Grounding.FROM_MODEL, "  founding: "
+				+ estimate.generationTime().description() + " (" + estimate.scopeYears()
+				+ " scope-years)");
 
-		lines.add("  this machine: " + hardware.describe());
-		lines.add("  feasibility: " + feasibility.band().description() + " — " + feasibility.reason());
+		add(lines, used, Grounding.MEASURED, "  this machine: " + hardware.describe());
+		add(lines, used, Grounding.FROM_MODEL, "  feasibility: " + feasibility.band().description()
+				+ " — " + feasibility.reason());
 
 		feasibility.recommendedMaximum().ifPresent(recommended -> {
 			if (!feasibility.isComfortable()) {
-				lines.add("    largest comfortable world at " + years + " years: "
-						+ recommended.shape());
+				add(lines, used, Grounding.FROM_MODEL, "    largest comfortable world at " + years
+						+ " years: " + recommended.shape());
 			}
 		});
 
 		if (!feasibility.isComfortable() && feasibility.recommendedMaximum().isEmpty()) {
-			lines.add("    no world on the ladder is comfortable on this machine at " + years
-					+ " years; a shorter pre-history is the dial with the most room in it");
+			add(lines, used, Grounding.FROM_MODEL,
+					"    no world on the ladder is comfortable on this machine at " + years
+							+ " years; a shorter pre-history is the dial with the most room in it");
 		}
 
-		lines.addAll(rules(server));
+		lines.addAll(rules(server, used));
+
+		// Last, and only the markers this report actually used: a legend explaining kinds of number
+		// the operator was never shown is noise in a paste-into-a-bug-report command.
+		for (Grounding grounding : Grounding.values()) {
+			if (used.contains(grounding)) {
+				lines.add("  " + grounding.legend());
+			}
+		}
 
 		DwarfCraftCommand.send(source, lines);
 		return Command.SINGLE_SUCCESS;
@@ -107,13 +131,13 @@ final class SizingCommand {
 	 * rules report. That is not a warning about anything — it is what an old world looks like — so
 	 * the line says what it is rather than implying somebody changed something.
 	 */
-	private static List<String> rules(MinecraftServer server) {
+	private static List<String> rules(MinecraftServer server, Set<Grounding> used) {
 		WorldSizing.Result now = ModRegistries.sizingFrom(server.getGameRules());
 		Skeleton skeleton = SkeletonStorage.get(server);
 		int years = WorldAgeStorage.age(server).preHistoryYears();
 
 		List<String> lines = new ArrayList<>();
-		lines.add("  game rules now: " + now.sizing());
+		add(lines, used, Grounding.AS_SET, "  game rules now: " + now.sizing());
 
 		if (!now.sizing().shape().equals(skeleton.shape()) || now.sizing().preHistoryYears() != years) {
 			lines.add("    these disagree with what this world was created with, and the world wins:");
@@ -122,9 +146,23 @@ final class SizingCommand {
 		}
 
 		for (SizingCap cap : now.caps()) {
-			lines.add("    capped — " + cap.describe());
+			add(lines, used, Grounding.AS_SET, "    capped — " + cap.describe());
 		}
 
 		return lines;
+	}
+
+	/**
+	 * One reported line, marked with what it rests on.
+	 *
+	 * <p>This command is the one sizing surface with a genuine measurement in it — a founded world's
+	 * own extent — sitting beside projections and beside one number nothing produces at all. That
+	 * mixture is exactly what reached the changelog as a founding measurement, so every line here
+	 * names its kind, and a line that has not named one cannot be added.
+	 */
+	private static void add(List<String> lines, Set<Grounding> used, Grounding grounding,
+			String line) {
+		used.add(grounding);
+		lines.add(grounding.mark(line));
 	}
 }

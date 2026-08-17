@@ -4,6 +4,7 @@ import com.dwarfcraft.registry.ModRegistries;
 import com.dwarfcraft.sim.sizing.CivDensity;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.sizing.Feasibility;
+import com.dwarfcraft.sim.sizing.Grounding;
 import com.dwarfcraft.sim.sizing.Hardware;
 import com.dwarfcraft.sim.sizing.SizingCap;
 import com.dwarfcraft.sim.sizing.SizingEstimate;
@@ -26,9 +27,11 @@ import net.minecraft.world.level.gamerules.GameRules;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * The world sizing menu: the dials, and everything they imply, before the world exists.
@@ -45,6 +48,12 @@ import java.util.OptionalInt;
  * players, and the size is derived from it with density held constant, so a bigger world comes out
  * fuller rather than emptier. The Advanced toggle shows the underlying values in either mode, so the
  * collapse is never a black box.
+ *
+ * <p><b>Every derived line says what it rests on.</b> A {@link Grounding} marker is appended to each
+ * one and explained in a legend under the block, because the numbers are unlike each other: the
+ * machine is measured, world data is projected from measured rates, the founding band is a model,
+ * and the civilization count is a request no system honours yet. Unmarked they read as one voice,
+ * which is how an estimate for an unbuilt system once left this screen as a founding measurement.
  *
  * <p><b>The feasibility band warns and never blocks.</b> There is no world this screen refuses to
  * create. Above the line it says so and names the largest world this machine is recommended for.
@@ -251,39 +260,52 @@ public final class SizingScreen extends Screen {
 		Feasibility.Assessment feasibility = Feasibility.assess(estimate, hardware);
 
 		List<Component> lines = new ArrayList<>();
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.dimensions",
-				estimate.blocksAcross(), estimate.blocksAcross(), estimate.civilizedRegions()));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.civilizations",
-				estimate.civilizations()));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.civilizations.unplaced")
-				.withStyle(ChatFormatting.GRAY));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.settlements", estimate.sites()));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.founding",
-				estimate.generationTime().description()));
+		Set<Grounding> used = EnumSet.noneOf(Grounding.class);
 
-		// A number now, and said to be an estimate in the same breath. The population rate is
-		// measured over whole foundings (§E6) and holds to about a percent across seeds; what is
-		// left uncertain is which regions a given seed civilizes, and that is a few percent.
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.worlddata",
-				estimate.describeWorldData()));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.estimated").withStyle(ChatFormatting.GRAY));
+		add(lines, used, Grounding.FROM_MODEL,
+				Component.translatable("dwarfcraft.sizing.derived.dimensions",
+						estimate.blocksAcross(), estimate.blocksAcross(), estimate.civilizedRegions()));
 
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.feasibility",
-						Component.translatable("dwarfcraft.sizing.band." + feasibility.band().name().toLowerCase(Locale.ROOT)),
-						feasibility.reason())
-				.withStyle(colourOf(feasibility.band())));
+		// The count no system honours, beside numbers that are projections of measured things. The
+		// marker is what tells them apart; see Grounding for the readout that got quoted without one.
+		add(lines, used, Grounding.UNBUILT,
+				Component.translatable("dwarfcraft.sizing.derived.civilizations",
+						estimate.civilizations()));
 
-		feasibility.recommendedMaximum().ifPresent(recommended -> lines.add(
+		add(lines, used, Grounding.FROM_MODEL,
+				Component.translatable("dwarfcraft.sizing.derived.settlements", estimate.sites()));
+		add(lines, used, Grounding.FROM_MODEL,
+				Component.translatable("dwarfcraft.sizing.derived.founding",
+						estimate.generationTime().description()));
+
+		// A number rather than a band, because the population rate under it is measured over whole
+		// foundings (§E6) and holds to about a percent across seeds. What is left uncertain is which
+		// regions a given seed civilizes, and the marker's legend is where that few percent is said.
+		add(lines, used, Grounding.FROM_MEASURED_RATES,
+				Component.translatable("dwarfcraft.sizing.derived.worlddata",
+						estimate.describeWorldData()));
+
+		add(lines, used, Grounding.FROM_MODEL,
+				Component.translatable("dwarfcraft.sizing.derived.feasibility",
+								Component.translatable("dwarfcraft.sizing.band." + feasibility.band().name().toLowerCase(Locale.ROOT)),
+								feasibility.reason())
+						.withStyle(colourOf(feasibility.band())));
+
+		feasibility.recommendedMaximum().ifPresent(recommended -> add(lines, used,
+				Grounding.FROM_MODEL,
 				Component.translatable("dwarfcraft.sizing.derived.recommended",
 								Component.translatable("dwarfcraft.sizing.size." + recommended.size().getSerializedName()),
 								Component.translatable("dwarfcraft.sizing.density." + recommended.density().getSerializedName()),
 								recommended.preHistoryYears())
 						.withStyle(ChatFormatting.GRAY)));
 
+		// A cap is what was refused of the request, which is the same kind of thing as the dials.
 		for (SizingCap cap : result.caps()) {
-			lines.add(Component.literal(cap.describe()).withStyle(ChatFormatting.YELLOW));
+			add(lines, used, Grounding.AS_SET,
+					Component.literal(cap.describe()).withStyle(ChatFormatting.YELLOW));
 		}
 
+		lines.addAll(legend(used));
 		return join(lines);
 	}
 
@@ -292,15 +314,56 @@ public final class SizingScreen extends Screen {
 		WorldSizing sizing = current().sizing();
 		SizingEstimate estimate = sizing.estimate();
 
-		return join(List.of(
+		List<Component> lines = new ArrayList<>();
+		Set<Grounding> used = EnumSet.noneOf(Grounding.class);
+
+		add(lines, used, Grounding.AS_SET,
 				Component.translatable("dwarfcraft.sizing.advanced.dials",
 						sizing.size().getSerializedName(), sizing.density().getSerializedName(),
-						sizing.preHistoryYears()),
+						sizing.preHistoryYears()));
+		add(lines, used, Grounding.FROM_MODEL,
 				Component.translatable("dwarfcraft.sizing.advanced.extent",
-						estimate.radiusRegions(), estimate.civilizedRegions(), estimate.regionsInRadius()),
-				Component.translatable("dwarfcraft.sizing.advanced.figures", estimate.describeFigures()),
-				Component.translatable("dwarfcraft.sizing.advanced.scopeyears", estimate.scopeYears()),
-				Component.translatable("dwarfcraft.sizing.advanced.hardware", hardware.describe())));
+						estimate.radiusRegions(), estimate.civilizedRegions(), estimate.regionsInRadius()));
+		add(lines, used, Grounding.FROM_MEASURED_RATES,
+				Component.translatable("dwarfcraft.sizing.advanced.figures", estimate.describeFigures()));
+		add(lines, used, Grounding.FROM_MODEL,
+				Component.translatable("dwarfcraft.sizing.advanced.scopeyears", estimate.scopeYears()));
+		add(lines, used, Grounding.MEASURED,
+				Component.translatable("dwarfcraft.sizing.advanced.hardware", hardware.describe()));
+
+		lines.addAll(legend(used));
+		return join(lines);
+	}
+
+	/**
+	 * One readout line with its marker on the end, greyed so the marker reads as an annotation and
+	 * not as part of the number.
+	 *
+	 * <p>The only way a line reaches either block, for the reason {@link Grounding} gives: a term
+	 * that has not been classified should not be renderable at all. The console readout is built the
+	 * same way, from the same enum, so the two surfaces cannot classify a shared term differently
+	 * without somebody editing both.
+	 */
+	private static void add(List<Component> lines, Set<Grounding> used, Grounding grounding,
+			Component line) {
+		used.add(grounding);
+		lines.add(Component.empty().append(line).append(Component.literal("  "))
+				.append(Component.translatable(grounding.translationKey())
+						.withStyle(ChatFormatting.GRAY)));
+	}
+
+	/** What the markers above mean — only the ones this block used, in declaration order. */
+	private static List<Component> legend(Set<Grounding> used) {
+		List<Component> lines = new ArrayList<>();
+
+		for (Grounding grounding : Grounding.values()) {
+			if (used.contains(grounding)) {
+				lines.add(Component.translatable(grounding.legendKey())
+						.withStyle(ChatFormatting.DARK_GRAY));
+			}
+		}
+
+		return lines;
 	}
 
 	private static ChatFormatting colourOf(Feasibility.Band band) {

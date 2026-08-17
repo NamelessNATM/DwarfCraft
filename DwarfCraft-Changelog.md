@@ -706,6 +706,100 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a readout term says what it rests on
+
+T2.3. Every term in every sizing readout now carries a marker naming what kind of
+number it is, and a legend under the block saying what each marker means. **Built,
+suite green** — the same eight standing `fail(...)` markers, none of them new here.
+
+### Why a marker and not a correction
+
+The Open row this closes is *"the sizing menu shows a falsified estimate"*, and its
+second half is the general form: the readouts mixed promises about unbuilt systems
+with numbers projected from measured rates and marked neither, so any term could be
+quoted as a measurement by someone reading in good faith. That is not hypothetical
+and it is not one term — it is how a civilization count off a since-deleted ratio
+reached the *Not working* section of this file as a founding result, with the region
+and site counts beside it indistinguishable from the readout after the fact.
+
+T2.1 deleted that term. **Deleting an instance does not close the class**, which is
+this file's own standing practice: *a defect found once needs a guard for its class,
+not a fix for its instance*. T2.2 then added a caveat sentence under the civilization
+line, which is a fix for the instance again — it marks the terms whoever wrote it
+thought to mark, and says nothing about the next term to outrun its evidence.
+
+### The five kinds
+
+`Grounding` is the enum, and there are five because there are five, not two. Every
+term is stamped with one:
+
+| Marker | What it means | Terms today |
+|---|---|---|
+| `[as set]` | what was asked for, read back — not a claim about the world | the dials, the game rules, a `SizingCap`'s refusal |
+| `[measured]` | read off this machine or off this world, not projected | detected hardware; the founded extent in `/dwarfcraft sizing` |
+| `[estimate, measured rates]` | projected from rates measured over whole foundings | figures, world data |
+| `[estimate, modelled]` | projected from a model standing in for a measurement nobody has taken | dimensions, settlements, founding time, feasibility, the recommendation |
+| `[not built yet]` | what the founding will be asked for; no system produces it | the civilization count, alone |
+
+**A line is marked by the weakest thing on it.** *Known world* prints blocks that
+are exact arithmetic on the size dial beside a civilized-region count that is the
+thinning curve summed, so it is modelled; splitting it to save the exact half would
+buy a marker on a number nobody misreads.
+
+**The extent model is common to every projection and is deliberately not what the
+marker distinguishes.** Which regions a seed civilizes is a draw the estimate sums
+rather than samples, so every projected term inherits a few percent of slack from it
+— saying so per line would say nothing about any line. What the marker separates is
+the term's own rate: measured over whole foundings (§E6), or a model.
+
+### The fix is structural, not editorial
+
+Lines reach all three readouts through an `add(lines, used, grounding, line)` helper
+and nowhere else. **A term that has not been classified cannot be printed**, which is
+the difference between a rule and a set of caveat sentences somebody has to remember
+to write; the same shape as this file's *make it unbuildable rather than forbidden*.
+`SizingReadoutTest.everyReadoutLineSaysWhatItRestsOn` walks the whole ladder on two
+machines and fails on any line that could be quoted as a measurement, and it asserts
+all five kinds actually appear — a readout that stamped one marker on everything
+would otherwise pass and mean nothing.
+
+The legend is per readout: only the markers a readout used are explained under it.
+
+### Changed
+
+- **`SizingReadout`** — every line marked, the two hand-written caveat sentences
+  gone into `Grounding`'s legends, which is where they can no longer be the only two.
+- **`SizingScreen`** — both blocks marked, markers greyed and legends dark grey so
+  they read as annotation. The advanced block is marked too: it was carrying the
+  figure count and the scope-years with no caveat anywhere near them.
+- **`/dwarfcraft sizing`** — the third readout, and **the one that actually mixed a
+  measurement with an estimate inside a single sentence**: the founded world's own
+  extent and the menu's prediction of it were one line. They are two lines with two
+  markers now. **A stale paragraph is deleted with it** — it still told operators
+  that figures and world data were ranges "because the population model is
+  provisional", which stopped being true when §E6 measured the rate.
+- **`SizingLangTest`** gains the marker keys. They are derived in `Grounding` rather
+  than written on the screen, so the existing literal-key scan could not see them,
+  and it also pins the menu's marker strings equal to the console's — two strings
+  by necessity, and two strings drift.
+
+### Notes
+
+- **`[not built yet]` has exactly one member, and that is the point of having it.**
+  It is not a synonym for uncertain: nothing places a civilization, so the number is
+  a request rather than a prediction with error bars. When §2.3's placement loop
+  lands, that term moves to a measured kind and the marker moves with it — which is
+  a one-line change at the call site rather than a caveat sentence to find and edit.
+- **The menu grew lines.** Nine or ten with the legend, more with Advanced, against
+  the *Menu layout unverified* row's 6–8. That row is unchanged and still open: it
+  has never been seen rendered, and this makes seeing it more overdue, not less.
+- **What this does not close.** The row's first half — feasibility warning from a
+  heap model that is still `PROVISIONAL` — stands. The marker now says so on the
+  line rather than leaving it to be inferred, which is the honest state and not the
+  fix.
+
+---
+
 ## [Unreleased] — Civilizations: the count is a dial, and its default is censused
 
 T2.2. A worldgen dial, player-facing, range `{0, 300}`, with a size-derived
@@ -821,6 +915,9 @@ such rather than printed beside the measured ones in the same voice.
   what the founding will be asked for; nothing places them yet"*. The general
   form — the readout mixing promises about unbuilt systems with numbers read back
   from a run and marking neither — is still open for the terms that remain.
+  **Closed at T2.3, and the sentence is gone with it:** the marker is per term
+  now, every term carries one, and the sentence survives as the legend for
+  `[not built yet]` rather than as the one caveat somebody remembered to write.
 - **`/dwarfcraft pregen` keeps its three arguments and carries the fourth dial
   through.** The subcommand names size, density and years; a fourth positional
   argument would be a command-shape change for a dial an operator can already
@@ -4216,6 +4313,13 @@ current data is not identity, the same trap this file has recorded before; wheth
 two were read from the run is unestablished, so the only number here confirmed measured is
 the 2,600.
 
+**The line stays unreadable; the next one will not be.** Nothing recovers what was read
+from that run — the numbers are gone and re-founding would produce a different world, not
+an answer. What T2.3 changes is the source: every term in every sizing readout now prints
+what it rests on, so a paste of `/dwarfcraft sizing` into this file carries `[measured]`
+on the founded extent and `[not built yet]` on the civilization count, and cannot be
+quoted flat months later by someone who was not here.
+
 Also open from earlier versions:
 
 - `ClaimantResolver` returns UNRESOLVED, so live minting is dead. Generation-time
@@ -4246,9 +4350,12 @@ Also open from earlier versions:
 check items off a task list is unfollowable. `mod_version` is 0.1.0 while this
 file is at 0.6.0. `AnnualCycle`'s javadoc says twelve stages, then eleven, then
 two of the eleven deferred — twelve ship, two deferred, and the 0.4.0 entry below
-still says eleven. `SizingConstants` still carries the 0.5–19.2 band as best
+still says eleven. ~~`SizingConstants` still carries the 0.5–19.2 band as best
 available knowledge with nothing in source recording the measured 0.067, and the
-sizing menu still shows the band. S2 §2.1's code block still shows `int pages`
+sizing menu still shows the band.~~ **Both fixed.** The constant is 0.0665 marked
+MEASURED with the four foundings on it, and the last text still calling the
+figures a provisional range — a paragraph in `/dwarfcraft sizing`, not the menu —
+is deleted at T2.3. S2 §2.1's code block still shows `int pages`
 and `int quality` against a record that carries `Judgement`.
 
 ---
@@ -4259,7 +4366,7 @@ and `int quality` against a record that carries `Judgement`.
 |---|---|
 | Figures per site-year | **Measured and falsified.** 0.067 against a 0.5–19.2 band. Not a number to correct — nothing puts people back, so a site's founding headcount is its ceiling forever. Births are the fix; the constant is meaningless until then |
 | Zero bonds in 300 years | The actor step needs two civilized actors alive at once, and ramped hero floors plus beasts drain the pool. Floors were marked as tuning awaiting a running pass — there is one now |
-| The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive. **Second instance, and it is the general form.** ~~The menu also prints a civilization count from `REGIONS_PER_CIVILIZATION`, a system nothing has built, and that number reached this file as a founding measurement.~~ That term is deleted at T2.1 rather than marked, which removes the instance and not the general form. The readout mixes promises about unbuilt systems with numbers read back from a run and marks neither, so any of its terms can be quoted as measured by someone reading in good faith. The fix is a marker separating the two, not a correction to any one term |
+| The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive — **this half stands**, and the heap cost under it is still the one `PROVISIONAL` constant left. ~~**Second instance, and it is the general form.**~~ ~~The menu also prints a civilization count from `REGIONS_PER_CIVILIZATION`, a system nothing has built, and that number reached this file as a founding measurement.~~ ~~That term is deleted at T2.1 rather than marked, which removes the instance and not the general form. The readout mixes promises about unbuilt systems with numbers read back from a run and marks neither, so any of its terms can be quoted as measured by someone reading in good faith. The fix is a marker separating the two, not a correction to any one term.~~ **The general form is closed at T2.3.** Every term in all three readouts carries a `Grounding` marker with a legend under it, lines reach a readout only through a helper that demands one, and a suite check fails on any line that could be quoted as a measurement. The feasibility line included: it now says on its face that it is modelled, which is why what is left of this row is a decision about the model and not about how it is read |
 | Adjective pool depth | **Fourteen adjective-capable concepts, thirteen of them at the same ordering value.** §7.2's frequency estimates use DF's 849-word histogram and do not hold here: at this depth almost every adjective pair ties, so the ordering swap is close to inert on shipped data even by its own rare standards. Not a defect — the mechanism is correct and tested — but the layer it garnishes is thin, and the mitigation is authoring volume rather than code. Also the reason `deep` should not be flattened to 2 |
 | Sentence bank depth | 7–10 lines per event type is seed depth. Two books about one battle reading alike is the failure that kills the layer, and the mitigation is authoring volume |
 | Which works get a proxy | **Closed.** Every composed work is proxied in DF too — the mint is straight-line, with no fame or quality gate — and *both* clocks mint one, so the worldgen/live asymmetry we recorded was ours. Findability is no longer the question; **where a work ended up** is, and that is the `Whereabouts` slot with death as its second writer |

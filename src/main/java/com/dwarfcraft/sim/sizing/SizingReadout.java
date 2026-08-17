@@ -1,8 +1,10 @@
 package com.dwarfcraft.sim.sizing;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The sizing menu's readout, as plain lines (§A13).
@@ -21,6 +23,12 @@ import java.util.Objects;
  *
  * <p>{@code SizingReadoutTest} pins the two together: every fact the menu's keys promise has a line
  * here, and the numbers in it come from the same estimate.
+ *
+ * <p><b>Every line carries a {@link Grounding}</b>, because the terms are unlike each other: a
+ * measured machine, a projection from measured rates, a projection from a model, and one number no
+ * system produces at all. They are added through {@link #add} rather than to the list directly, so a
+ * new term has to name what it rests on before it can be printed at all — see {@code Grounding} for
+ * why that is a compile-time rule here and not a caveat sentence.
  */
 public final class SizingReadout {
 	private SizingReadout() {
@@ -41,48 +49,89 @@ public final class SizingReadout {
 		Feasibility.Assessment feasibility = Feasibility.assess(estimate, hardware);
 
 		List<String> lines = new ArrayList<>();
-		lines.add("dials: size=" + sizing.size().getSerializedName()
+		Set<Grounding> used = EnumSet.noneOf(Grounding.class);
+
+		add(lines, used, Grounding.AS_SET, "dials: size=" + sizing.size().getSerializedName()
 				+ " density=" + sizing.density().getSerializedName()
 				+ " pre-history=" + sizing.preHistoryYears() + " years"
 				+ " civilizations=" + (sizing.civilizations().isPresent()
 						? String.valueOf(sizing.civilizationCount()) : "derived"));
-		lines.add("known world: " + estimate.describeDimensions());
-		lines.add("civilizations: " + estimate.describeCivilizations());
 
-		// The marker, and the reason this line is safe to print at all. The count the menu used to
-		// show came off a deleted ratio and read as a founding measurement beside numbers that
-		// really were measurements; this says in the same breath which kind it is.
-		lines.add("civilizations are what the founding will be asked for;");
-		lines.add("nothing places them yet.");
+		// Modelled rather than measured: the blocks are exact arithmetic on the size dial, but the
+		// civilized region count beside them is the thinning curve summed, and a line is marked by
+		// the weakest thing on it.
+		add(lines, used, Grounding.FROM_MODEL, "known world: " + estimate.describeDimensions());
 
-		lines.add("settlements: " + estimate.sites());
-		lines.add("figures: " + estimate.describeFigures());
-		lines.add("world creation takes: " + estimate.generationTime().description()
+		// The one term nothing honours. It reads as a count beside counts that are projections of
+		// something, which is exactly how the deleted ratio's number reached the changelog as a
+		// founding measurement.
+		add(lines, used, Grounding.UNBUILT, "civilizations: " + estimate.describeCivilizations());
+
+		add(lines, used, Grounding.FROM_MODEL, "settlements: " + estimate.sites());
+		add(lines, used, Grounding.FROM_MEASURED_RATES, "figures: " + estimate.describeFigures());
+
+		// A band from a founding nobody has timed, not a measurement rounded into a band.
+		add(lines, used, Grounding.FROM_MODEL, "world creation takes: "
+				+ estimate.generationTime().description()
 				+ " (" + estimate.scopeYears() + " scope-years)");
-		lines.add("world data: " + estimate.describeWorldData());
 
-		// Said out loud rather than left for someone to read a rounded number as a promise.
-		lines.add("world data is estimated from a measured population rate;");
-		lines.add("a finished world lands a few percent either side.");
+		add(lines, used, Grounding.FROM_MEASURED_RATES,
+				"world data: " + estimate.describeWorldData());
 
-		lines.add("on this machine: " + feasibility.band().description()
+		// The band is a judgement about heap, and the per-figure heap cost is the one constant in
+		// SizingConstants still marked provisional — so the whole assessment inherits that.
+		add(lines, used, Grounding.FROM_MODEL, "on this machine: " + feasibility.band().description()
 				+ " (" + feasibility.reason() + ")");
-		lines.add("detected: " + hardware.describe());
+
+		add(lines, used, Grounding.MEASURED, "detected: " + hardware.describe());
 
 		// Only when it would change what somebody does. A comfortable world has no larger world
 		// worth naming, and saying one anyway reads as a nudge to turn the dials up.
-		feasibility.recommendedMaximum().ifPresent(recommended -> lines.add(
+		feasibility.recommendedMaximum().ifPresent(recommended -> add(lines, used,
+				Grounding.FROM_MODEL,
 				"largest recommended here: " + recommended.size().getSerializedName() + " / "
 						+ recommended.density().getSerializedName() + " at "
 						+ recommended.preHistoryYears() + " years"));
 
 		if (!feasibility.isComfortable() && feasibility.recommendedMaximum().isEmpty()) {
-			lines.add("no world on the ladder is comfortable on this machine at "
-					+ sizing.preHistoryYears()
-					+ " years; a shorter pre-history is the dial with the most room in it");
+			add(lines, used, Grounding.FROM_MODEL,
+					"no world on the ladder is comfortable on this machine at "
+							+ sizing.preHistoryYears()
+							+ " years; a shorter pre-history is the dial with the most room in it");
 		}
 
+		lines.addAll(legend(used));
 		return List.copyOf(lines);
+	}
+
+	/**
+	 * One readout line, marked with what it rests on.
+	 *
+	 * <p>The only way lines get into the readout. A term that has not been classified cannot be
+	 * printed, which is the whole of the fix: the previous readout had two caveat sentences covering
+	 * two terms, and nothing at all stopping a third term from arriving unmarked beside them.
+	 */
+	private static void add(List<String> lines, Set<Grounding> used, Grounding grounding,
+			String line) {
+		used.add(grounding);
+		lines.add(grounding.mark(line));
+	}
+
+	/**
+	 * What the markers above mean — only the ones this readout used, in the order they are declared
+	 * rather than the order they happened to appear.
+	 */
+	private static List<String> legend(Set<Grounding> used) {
+		List<String> lines = new ArrayList<>();
+		lines.add("markers:");
+
+		for (Grounding grounding : Grounding.values()) {
+			if (used.contains(grounding)) {
+				lines.add("  " + grounding.legend());
+			}
+		}
+
+		return lines;
 	}
 
 	/** The same readout for a sizing that was clamped, with what was refused said first. */
@@ -91,8 +140,10 @@ public final class SizingReadout {
 
 		List<String> lines = new ArrayList<>();
 
+		// A cap is a fact about the request rather than about the world: it says what of the dials
+		// was refused, which is the same kind of thing the dials line itself is.
 		for (SizingCap cap : result.caps()) {
-			lines.add("capped — " + cap.describe());
+			lines.add(Grounding.AS_SET.mark("capped — " + cap.describe()));
 		}
 
 		lines.addAll(describe(result.sizing(), hardware));
