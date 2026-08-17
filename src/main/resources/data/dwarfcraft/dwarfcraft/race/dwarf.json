@@ -1,7 +1,9 @@
 {
   "language": "dwarfcraft:dwarvish",
-  "min_age": 150,
-  "max_age": 170,
+  "lifespan": {
+    "min": 150,
+    "max": 170
+  },
   "adult_age": 12,
   "civilization": {
     "default_site_type": "dwarfcraft:mountain_hall",

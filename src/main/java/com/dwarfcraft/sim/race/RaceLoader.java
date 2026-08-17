@@ -48,8 +48,17 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 	private static final FileToIdConverter RACES = FileToIdConverter.json("dwarfcraft/race");
 
 	/** What one race file may say. Anything else is a typo, and a typo is a load failure. */
-	private static final Set<String> FIELDS = Set.of("language", "min_age", "max_age", "adult_age",
+	private static final Set<String> FIELDS = Set.of("language", "lifespan", "adult_age",
 			"wild", "orientation", "sex", "traits", "civilization");
+
+	/**
+	 * What a lifespan may say (§A7.3). Guarded for the reason a value declaration is, and harder:
+	 * the whole field is optional and its absence means age never kills this people, so a file that
+	 * misspelled it — or one still writing the flat {@code min_age} / {@code max_age} pair this
+	 * replaced — would otherwise load as an immortal people without a word. Both spellings fail on
+	 * the whitelist above, which is why this check only has to cover the two ends.
+	 */
+	private static final Set<String> LIFESPAN_FIELDS = Set.of("min", "max");
 
 	/**
 	 * What one trait row may say (§D1). Checked here as well as at the top level because the whole
@@ -157,6 +166,7 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 			}
 		}
 
+		checkLifespanFields(file, json);
 		checkTraitFields(file, json);
 		checkCivilizationFields(file, json);
 
@@ -168,6 +178,30 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 			// death — fire inside the codec, which knows the numbers but not the file they came
 			// from. Rethrown rather than swallowed: a pack author needs the filename most of all.
 			throw new IllegalStateException(file + ": " + refused.getMessage(), refused);
+		}
+	}
+
+	/**
+	 * Refuses a typo inside the lifespan (§A7.3). A declared band that is missing an end is a codec
+	 * failure and needs nothing here; a band carrying {@code mn} alongside its two real ends is not,
+	 * and the field it belongs to is one whose absence changes what the people is.
+	 */
+	private static void checkLifespanFields(Identifier file, JsonObject json) {
+		JsonElement declared = json.get("lifespan");
+
+		if (declared == null) {
+			return;
+		}
+
+		JsonObject band = requireObject(file, declared, "'lifespan'",
+				"it is the min and max of the range a death by age is drawn across, and a people "
+						+ "age never kills omits the field rather than widening it");
+
+		for (String key : band.keySet()) {
+			if (!LIFESPAN_FIELDS.contains(key)) {
+				throw new IllegalStateException(file + " declares unknown field '" + key
+						+ "' on 'lifespan'; a lifespan accepts " + LIFESPAN_FIELDS);
+			}
 		}
 	}
 

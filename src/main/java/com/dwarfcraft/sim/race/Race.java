@@ -30,16 +30,25 @@ import java.util.Optional;
  * missing tongue is a legal, degrading state, and refusing to load over one would take out
  * population generation for the whole world.
  *
- * <h2>The age range is the range a death year is drawn from</h2>
+ * <h2>The lifespan is the range a death year is drawn from, and it is optional (§A7.3)</h2>
  *
  * <p>Dwarf Fortress writes {@code MAXAGE:150:170} and takes a figure's death year out of that
  * interval. §A7.1 refused the draw and §A7.2 amended it back in: the interval is the range {@link
- * com.dwarfcraft.sim.stage.NaturalDeath} draws uniformly across, so {@link #minAge} is the earliest
- * age at which age alone kills anybody of this people and {@link #maxAge} the latest. Nothing is
- * rolled and nothing is stored — the year is a pure function of the figure's identity, which
- * already carries the world seed, and is asked afresh every time it is needed.
+ * com.dwarfcraft.sim.stage.NaturalDeath} draws uniformly across, so {@link Lifespan#min} is the
+ * earliest age at which age alone kills anybody of this people and {@link Lifespan#max} the latest.
+ * Nothing is rolled and nothing is stored — the year is a pure function of the figure's identity,
+ * which already carries the world seed, and is asked afresh every time it is needed.
  *
- * <p>What that year is <em>not</em> is a ceiling. It answers "when would age alone kill this
+ * <p><b>A people that declares no lifespan does not die of age at all (§A7.3).</b> DF writes no
+ * {@code MAXAGE} for goblins and that absence is a statement: they die of violence or not at all.
+ * The absent band is the mechanism, the same shape {@link
+ * com.dwarfcraft.sim.value.ValueDeclaration}'s optional range is — one field where absent means
+ * something, never a sentinel band nobody reaches and never an {@code immortal} boolean beside a
+ * band, because two fields can disagree and the pair where the flag is set and the band is present
+ * has no meaning anybody chose. Absent means the natural-death draw is <em>not made</em>: the
+ * universal pass skips the figure before deriving anything, exactly as it skips a beast.
+ *
+ * <p>What the drawn year is <em>not</em> is a ceiling. It answers "when would age alone kill this
  * figure", and any other cause landing first wins immediately and unconditionally, with nothing
  * written back and nothing to reconcile (§A7.2). The band is read by the natural-death check in the
  * universal pass and by nothing else, which is a structural guard rather than a convention.
@@ -47,9 +56,10 @@ import java.util.Optional;
  * <p>{@link #adultAge} is the other half of the same question and is read for a different reason:
  * the marriage gate rejects a pair if either is a child. DF answers "is this a child" by profession,
  * and figures here have no profession that says so, so the translation is an age threshold. It is
- * checked against {@link #maxAge} rather than left free — a people whose adulthood arrives at or
+ * checked against a declared band rather than left free — a people whose adulthood arrives at or
  * after certain death is a people that can never marry, and the symptom is a civilisation that
- * quietly stops reproducing several systems away from the file that caused it.
+ * quietly stops reproducing several systems away from the file that caused it. A people with no
+ * band has nothing to check it against and needs none: every age is reachable.
  *
  * <h2>A wild race is not a people (§A6.5)</h2>
  *
@@ -63,8 +73,11 @@ import java.util.Optional;
  *
  * <p>The age fields are declared by a wild race and read by nothing: a beast is routed out of the
  * natural-death branch entirely (§A7.2) and can never marry, having no settlement to marry into.
- * They are required anyway so that a race file has one shape, and so that a wild entry later
- * promoted to a people arrives with the numbers already stated.
+ * {@link #adultAge} is required anyway so that a race file has one shape, and so that a wild entry
+ * later promoted to a people arrives with the number already stated. The lifespan is optional for a
+ * beast for the reason it is optional for anybody — a race that declares none is one age never
+ * kills — and the beasts shipped here declare theirs, which the skip then makes unreadable twice
+ * over.
  *
  * <h2>Orientation is a distribution here and a fact nowhere (§C1)</h2>
  *
@@ -116,8 +129,7 @@ import java.util.Optional;
  * the civ mint asks the same field. Two fields for one tongue is the shape that lets a civ's name
  * and its members' names come out of different languages.
  *
- * @param minAge the earliest age at which age alone kills anybody of this people
- * @param maxAge the latest age anybody of this people reaches
+ * @param lifespan the band a death by age is drawn across, absent for a people age never kills
  * @param adultAge the age at which a figure stops being a child
  * @param wild whether this is a beast's race rather than a people a settlement can hold
  * @param orientation how this people's interest is distributed, drawn against by
@@ -128,12 +140,13 @@ import java.util.Optional;
  * @param civilization what a civilization of this people dereferences, absent for a people that
  *        founds none and for every beast
  */
-public record Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge,
+public record Race(Identifier id, Identifier language, Optional<Lifespan> lifespan, int adultAge,
 		boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits,
 		Optional<CivTemplate> civilization) {
 	public Race {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(language, "language");
+		Objects.requireNonNull(lifespan, "lifespan");
 		Objects.requireNonNull(orientation, "orientation");
 		Objects.requireNonNull(sex, "sex");
 		Objects.requireNonNull(traits, "traits");
@@ -145,32 +158,29 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 					+ "the block would be offices and ethics nothing can ever read");
 		}
 
-		if (minAge < 0) {
-			throw new IllegalArgumentException(id + " declares a negative min_age " + minAge);
-		}
-
-		if (maxAge <= minAge) {
-			throw new IllegalArgumentException(id + " declares max_age " + maxAge + " at or below "
-					+ "min_age " + minAge + "; the two are the ends of the range a death year is "
-					+ "drawn across, and a band with no width between them gives every member of "
-					+ "the people the same age at death (§A7.2)");
-		}
-
 		if (adultAge < 0) {
 			throw new IllegalArgumentException(id + " declares a negative adult_age " + adultAge);
 		}
 
-		if (adultAge >= maxAge) {
+		if (lifespan.isPresent() && adultAge >= lifespan.get().max()) {
 			throw new IllegalArgumentException(id + " declares adult_age " + adultAge + " at or "
-					+ "above max_age " + maxAge + "; nobody of this people would reach adulthood "
-					+ "alive, so none of them could ever marry and the line would end without "
-					+ "anything having reported a failure");
+					+ "above the top of its lifespan " + lifespan.get() + "; nobody of this people "
+					+ "would reach adulthood alive, so none of them could ever marry and the line "
+					+ "would end without anything having reported a failure");
 		}
 	}
 
 	/** A people: the ordinary case, and what every race file that says nothing about it declares. */
 	public Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge) {
 		this(id, language, minAge, maxAge, adultAge, false);
+	}
+
+	/**
+	 * A people age never kills (§A7.3): no band, so the natural-death draw is never made for them.
+	 */
+	public Race(Identifier id, Identifier language, int adultAge) {
+		this(id, language, Optional.empty(), adultAge, false, OrientationOdds.DEFAULT,
+				SexOdds.DEFAULT, Traits.EMPTY, Optional.empty());
 	}
 
 	/**
@@ -191,8 +201,8 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 	/** A race that founds no civilizations: every beast, and any people declaring no block. */
 	public Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge,
 			boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
-		this(id, language, minAge, maxAge, adultAge, wild, orientation, sex, traits,
-				Optional.empty());
+		this(id, language, Optional.of(new Lifespan(minAge, maxAge)), adultAge, wild, orientation,
+				sex, traits, Optional.empty());
 	}
 
 	/**
@@ -201,12 +211,17 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 	 * <p>{@code wild} defaults to false rather than being required, because a pack that does not
 	 * mention it is describing a people — the reading a file written before wild races existed
 	 * already had, and the one a pack author who has never heard of them intends.
+	 *
+	 * <p>{@code lifespan} is the one optional field whose absence is not a default: it means age
+	 * never kills this people (§A7.3). The flat {@code min_age} / {@code max_age} pair it replaces
+	 * is refused by name in {@link RaceLoader}'s field whitelist rather than ignored, because a file
+	 * still writing the old pair would otherwise load as an immortal people in silence — which is
+	 * exactly the state this field was added to make sayable on purpose.
 	 */
 	public static Codec<Race> codec(Identifier id) {
 		return RecordCodecBuilder.create(instance -> instance.group(
 				Identifier.CODEC.fieldOf("language").forGetter(Race::language),
-				Codec.INT.fieldOf("min_age").forGetter(Race::minAge),
-				Codec.INT.fieldOf("max_age").forGetter(Race::maxAge),
+				Lifespan.CODEC.optionalFieldOf("lifespan").forGetter(Race::lifespan),
 				Codec.INT.fieldOf("adult_age").forGetter(Race::adultAge),
 				Codec.BOOL.optionalFieldOf("wild", false).forGetter(Race::wild),
 				OrientationOdds.CODEC.optionalFieldOf("orientation", OrientationOdds.DEFAULT)
@@ -215,9 +230,9 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 				Traits.CODEC.optionalFieldOf("traits", Traits.EMPTY).forGetter(Race::traits),
 				CivTemplate.CODEC.optionalFieldOf("civilization").forGetter(Race::civilization))
 				.apply(instance,
-						(language, minAge, maxAge, adultAge, wild, orientation, sex, traits, civ) ->
-								new Race(id, language, minAge, maxAge, adultAge, wild, orientation,
-										sex, traits, civ)));
+						(language, lifespan, adultAge, wild, orientation, sex, traits, civ) ->
+								new Race(id, language, lifespan, adultAge, wild, orientation, sex,
+										traits, civ)));
 	}
 
 	/**
@@ -238,8 +253,54 @@ public record Race(Identifier id, Identifier language, int minAge, int maxAge, i
 	@Override
 	public String toString() {
 		return id + " (" + (wild ? "wild, " : "") + language + ", adult at " + adultAge + ", "
-				+ minAge + "-" + maxAge + ", sex " + sex
+				+ lifespan.map(Lifespan::toString).orElse("no lifespan") + ", sex " + sex
 				+ (traits.isEmpty() ? "" : ", " + traits.size() + " traits")
 				+ civilization.map(civ -> ", " + civ).orElse("") + ")";
+	}
+
+	/**
+	 * The band a death by age is drawn across, inclusive at both ends — DF's {@code MAXAGE:150:170}
+	 * means 150 and 170 are both reachable.
+	 *
+	 * <p>A record rather than two fields on {@link Race} because the two ends only mean anything
+	 * together: the absent case is "age does not kill this people", and a shape where {@code max}
+	 * could go missing while {@code min} stayed would make that a pair of fields that can disagree
+	 * (§A7.3). This is {@link com.dwarfcraft.sim.value.ValueDeclaration.Range}'s shape and it is the
+	 * same argument.
+	 *
+	 * @param min the earliest age at which age alone kills anybody of this people
+	 * @param max the latest age anybody of this people reaches
+	 */
+	public record Lifespan(int min, int max) {
+		public static final Codec<Lifespan> CODEC =
+				RecordCodecBuilder.create(instance -> instance.group(
+						Codec.INT.fieldOf("min").forGetter(Lifespan::min),
+						Codec.INT.fieldOf("max").forGetter(Lifespan::max))
+						.apply(instance, Lifespan::new));
+
+		public Lifespan {
+			if (min < 0) {
+				throw new IllegalArgumentException("a lifespan starts at " + min + ", which is "
+						+ "before birth");
+			}
+
+			if (max <= min) {
+				throw new IllegalArgumentException("lifespan " + min + ".." + max + " ends at or "
+						+ "below where it starts; the two are the ends of the range a death year is "
+						+ "drawn across, and a band with no width between them gives every member "
+						+ "of the people the same age at death (§A7.2). A people age does not kill "
+						+ "declares no lifespan at all rather than a wide or a backwards one (§A7.3)");
+			}
+		}
+
+		/** How many ages are in the band. At least two: a band with no width is refused above. */
+		public int width() {
+			return max - min + 1;
+		}
+
+		@Override
+		public String toString() {
+			return min + "-" + max;
+		}
 	}
 }

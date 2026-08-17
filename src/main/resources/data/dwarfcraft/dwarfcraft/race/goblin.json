@@ -1,7 +1,5 @@
 {
   "language": "dwarfcraft:goblin",
-  "min_age": 250,
-  "max_age": 300,
   "adult_age": 14,
   "civilization": {
     "default_site_type": "dwarfcraft:dark_fortress",

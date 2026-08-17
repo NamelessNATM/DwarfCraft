@@ -381,7 +381,7 @@ class CivTemplateTest {
 				: ethic != null ? ethic + ", \"dwarfcraft:treason\": \"dwarfcraft:unthinkable\""
 				: "\"dwarfcraft:theft\": \"dwarfcraft:acceptable\"";
 
-		return "{\"language\": \"dwarfcraft:elvish\", \"min_age\": 150, \"max_age\": 170, "
+		return "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, \"max\": 170}, "
 				+ "\"adult_age\": 12, \"civilization\": {"
 				+ "\"default_site_type\": \"dwarfcraft:forest_retreat\", "
 				+ "\"positions\": " + (positions == null ? "[\"dwarfcraft:archon\"]" : positions) + ", "

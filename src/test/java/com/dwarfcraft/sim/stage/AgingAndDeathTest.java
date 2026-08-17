@@ -49,6 +49,7 @@ class AgingAndDeathTest {
 
 	private static final Race DWARVES = new Race(DWARF, id("dwarvish"), 150, 170, 12);
 	private static final Races PEOPLES = Races.of(Map.of(DWARF, DWARVES));
+	private static final Race.Lifespan BAND = DWARVES.lifespan().orElseThrow();
 
 	private static final Name NAME = new Name(id("dwarvish"), id("person"),
 			List.of(new Name.Part(id("iron"), id("noun"))));
@@ -69,7 +70,7 @@ class AgingAndDeathTest {
 
 		assertEquals(OptionalInt.of(expected), dead.deathYear());
 		assertEquals(Optional.of(DeathCauses.OLD_AGE), dead.deathCause());
-		assertTrue(dead.ageIn(expected) >= DWARVES.minAge() && dead.ageIn(expected) <= DWARVES.maxAge(),
+		assertTrue(dead.ageIn(expected) >= BAND.min() && dead.ageIn(expected) <= BAND.max(),
 			"they died at an age outside their people's declared range");
 	}
 
@@ -126,7 +127,7 @@ class AgingAndDeathTest {
 		}
 
 		// Past the oldest age any of them can reach, so every one of them is owed a death.
-		runYears(book, 1000, 1000 + DWARVES.maxAge());
+		runYears(book, 1000, 1000 + BAND.max());
 
 		for (FigureDraft draft : book.drafts()) {
 			assertTrue(draft.isDead(), draft.id().display() + " was skipped by the universal pass");
@@ -171,11 +172,11 @@ class AgingAndDeathTest {
 		book.add(living(1, 1000));
 
 		int derived = NaturalDeath.yearOf(figure(0), DWARVES, 1000);
-		runYears(book, 1000, 1000 + DWARVES.maxAge(), beastSince(figure(0), 1000));
+		runYears(book, 1000, 1000 + BAND.max(), beastSince(figure(0), 1000));
 
 		assertFalse(book.draft(figure(0)).orElseThrow().isDead(),
 			"a beast died of old age in a pass that is supposed to skip them entirely");
-		assertTrue(1000 + DWARVES.maxAge() > derived,
+		assertTrue(1000 + BAND.max() > derived,
 			"the pass stopped before the beast's derived year, so it proved nothing");
 		assertTrue(book.draft(figure(1)).orElseThrow().isDead(),
 			"the control outlived the same range, so the beast surviving says nothing about beasts");
@@ -192,7 +193,7 @@ class AgingAndDeathTest {
 
 		int derived = NaturalDeath.yearOf(figure(0), DWARVES, 1000);
 
-		assertTrue(derived - 1000 <= DWARVES.maxAge(),
+		assertTrue(derived - 1000 <= BAND.max(),
 			"the beast was given a band of its own; the exemption is meant to be a skip");
 
 		runYears(book, 1000, derived + 300, beastSince(figure(0), 1000));
@@ -236,7 +237,7 @@ class AgingAndDeathTest {
 				.with(figure(3), ActorCategories.BEAST, 1000)
 				.with(figure(4), ActorCategories.CIV_ACTOR, 1000);
 
-		int year = 1000 + DWARVES.maxAge();
+		int year = 1000 + BAND.max();
 		runYears(book, 1000, year, roster);
 
 		WorkListScope scope = WorkListScope.of("region:3,-2", book, List.of(), roster, PEOPLES);
@@ -314,7 +315,7 @@ class AgingAndDeathTest {
 		}
 
 		assertTrue(book.draft(figure(0)).orElseThrow().isDead(),
-			"a 202-year-old outlived a range that ends at " + DWARVES.maxAge());
+			"a 202-year-old outlived a range that ends at " + BAND.max());
 	}
 
 	/** A roster standing {@code figure} as a beast from {@code year} on, and nobody else as anything. */

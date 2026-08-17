@@ -38,9 +38,9 @@ class RaceLoaderTest {
 	}
 
 	/**
-	 * A1's done criterion: no shipped people is missing an age band or an adulthood age. The codec
-	 * makes all three mandatory, so this is really asserting that the shipped pack is not empty of
-	 * the field in some file the other tests never look at.
+	 * A1's done criterion, as amended by §A7.3: a shipped people declares an adulthood age, and a
+	 * lifespan if age kills it at all. The band's own order is checked where a band exists — an
+	 * absent one is a people age never kills and has no order to be in.
 	 */
 	@Test
 	void everyShippedRaceDeclaresItsAgesInOrder() {
@@ -49,10 +49,11 @@ class RaceLoaderTest {
 		for (Identifier id : races.ids()) {
 			Race race = races.get(id).orElseThrow();
 
-			assertTrue(race.minAge() < race.maxAge(),
-					() -> race + " has an age band with no width in it");
-			assertTrue(race.adultAge() < race.maxAge(),
-					() -> race + " reaches adulthood no earlier than certain death");
+			race.lifespan().ifPresent(band -> {
+				assertTrue(band.min() < band.max(), () -> race + " has an age band with no width");
+				assertTrue(race.adultAge() < band.max(),
+						() -> race + " reaches adulthood no earlier than certain death");
+			});
 		}
 	}
 
@@ -105,13 +106,14 @@ class RaceLoaderTest {
 	}
 
 	/**
-	 * Each age is mandatory on its own. Defaulting any of them would hand a people a curve or an
-	 * adulthood nobody chose, and both are invisible from outside: the population simply thins or
-	 * stops pairing off, decades of simulation away from the file that decided it.
+	 * Adulthood is mandatory. Defaulting it would hand a people an adulthood nobody chose, and that
+	 * is invisible from outside: the population simply stops pairing off, decades of simulation away
+	 * from the file that decided it. The lifespan is the one age that may be absent, and its absence
+	 * is a statement rather than a default (§A7.3) — {@code AbsentLifespanTest} holds that half.
 	 */
 	@Test
-	void aRaceMissingAnyOneAgeFailsRatherThanDefaulting(@TempDir Path pack) throws IOException {
-		for (String missing : List.of("min_age", "max_age", "adult_age")) {
+	void aRaceMissingItsAdultAgeFailsRatherThanDefaulting(@TempDir Path pack) throws IOException {
+		for (String missing : List.of("adult_age")) {
 			write(pack, "elf.json", elf(missing));
 
 			IllegalStateException refused = assertThrows(IllegalStateException.class,
@@ -130,8 +132,8 @@ class RaceLoaderTest {
 	 */
 	@Test
 	void anInvertedAgeBandFailsLoudlyAndNamesTheFile(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"min_age\": 170, "
-				+ "\"max_age\": 150, \"adult_age\": 12}");
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 170, "
+				+ "\"max\": 150}, \"adult_age\": 12}");
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
 				() -> ShippedRaces.load(List.of(pack)));
@@ -145,8 +147,8 @@ class RaceLoaderTest {
 	/** A band of zero width is the same failure, and is the one an off-by-one actually produces. */
 	@Test
 	void anAgeBandWithNoWidthIsRefused(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"min_age\": 150, "
-				+ "\"max_age\": 150, \"adult_age\": 12}");
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, "
+				+ "\"max\": 150}, \"adult_age\": 12}");
 
 		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
 	}
@@ -157,8 +159,8 @@ class RaceLoaderTest {
 	 */
 	@Test
 	void adulthoodAtOrAfterCertainDeathIsRefused(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"min_age\": 150, "
-				+ "\"max_age\": 170, \"adult_age\": 170}");
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, "
+				+ "\"max\": 170}, \"adult_age\": 170}");
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
 				() -> ShippedRaces.load(List.of(pack)));
@@ -166,10 +168,54 @@ class RaceLoaderTest {
 		assertTrue(refused.getMessage().contains("elf.json"), refused.getMessage());
 	}
 
+	/**
+	 * A people age never kills declares no lifespan, and that loads (§A7.3). The half this file
+	 * holds is that the field really is optional; {@code AbsentLifespanTest} holds what the absence
+	 * then means to the universal pass.
+	 */
+	@Test
+	void aRaceMayDeclareNoLifespanAtAll(@TempDir Path pack) throws IOException {
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"adult_age\": 12}");
+
+		Race elf = ShippedRaces.load(List.of(pack)).get(id("elf")).orElseThrow();
+
+		assertTrue(elf.lifespan().isEmpty(), () -> elf + " was given a band nobody declared");
+	}
+
+	/**
+	 * <b>The flat {@code min_age} / {@code max_age} pair is refused by name.</b> It is the spelling
+	 * every race file used before the band became one optional field, and the quiet reading of it is
+	 * the worst one available: an unknown field ignored would load the people as one age never
+	 * kills, which is now a meaningful state and would be arrived at by a typo.
+	 */
+	@Test
+	void theFlatAgePairIsRefusedRatherThanReadAsAPeopleAgeNeverKills(@TempDir Path pack)
+			throws IOException {
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"min_age\": 150, "
+				+ "\"max_age\": 170, \"adult_age\": 12}");
+
+		IllegalStateException refused = assertThrows(IllegalStateException.class,
+				() -> ShippedRaces.load(List.of(pack)));
+
+		assertTrue(refused.getMessage().contains("min_age"), refused.getMessage());
+	}
+
+	/** And a typo inside the band is a typo, for the reason a misspelled value range is. */
+	@Test
+	void anUnknownFieldInsideTheLifespanIsRefused(@TempDir Path pack) throws IOException {
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, "
+				+ "\"max\": 170, \"mx\": 190}, \"adult_age\": 12}");
+
+		IllegalStateException refused = assertThrows(IllegalStateException.class,
+				() -> ShippedRaces.load(List.of(pack)));
+
+		assertTrue(refused.getMessage().contains("mx"), refused.getMessage());
+	}
+
 	@Test
 	void aNegativeAgeIsRefused(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"min_age\": -1, "
-				+ "\"max_age\": 170, \"adult_age\": 12}");
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": -1, "
+				+ "\"max\": 170}, \"adult_age\": 12}");
 
 		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
 	}
@@ -412,8 +458,7 @@ class RaceLoaderTest {
 	private static String elf(String missing, String added, String value) {
 		Map<String, String> fields = new LinkedHashMap<>();
 		fields.put("language", "\"dwarfcraft:elvish\"");
-		fields.put("min_age", "150");
-		fields.put("max_age", "170");
+		fields.put("lifespan", "{\"min\": 150, \"max\": 170}");
 		fields.put("adult_age", "12");
 		fields.remove(missing);
 

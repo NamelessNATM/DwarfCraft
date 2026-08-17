@@ -66,6 +66,7 @@ class DeathYearIsDerivedTest {
 	private static final Identifier MASON = Identifier.withDefaultNamespace("mason");
 
 	private static final Race DWARVES = new Race(DWARF, id("dwarvish"), 150, 170, 12);
+	private static final Race.Lifespan BAND = DWARVES.lifespan().orElseThrow();
 
 	private static final Name NAME = new Name(id("dwarvish"), id("person"),
 			List.of(new Name.Part(id("iron"), id("noun"))));
@@ -167,12 +168,12 @@ class DeathYearIsDerivedTest {
 		for (int ordinal = 0; ordinal < 2_000; ordinal++) {
 			int age = NaturalDeath.ageOf(FigureId.of(REGION, ordinal), DWARVES);
 
-			assertTrue(age >= DWARVES.minAge() && age <= DWARVES.maxAge(),
+			assertTrue(age >= BAND.min() && age <= BAND.max(),
 				"age " + age + " is outside " + DWARVES);
 			ages.add(age);
 		}
 
-		assertEquals(DWARVES.maxAge() - DWARVES.minAge() + 1, ages.size(),
+		assertEquals(BAND.max() - BAND.min() + 1, ages.size(),
 			"the draw did not reach every age in the range, ends included: " + ages);
 	}
 

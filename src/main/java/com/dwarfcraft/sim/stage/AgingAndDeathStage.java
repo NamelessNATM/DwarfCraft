@@ -45,6 +45,12 @@ import java.util.Optional;
  * nothing ever draws stays in the world forever, which is a monster the world failed to deal with
  * rather than a leak.
  *
+ * <p><b>A people that declares no lifespan is skipped the same way (§A7.3).</b> Not given a band
+ * ending in four digits — that is the same wrong shape as a beast with {@code 9999}, a number
+ * somebody can tune down by accident and a figure still standing inside a branch that will
+ * eventually kill them. The absence is in the race table, the skip is here, and between them no
+ * draw is made for that figure in any year.
+ *
  * <p>The standing is read as of the year being run, the same dated read the beast work-list is
  * built from ({@link com.dwarfcraft.sim.actor.ActorListProducer}), so the two branches partition
  * the same figures in the same year: somebody promoted in year 300 aged normally through a
@@ -115,6 +121,16 @@ public final class AgingAndDeathStage implements Stage {
 						+ life.race() + ", which " + context.scope().name() + " has no entry for in "
 						+ "year " + year + "; the natural-death check reads that people's declared "
 						+ "age range (§A7.2)");
+			}
+
+			if (race.get().lifespan().isEmpty()) {
+				// A people age does not kill (§A7.3). The draw is not made — not made large, not
+				// made and then ignored — so nothing here derives a year for them at all, the same
+				// shape the beast skip above has. DF's goblins are this and their permanence is
+				// load-bearing: a civilization founded with a ruler seated at founding keeps that
+				// ruler, and a band standing in for the absence would quietly turn it into a
+				// dynasty.
+				continue;
 			}
 
 			// At or past, not on: a quota top-up mints somebody who was already alive and already

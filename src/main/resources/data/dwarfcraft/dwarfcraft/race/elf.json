@@ -1,7 +1,9 @@
 {
   "language": "dwarfcraft:elvish",
-  "min_age": 160,
-  "max_age": 180,
+  "lifespan": {
+    "min": 160,
+    "max": 180
+  },
   "adult_age": 20,
   "civilization": {
     "default_site_type": "dwarfcraft:forest_retreat",

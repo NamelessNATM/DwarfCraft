@@ -352,6 +352,35 @@ what keeps a derived year out of prose, planning, commands and anything else a
 player can see. The universal pass consequently takes no draw at all: it compares
 years.
 
+**§A7.3 — A people may declare no lifespan, and then age never kills it.** The
+band §A7.2 draws across is optional. Absent, the draw is *not made*: the universal
+pass skips the figure before deriving anything, the same shape the beast exemption
+has, and the derivation throws if anything asks it anyway.
+
+**Why the absence and not a number.** DF writes no `MAXAGE` for goblins and that
+is a statement about goblins — they die of violence or they do not die. T1.1 gave
+them 250–300 because the schema could not say it, which is a divergence created by
+a schema limitation and therefore provisional under the standing rule. The stand-in
+was not neutral: an immortal race produces rulers who never vacate, and a
+civilization seating its ruler at founding (§S3.1, T3.2) with replacement as the
+only vacate mechanism turns into one with dynastic turnover the moment its
+founder can die of age. That is a different polity, reached by a tuning number,
+and no test would have flagged it.
+
+**One field, absent-meaningful.** The lifespan is a `{min, max}` block that is
+either declared or not — the shape §S3.1.1's value range already uses, and for the
+same reason: never a sentinel band nobody reaches, and never an `immortal` boolean
+beside a band, because two fields can disagree and the pair where the flag is set
+and the band is present means nothing anybody chose. A band ending in four digits
+is the other wrong shape — a number somebody can tune down by accident, and a
+figure still standing inside a branch that will eventually kill them.
+
+**What enforces it.** The pack-level typo guard refuses the flat `min_age` /
+`max_age` pair by name rather than ignoring it, because an ignored unknown field
+would now load as a people age never kills. A people with no band is run through
+the longest pre-history the world supports and nobody dies of age, with the 250–300
+band as the control that kills all of them over the same years.
+
 ---
 
 ## §A8 — Dated world-scale state

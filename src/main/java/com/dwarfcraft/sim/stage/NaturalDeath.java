@@ -65,10 +65,21 @@ final class NaturalDeath {
 	/**
 	 * The age {@code figure} would reach, drawn uniformly across {@code race}'s declared range and
 	 * inclusive at both ends — {@code MAXAGE:150:170} means 150 and 170 are both reachable.
+	 *
+	 * <p><b>Asking this of a people that declares no lifespan is a bug, and it throws (§A7.3).</b>
+	 * There is no answer to return: not a very large number, which is the sentinel the absent band
+	 * exists to avoid, and not "never", which would be a year the caller then has to compare
+	 * against. The caller's obligation is to skip the figure entirely, and this is the guard that
+	 * says a caller who did not is broken rather than lucky.
 	 */
 	static int ageOf(FigureId figure, Race race) {
 		Objects.requireNonNull(figure, "figure");
 		Objects.requireNonNull(race, "race");
+
+		Race.Lifespan band = race.lifespan().orElseThrow(() -> new IllegalStateException(
+				"the year age would kill somebody was asked of " + race.id() + ", which declares no "
+						+ "lifespan; age kills nobody of that people, so the draw is not made at "
+						+ "all and the universal pass skips them before reaching here (§A7.3)"));
 
 		UUID uuid = figure.uuid();
 		byte[] digest = sha256(ByteBuffer.allocate(SCHEME_BYTES.length + 8 + 8)
@@ -83,10 +94,9 @@ final class NaturalDeath {
 			draw = (draw << 8) | (digest[i] & 0xFFL);
 		}
 
-		// The race's own band is validated to have width (Race's constructor), so the span is at
-		// least 2 and the remainder is a real draw rather than a constant.
-		int span = race.maxAge() - race.minAge() + 1;
-		return race.minAge() + (int) Long.remainderUnsigned(draw, span);
+		// The band is validated to have width where it is constructed, so the span is at least 2 and
+		// the remainder is a real draw rather than a constant.
+		return band.min() + (int) Long.remainderUnsigned(draw, band.width());
 	}
 
 	private static byte[] sha256(byte[] input) {

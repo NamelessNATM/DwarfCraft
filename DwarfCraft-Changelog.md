@@ -706,6 +706,67 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the absent max age
+
+T1.1b. The lifespan a race declares becomes one optional field, and its absence
+means age never kills that people (§A7.3). Goblins declare none, which is DF.
+**Built, suite green** — the eight standing `fail(...)` markers are unchanged and
+none of them is new here.
+
+### Scope
+
+*Shipping:* `Race.Lifespan` as an optional block replacing the flat `min_age` /
+`max_age` pair, the skip in the universal pass, a refusal in the derivation, the
+loader's guard on both the new field and the old spelling, and the seven shipped
+race files rewritten.
+
+*Not shipping, and not a gap:* nothing about rulers. T3.2 is what seats one, and
+this entry only removes the thing that would have unseated them.
+
+**This is a divergence reworked, not a data gap filled.** T1.1 recorded 250–300
+for goblins as provisional because the schema had no way to say "no maximum". A
+divergence created by a schema limitation is exactly the kind the standing rule
+says to rework rather than record, so the schema changed. It also bit hardest
+here of anywhere: a civilization seats its ruler at founding and the only vacate
+mechanism is replacement (§S3.1), so a lifespan on an immortal people quietly
+converts a permanent founder-ruler into a dynasty. Different polity, arrived at by
+a tuning number, and no test in the tree would have flagged it.
+
+### Changed
+
+- **`min_age` / `max_age` become one optional `lifespan` block.** Absent means the
+  natural-death draw is not made at all — not made large, not made and discarded.
+  The same shape `ValueDeclaration`'s optional range has, and the same argument:
+  never a sentinel band nobody reaches, never an `immortal` boolean beside a band,
+  because two fields can disagree and the pair where the flag is set and the band
+  is present means nothing anybody chose.
+- **The pass skips a bandless people where it skips a beast**, above the
+  derivation rather than at a comparison. A band ending in four digits is the
+  shape §A7.2 already rejected for beasts: a number somebody can tune down by
+  accident, and a figure still standing in a branch that will eventually kill them.
+- **`NaturalDeath` throws when asked for a people that declares no lifespan.** The
+  question has no answer, and returning a large one is the sentinel this entry
+  exists to delete. A pass that reaches it is broken and now says so.
+- **Goblins lose their band; dwarves (150–170) and elves (160–180) keep DF's.**
+  The beasts keep theirs, which the beast skip makes unread twice over.
+
+### Notes
+
+- **The flat pair is refused by name rather than ignored.** An unknown field
+  dropped on the floor would now load an old file as a people age never kills —
+  the one state this field was added to make sayable on purpose. Any pack still
+  writing `min_age` fails the reload naming the file.
+- **Adulthood is checked against the band only where there is one.** A people with
+  no band has every age reachable, so there is nothing for adulthood to arrive
+  after.
+- **The test is the founding, not a long number.** Twenty figures with no band run
+  the longest pre-history the world supports (`WorldAge.MAX_PRE_HISTORY_YEARS`)
+  and none dies of age; the control is the 250–300 band T1.1 shipped, over the
+  same years, which kills all twenty. Without the control the first half would
+  pass on any race whose band outran the span.
+
+---
+
 ## [Unreleased] — Civilizations: the race template's civ-founding fields
 
 T1.1. The race registry gains the block a civilization dereferences rather than
@@ -793,7 +854,8 @@ is indistinguishable from a field someone forgot.
   degrading state the race loader already documents as legal, not a gap.
 - **Goblin ages are a provisional divergence.** DF goblins have no `MAXAGE` and do
   not die of old age; our schema has no immortal case, and the age band is what the
-  natural-death draw reads. 250–300 stands in. Elf ages are DF's.
+  natural-death draw reads. 250–300 stands in. Elf ages are DF's. **Closed by
+  T1.1b**, which gave the lifespan an absent state and took the stand-in out.
 - **Site type and office ids are unregistered references.** There is no site-type
   table and no position table yet, so nothing checks them — the same posture
   `language` already has. They are what site realisation and the claim work-list
