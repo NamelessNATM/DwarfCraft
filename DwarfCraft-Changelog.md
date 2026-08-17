@@ -706,6 +706,87 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a founded world still opens, walked on a real client
+
+T2.6h. T2.6g shipped its mixin and its screen unrun, and the risk it took was not that a husk
+opens: it is that a founded world does not. A marker raised before the first year and dropped after
+the census turns every world unopenable if the drop is ever missed, and the drop sits behind a call
+T2.6g's own commit message believed was conditional. **All three checks pass, the drop is reached,
+and T2.6g stands.** No code changed.
+
+Two of the premises the pass was set up against were wrong, and both are worth recording because
+each would have cost the next session the same discovery.
+
+- **The census is not gated on anything.** There is no `getenv` or `getProperty` anywhere in
+  `src/main` or `src/client`; every `DWARFCRAFT_*_CENSUS_*` variable belongs to a test harness that
+  dumps census data, and `WorldFounding.foundOnce` calls `censusOnce` unconditionally. There was no
+  branch to run check 1 both ways against, so it was run once.
+- **The build machine has a working graphics driver, and has had one for every entry that said
+  otherwise.** OpenGL genuinely is unavailable — `Driver does not support OpenGL` — which is what
+  every previous attempt will have hit. But 26.2 falls back, and the fallback works:
+  `Using graphics backend Vulkan, using drivers: 1.4.312 NVIDIA 580.173.02`, a GTX 1650. T2.6d's
+  "the build machine has no working graphics driver" and T2.6g's "both are unrun" are both false as
+  stated, and the client half of this project has been testable all along.
+
+The run: `--quickPlaySingleplayer`, which reaches `WorldOpenFlows.openWorld(String, Runnable)`
+through `Minecraft.createWorldOpenFlows()` — the mixin's exact injection target, confirmed against
+the 26.2 client jar — so the whole pass is driven from the command line without a GUI to click.
+A foundable world was made by starting the dedicated server on a fresh level name: it holds for the
+operator (§A13) and so writes no age, and the same directory copied into `run/saves` founds for
+real on an integrated server. Medium/normal, 300 pre-history years, the default dial.
+
+### Notes
+
+- **A founded world opens, and opens again (check 1, passes).** The marker is raised at 19:25:27,
+  the census runs, and `The founding completed; … is dropped and this world is open to be played`
+  lands at 19:25:33, followed by the player joining. Reopened from cold: no refusal, no second
+  founding, `Save integrity: 22 simulation files verified` and every ledger resident — 45,319
+  figures, 214,974 artifacts — straight into `joined the game`. A second world reproduced the
+  identical cycle. **This is the check T2.6g would have had to be reverted for, and it holds.**
+- **The marker is on disk only for the founding (check 2, passes).** A file watcher saw
+  `dwarfcraft_founding.dat` appear at 69 bytes while the years ran and vanish before the world
+  opened, on both worlds. Absent from the founded directory afterwards.
+- **A husk is refused, on both marker variants (check 3, passes).** A corrupt marker — the case the
+  ordering exists for, a process killed mid-write — refuses with the unreadable wording and logs
+  `could not be read; the world it belongs to is refused either way`. A valid marker refuses with
+  the wording that names the years. In both, **zero server-start lines and no crash**: the refusal
+  is on the Render thread before any server exists, which is the property the client half was
+  written for rather than a detail of it. The screen renders its title, names the world and the 300
+  years it was asked for, and returns to the world list.
+- **What is still unrun.** Creating a world through the creation screen, and the abort reached by a
+  player rather than by a planted file. Both need a GUI this pass could not click; neither is
+  reachable through `--quickPlay`, which requires a world that already exists.
+
+### Open
+
+- **The server-side complaint names the file with a `.` in the middle of it.**
+  `server.getWorldPath(LevelResource.ROOT)` leaves a trailing `.`, so the operator reads
+  `…/saves/T26H/./dwarfcraft_founding.dat` in `WorldFounding.refuseUnfoundedHusk`'s exception and in
+  both marker log lines. The same file either way, and the client screen is clean because it goes
+  through `getLevelPath` — but it is the text a dedicated-server operator is given to act on, and a
+  `.normalize()` closes it.
+- **`./gradlew build` is red at HEAD for reasons that are not T2.6g.** Eight failures with a clean
+  working tree: `NothingHeldIsForgottenTest` (four), `PerSiteCopyingTest`, `FormCandidatesTest`
+  (two), `ValueAgendaTest`. They are on `main` already and predate this pass. Recorded here rather
+  than fixed because a red suite nobody has named is the thing the numbering rule at the top of this
+  file exists to prevent.
+
+### Measured
+
+180,900 scope-years at medium/300 — 300 years over the world and each of 602 civilized regions —
+founded in 5.9s, with a census of 214,974 named objects, all of them last known at a site and none
+unlocated.
+
+- **Roughly 31,000 scope-years per second.** T2.6d's figure is roughly 20,000 at medium/1000, and
+  **the two are not a controlled comparison**: different year count, different machine load, and
+  this run had the region pipeline starting alongside it. The number is recorded as this run's, not
+  as a speedup.
+- **The founding is seconds, not minutes, at the default dial.** T2.6g's prose describes "a
+  five-hundred-year founding is minutes long"; at 300 years it is under six seconds, which changes
+  what the abort in T2.6b is protecting against for a player who never moves the dial off default.
+
+---
+
 ## [Unreleased] — Civilizations: the abort's two uncovered paths, walked by hand
 
 T2.6d. Two halves of T2.6b's abort have no automated cover and cannot be given any: deleting the
