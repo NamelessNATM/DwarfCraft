@@ -135,16 +135,6 @@ public final class SizingConstants {
 	 */
 	public static final int HEAP_BYTES_PER_FIGURE = 400;
 
-	/**
-	 * ANCHORED. Civilized regions per civilization.
-	 *
-	 * <p>Nothing founds civilizations yet, so this is a target the sizing menu promises and the
-	 * founding system will honour rather than a count read back from a world. Forty regions puts a
-	 * Medium Normal world in the low double digits of civilizations, which is the scale the design
-	 * notes' worked examples assume and roughly what Dwarf Fortress generates.
-	 */
-	public static final int REGIONS_PER_CIVILIZATION = 40;
-
 	private SizingConstants() {
 	}
 }

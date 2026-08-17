@@ -61,7 +61,7 @@ final class SizingCommand {
 		lines.add("  civilized regions: " + skeleton.extent().size() + " of "
 				+ estimate.regionsInRadius() + " (the menu estimated " + estimate.civilizedRegions()
 				+ ")");
-		lines.add("  civilizations: " + estimate.civilizations() + ", sites: " + estimate.sites());
+		lines.add("  sites: " + estimate.sites());
 		lines.add("  figures: " + estimate.describeFigures());
 		lines.add("  world data: " + estimate.describeWorldData());
 		lines.add("  founding: " + estimate.generationTime().description() + " ("

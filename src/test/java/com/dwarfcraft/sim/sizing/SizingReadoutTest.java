@@ -36,7 +36,7 @@ class SizingReadoutTest {
 
 	/**
 	 * Every fact the sizing menu shows has a line here. The list is the menu's own readout, key by
-	 * key: dimensions, civilizations and settlements, founding time, world data, the range caveat,
+	 * key: dimensions, settlements, founding time, world data, the range caveat,
 	 * and how it sits on this machine.
 	 */
 	@Test
@@ -51,8 +51,7 @@ class SizingReadoutTest {
 		require(readout, estimate.blocksAcross() + " x " + estimate.blocksAcross() + " blocks", missing);
 		require(readout, estimate.civilizedRegions() + " civilized regions", missing);
 
-		// dwarfcraft.sizing.derived.civilizations
-		require(readout, "civilizations: " + estimate.civilizations(), missing);
+		// dwarfcraft.sizing.derived.settlements
 		require(readout, "settlements: " + estimate.sites(), missing);
 
 		// dwarfcraft.sizing.derived.founding and .worlddata

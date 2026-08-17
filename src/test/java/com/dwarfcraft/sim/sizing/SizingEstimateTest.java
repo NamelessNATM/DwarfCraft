@@ -153,9 +153,9 @@ class SizingEstimateTest {
 			for (CivDensity density : CivDensity.values()) {
 				SizingEstimate estimate = new WorldShape(size, density).over(300).estimate();
 
-				LOG.info("{}/{}: {}, {} sites, {} civilizations, founding {}, {}",
+				LOG.info("{}/{}: {}, {} sites, founding {}, {}",
 						size.getSerializedName(), density.getSerializedName(),
-						estimate.describeDimensions(), estimate.sites(), estimate.civilizations(),
+						estimate.describeDimensions(), estimate.sites(),
 						estimate.generationTime().description(), estimate.describeWorldData());
 
 				for (WorldSize otherSize : WorldSize.values()) {

@@ -45,8 +45,7 @@ public final class SizingReadout {
 				+ " density=" + sizing.density().getSerializedName()
 				+ " pre-history=" + sizing.preHistoryYears() + " years");
 		lines.add("known world: " + estimate.describeDimensions());
-		lines.add("civilizations: " + estimate.civilizations()
-				+ ", settlements: " + estimate.sites());
+		lines.add("settlements: " + estimate.sites());
 		lines.add("figures: " + estimate.describeFigures());
 		lines.add("world creation takes: " + estimate.generationTime().description()
 				+ " (" + estimate.scopeYears() + " scope-years)");

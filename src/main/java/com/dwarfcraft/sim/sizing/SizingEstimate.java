@@ -29,6 +29,12 @@ import java.util.Objects;
  * save by 1.8x. The shares are per term, not blended: a settlement's people are recorded almost to
  * a person and fewer than a third of a region's beasts are, so the mix moves with density.
  *
+ * <p><b>There is no civilization count here, and that is not an omission</b> (§S3.2.1). It used to be
+ * civilized regions over an anchored ratio, which is a density nothing derived and a shape Dwarf
+ * Fortress does not have anywhere — its count comes off a player-facing worldgen dial defaulted from
+ * world size, not off a region tally. The count returns when that dial does; a retuned ratio in the
+ * meantime would keep exactly the thing that was wrong with it.
+ *
  * <p><b>Region counts are expectations.</b> Whether a given frontier region is civilized is a draw
  * against {@link CivDensity#civilizedChance}; this sums that curve instead of sampling it, so a
  * finished world lands a few percent either side of what the menu said. The alternative — deriving
@@ -41,7 +47,6 @@ public record SizingEstimate(
 		int blocksAcross,
 		int regionsInRadius,
 		int civilizedRegions,
-		int civilizations,
 		int sites,
 		long figures,
 		long recordedFigures,
@@ -87,8 +92,7 @@ public record SizingEstimate(
 		long scopeYears = (long) years * (1 + civilized);
 
 		return new SizingEstimate(sizing, radius, size.blocksAcross(), size.regionsInRadius(),
-				civilized, Math.max(1, Math.round((float) civilized / SizingConstants.REGIONS_PER_CIVILIZATION)),
-				sites, figures, recorded, bytes(recorded, civilized),
+				civilized, sites, figures, recorded, bytes(recorded, civilized),
 				recorded * SizingConstants.HEAP_BYTES_PER_FIGURE,
 				scopeYears, GenerationTime.forScopeYears(scopeYears));
 	}

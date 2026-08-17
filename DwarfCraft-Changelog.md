@@ -706,6 +706,60 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: the civs-per-region ratio is deleted
+
+T2.1. `REGIONS_PER_CIVILIZATION` is gone, and with it the civilization count the
+sizing menu derived from it (§S3.2.1). **Built, suite green** — the eight standing
+`fail(...)` markers are unchanged and none of them is new here.
+
+### Scope
+
+*Shipping:* the constant and its javadoc, the `SizingEstimate.civilizations`
+component, and the three readouts that printed it — the menu line, `/dwarfcraft
+sizing`, and `SizingReadout`.
+
+*Not shipping, and not a gap:* the replacement. §2.1's dial — player-facing, range
+`{0, 300}`, defaulted from world size with a floor and a cap — is its own entry,
+and the number under it has to be censused against our world sizes rather than
+ported from DF's. Until then the menu shows no civilization count, which is the
+honest reading of a world where nothing founds civilizations.
+
+**It is deleted rather than retuned because the shape is what is wrong.** DF has
+no civs-per-region ratio anywhere. Its count comes off `TOTAL_CIV_NUMBER`, a
+worldgen dial defaulted from world *tiles* and exposed to the player; ours was a
+density over *regions*, hidden in a constant, and the two are not the same unit.
+A new value for 40 would keep the question DF never asks and answer it more
+precisely.
+
+**Deleting the readout is the point, not a side effect.** The count reached the
+Open table as a founding measurement — a number about a system nothing has built,
+printed beside numbers read back from a real run, with nothing marking which was
+which. Removing the unbuilt term is the narrow half of that fix; the marker
+separating promise from measurement is still open for the terms that remain.
+
+### Removed
+
+- **`SizingConstants.REGIONS_PER_CIVILIZATION = 40`** and its javadoc, which said
+  in its own text that nothing founds civilizations and the founding system would
+  honour it anyway.
+- **`SizingEstimate.civilizations`**, and the `max(1, round(civilized / 40))` that
+  produced it. The record's javadoc now says why the count is absent, so the next
+  reader asks for the dial rather than reinstating the ratio.
+- **`dwarfcraft.sizing.derived.civilizations`**, replaced by
+  `dwarfcraft.sizing.derived.settlements` — the site count was the half of that
+  line with a system behind it.
+
+### Notes
+
+- **The site count is unaffected.** It derives from `CivDensity.sitesPerCivilizedRegion`,
+  which is a density over regions on purpose: a site is a thing that sits in a
+  region, and DF's own placement is per-region. The objection to the civ ratio is
+  that civilizations are not.
+- **Nothing persisted this.** `SizingEstimate` is derived per query and never
+  written, so no save carries the field and there is no migration.
+
+---
+
 ## [Unreleased] — Civilizations: the primary-entity slot
 
 T1.5. A figure holds one primary entity id, §E4's chain resolves its bottom tier
@@ -4073,7 +4127,7 @@ and `int quality` against a record that carries `Judgement`.
 |---|---|
 | Figures per site-year | **Measured and falsified.** 0.067 against a 0.5–19.2 band. Not a number to correct — nothing puts people back, so a site's founding headcount is its ceiling forever. Births are the fix; the constant is meaningless until then |
 | Zero bonds in 300 years | The actor step needs two civilized actors alive at once, and ramped hero floors plus beasts drain the pool. Floors were marked as tuning awaiting a running pass — there is one now |
-| The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive. **Second instance, and it is the general form.** The menu also prints a civilization count from `REGIONS_PER_CIVILIZATION`, a system nothing has built, and that number reached this file as a founding measurement. The readout mixes promises about unbuilt systems with numbers read back from a run and marks neither, so any of its terms can be quoted as measured by someone reading in good faith. The fix is a marker separating the two, not a correction to any one term |
+| The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive. **Second instance, and it is the general form.** ~~The menu also prints a civilization count from `REGIONS_PER_CIVILIZATION`, a system nothing has built, and that number reached this file as a founding measurement.~~ That term is deleted at T2.1 rather than marked, which removes the instance and not the general form. The readout mixes promises about unbuilt systems with numbers read back from a run and marks neither, so any of its terms can be quoted as measured by someone reading in good faith. The fix is a marker separating the two, not a correction to any one term |
 | Adjective pool depth | **Fourteen adjective-capable concepts, thirteen of them at the same ordering value.** §7.2's frequency estimates use DF's 849-word histogram and do not hold here: at this depth almost every adjective pair ties, so the ordering swap is close to inert on shipped data even by its own rare standards. Not a defect — the mechanism is correct and tested — but the layer it garnishes is thin, and the mitigation is authoring volume rather than code. Also the reason `deep` should not be flattened to 2 |
 | Sentence bank depth | 7–10 lines per event type is seed depth. Two books about one battle reading alike is the failure that kills the layer, and the mitigation is authoring volume |
 | Which works get a proxy | **Closed.** Every composed work is proxied in DF too — the mint is straight-line, with no fame or quality gate — and *both* clocks mint one, so the worldgen/live asymmetry we recorded was ours. Findability is no longer the question; **where a work ended up** is, and that is the `Whereabouts` slot with death as its second writer |
@@ -4094,7 +4148,6 @@ and `int quality` against a record that carries `Judgement`.
 | The live composition gate | The cap is deleted and generation is bounded by the profession gate — but **live composition has no bound at all.** DF's eligibility rule sits on its generation wrappers only, and no test was found above its live per-tick roll. DF can afford that because its histories end; a save does not. ~~The one bound in this section with nothing to adopt.~~ **Not the only one, and not a literature problem — the general case.** Eight of the eleven entity types (Religion, MerchantCompany, Guild, NomadicGroup, Outcast, MigratingGroup, PerformanceTroupe, MilitaryUnit) mint on a byte-identical live-clock idiom: a 1-in-48 roll per eligible living figure per simulated year, gated only on profession. Nothing is ever removed — `dead` has six set sites and zero clear sites, and `~historical_entity`'s only caller itself has no callers. So entity population grows as living figures x years without bound, and DF affords it for the same reason it affords the unbounded live composition roll: **its histories end and a save does not**. Same argument, same shape, three places now. Whatever bound we adopt should be one mechanism applied to all of them rather than three separately-invented gates |
 | Displacement producers | **Three of five, as of AR7.** Death, hand-over and finding all write the slot with their own dated event, composing as one fold over the years. Repatriation and sacking do not exist: repatriation is blocked on the civilization layer below, and sacking on a conquest outcome in the history plus a destruction event type (the latter is AR10's). Nothing is stubbed for either |
 | The civilization layer | **Not built, and the settlement plan said it was.** No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages. ~~**The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run.~~ **The fork is closed, and it dissolves rather than resolving.** DF places every founding civilization at year 1, behind the stage driver's first branch and ahead of the dispatch, so the whole placement path is unreachable from year 2 onward. A roster fixed before one stage of history steps is seed-time data, which any worker can read without holding a chronicle — the constraint that made this a fork never applies to it. **One exception, and it is held with a trigger, not a counter-example:** stage 12 mints a live type-0 civilization when a site breaches the underworld, drawn from races flagged EVIL (GOBLIN alone in vanilla raws). It needs a site on the ground and a resolved feature shell, so it blocks on site realisation exactly as holy relic minting does, and lands in the same held-with-a-trigger row shape rather than being stubbed. **Research is on file — Entry 7 (Category 2), confirmed by Entry 24 — but its territory finding is now falsified and must not be built from.** ~~Territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations.~~ The bitmap is computed **purely from where sites are**, and the tiers are not three radii of one thing: `areas` and `territory` hold block coords (world tile >> 4) and are indexes into two full-map bitmaps on `world_data`, while only `territory_frontier` holds world-tile coords and is derived as claimed tiles having an unclaimed neighbour. All three exist at year 0. Claiming is **per-site stamping at a hardcoded radius of 16 world tiles** across all 17 call sites, never diffusion, and **no contest or border-pressure step exists anywhere**. `areas` and `territory` are append-only with no erase; the frontier alone is maintained, re-tested yearly in stage 8 and erased where a tile is no longer on an edge. So territory is not a partition question and never was — it is a stamp per site plus one yearly edge sweep |
-| `REGIONS_PER_CIVILIZATION = 40` | **An anchored constant nobody derived.** Its javadoc says nothing founds civilizations yet and the founding system will honour it, so the civilization entry inherits a density decision made before any research — one civ per forty civilized regions. Under the stricter DF rule that needs DF's number or an untranslatability argument. **Answered, and the shape is wrong rather than the number.** DF has no regions-per-civ ratio anywhere. It carries `TOTAL_CIV_NUMBER`, a player-facing worldgen dial ranged {0, 300}, defaulting to `min(40, 160*tiles/66049)` with floors 5/10/24 — 5 at pocket and smaller, 10 at small, 40 from medium up, saturating at the cap. A count derived from world size and exposed to the player, not a density derived from region count and hidden in a constant. Separately there is a per-template quota, `MAX_STARTING_CIV_NUMBER` (entity raws, engine default 3, vanilla raws 100 on all six entities), which erases a template from the placement pool once that many civs of it exist — **inert in vanilla**, since 100 per template cannot bind against a budget of at most 300, and entity_default.txt says so in its own margin. So two numbers, one live and one dormant, and we have neither. **Entry 35d is corrected in passing:** the civ cap is `MAX_STARTING_CIV_NUMBER` at entity_raw+0x3af0, not `MAX_POP_NUMBER` at +0x3aec — the adjacent int32. `MAX_POP_NUMBER` is a real population cap with one reader, a min() in stage 8's per-civ pass. Right mechanism, wrong field, and the previous line of this row repeated the error |
 | Vanilla villager breeding | Villagers become the custom races, so their bed-and-food breeding gate is on the path. DF gates on marriage, shared location and a cooldown. Decide whether vanilla's gate is replaced or left running alongside — two breeding systems on one creature is the failure mode |
 | Heirloom claims | **Held with a trigger — the races rework.** A claim is a family heirloom if the claimant's kind breeds in mated pairs and can learn, and a personal treasure otherwise. The rule is derived at claim time from race and caste, never stored, so it is not a migration when it lands. Held rather than hard-coded because "our figures have families" is exactly the answer the races rework exists to give, and hard-coding it now would make the branch look settled. Until then every claim is Treasure — which loses nothing mechanically, since Heirloom and Treasure both generate theft plots and only Heirloom routes to the family registry. **Do not close this with a blanket "all figures have families" flag before races land.** Note the DF branch may itself be dead in vanilla: `MATES_TO_BREED` appears in no shipped raws and sits in an engine-derived block, so whether the heirloom arm ever fires there is unproven |
 | Holy relic minting | **Held with a trigger — site realisation.** DF's condition is physical: at least twenty-five points of religious infrastructure at a site, devoted to the claiming entity, checked in the yearly worldgen sweep. Nothing on the ground means nothing to count. The other seven worldgen artifact triggers are unaffected and can ship without it. **A substitute condition was considered and rejected** — any proxy available today (civ has deities, site has a temple in its abstract layer) drops the part that makes the mechanic worth having, which is that a relic appears where worship physically accumulated rather than where a civ is nominally religious. Holy relics are also the one claim type that generates no motivation, so their absence costs no downstream behaviour |

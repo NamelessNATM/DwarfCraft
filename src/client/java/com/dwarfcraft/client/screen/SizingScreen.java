@@ -31,7 +31,7 @@ import java.util.Locale;
 /**
  * The world sizing menu: two dials, and everything they imply, before the world exists.
  *
- * <p><b>It shows what it derived.</b> Dimensions, civilizations, sites, founding time and world-data
+ * <p><b>It shows what it derived.</b> Dimensions, sites, founding time and world-data
  * size are all on screen and all move as the dials move, because the alternative — three words and
  * a surprise twenty minutes later — is what this screen exists to replace. The numbers come from
  * {@code SizingEstimate} on the server side of the mod, not from a copy of the model living here:
@@ -215,8 +215,7 @@ public final class SizingScreen extends Screen {
 		List<Component> lines = new ArrayList<>();
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.dimensions",
 				estimate.blocksAcross(), estimate.blocksAcross(), estimate.civilizedRegions()));
-		lines.add(Component.translatable("dwarfcraft.sizing.derived.civilizations",
-				estimate.civilizations(), estimate.sites()));
+		lines.add(Component.translatable("dwarfcraft.sizing.derived.settlements", estimate.sites()));
 		lines.add(Component.translatable("dwarfcraft.sizing.derived.founding",
 				estimate.generationTime().description()));
 

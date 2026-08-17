@@ -34,7 +34,7 @@
   "dwarfcraft.sizing.years": "Pre-history: %s years",
 
   "dwarfcraft.sizing.derived.dimensions": "Known world: %s x %s blocks, %s civilized regions",
-  "dwarfcraft.sizing.derived.civilizations": "Civilizations: %s, settlements: %s",
+  "dwarfcraft.sizing.derived.settlements": "Settlements: %s",
   "dwarfcraft.sizing.derived.founding": "World creation takes: %s",
   "dwarfcraft.sizing.derived.worlddata": "World data: %s",
   "dwarfcraft.sizing.derived.estimated": "World data is estimated from a measured population rate; a finished world lands a few percent either side.",
