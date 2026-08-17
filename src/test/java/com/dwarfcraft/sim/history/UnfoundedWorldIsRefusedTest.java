@@ -10,6 +10,7 @@ import com.dwarfcraft.sim.time.WorldAge;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,7 +49,8 @@ class UnfoundedWorldIsRefusedTest {
 		FoundingMarker.raise(level, AGE);
 
 		assertTrue(FoundingMarker.raised(level));
-		assertEquals(Optional.of(new FoundingMarker(AGE)), FoundingMarker.read(level));
+		assertEquals(Optional.of(new FoundingMarker(AGE, FoundingMarker.Outcome.INTERRUPTED)),
+				FoundingMarker.read(level));
 	}
 
 	@Test
@@ -79,6 +81,79 @@ class UnfoundedWorldIsRefusedTest {
 
 		assertEquals(Optional.of(FoundingMarker.DATA_VERSION),
 				written.getInt(SaveFormat.VERSION_KEY));
+	}
+
+	// --- which way it ended (T2.6i) ---------------------------------------------------------------
+
+	/**
+	 * A founding that threw says so, over the marker it raised. The refusal is unchanged — the world
+	 * did not finish either way — and what changes is the only thing that can: what the player is
+	 * told, which must not be that they interrupted something they did not touch.
+	 */
+	@Test
+	void aFoundingThatFailedIsRefusedAsAFailureRatherThanAnInterruption(@TempDir Path level) {
+		FoundingMarker.raise(level, AGE);
+		FoundingMarker.failed(level, AGE, new IllegalStateException("a defect in the founding"));
+
+		assertTrue(FoundingMarker.raised(level));
+		assertEquals(Optional.of(new FoundingMarker(AGE, FoundingMarker.Outcome.FAILED)),
+				FoundingMarker.read(level));
+	}
+
+	/**
+	 * And a marker nothing came back to update is an interruption, which covers the abort and the
+	 * killed process alike: both leave a founding that stopped without anything of ours recording an
+	 * ending, and interruption is the honest description of both.
+	 */
+	@Test
+	void aFoundingNothingRecordedTheEndOfIsAnInterruption(@TempDir Path level) {
+		FoundingMarker.raise(level, AGE);
+
+		assertEquals(FoundingMarker.Outcome.INTERRUPTED,
+				FoundingMarker.read(level).orElseThrow().outcome());
+	}
+
+	/**
+	 * §S6.5 on a marker written before there was an outcome to write: a build that could only be
+	 * interrupted wrote it, so that is what it reads as. The alternative — refusing to parse — would
+	 * cost the years the refusal names, on a world that is refused either way.
+	 */
+	@Test
+	void aMarkerFromBeforeTheOutcomeReadsAsAnInterruption(@TempDir Path level) throws IOException {
+		CompoundTag v1 = new CompoundTag();
+		v1.putInt(SaveFormat.VERSION_KEY, 1);
+		v1.put("age", WorldAge.CODEC.encodeStart(NbtOps.INSTANCE, AGE).getOrThrow());
+		NbtIo.write(v1, FoundingMarker.file(level));
+
+		assertEquals(Optional.of(new FoundingMarker(AGE, FoundingMarker.Outcome.INTERRUPTED)),
+				FoundingMarker.read(level));
+	}
+
+	/**
+	 * Recording the failure is not what makes the world safe, so failing to record it does not make
+	 * the world unsafe: the marker raised before the years is still standing and still refuses. What
+	 * is lost is the wording, which falls back to the interruption.
+	 */
+	@Test
+	void aFailureThatCannotBeWrittenDownStillLeavesTheWorldRefused(@TempDir Path level) {
+		Path missing = level.resolve("no-such-directory");
+
+		FoundingMarker.failed(missing, AGE, new IllegalStateException("a defect in the founding"));
+
+		assertFalse(FoundingMarker.raised(missing));
+	}
+
+	/**
+	 * The one thing the abort path must not do is say a bug happened, and the one thing every other
+	 * route out must do is say one did. Both live in the founding's own two catch blocks.
+	 */
+	@Test
+	void onlyTheFoundingsFailurePathRecordsAFailure() {
+		assertEquals(
+				Set.of("WorldFounding.java"),
+				SourceScan.filesMatching(Pattern.compile("FoundingMarker\\.failed\\(")),
+				"something other than the founding's non-abort exit records a failed founding; the "
+						+ "abort is a player's decision and must not read as a defect (T2.6i)");
 	}
 
 	// --- and what refuses ------------------------------------------------------------------------

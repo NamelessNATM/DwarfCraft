@@ -706,6 +706,55 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: an interrupted founding and a failed one are not the same sentence
+
+T2.6i. T2.6h's residual risk, closed. Anything other than the abort thrown between the marker's
+raise and its drop leaves the marker standing, and refusing is correct — the founding genuinely did
+not complete. What was wrong is what the player was told: *interrupted* names a choice they made, so
+**a defect in the founding path reached them as a world they appeared to have abandoned**, with no
+crash and the cause only in a log they had no reason to open. The marker now records which of the
+two it was, and the failure branch logs the throwable where it is caught.
+
+### Changed
+
+- **`FoundingMarker` carries an `Outcome`** — `INTERRUPTED` or `FAILED` — and the format goes to
+  v2 with v1 frozen and read as `INTERRUPTED`. `raise` writes `INTERRUPTED` because that is the
+  state covering every ending nothing of ours can write from: the abort, a killed process, a power
+  cut. The abort path is unchanged and deliberately so — it already leaves the right verdict by
+  leaving the marker alone.
+- **`FoundingMarker.failed` writes over the raised marker and logs the throwable at ERROR.** The
+  log line is half the point of the method: the refusal it leaves behind is silent by design, so
+  without it a defect in the founding has no trace at all.
+- **`WorldFounding.foundOnce` gains a second catch beside the abort's**, on
+  `RuntimeException | Error`, which records the failure and rethrows unchanged so it still reaches
+  a crash log. It does **not** set the abandonment verdict: nothing is deleting this world
+  underneath the rest of the start, and T2.6e's write suppression is for a directory on its way out.
+- **Two wordings on the refusal screen.** The failure one names the years, says the failure is a bug
+  in DwarfCraft and not anything the player did, and points at `logs/latest.log`. The unreadable-
+  marker wording dropped "was interrupted" with them — a marker too damaged to say how it ended
+  should not make that accusation either.
+
+### Notes
+
+- **Recording the failure is not what makes the world safe, so failing to record it does not make
+  the world unsafe.** If the rewrite cannot be written, the marker raised before the years is still
+  standing and the world is still refused; what is lost is only the wording, which falls back to the
+  interruption. Same treatment `raise` already gets, and for the same reason — this runs on the
+  server thread with a client spinning on `isReady()`.
+- **The distinction is asserted through the shipped language file, not through the key.** The new
+  client test renders the real sentence for each outcome and asserts the failure one never says
+  "interrupted" and that no key renders as its own name. A source scan pins `FoundingMarker.failed(`
+  to the founding's own non-abort exit, so nothing else can describe a player's decision as a defect.
+- **The suite is still red at HEAD for T2.6h's eight**: `NothingHeldIsForgottenTest` (four),
+  `PerSiteCopyingTest`, `FormCandidatesTest` (two), `ValueAgendaTest`. Verified against a clean tree
+  before and after this change — none of them are this entry's, and none of them moved. The twenty
+  tests in the two touched classes pass.
+- **What is unrun.** The failure path has not been walked on a real client: it needs a founding made
+  to throw, which no `--quickPlay` flag reaches. The wording is covered by test, the file by test,
+  and the screen that renders it was walked in T2.6h.
+
+---
+
 ## [Unreleased] — Civilizations: a founded world still opens, walked on a real client
 
 T2.6h. T2.6g shipped its mixin and its screen unrun, and the risk it took was not that a husk

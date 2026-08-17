@@ -62,18 +62,35 @@ public final class UnfoundedWorld {
 	/**
 	 * The second sentence, as detailed as the marker on disk allows.
 	 *
+	 * <p><b>Two wordings, because a world refused for a bug is not a world the player put down</b>
+	 * (T2.6i). The refusal is identical and the sentence must not be: "interrupted" names something
+	 * the player chose, so a defect in the founding — which refuses every world, without a crash —
+	 * would arrive as an accusation and send them hunting for what they did. The failure wording says
+	 * whose fault it is and where the cause is written.
+	 *
 	 * <p>An unreadable marker still refuses — {@link FoundingMarker#raised} is the question and
-	 * parsing is not — so there is a wording for a world that cannot say how many years it was asked
-	 * for. Rendering "null years" would be a worse answer than not naming the number.
+	 * parsing is not — so there is a wording for a world that can say neither how many years it was
+	 * asked for nor how it ended. It claims neither: guessing "interrupted" there is the same wrong
+	 * accusation, one file corruption further along.
 	 */
-	private static Component message(Path directory, String levelId) {
+	// Package-private for the test that reads it against the language file as it really ships: a
+	// missing key here renders as "dwarfcraft.founding.unfounded.message.failed" to a player who has
+	// just been told their world will not open.
+	static Component message(Path directory, String levelId) {
 		Optional<FoundingMarker> marker = FoundingMarker.read(directory);
 
 		return marker
-				.map(found -> Component.translatable("dwarfcraft.founding.unfounded.message", levelId,
+				.map(found -> Component.translatable(key(found.outcome()), levelId,
 						found.age().preHistoryYears()))
 				.orElseGet(() -> Component.translatable(
 						"dwarfcraft.founding.unfounded.message.unreadable", levelId));
+	}
+
+	private static String key(FoundingMarker.Outcome outcome) {
+		return switch (outcome) {
+			case INTERRUPTED -> "dwarfcraft.founding.unfounded.message";
+			case FAILED -> "dwarfcraft.founding.unfounded.message.failed";
+		};
 	}
 
 	/**

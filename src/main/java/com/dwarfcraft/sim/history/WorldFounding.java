@@ -279,6 +279,21 @@ public final class WorldFounding {
 			DwarfCraft.LOGGER.warn("The founding was abandoned by the player after {}ms of {} scope-"
 					+ "years. This world is not founded and must not be played (§S3.2.4)",
 					TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), total);
+		} catch (RuntimeException | Error failure) {
+			// Every route out of the founding that is not the abort above (T2.6i). The marker is
+			// already standing and would refuse this world on its own — but as a founding somebody
+			// interrupted, which describes a choice the player made and sends them looking for it.
+			// This is the one frame that knows better, so it says so on disk and logs the throwable
+			// here rather than letting a silent refusal be its only trace.
+			//
+			// The abandonment verdict is deliberately not set: this world was not abandoned, nothing
+			// is deleting it underneath the rest of the start, and the writes T2.6e holds back are
+			// held back for a directory that is on its way out (§S3.2.4).
+			FoundingMarker.failed(levelDirectory, age, failure);
+
+			// Rethrown unchanged. A defect in the founding belongs in a crash log as well as in a
+			// refusal, and this method is not the one that decides what to do about it.
+			throw failure;
 		} finally {
 			FoundingInProgress.clear();
 		}

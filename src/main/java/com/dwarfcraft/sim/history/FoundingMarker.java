@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.StringRepresentable;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -59,9 +60,56 @@ import java.util.Optional;
  * solves this by ordering — it writes the world's age <em>last</em>, so a founding interrupted between
  * two slices leaves a world that is simply unfounded and founds again from the beginning. A marker
  * there would refuse a world that is safe to open, which is the opposite of this class's job.
+ *
+ * <h2>Why it also records which way the founding ended (T2.6i)</h2>
+ *
+ * <p>The refusal is the same either way — a founding that did not finish did not finish — but the
+ * sentence the player reads is not. "Interrupted" describes a choice they made, and a defect in the
+ * founding path reaches them through exactly this file: every world refuses, nothing crashes, and the
+ * only trace of the real cause is a log they have no reason to open. So the ending is written down
+ * where the refusal can read it, and {@link Outcome#FAILED} says the words "not anything you did".
  */
-public record FoundingMarker(WorldAge age) {
-	public static final int DATA_VERSION = 1;
+public record FoundingMarker(WorldAge age, Outcome outcome) {
+	public static final int DATA_VERSION = 2;
+
+	/**
+	 * How the founding this marker belongs to stopped.
+	 *
+	 * <p>Two states because there are two audiences: a player who put a founding down and wants their
+	 * dials back, and a player who was handed a broken world by a bug. Nothing here decides whether to
+	 * refuse — {@link #raised} does, and it answers the same for both.
+	 */
+	public enum Outcome implements StringRepresentable {
+		/**
+		 * Nothing recorded an ending: what {@link #raise} writes, and what a marker still says if the
+		 * process that wrote it never ran another line.
+		 *
+		 * <p><b>The default is the state that covers the case nothing of ours can write from.</b> A
+		 * player killing the game mid-founding, a machine losing power, a player pressing the abort —
+		 * all three leave this, and all three are honestly described as an interruption.
+		 */
+		INTERRUPTED("interrupted"),
+
+		/**
+		 * The founding threw something that was not the abort: a bug, and the world is its casualty
+		 * rather than its cause.
+		 *
+		 * <p>Written over the raised marker at the point the throwable is caught, which is the only
+		 * moment that knows the difference.
+		 */
+		FAILED("failed");
+
+		private final String name;
+
+		Outcome(String name) {
+			this.name = name;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+	}
 
 	/**
 	 * Beside {@code level.dat} rather than under {@code data/}: {@code data/} is saved-data's
@@ -70,18 +118,31 @@ public record FoundingMarker(WorldAge age) {
 	 */
 	public static final String FILE_NAME = "dwarfcraft_founding.dat";
 
+	/**
+	 * Frozen (§S6.5). A marker written before T2.6i is one a build that could only be interrupted
+	 * wrote, so that is what it is read as — and it is the reading that describes nothing the player
+	 * did not do.
+	 */
 	private static final MapCodec<FoundingMarker> V1 = RecordCodecBuilder.mapCodec(
 			instance -> instance.group(
 					WorldAge.CODEC.fieldOf("age").forGetter(FoundingMarker::age))
+					.apply(instance, age -> new FoundingMarker(age, Outcome.INTERRUPTED)));
+
+	private static final MapCodec<FoundingMarker> V2 = RecordCodecBuilder.mapCodec(
+			instance -> instance.group(
+					WorldAge.CODEC.fieldOf("age").forGetter(FoundingMarker::age),
+					StringRepresentable.fromEnum(Outcome::values).fieldOf("outcome")
+							.forGetter(FoundingMarker::outcome))
 					.apply(instance, FoundingMarker::new));
 
 	public static final SaveFormat<FoundingMarker> FORMAT =
-			SaveFormat.writing(DATA_VERSION, V1).build();
+			SaveFormat.writing(DATA_VERSION, V2).alsoReading(1, V1).build();
 
 	public static final Codec<FoundingMarker> CODEC = FORMAT.codec();
 
 	public FoundingMarker {
 		Objects.requireNonNull(age, "age");
+		Objects.requireNonNull(outcome, "outcome");
 	}
 
 	/** Where the marker for {@code levelDirectory} lives, whether or not one is there. */
@@ -115,9 +176,7 @@ public record FoundingMarker(WorldAge age) {
 		Path file = file(levelDirectory);
 
 		try {
-			Tag encoded = CODEC.encodeStart(NbtOps.INSTANCE, new FoundingMarker(age)).getOrThrow();
-
-			NbtIo.write((CompoundTag) encoded, file);
+			write(file, new FoundingMarker(age, Outcome.INTERRUPTED));
 
 			DwarfCraft.LOGGER.info("The founding of this world is under way and {} says so; until it "
 					+ "completes, this world will refuse to be opened (§S3.2.4)", file);
@@ -126,6 +185,43 @@ public record FoundingMarker(WorldAge age) {
 					+ "interrupted from here on will leave a world that opens as if it had been "
 					+ "founded (§S3.2.4)", file, failed);
 		}
+	}
+
+	/**
+	 * Writes down that the founding of {@code age} did not stop because anyone asked it to: it threw,
+	 * and {@code failure} is what it threw.
+	 *
+	 * <p><b>The log line here is the point of the method as much as the file is</b> (T2.6i). The
+	 * refusal this leaves behind is silent by design — no crash, a world that simply will not open —
+	 * so a defect in the founding path has no other trace, and the throwable is logged at the moment
+	 * it is caught rather than left for whoever thinks to look.
+	 *
+	 * <p><b>A failure to record the failure changes nothing about safety.</b> The marker raised before
+	 * the years is still standing, so the world is still refused; what is lost is only the wording,
+	 * which falls back to the interruption the player did not cause. Written for the same reason
+	 * {@link #raise} survives its own failure: this runs on the server thread with a client spinning
+	 * on {@code isReady()}, and the original throwable is what deserves to reach the caller.
+	 */
+	public static void failed(Path levelDirectory, WorldAge age, Throwable failure) {
+		Path file = file(levelDirectory);
+
+		DwarfCraft.LOGGER.error("The founding of this world failed — this is a defect in the founding "
+				+ "and not a world the player abandoned. The world is not founded and will refuse to "
+				+ "open; {} records why (§S3.2.4)", file, failure);
+
+		try {
+			write(file, new FoundingMarker(age, Outcome.FAILED));
+		} catch (IOException | RuntimeException unwritable) {
+			DwarfCraft.LOGGER.error("The founding marker {} could not be updated, so this world will "
+					+ "refuse to open as one the player interrupted rather than as one that failed",
+					file, unwritable);
+		}
+	}
+
+	private static void write(Path file, FoundingMarker marker) throws IOException {
+		Tag encoded = CODEC.encodeStart(NbtOps.INSTANCE, marker).getOrThrow();
+
+		NbtIo.write((CompoundTag) encoded, file);
 	}
 
 	/**
