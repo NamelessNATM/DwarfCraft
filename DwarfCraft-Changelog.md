@@ -706,6 +706,75 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a seat is not a site, and §S3.5 is out of reach
+
+T3.1b. **Design only — no code changed, nothing built, no suite run.** T3.1 gave a civilization a
+seat and recorded the site government and the territory stamp as deferred. Both records were wrong
+about *why*, in the same direction: they named work nobody had done, when the thing in the way is
+that **no site is founded by a civilization at any point in this build**.
+
+**The correction is to §S3, and it costs the entry two sections.**
+
+| Read as | Actually | Where it now says so |
+|---|---|---|
+| The seat is how we do a founding site | A divergence, and it had no untranslatability argument | §S3.8's new row |
+| §S3.5 is deferred on registry work | Out of reach — a site government governs a site | §S3.5's header, and the Scope table |
+| The seat's region is the civilization's | Its settlements ignore who is seated there | §S3.3.0a |
+
+**The argument the seat needed is not the obvious one, and the obvious one is false.** The tier
+split does not exist so a region can be founded on demand: §S7.1 founds *every* civilized region
+eagerly at world creation and §S7.2 withdrew presence-driven density outright, as a fix to a problem
+that only existed while the civilized area was unbounded. `WorldFounding` runs in that order — place,
+years, `RegionFounding.foundAll` — and nothing about it is lazy. What is actually in the way is that
+a region is the unit of **realisation and eviction** (§S1, §S4.2) and its generation runs on lockless
+parallel workers that may read only what was fixed before they started (§S4.1, §S4.5). Site-scale
+content is therefore region-owned and the civ roster is seed-time data above it, so year 1 has
+nothing at site granularity to hand out. DF has neither property: bounded, single-pass, fully
+resident, never evicted.
+
+**The argument is bounded on purpose.** It says a civilization holds no site *at year 1* — not that
+it never holds one. Left unbounded it would be quotable, later and by someone else, as licence for a
+civilization that never owns a site, which is a design decision this entry has no business making in
+a divergence row.
+
+### Changed
+
+- **§S3's Scope moves `SiteGovernment` out of scope**, and the deferral table gains it as a first row
+  with a reason and a closing condition. T3.1 left T3.5 and T3.6 looking merely unstarted; a
+  deferral with a reason and one without are different records, and this file distinguishes them
+  everywhere else.
+- **§S3.3's fourth step says "a seat"**, not "a founding site". §S3.3.0a is retitled and its
+  site-government paragraph names the blocker that binds rather than the registry work that does not.
+- **§S3.5 opens by saying it is out of this entry's reach** and that nothing should be built against
+  a substitute site — a seat standing in for one, or the nearest settlement in the seat's region.
+  Same refusal, and the same reason, as the rejected substitute sanctification condition: the proxy
+  drops the part that makes the mechanic worth having.
+- **§S3.8 gains the seat**, with the argument above.
+- **§S3.10 gains what this entry does *not* unblock.** It read as though a civ to attach a site to
+  were the same as a site founded by a civ.
+
+### Notes
+
+- **The dependency is finer than "site realisation", and this file is where the conflation started.**
+  §S3.5 needs ownership at the record level; the underworld breach and holy relic minting need
+  something on the ground. Those are not the same trigger, and the second is the one "site
+  realisation" names. Whether the owning pass rides with realisation or lands before it is an open
+  choice — recorded in §S3.10 as one rather than settled here. The T3.1 entry below and the *Open*
+  table both say "site realisation" for the per-civilization site-founding pass; they are left as
+  written, because they are a record of what was believed when the work shipped.
+- **A seat region's settlements are drawn from the global race table** — `RegionSites` reads
+  `region.tables().races().randomPeople(random)` and consults nothing about who is seated — so a
+  dwarf civilization's seat ordinarily holds elf and goblin settlements and may hold no dwarf one.
+  Stated in §S3.3.0a because it is what a reader assumes is already true. It is the same gap §S3.5 is
+  blocked on, seen from the region tier, and it is what §S3.2.1b means by a ratio rather than an
+  occupancy.
+- **The code was already right; the design document lagged.** `Civilization` and `CivSeats` both say
+  in their own text that a seat is not a site link. This is the drift direction this file's opening
+  warns about, arriving from the side it does not warn about — docs behind code, rather than ahead of
+  it.
+
+---
+
 ## [Unreleased] — Civilizations: a world is founded on its civilizations
 
 T3.1. §S3.3's founding order, built, and wired into both founding paths. **Built, suite green** —

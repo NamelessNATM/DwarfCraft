@@ -12,10 +12,16 @@ Status: **design only, nothing built.**
 
 ## Scope
 
-Two entity kinds are founding-time and in scope:
+Two entity kinds are founding-time in DF. **One is in scope; the other turned out
+not to be reachable from this entry at all** (T3.1b):
 
 - **Civilization** — minted at year 1, from raws, before any history stage runs.
-- **SiteGovernment** — minted atomically with a civ-founded site.
+  In scope, and built (§3).
+- **SiteGovernment** — minted atomically with a civ-founded site. **Out of reach,
+  not unstarted.** No site is founded by a civilization at any point in this
+  build: at year 1 no site exists, and the region-tier settlements founded after
+  the world tier's years have no owner and no type. §5 stands as the design and
+  says so in its own header.
 
 Nine other kinds share the same record and are **out of scope for this entry**:
 Religion, Guild, MerchantCompany, NomadicGroup, Outcast, MigratingGroup,
@@ -27,6 +33,7 @@ should not be built.
 
 | Deferred | Why | Closes with |
 |---|---|---|
+| **§5 entire — site governments and their derivation** | **Out of reach rather than unstarted.** A site government governs a site, and the mint is atomic with founding a civ-owned one. There is no such site: year 1 has none at all, and the settlements `RegionSites` founds afterwards belong to no civilization and have no type to test §5's governed/ungoverned split against. Building the entity kind and the snapshot first would produce a mint with nothing to mint against | A pass that founds sites **owned by** civilizations — a record-level pass, and **not** the registry work §3.0a first named as the blocker |
 | The eight live-clock entity kinds | All mint per living figure per year, none at founding | A live-entities entry |
 | Underworld-breach civ minting | Needs a site on the ground and a resolved feature shell | Site realisation |
 | Cultural identity tier | DF snapshots it after worldgen ends; our worlds do not end (see *Divergences*) | An explicit decision, not this entry |
@@ -380,8 +387,9 @@ Every founding civ, in order, all before year 1's first history stage:
 2. **Values**, rolled (1.1). — built, as a derivation and no stored block (1.2)
 3. **A name**, generated from the template's translation. — built, at the
    `civilization` name type, whose class C row had had no live consumer
-4. **A founding site**, and a `SiteGovernment` on it (section 5). — **the site is
-   built as a seat; the government is deferred**
+4. **A seat** — what is left of DF's founding site at the granularity the world
+   tier has (3.0a). — built. **The `SiteGovernment` of section 5 is not deferred
+   but out of reach**, and the seat is a divergence with its own argument (§8)
 5. **Territory**, stamped (section 4). — **deferred**
 6. **A ruler**, seated (section 3.1). — built
 
@@ -389,13 +397,29 @@ Every founding civ, in order, all before year 1's first history stage:
 the loading screen and `/dwarfcraft pregen` — go through the second, so they
 cannot found different worlds.
 
-### 3.0a The founding site is a seat, and the two deferrals
+### 3.0a The founding site is a seat, and what that costs
 
 **A seat is a civilized region, not a settlement.** Settlements are region-tier
 objects and `RegionSites` founds them during `RegionFounding`, which runs *after*
 the world tier's years — so at the moment a civilization is minted, no `SiteId`
 exists to give it. What does exist is the Skeleton, and a seat is drawn from it:
 one civilization to a region, exclusive.
+
+**The seat is a divergence and it now carries an argument (§8), which it did not
+when T3.1 built it.** It was an artifact of our tier split rather than a stated
+decision, and the text above still called it a founding site. It is not one: it
+is what survives of DF's founding site once the thing DF names — a site — cannot
+exist yet. The argument is bounded, and the bound is the useful half: it says a
+civilization holds no site *at year 1*, not that it never holds one.
+
+**And the seat does not make its region the civilization's.** `RegionSites` draws
+each settlement's people from the global race table with no reference to who is
+seated there, so a dwarf civilization's seat region ordinarily holds elf and
+goblin settlements, and may hold no dwarf one. This is stated because it is the
+thing a reader will assume is already true: **nothing in this build makes a
+settlement descend from a civilization**, including the settlements standing in
+its own seat. It is the same gap §5 is blocked on, seen from the region tier, and
+it is what §2.1b means by a ratio rather than an occupancy.
 
 **Exclusivity is ours, and it is what makes a founding able to fail.** DF seats a
 civilization at a site it selects for terrain and two civilizations do not share
@@ -405,10 +429,17 @@ is the half that survives the missing table. Without it nothing about placement
 could run out, and `NO_PLACEMENT_LOCATIONS` — the one re-rollable reason, and the
 reason the whole reject loop exists — would be unraisable by construction.
 
-**Deferred: the site government (section 5).** A separate entity derived from the
-civilization needs an entity kind, a registry to mint into, and the eight-field
-snapshot with its opt-in flag mask; and it is conditional on a site type no table
-resolves. Not a line of work.
+**Out of reach, not deferred: the site government (section 5).** T3.1 named the
+blocker as registry work — an entity kind, a registry to mint into, the
+eight-field snapshot with its opt-in flag mask. That work is real and it is not
+what binds. **A site government governs a site, and this build founds none that a
+civilization owns**, at year 1 or afterwards. Every piece of §5 is a function of
+that site: the mint is atomic with founding it, the governed/ungoverned split is
+a test on its type, and §5.1's snapshot is taken at the moment it is founded.
+Building the registry first would produce a mint with nothing to mint against,
+which is the shape §3.0a already refuses for the ruler's backwards scan. So §5
+leaves this entry's scope rather than sitting in it unstarted — see the Scope
+table.
 
 **Deferred: territory (section 4).** Three append-only stores indexed into
 full-map bitmaps, stamped *per founded site* — and this build founds no sites —
@@ -509,7 +540,20 @@ would be in regions.
 
 ---
 
-## 5. Site governments
+## 5. Site governments — **out of this entry's reach (T3.1b)**
+
+**Read this section as research, not as work waiting to start.** Everything below
+is a mechanism attached to a civ-founded site, and there is no civ-founded site:
+year 1 has no site at all, and the settlements the region tier founds afterwards
+have no owner and no type (3.0a). What unblocks it is a pass that founds sites
+owned by civilizations — which is a record-level pass and does **not** require
+anything to be standing on the ground, so it is available earlier than "site
+realisation" elsewhere in this file implies. Nothing here should be built against
+a substitute site — a seat standing in for one, or the nearest settlement in the
+seat's region — for the reason holy relic minting rejected a substitute
+condition: any proxy available today drops the part that makes the mechanic worth
+having, which is that a government is seated where a civilization actually
+founded something.
 
 A site government is a **separate entity derived from the civilization**, not a
 field on the site.
@@ -656,6 +700,7 @@ Each needs an untranslatability argument or gets reworked.
 
 | Divergence | Argument |
 |---|---|
+| **A seat instead of a founding site** | DF founds a civilization and its first site in one block at year 1, on a bounded map generated once and never evicted. Ours cannot, and the reason is not that regions are founded lazily — they are not, every civilized region is founded eagerly at world creation (§S7.1, and §S7.2 withdrew presence-driven density outright). It is that a region is the **unit of realisation and eviction** (§S1, §S4.2) and its generation runs on lockless parallel workers that may read only what was fixed before they started (§S4.1, §S4.5). Site-scale content therefore has to be region-owned, and the civilization roster has to be seed-time data fixed above it — so at year 1 there is nothing at site granularity to hand out. The seat is that constraint's residue: the finest thing the world tier can name, taken exclusively so placement can still run out (3.0a). **Sound, and deliberately bounded** — it argues a civilization holds no site *at year 1*, not that it never holds one. When a pass founds civ-owned sites this row becomes a statement about scheduling, and the seat becomes what it already reads as: where the civilization began. |
 | **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound. |
 | **Cultural identity tier** | DF mints it in a finalizing phase *after all history*, from an entity immutable since mint — a terminal snapshot that exists because worldgen ends. Ours never ends, so there is no moment at which it could be taken. Genuinely untranslatable; the tier needs an explicit decision, not a port. Note that DF's "cultural drift" is representable in its schema and **never happens**. |
 | **Logging the Ignore short-fall** | Observability, not behaviour. Not a divergence at all — stated so a reader does not record one. |
@@ -693,3 +738,9 @@ Two smaller settle-bys carried from research: whether a same-year founding-and-d
   the CIV work-list stages — the five consumers already waiting.
 - Site realisation gains a civ to attach to, which in turn unblocks the
   underworld breach and holy relic minting.
+- **And what this entry does not unblock, named because it was assumed to:
+  §5.** A civ to attach a site to is not the same as a site founded by a civ, and
+  §5 needs the second. The dependency is also finer than "site realisation": the
+  underworld breach and holy relic minting need something on the ground, and §5
+  needs only ownership at the record level. Whether the owning pass rides with
+  realisation or lands before it is an open choice, not a settled one.
