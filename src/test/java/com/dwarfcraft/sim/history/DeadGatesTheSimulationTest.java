@@ -108,6 +108,14 @@ class DeadGatesTheSimulationTest {
 
 	private static final FigureId KING = FigureId.of(REGION, 0);
 	private static final FigureId HAMMERER = FigureId.of(REGION, 1);
+
+	/**
+	 * The standing civilization's king, and he is load-bearing rather than decoration: a civilization
+	 * whose record names nobody has run out of people by §S3.6.1's reading, so without him the control
+	 * below dissolves in the first year it is stepped and every absence this class asserts stops
+	 * meaning anything.
+	 */
+	private static final FigureId MOUNTAIN_KING = FigureId.of(REGION, 2);
 	private static final WarId THE_WAR = WarId.of(SEED, 0);
 
 	private static final Identifier THRONE = id("monarch");
@@ -138,6 +146,7 @@ class DeadGatesTheSimulationTest {
 					new RegionPos(0, 0), 12))
 			.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME,
 					new RegionPos(1, 0), 20).fallen(FALL))
+			.with(Reign.acceded(MOUNTAINHOME, MOUNTAIN_KING, 12))
 			.with(Reign.acceded(THE_LOWLANDS, KING, 25))
 			.with(Incumbency.seated(THE_LOWLANDS, THRONE, HAMMERER, 25))
 			.with(War.declared(THE_WAR, MOUNTAINHOME, THE_LOWLANDS, 38));

@@ -5,6 +5,9 @@ import com.dwarfcraft.registry.ModRegistries;
 import com.dwarfcraft.sim.actor.ActorRosterStorage;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.artifact.CensusPass;
+import com.dwarfcraft.sim.figure.FigureLedgerStorage;
+import com.dwarfcraft.sim.figure.Liveness;
+import com.dwarfcraft.sim.region.RegionStorage;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionFounding;
 import com.dwarfcraft.sim.skeleton.Skeleton;
@@ -143,10 +146,24 @@ public final class WorldFounding {
 	 * <p>The chronicle, not a snapshot of it: the years of a founding write world-scale state, and
 	 * each of them has to see what the ones before it wrote and leave its own on disk (§A8.1).
 	 */
+	/**
+	 * Resolving an id is a read, and a read must never load a region (§S2.3). The ledger takes region
+	 * storage only for the debit half of a mint, and nothing on this path mints.
+	 */
+	private static final RegionStorage REFUSES_TO_LOAD = (site, race) -> {
+		throw new IllegalStateException("the world scope's liveness reached region storage; asking "
+				+ "whether a figure is dead resolves an id and mints nothing (§S2.3)");
+	};
+
 	public static WorkListScope worldScope(MinecraftServer server) {
 		return PreHistory.worldScope(
 				WorldHistoryStorage.chronicle(server),
-				ActorRosterStorage.actors(server).roster());
+				ActorRosterStorage.actors(server).roster(),
+				// The world tier steps no people and so has no book, but §S3.6.1 asks whether a named
+				// king is dead — which the always-resident ledger answers by id, without loading the
+				// region he lived in (§S2.3). Region storage refuses because resolving is a read and a
+				// read that reached it would be the §S2.3 bug rather than a slow path.
+				Liveness.of(FigureLedgerStorage.ledger(server, REFUSES_TO_LOAD)));
 	}
 
 	/**

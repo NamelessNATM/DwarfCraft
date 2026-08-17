@@ -130,11 +130,15 @@ class DatedWorldStateTest {
 
 			// Writes and identity lookups are not state-in-time questions: `with` records something,
 			// and `war(id)`/`civilization(id)` fetch a record whenever it ran. Everything that
-			// answers "what was true" must say when.
+			// answers "what was true" must say when. `rosterOf` joins `lineOf` on those terms and for
+			// the same reason: membership is cumulative and keeps its dead, so "who has this
+			// civilization ever named" has no year in it — and a roster filtered to a year would drop
+			// exactly the people §S3.6.1 asks whether anybody outlived.
 			boolean identity = method.getName().equals("with")
 					|| method.getName().equals("war")
 					|| method.getName().equals("civilization")
 					|| method.getName().equals("lineOf")
+					|| method.getName().equals("rosterOf")
 					|| method.getName().equals("isEmpty")
 					|| method.getName().equals("civilizations")
 					|| method.getName().equals("reigns")

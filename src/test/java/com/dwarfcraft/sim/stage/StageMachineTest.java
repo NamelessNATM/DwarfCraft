@@ -41,15 +41,15 @@ class StageMachineTest {
 	private static final List<SiteId> SITES = List.of(SiteId.of(REGION, 0), SiteId.of(REGION, 1));
 
 	@Test
-	void theShippedMachineIsEighteenStagesInFivePhases() {
+	void theShippedMachineIsNineteenStagesInFivePhases() {
 		StageMachine machine = AnnualCycle.machine();
 
-		assertEquals(18, machine.stages().size());
+		assertEquals(19, machine.stages().size());
 
 		assertEquals(List.of("build_entity_lists", "build_actor_lists", "shuffle", "quota_top_up",
 				"per_civ", "per_site", "composition", "proposal", "finalisation", "birth_sweep",
-				"conception", "birth", "per_religion", "actor_step", "aging_and_death", "widowhood", "validate",
-				"advance_year"),
+				"conception", "birth", "per_religion", "actor_step", "aging_and_death", "widowhood",
+				"dissolution", "validate", "advance_year"),
 			machine.stages().stream().map(Stage::name).toList());
 
 		assertEquals(Set.of(StagePhase.values()),

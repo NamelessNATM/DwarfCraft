@@ -781,7 +781,7 @@ site links, entity links, id, name.
 
 ## 6. Death
 
-### 6.1 The predicate
+### 6.1 The predicate — **built (T4.1)**
 
 Once a year, over the civ list:
 
@@ -795,6 +795,56 @@ re-evaluated from its own stored aggregates at any time, with no requirement tha
 anything notified it. That property is why this transfers cleanly to
 region-on-demand, and it should be preserved rather than optimised into an
 event-driven update.
+
+The rule is `Dissolution`, a pure function; the pass is `DissolutionStage`, which
+walks the year's civ list at the close. They are separate so the rule stays
+something anybody can recompute and the pass stays the thing that runs once a year.
+
+**The roster is what the civilization's record names** — its rulers and its
+office-holders — and it takes no year, for the reason the line of succession does
+not: a king who acceded in 25 and lives in 300 keeps his civilization standing in
+300, and membership keeps its dead. It is derived from the always-resident history
+rather than swept out of the figure ledger, because *its own stored aggregates* is
+the property that has to survive, and a sweep of everybody in the world is the
+shape §A7 rules out. Today it is also complete — the one figure whose
+`primaryEntity` names a civ is the ruler it was founded with — and a test asserts
+the two sets agree, so the pass that first enrols a member without seating them
+fails on its own commit.
+
+**Alive means positively alive.** Liveness is read by id, and anybody the asking
+scope cannot resolve reads as *not dead*. That polarity is what lets one predicate
+serve both tiers: a scope holding a fraction of a world can never conclude that a
+civilization ran out of people it could not see, so the error is always towards a
+civilization standing — the only direction a one-way latch (§6.2) may err in.
+
+**Where liveness comes from at the world tier is the ledger.** The world steps no
+people and has no book; it holds every record, and resolving one is a map probe
+that never loads a region (§S2.3, §S6.2). A civ's roster is a handful of ids on an
+always-resident record and each is one more probe, which is the whole cost of the
+year's sweep.
+
+**An empty roster dissolves**, vacuously, and that closes §9's settle-by: a
+same-year founding and death is reachable *exactly* when a civilization is recorded
+with no ruler, and the seated ruler is what prevents it on the real founding path —
+not a guard, and not a special case in the predicate.
+
+**The fall is dated to the year after.** A span ends exclusively, so a civilization
+dissolved in the pass for year *Y* falls at *Y+1*: the last year it stood is *Y*,
+the year it was on the list and was stepped. The fall also closes the open reign
+and every open tenure, because a tenure outliving its civilization is exactly the
+state §6.1a's gate stops reporting and the validator refuses. **An open war is not
+closed and is left to fail** — nothing declares one yet, and a war whose belligerent
+has dissolved is an answer the war system owes rather than one this pass should
+invent.
+
+**Nothing in the shipped tree can kill a founding ruler, so no played world
+dissolves anything yet.** He is minted at the world tier (§3.3.1) and the world tier
+steps no people — the universal pass runs over a region's own drafts and he is in
+none of them. The predicate, the pass and the ledger read are all live and asserted
+against real foundings with a real death record; what is missing is one writer, in
+one named place. Until it lands, a world's civilizations stand forever because their
+rosters cannot die, which is a different fact from the predicate declining to fire
+and should not be mistaken for it.
 
 ### 6.1a Dead gates the simulation, everywhere — **audited and gated (T3.7)**
 
@@ -950,7 +1000,7 @@ One still open, and it does not change the shape above.
 | ~~**O2**~~ | ~~Does anything write entity values after mint?~~ **ANSWERED: no writer targets a Civilization, and there is no runtime writer at all.** The two kinds that overwrite values are both out of scope for this entry. | Closed. Values derive from the id and the civ record stores no value block (1.2). |
 | **O3** | At the underworld breach, which entity holds the parent link — parent's or child's? | Edge direction. The only place the parent edge is seen being written. |
 
-Two smaller settle-bys carried from research: whether a same-year founding-and-death is ever reachable (the seated ruler should prevent it), and whether the no-translation-no-utterances template arm behaves as the resolver's miss path implies.
+One smaller settle-by carried from research: whether the no-translation-no-utterances template arm behaves as the resolver's miss path implies. ~~Whether a same-year founding-and-death is ever reachable (the seated ruler should prevent it).~~ **ANSWERED at T4.1: reachable, and the seated ruler is what prevents it.** An empty roster satisfies "no roster figure is alive" vacuously, so a civilization recorded without a ruler dissolves in its founding year — which is the correct reading and not a hole to be plugged in the predicate. Every real founding seats one in the block that mints the record (§3.3), so the reachable case is a caller that wrote half a founding.
 
 ---
 

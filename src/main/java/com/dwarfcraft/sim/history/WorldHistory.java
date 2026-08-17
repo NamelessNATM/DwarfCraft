@@ -11,10 +11,12 @@ import net.minecraft.resources.Identifier;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * World-scale state, written as spans and read by year (§A8).
@@ -245,6 +247,59 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 
 		line.sort(Comparator.comparingInt(reign -> reign.span().from()));
 		return List.copyOf(line);
+	}
+
+	/**
+	 * Every figure this civilization's record names, in the order they took what they held: its
+	 * rulers, then its office-holders. The roster §S3.6.1's predicate is asked about.
+	 *
+	 * <p><b>It takes no year, for {@link #lineOf}'s reason.</b> "Is anybody on this roster still
+	 * alive" is not a question about a year — a king who acceded in year 25 and is alive in year 300
+	 * keeps his civilization standing in year 300, and a roster filtered to the year being asked
+	 * about would drop exactly the people whose survival the predicate turns on. Membership here is
+	 * cumulative and nothing removes from it, which is DF's posture: an entity's figure list keeps
+	 * its dead.
+	 *
+	 * <p><b>It is derived from this record and not from the figure ledger, and that is the property
+	 * §S3.6.1 asks for.</b> A civilization is re-evaluated from its own stored aggregates, with
+	 * nothing having notified it — so the roster has to be something the always-resident history can
+	 * answer, not a sweep of everybody in the world asking whose primary entity this is. That sweep is
+	 * the shape §A7 rules out, and a worker holding one region could not run it anyway.
+	 *
+	 * <p><b>Today it is also complete</b>, which is a coincidence of what exists rather than a design:
+	 * the one figure whose {@code primaryEntity} names a civilization is the ruler it was founded with
+	 * (T3.1), and he is the reign's ruler and the throne's holder. A pass that enrols members will
+	 * make the two sets differ, which is where this decision has to be re-taken;
+	 * {@code CivilizationsDissolveTest} asserts they agree so that the day they stop, the commit that
+	 * did it says so.
+	 */
+	public List<FigureId> rosterOf(CivId civ) {
+		Objects.requireNonNull(civ, "civ");
+		Set<FigureId> roster = new LinkedHashSet<>();
+
+		for (Reign reign : lineOf(civ)) {
+			roster.add(reign.ruler());
+		}
+
+		List<Incumbency> tenures = new ArrayList<>();
+
+		for (Incumbency incumbency : incumbencies) {
+			if (incumbency.civ().equals(civ)) {
+				tenures.add(incumbency);
+			}
+		}
+
+		// Sorted rather than left in write order: two histories holding the same tenures must produce
+		// the same roster, and the list is merged into by key rather than appended to (§A8.3).
+		tenures.sort(Comparator.comparingInt((Incumbency tenure) -> tenure.span().from())
+				.thenComparing(tenure -> tenure.position().toString())
+				.thenComparing(tenure -> tenure.holder().uuid()));
+
+		for (Incumbency tenure : tenures) {
+			roster.add(tenure.holder());
+		}
+
+		return List.copyOf(roster);
 	}
 
 	// ---- Writes. Each returns a new history; nothing is edited in place. ----

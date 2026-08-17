@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.sim.actor.ActorRoster;
+import com.dwarfcraft.sim.figure.Liveness;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.stage.StageMachine;
 import com.dwarfcraft.sim.time.WorldAge;
@@ -125,10 +126,28 @@ public final class PreHistory {
 	 * hundred years is exactly long enough for the difference to matter: a captured value would show
 	 * every one of those years the world as it stood at founding, and would drop each year's writes
 	 * on the way to the next.
+	 *
+	 * <p><b>It knows of no deaths</b>, which is the honest answer for a tier holding no records to
+	 * resolve them against — and the reason dissolution reports nothing over it (§S3.6.1). A founding
+	 * hands the ledger-backed overload below; this one is for a caller that has no ledger.
 	 */
 	public static WorkListScope worldScope(Chronicle history, ActorRoster actors) {
+		return worldScope(history, actors, Liveness.unknown());
+	}
+
+	/**
+	 * The same scope, able to say who has died: the world tier steps no people but the figure ledger
+	 * holds every record, and resolving one never loads a region (§S2.3, §S6.2).
+	 *
+	 * <p>That is the whole of what §S3.6.1's first conjunct needs here. A civilization's roster is a
+	 * handful of ids on an always-resident record, and whether each is dead is a map probe against
+	 * another — so a civilization is re-evaluated from what the world already holds, with nothing
+	 * having notified it, which is the property the predicate exists to keep.
+	 */
+	public static WorkListScope worldScope(Chronicle history, ActorRoster actors, Liveness liveness) {
 		Objects.requireNonNull(history, "history");
 		Objects.requireNonNull(actors, "actors");
+		Objects.requireNonNull(liveness, "liveness");
 
 		return new WorkListScope() {
 			@Override
@@ -144,6 +163,11 @@ public final class PreHistory {
 			@Override
 			public Chronicle history() {
 				return history;
+			}
+
+			@Override
+			public Liveness liveness() {
+				return liveness;
 			}
 
 			@Override

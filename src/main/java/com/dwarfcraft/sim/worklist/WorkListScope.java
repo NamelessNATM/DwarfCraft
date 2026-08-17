@@ -6,10 +6,12 @@ import com.dwarfcraft.sim.birth.Midwife;
 import com.dwarfcraft.sim.birth.Pregnancies;
 import com.dwarfcraft.sim.ethics.Cultures;
 import com.dwarfcraft.sim.figure.FigureBook;
+import com.dwarfcraft.sim.figure.Liveness;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.history.Chronicle;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.marriage.Betrothals;
+import com.dwarfcraft.sim.population.CivPopulations;
 import com.dwarfcraft.sim.population.Settlements;
 import com.dwarfcraft.sim.quota.ActorMint;
 import com.dwarfcraft.sim.race.Races;
@@ -63,6 +65,19 @@ public interface WorkListScope {
 		return Settlements.none();
 	}
 
+	/**
+	 * How many people live in the pools each civilization owns (§S3.6.1): the second term of the
+	 * dissolution predicate.
+	 *
+	 * <p>A scope with none answers zero for every civilization, which is what every tier answers
+	 * today — no pass founds a civ-owned site, so no civilization owns a pool to count (§S3.5). The
+	 * term is asked through a seam rather than folded away, so that the pass reads as §S3.6.1 reads
+	 * and the day a settlement has an owner the change is an implementation and not a new conjunct.
+	 */
+	default CivPopulations populations() {
+		return CivPopulations.none();
+	}
+
 	/** Who is an actor of what kind, as of now, for the figures above (§A3). */
 	default ActorRoster actors() {
 		return ActorRoster.EMPTY;
@@ -74,6 +89,18 @@ public interface WorkListScope {
 	 */
 	default FigureBook book() {
 		return FigureBook.empty();
+	}
+
+	/**
+	 * Who this scope can say has died (§S3.6.1), by id.
+	 *
+	 * <p>Defaults to the book's own answer, so a tier that steps people needs no wiring and a tier
+	 * that steps none says it knows of no deaths. The world tier overrides it with the figure ledger:
+	 * it holds no people to iterate but it holds every record, and the question the dissolution
+	 * predicate asks is about a king it never steps.
+	 */
+	default Liveness liveness() {
+		return figure -> book().isDead(figure);
 	}
 
 	/**

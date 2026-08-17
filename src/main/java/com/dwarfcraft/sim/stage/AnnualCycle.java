@@ -107,6 +107,12 @@ public final class AnnualCycle {
 						ConceptionStage.consumes().toArray(WorkListKey<?>[]::new)))
 				.consume(WorkListConsumer.of(BirthStage.NAME,
 						BirthStage.consumes().toArray(WorkListKey<?>[]::new)))
+
+				// And the close's second reader of the civ list, which the validator already builds.
+				// A consumer of a list that exists adds nothing to the build order, so dissolution
+				// arrives without moving any list's place in the shuffle either (§S7.7).
+				.consume(WorkListConsumer.of(DissolutionStage.NAME,
+						DissolutionStage.consumes().toArray(WorkListKey<?>[]::new)))
 				.build();
 	}
 
@@ -181,6 +187,14 @@ public final class AnnualCycle {
 				new WidowhoodStage(),
 
 				// Close (§A4 10–11)
+
+				// First in the close, and after the deaths it reads: a civilization whose last member
+				// died this year is over this year (§S3.6.1). Before the validator, so the year is
+				// checked against the record the dissolution wrote rather than the one it replaced.
+				// It draws no numbers, so its arrival moves nothing above it in either the build order
+				// or the streams.
+				new DissolutionStage(),
+
 				new ValidateStage(),
 				new AdvanceYearStage());
 	}

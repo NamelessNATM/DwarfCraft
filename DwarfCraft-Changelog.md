@@ -706,6 +706,119 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a civilization is not beaten, it runs out of people
+
+T4.1. §S3.6.1's dissolution predicate, and the first civilization this simulation dissolved on its
+own. **Built, suite green** — 1,789 tests, the eight standing `fail(...)` markers unchanged and none
+of them new here.
+
+**The rule is two conjuncts and it is a pure function.** `Dissolution.dissolves` reads a
+civilization's own stored aggregates — the roster its record names, the pools it owns — and nothing
+else. No defeat term, no timer, no roll, and **nothing notifies it**: no death handler decrements a
+counter, no site subscribes a civ to its population, and there is no cached verdict anywhere. That is
+the property §S3.6.1 asks to be preserved rather than optimised into an event-driven update, and it
+is the reason a region founded at year 40 and evicted for three centuries can still be right about
+who fell while it was gone. The test for it asks the same question of a history round-tripped through
+its codec, which is the strongest available statement that there is no hidden state — a codec carries
+records, not notifications.
+
+**Split from the pass on purpose.** `DissolutionStage` walks the year's civ list at the close and
+decides who is asked; it holds none of the rule. Keeping the two apart is what lets the predicate be
+recomputed at any time by anybody, which is the whole of what transfers to region-on-demand.
+
+**T3.7's debt is discharged.** §S3.6.1a built the gate before the thing it guarded and said the first
+real dissolved civilization was owed here. It is now a real founding through `CivFounding.place`, a
+real death record in a real `FigureLedger`, the shipped nineteen-stage machine run year by year, and
+a fall nobody wrote: the civ stands in every year up to the one the pass could first see its king was
+dead, and falls in the year after.
+
+**One prerequisite is not discharged, and it is named rather than worked around: nothing in the
+shipped tree can kill a founding ruler.** He is minted at the world tier (§S3.3.1) and the world tier
+steps no people — the universal pass runs over a region's own drafts and he is in none of them. So
+every test here supplies the death record, and **a played world's civilizations still stand forever**
+— because their rosters cannot die, not because the predicate declines to fire. That is one missing
+writer in one named place, and it is the whole distance between this entry and a world that buries
+its own. It is stated here rather than left to be discovered as "dissolution does not work".
+
+Not verified on a dev server. A server can walk the whole path and would find nothing to dissolve,
+for the reason in the paragraph above.
+
+### Added
+
+- **`Dissolution`** — the predicate, as two conjuncts each readable on its own. Asserted over every
+  combination of the two, including the populated arms that nothing in this build can reach, so the
+  second conjunct arrives carrying its own evidence rather than being switched on later by whoever
+  wires the pools up.
+- **`DissolutionStage`**, first in the close: after the universal pass has recorded the year's deaths
+  and before the validator, so the record checked is the one it wrote. It draws no numbers and
+  consumes a list the validator already builds, so no list moves in the build order and no stream
+  moves (§S7.7).
+- **`WorldHistory.rosterOf`** — every figure a civilization's record names, rulers then office-holders.
+  **It takes no year**, which is `lineOf`'s exemption and for the same reason: membership is
+  cumulative and keeps its dead, so a roster filtered to the year asked about would drop exactly the
+  people the predicate wants to know whether anybody outlived. Derived from the always-resident
+  history rather than swept out of the ledger, because *its own stored aggregates* is the property
+  that has to survive and a sweep of every figure in the world is the shape §A7 rules out.
+- **`Liveness`** — the by-id probe the first conjunct is asked through, because the two tiers hold
+  their dead in different places: a region has drafts and a book, the world has the always-resident
+  ledger and no book at all. A scope's default answer is its own book's, so nothing that already
+  works needed wiring. **Unknown is alive**, exactly as `FigureBook.isDead` has it, and that polarity
+  is load-bearing: a scope holding half a world can never bury a civilization on the strength of not
+  having heard of its people.
+- **`CivPopulations`** — the second term's seam. Every scope answers zero, and that is a fact about
+  the world rather than a stub: pools are keyed by site and nothing maps a site to a civilization
+  (§S3.5). A sum rather than a per-pool test, and the two provably cannot disagree because a pool
+  cannot hold a negative headcount.
+- **`CivilizationsDissolveTest`** — twelve cases, including the ledger read (a death year *and* a
+  tombstone both count as dead, read through `FigureView` so a stripped record is not reported alive)
+  and the one-way latch, which is checked by running thirty-five years past a fall: a second
+  dissolution would throw on `Span.ending`, so the cheap assertion is also the loud one.
+
+### Changed
+
+- **The world scope can say who has died.** `PreHistory.worldScope` gained a ledger-backed overload
+  and `WorldFounding` passes it, through a region storage that refuses to be touched — resolving an
+  id is a read and a read that reached region storage would be the §S2.3 bug rather than a slow path.
+  Without it the pass would have evaluated the predicate against an empty book and reported nothing,
+  correctly, for a second reason nobody could see.
+- **`FoundingRerollTest` now seats a ruler.** Its founding stubs the mint down to "is there a site
+  here", so its civilizations named nobody — an empty roster, which this entry reads as a
+  civilization that has run out of people, in year 1. The fixture was recording half a founding; the
+  half it dropped is the one §S3.6.1 says prevents a same-year founding and death.
+- **`DeadGatesTheSimulationTest`'s standing civilization gained a king**, for the same reason and with
+  more at stake: without one it dissolves in the first year it is stepped, and every absence that
+  class asserts stops meaning anything while still passing.
+- **`StageMachineTest`** counts nineteen stages, and the census names the new one in place.
+
+### Notes
+
+- **An empty roster dissolves, and that closes a settle-by.** §S3.9 asked whether a same-year founding
+  and death is reachable and guessed the seated ruler prevents it. Both halves are now answered:
+  reachable exactly when a civilization is recorded with no ruler, and prevented on the real path by
+  the ruler the founding seats in the same block. No guard was added — a special case in the predicate
+  would have made a caller writing half a founding look correct.
+- **The fall closes the reign and every open tenure, and does not close wars.** A tenure outliving its
+  civilization is precisely the state T3.7's gate stops reporting and the validator refuses, so
+  closing it is a consequence of the fall rather than a second mechanic. A war is not: nothing
+  declares one yet, and what happens to a war whose belligerent has dissolved — victory, collapse, or
+  a war that simply stops — is an answer the war system owes. The validator will demand it on the
+  commit that first declares a war, which is the right place to be asked.
+- **DF's idempotency check is the one flag test that is not free here.** The civ list holds who stood
+  *in the year being run*, so a pass replaying year 21 of a world that already records a fall in 120
+  is handed that civilization, correctly. It is skipped in the pass and not in the predicate: "nobody
+  is alive and nothing is owned" stays true of a fallen civilization, and what changes is that there
+  is nothing left to record.
+- **A region dissolves nothing, structurally rather than by a test.** A region's scope declares no
+  chronicle, so its civ list is empty and the stage iterates nothing — a worker holds no world and
+  cannot end one. Had the list somehow been non-empty, `Chronicle.none()` refuses the write rather
+  than dropping it.
+- **`TombstoneLedgerScaleTest` flaked a second time** under full-suite load and passes alone, on a
+  run that touches no ledger code. Twice is the signal: it is a wall-clock ratio assertion measuring
+  the machine, and it should be converted to something load-independent before it fails on a day when
+  something really did regress.
+
+---
+
 ## [Unreleased] — Civilizations: fourteen sites, and the tombstone already handles four of them
 
 T3.7. §S3.6.1a's liveness gate, audited and closed. **Built, suite green** — 1,777 tests, the eight
@@ -6119,6 +6232,14 @@ and `int quality` against a record that carries `Judgement`.
 
 ## Working practices
 
+- **A rule is only as live as its evidence, and both have to be checked.** T4.1's
+  dissolution predicate was correct on the day it was written and would have reported
+  nothing forever, for two reasons stacked behind it: the world scope declared no way
+  to say who had died, and nothing in the tree can kill the one figure it asks about.
+  One was wiring and was fixed; one is a missing writer and is named. A pass that
+  fires on no input looks identical to a pass that has nothing to do — so when a
+  mechanism lands, walk from the rule to the source of every input it reads and say
+  which of them a played world can actually produce.
 - **Concise tasks beat long briefs.** Goal, depends-on, done-when, plus a note only
   where the obvious implementation is subtly wrong. Long-form briefs cost several
   times the words and produced worse results.

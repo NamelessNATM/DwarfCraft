@@ -9,6 +9,8 @@ import com.dwarfcraft.sim.history.FoundingAttempts.Founded;
 import com.dwarfcraft.sim.history.FoundingAttempts.Placed;
 import com.dwarfcraft.sim.history.PlacementPool.Placement;
 import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.Races;
@@ -179,6 +181,14 @@ class FoundingRerollTest {
 	private static World years(long seed, List<Civilization> placed, Chronicle chronicle) {
 		for (Civilization civilization : placed) {
 			chronicle.record(civilization);
+
+			// And its ruler, which is the half of the mint that is not stubbed here — because it is
+			// the seated ruler that keeps a civilization from dissolving in the year it was founded
+			// (§S3.6.1). A world recorded without one has an empty roster, which the predicate reads
+			// as a civilization that has run out of people, correctly and in year 1.
+			chronicle.record(Reign.acceded(civilization.id(),
+					FigureId.of(RegionId.of(seed, civilization.seat().x(), civilization.seat().z()), 0),
+					civilization.span().from()));
 		}
 
 		try (RandomScope worldStream = RandomScope.root(seed, "global")) {
