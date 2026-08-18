@@ -46,11 +46,12 @@ entry uses. The number is what makes a body of work closed; without it, finished
 work keeps accumulating in the same open section and the entry stops being
 readable at exactly the point it becomes the record.
 
-`mod_version` in `gradle.properties` is the counterpart and is currently 0.1.0
-against this file's 0.9.0. Either it tracks this number or the numbers here are
-labels pretending to be releases. **Eight versions of drift is past the point where
-catching up is a decision** — set it to 0.9.0 with this cut, or delete the claim
-that these numbers are releases.
+`mod_version` in `gradle.properties` is the counterpart. ~~It is currently 0.1.0
+against this file's 0.9.0 — eight versions of drift, past the point where catching
+up is a decision.~~ **Caught up, and it stays caught up:** it was set to 0.9.0 with
+that cut and moves to 0.10.0 with this one, in the same commit as the entry. A
+number here that the build does not carry is a label pretending to be a release,
+and the cheapest moment to keep them together is the cut itself.
 
 ---
 
@@ -129,14 +130,16 @@ tint renders muddy.
 **Villages become settlements inside civilizations.** Hamlets, towns, fortresses,
 kingdoms — a village that belongs to something, has a history, and is named by
 it. Most of this layer exists already: sites founded before the years run, reigns
-and wars as dated spans. ~~Civilizations~~ — **struck 2026-08: no civilization is
+and wars as dated spans. ~~Civilizations~~ ~~— **struck 2026-08: no civilization is
 ever created outside a test.** The type, the work-list producer and the stages
 that walk it all exist, and in every real world they iterate an empty list. Five
 consumers are already waiting on it, and three files document the gap in place
-rather than stubbing around it. What is missing is its connection to
+rather than stubbing around it.~~ **Unstruck at 0.10.0: every world founds them, and
+the work-list stages walk a roster.** What is still missing is the layer's connection to
 the ground, and that is **site realisation**, already the largest item in *Not
 working* and the same blocker that keeps books unfindable. It is one piece of
-work that unblocks two systems.
+work that unblocks two systems — and it is now the only thing standing between a
+civilization and a settlement that belongs to it.
 
 **And it now carries the ceiling on births.** A settlement founded by one couple
 cannot have a third generation — 84% of settlements are one couple, their
@@ -154,6 +157,390 @@ The open design problem there: vanilla ships villages, outposts and strongholds,
 while Entry 34 finds eight site types decided by which code path built the site.
 Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
+
+---
+
+## [0.10.0] — Civilizations: a world is founded on its civilizations, and buries every one of them
+
+T1.1 through T5.2, the whole civilization layer: the data a civilization dereferences, the record,
+the count, the placement pool, the re-roll and its abort, the mint, the seat, the territory stamp,
+the frontier, the throne, the dead gate, dissolution, and the two censuses that decided the
+constants. **Built, suite red on purpose** — 1,813 tests, eight failures, all of them the standing
+`fail(...)` markers listed below and none of them raised by this work.
+
+**What the number means here: no civilization existed outside a test when this body of work
+started, and every real world's roster was empty.** It ends with a world that seats its whole dial
+at year 1, gives each civilization a template, a name in its people's tongue, a seat, a claim and a
+king, and then buries all of them of old age before the pre-history is half spent. The layer's five
+waiting consumers are not all served by that, and which ones are is in *Notes* rather than implied.
+
+**The suite's eight deliberate failures, all inherited and each naming what closes it:**
+
+| Marker | Closes with |
+| --- | --- |
+| `NothingHeldIsForgottenTest.heirloomClaimsAreHeldOnTheRacesRework` | The races rework (AR14) |
+| `NothingHeldIsForgottenTest.holyRelicMintingIsHeldOnSiteRealisation` | Site realisation |
+| `NothingHeldIsForgottenTest.combatAndIntrigueHaveNoGeneratingEvent` | A founding trigger for combat and intrigue |
+| `NothingHeldIsForgottenTest.namingByDeedIsHeldOnLiveFiguresAndPlayerBinding` | Live figures and the player figure |
+| `FormCandidatesTest.theFacetPairingIsCensused` | A censused facet→form pairing (C1b) |
+| `FormCandidatesTest.everyShippedFormIsAdmittedBySomeAuthor` | The same census |
+| `ValueAgendaTest.theKnowledgeToValueDerivationIsCensused` | A censused knowledge→value pairing (C4c) |
+| `PerSiteCopyingTest.collectionSizesDiverge` | Cross-site copying (D8) |
+
+### Scope
+
+In: §S3.1's template block and the record that dereferences it; §S3.1.1's one roll per value slot;
+§E4's chain re-cut to three tiers over a primary-entity slot; §S3.2's count, pool and quota;
+§S3.2.4's reject, re-roll and abort; §S3.3's founding order, its six steps and the two it defers;
+§S3.4's territory stamp and derived frontier; §S3.6's dead gate, dissolution predicate and
+tombstone posture; the two censuses (`CivilizationCountCensusTest`, `TerritoryRadiusCensusTest`) and
+every constant they decide.
+
+Out, and named rather than forgotten — each is a row in §S3's deferral table with a closing
+condition, not an oversight:
+
+- **§S3.5 site governments and §S3.6's derivation copy** — out of reach rather than unstarted. A
+  site government governs a site, and no civilization owns one at any point in this build. Both
+  tasks' specifications are written down in the *Open* table so the later pass does not re-derive
+  them.
+- **Succession** — same blocker. DF fills a vacancy from the appointing entity's roster, then the
+  civilization's, then by converting a population count into a person; all three tiers are empty
+  here for the one reason above.
+- **Underworld-breach civ minting** — needs a site on the ground and a resolved feature shell. The
+  `evil` flag it will read ships as data with no consumer, deliberately.
+- **The eight live-clock entity kinds and the bound they all need** — one mechanism for all of them,
+  not eight gates, and not this entry's.
+- **Cultural identity, and the `EthicShift` divergence** — both decided elsewhere, both still open,
+  and neither absorbed here. See *Notes*.
+- **Influence index, contest, border pressure** — DF has no contest step at all, and our claims
+  cannot grow while one civilization stamps once.
+
+### Added
+
+- **`CivTemplate`, an optional block on a race file** — default site type, `EthicBlock` (stance per
+  trigger, raw-authored, dereferenced at use), `ValueDeclaration`s (a base, and a range whose
+  absence *is* the racial-constant arm rather than a special case), a position roster, and the
+  `evil` flag. Optional because the race table holds beasts as well as peoples; a wild race that
+  declares one is refused.
+- **`CivTemplates` and `CivTemplateLoader`** — templates are their own registry under
+  `dwarfcraft/civ_template/`, naming their races. Shipped: `mountain`, `forest`, `evil`, DF's own
+  entity ids, with 22 ethics and all 33 value types each.
+- **`Civilization`** — id, template by reference, race, name, seat, span, and nothing else. Values
+  are not on it: `CivValues` derives them from the civ id at every read (§S3.1.2), which is DF's
+  single mint RNG call written as a derivation.
+- **`EntityId`, `Figure.primaryEntity`, `ValueChains`, `EntityValues` / `CivEntityValues`** — §E4's
+  chain, three tiers, resolved through the slot at every query and cached nowhere. `SimIdCodecs.ENTITY`
+  is kind-dispatched so a religion's id can never decode as a civilization's. Figure ledger
+  `dataVersion` 6, v5 frozen as a reader.
+- **`CivilizationCount` and the `dwarfcraft:civilizations` game rule** — a fourth component on
+  `WorldSizing`, a menu slider, a `-1` sentinel for untouched, and a size-derived default measured
+  against our own ladder.
+- **`Grounding`** — every term in all three sizing readouts declares what it rests on, printed
+  beside it, with a per-readout legend. A line reaches a readout only through a helper that demands
+  one, and a suite check fails on any line that could be quoted as a measurement.
+- **`PlacementPool` and `CivPlacement`** — §S3.2.3's refillable pool of `(template, people)` pairs
+  and the loop that spends it, with §S3.2.2's dormant per-template quota.
+- **`RejectReason`, `RejectPolicy`, `FoundingAttempts`** — §S3.2.4's three failure reasons, the
+  Reject/Ignore toggles, and the derived re-roll: attempt *N* is the same seed under a different
+  derivation, never a different world.
+- **`FoundingWatch`, `FoundingAbort`, `FoundingAborted`, `FoundingInProgress`, `FoundingReadout`,
+  `AbandonedCreation`, `AbandoningWorld`, `AbandonedSave`** — the bound on an unbounded re-roll is
+  DF's, and it is the player: a button on the loading screen, three facts on it, the level directory
+  deleted on the way out, and the storages marked clean so vanilla's shutdown save has nothing of
+  ours left to write.
+- **`FoundingMarker` carries an `Outcome`** — `INTERRUPTED` or `FAILED`, so a crash in the founding
+  path does not reach the player as a world they appear to have abandoned.
+- **`CivFounder`, `CivSeats`, `CivFounding`** — §S3.3's mint and the wiring. Placement, verdict,
+  re-roll and commit are one call taking the caller's years as a parameter, so the loading-screen
+  path and `/dwarfcraft pregen` cannot found different worlds, and the commit sits inside the
+  accepted attempt where it cannot be skipped.
+- **`CivFounded`, a fourth door into `FigureLedger.mint`**, and **`FigureId.ofWorld`** — a founding
+  ruler is minted before any region exists, so no region headcount pays for them and no
+  region-derived id could name them.
+- **`Incumbency` and `CivTemplate.lawMakingOffice()`** — §S3.2's assignment store, and DF's
+  backwards scan over the roster. A founding writes exactly one incumbency per civilization, at link
+  strength 100.
+- **`Territory`, `TerritoryStamp`, `TerritoryData` / `TerritoryStorage`, `Frontier`** — the
+  ownership index in region coordinates, append-only with no erase; the stamp, clipped to the
+  civilized extent; and the frontier as a **derived query with no store**, because DF's store and
+  its yearly sweep exist to service claims that grow, and ours cannot.
+- **`FigureLedger.record(Death)`, `LedgerBook`, `Liveness`, `CivPopulations`** — the ledger's fifth
+  door and the first that revises rather than creates; the world tier's figure book; and the two
+  seams the dissolution predicate reads. The death door hands nothing back, which is what keeps the
+  mint the ledger's only producer.
+- **`Dissolution` and `DissolutionStage`** — §S3.6.1's predicate as a pure function of a
+  civilization's own stored aggregates, and the stage that decides who is asked. Nothing notifies
+  it, nothing caches its verdict, and the split is what lets a region catching up at year 40 be
+  right about who fell while it was gone.
+- **`Race.maturityAge`** — biological maturity, declared data with a named trigger and a
+  `SourceScan` asserting nothing reads it, so the day something does, the guard fires on that commit.
+- **`/dwarfcraft region` names every claimant and marks whose frontier this region is on;
+  `/dwarfcraft figure` prints the office** — a claim and a throne are state a player is affected by,
+  so both are inspectable in game (§S3 legibility).
+- **`ScreenGeometryTest`, `FixedWidthFont`, `ShippedLanguage`** — the screen check that was missing,
+  over the widget tree at every scale down to the 320x240 floor, against English as it really ships.
+- **`FoundedWorldSurvivesASaveTest`** (T5.2) — a world founded by the shipped mint, round-tripped
+  through the shipped reader. See *Notes*: it exists because the claim it checks used to be a
+  comment.
+
+### Changed
+
+- **A template names its races, not the other way round.** `Race.civilization` is gone; the relation
+  is flattened into a pool of `(template, people)` pairs, and the eligibility filter is DF's in DF's
+  order.
+- **`ValueTier.CIV` is `ValueTier.ENTITY`** and the chain is personal → culture → entity. A
+  civilization is one occupant of that tier rather than a rung of its own.
+- **The three shipped rosters declare their throne last** — `monarch`, `druid`, `demon`. Registry
+  order decides who rules, so the order in those files is load-bearing data and a test pins the
+  three thrones by name.
+- **Every people declares two ages, and the shipped ones moved** — dwarf 36/50, elf 68/94, goblin
+  4/6, against 12, 20 and 14. Elf lifespan 300–320. **The goblins became mortal at 20–23**: an
+  immortal people is a civilization nothing in this build can ever dissolve, so the last thing
+  standing in every world would always have been goblin.
+- **The founding-age draw is DF's rule** — `social adulthood + uniform(0, (shortest lifespan -
+  social adulthood) / 3)`. The ceiling is strictly below the bottom of the death band, which makes a
+  ruler minted already past his own deadline unrepresentable rather than unlikely.
+- **The re-roll seam moved to before the years.** `FoundingAttempts` is two stages with the verdict
+  between them: `Placing` writes nothing, so a discard costs a placement rather than a founding, and
+  the attempt index reaches one derivation instead of every derivation.
+- **The civilization count is a dial read back rather than a projection**, marked `AS_SET` in all
+  three readouts.
+- **The sizing screen's content column scrolls** and is 300 wide against a 310 that lost a
+  scrollbar's width.
+- **`WorldHistory`'s five dated by-id queries gate on the civilization's span**, and `ValidateStage`
+  now checks an office against it as well as a reign — a tenure outliving its civilization is
+  exactly the state the gate silently stops reporting.
+- **`PreHistory.worldScope` takes a chronicle, a roster, a book and the races**, so the world tier
+  can say who has died, and liveness comes off the same book the aging pass writes.
+- **`SavedDataStorage.get`, not `computeIfAbsent`**, on the abandoned path — creating a store in
+  order to mark it clean is the file the abandonment exists to prevent.
+- **The census runs the founding rather than the room for one.** It goes through
+  `FoundingAttempts.found` under the shipped policy, unions each attempt's claims, walks each
+  claim's frontier, and runs the world tier's three hundred years.
+
+### Fixed
+
+- **A world can be too small for its dial, and every attempt fails identically.** Found by wiring
+  the re-roll to a real placement. `NO_PLACEMENT_LOCATIONS` is re-rollable because terrain is the
+  seed's, but the civilized extent is a function of the seed *and* the sizing, so a dial of 300 on a
+  small/sparse world would have re-rolled until the player killed the game. It is refused once,
+  before the first attempt, naming the two dials that can change.
+- **Attempt 1 drew attempt 0's numbers.** The re-roll derived a new stream and then placed under the
+  old one; by the time a verdict existed the attempt had already written.
+- **Four dials, World size among them, sat off the top of the sizing screen at every window size
+  tested** — and the two defects reported by eye (a cut-off title, clipped Done/Cancel) were both
+  wrong, because both are anchored.
+- **The civilization default could be nudged off by one pixel**, and the entry button landed on
+  Create New World; the button now sits in vanilla's own grid rather than on top of it.
+- **`TombstoneLedgerScaleTest` asserts a probe count instead of a wall clock.** It had failed on
+  roughly half of full-suite runs for four versions while passing run alone, so it was measuring the
+  machine: 70 ns at 1k against 454 ns at 1M is the memory hierarchy, and a mathematically perfect
+  O(1) probe would show it too. What the table promises is a bound on the slots a lookup visits,
+  which is a function of the fill factor and not of the size, and the count comes from the probe
+  itself rather than from a re-implementation of it.
+- **An abandoned founding no longer writes tens of megabytes into the world it is about to delete**,
+  and the minute the client spent frozen behind that write now has a screen with a clock on it.
+
+### Removed
+
+- **`SizingConstants.REGIONS_PER_CIVILIZATION = 40`** and the `max(1, round(civilized / 40))` count
+  the menu derived from it. Deleted rather than retuned: DF has no civs-per-region ratio anywhere,
+  its count comes off `TOTAL_CIV_NUMBER`, and a density means twice the world is always twice the
+  civilizations with no dial over it.
+- **`Grounding.UNBUILT`** and its two translation keys — it existed for exactly one term, and that
+  term now has a system behind it.
+- **`ValueTier.BELIEF`** and the belief profile every chain carried. The reservation argument was
+  sound about a chain where religion needed a rung of its own, and religion does not: it is an
+  entity, and it goes in the slot below.
+- **`Race.civilization`** and the wild-race check that lived in `Race`'s constructor.
+- **The flat `min_age` / `max_age` pair**, replaced by one optional `lifespan` block whose absence is
+  how a pack says age kills nobody — and the goblins' 250–300 stand-in with it.
+
+### Notes
+
+- **The pending-writer checklist, which is what T5.2 is for.** Three structures shipped ahead of
+  their producers in this body of work, and none of them reaches the cut empty:
+
+  | Structure | Shipped in | Writer | State |
+  | --- | --- | --- | --- |
+  | `Figure.primaryEntity` | T1.5 | T3.1 | **Written.** `CivFounder.ruler` seats a founding ruler in the civilization they founded; `CivFoundingTest.theRulerIsBoundToTheCivilizationTheyFounded` asserts it over the whole dial |
+  | `ValueChains` assembler | T1.5 | T2, the mint | **Produced.** The entity tier resolves through `CivEntityValues` into a civilization the mint made, and `Civilization.values` derives its block from the id. What still has no production *caller* is the chain itself — that is the literature layer's unreachability, an older row, not this one |
+  | Race `evil` flag | T1.1 | Nobody, deliberately | **Consumer-less on purpose**, held for the underworld breach, and `CivTemplateLoader` says so at the field |
+
+- **The founding runs the attempt loop, and that was the condition on closing this.** `WorldFounding`
+  ran a single attempt for as long as `CivPlacement` had no founder, because wiring the loop would
+  have seated nothing, stalled, raised the re-rollable reason and re-rolled every world ever created
+  on the default toggle. `CivFounding.found` now wraps both founding paths — the loading screen and
+  `/dwarfcraft pregen` — in `FoundingAttempts.found`, so the re-roll is built, tested and reachable
+  rather than built, tested and unreachable.
+- **The ledger version was checked against `Civilization.template` rather than trusted.** T2.4b added
+  the template id as a required field and correctly did not move `WorldHistoryData.DATA_VERSION`,
+  because nothing minted a civilization and every history on disk held an empty list. T2.5 and T3.1
+  expired that condition, and the reasoning was living in a comment at `Civilization.founded` — a
+  comment asserting a fact about another file's state, which is the shape that goes stale silently.
+  `FoundedWorldSurvivesASaveTest` now asserts both halves: a world founded by the shipped mint
+  round-trips through the shipped reader with its templates, seats, names, reigns and offices intact,
+  and a save from before the mint — no civilization list at all — still opens. **The version does not
+  move, and now something fails if that stops being true.**
+- **`[not built yet]` has no members left, which is how that marker closes itself.** T2.3 made every
+  readout term declare what it rests on and exactly one carried the unbuilt marker: the civilization
+  count, a request nothing consumed. T3.1 built the system, the census measured every shape on the
+  menu seating its whole dial, and the marker was deleted rather than re-explained. Nothing in the
+  three readouts is promised-and-undelivered at this cut.
+- **What the design document got wrong**, recorded in the superseded posture this file uses
+  elsewhere, because each was believed while work was built on it:
+  - ~~Territory is a decoupled claim layer of three concentric tiers, with per-tile ownership tracked
+    independently of site locations.~~ **The bitmap is computed purely from where sites are**, the
+    three stores are not three radii of one thing, claiming is per-site stamping at a hardcoded
+    radius across all 17 call sites, and no contest or border-pressure step exists anywhere.
+  - ~~A race declares its civilization.~~ **A template names its races.** The old shape was not wrong
+    about the data, it was wrong about the relation, and the relation is what the pool spends.
+  - ~~The civilization count derives from a civs-per-region ratio.~~ **It is a dial with a
+    size-derived default** (§S3.2.1), and the ratio is deleted rather than retuned.
+  - ~~§E4's chain has four tiers, with one reserved for belief.~~ **Three.** Religion is an entity
+    and belongs in the slot below, which is DF's shape; the fourth tier was our divergence and had no
+    untranslatability argument behind it.
+  - ~~§S3.3's fourth step gives a civilization a founding site.~~ **A seat** — a civilized region —
+    and that is a divergence with its own row in §S3.8 rather than the same thing said coarsely.
+  - ~~§S3.5 is deferred on registry work.~~ **Out of reach**: a site government takes a site as its
+    object, and no civilization owns one. A deferral with a reason and one without are different
+    records.
+  - ~~A seat region's settlements belong to the civilization seated there.~~ **They ignore it
+    entirely** — `RegionSites` draws from the global race table, so a dwarven civilization's seat
+    ordinarily holds elf and goblin settlements.
+  - ~~§S3.2.4's re-roll happens after a rejected world has been generated.~~ **Before the years**,
+    which is where DF's is, and the correction retired the "a founding is ~8s, so re-rolls are
+    expensive" argument built on top of it.
+  - ~~§S3.4's frontier is a store, re-tested yearly.~~ **A derived query with no store.** DF's store
+    and its sweep have one cause and it is claims that grow; a yearly pass over a set that cannot
+    change is maintenance of nothing.
+  - ~~Goblins have no maximum age, on DF fidelity.~~ **Mortal at 20–23.** The fidelity argument's own
+    paragraph predicted the failure from the other side, and the world tier stepping its people made
+    it real.
+  - ~~The cap of 9 could not be chosen against settlements per civilization, because nothing places a
+    civilization.~~ It could, once T3.1 placed them, and **it says the same number** — from three
+    independent readings, none of which was the one it was originally chosen by.
+  - ~~Cultural identity drifts from the civilization's baseline.~~ **Inference from struct shape,
+    never verified**, and the source records no reader of it at all. Still open, still not this
+    entry's to close.
+- **What this closes for the five waiting consumers, and what it does not.** The ethics layer keyed
+  by civilization and the CIV work-list stages have a roster to walk. Subject choice, repatriation
+  and artifact claims still wait, and they wait on **site realisation** rather than on this layer —
+  the distinction this body of work had to make twice, because a civilization to attach a site to is
+  not the same thing as a site founded by a civilization.
+- **A played world's civilizations all fall, and a played world's rulers cannot be succeeded.** The
+  first is measured below and is correct output; the second is §S3.5's, and it is why a five-hundred
+  year world is empty at the end rather than dynastic.
+- **The re-roll is reachable and, on the shipped dials, never reached.** With no site-type table
+  there is no terrain predicate to select seats on, so the only reason a legal world raises
+  `NO_PLACEMENT_LOCATIONS` is the capacity case, which is refused rather than re-rolled. Nothing was
+  invented to make the loop fire.
+- **What is unrun.** Creating a world through the creation screen and aborting from it; the failure
+  screen's own path, which needs a founding made to throw. Everything else here has been walked on a
+  dev client or a dedicated server at least once — a founded world opens and reopens, three
+  civilizations claim 60 of a small world's 64 civilized regions, and `/dwarfcraft region 0 0` names
+  all three of them.
+
+### Research
+
+- **DF's dead flag is read at 62 sites across 43 functions**, in two arms — return at the head, or
+  skip inside a per-entity loop. Both arms are reproduced, in DF's polarity, at the fourteen sites
+  one entity kind buys here.
+- **DF never waits for an heir.** A vacancy is filled by promoting from the appointing entity's
+  roster, then the civilization's, then by converting a population count into a person.
+- **Every access to `historical_entity.ethic` in DF is a read.** There is no indexed write anywhere,
+  and at mint the ethic block is a 44-byte raw-verbatim copy — so ethics are template-level rather
+  than per-civilization, identical across every civilization of a race from creation. This falsifies
+  the drift claim above and is what makes `EthicShift` a standing divergence rather than a detail.
+- **DF's territory is a stamp plus one yearly edge sweep**, not a partition: `areas` and `territory`
+  are append-only bitmaps in block coordinates with no erase; only `territory_frontier` is
+  maintained, re-tested yearly and erased where a tile is no longer on an edge.
+- **DF's civilization count comes off `TOTAL_CIV_NUMBER` with no density anywhere**, and its
+  per-template density is 40 across five or six templates. Normalised to the ladders each is measured
+  against — DF's spanning ~228x in world tiles, ours 26.9x in civilized regions — DF's own rate lands
+  at a cap of 10.6 here rather than the 20 to 24 a raw port implies.
+- **DF's re-roll is unbounded and watched**: its player sees the reject and can stop it. Ours could
+  not, because **in 26.2 the world-creation loading screen cannot receive input at all** — which is
+  the finding that shaped the whole abort.
+- **Placement is bounded by the pool rather than by DF's number.** §2.2's dormant quota erases a race
+  at 100 civilizations of it, and three peoples declare a block, so 300 is the most the loop could
+  ever seat; DF stops at 300 too, on five templates where its quota would allow 500. The agreement is
+  arithmetic.
+- **Open questions O1, O2, O4, O5 and O6 are answered** (§S3.9) — the dead flag's readers, that
+  nothing writes entity values after mint, what bit 26 is, the seven non-canonical ethic writers, and
+  which site government takes the militant override. **O3 stays open**: at the underworld breach,
+  which entity holds the parent link.
+
+### Measured
+
+**The ladder, from `CivilizationCountCensusTest` — nine shapes, four seeds each, ~26,000 regions,
+run through the shipped founding.**
+
+| Shape | Civilized regions | Settlements | Civilizations | Settlements per civ |
+|---|---|---|---|---|
+| small/sparse | 75 | 34 | 3 | **11.3** |
+| small/normal | 120 | 120 | 3 | 40.0 |
+| small/crowded | 168 | 335 | 4 | 83.8 |
+| medium/sparse | **362** | 178 | 9 | 19.8 |
+| medium/normal | 619 | 619 | 9 | 68.8 |
+| large/sparse | 854 | 432 | 9 | 48.0 |
+| medium/crowded | 877 | 1,755 | 9 | 195.0 |
+| large/normal | 1,418 | 1,418 | 9 | 157.6 |
+| large/crowded | 2,020 | 4,040 | 9 | **448.9** |
+
+- **The count band is `clamp(round(9 x civilizedRegions / 362), 3, 9)`** — 3, 3, 4, 9, 9, 9, 9, 9,
+  9 across the ladder. Three distinct values, top two-thirds flat, saturating at medium/sparse, which
+  is DF's shape on our ladder. The floor of 3 derives twice independently and agrees: it is how many
+  peoples declare a civilization block, and it is what the seating judgement allows at 34 settlements.
+- **The cap is 9 and it did not move when the measurement it was owed finally existed.** Chosen at
+  T2.2 from an interval of 8 to 10 against the band's shape; re-decided at T5.1 against occupancy,
+  and every reading leaves it there. The seating judgement — at most one founding site in ten —
+  permits 17 at the rung the cap binds on, so nine sits at 53% of it; a cap above 10 splits the
+  bottom of the ladder into a fourth value; and DF's per-template density normalises to 10.6.
+- **The judgement binds hard exactly once on the ladder, and it is at the bottom**: small/sparse
+  founds 34 settlements and permits 3, which is `FLOOR` to the number.
+- **The territory radius is 6 regions**, derived by matching claim-area-per-civilization against DF's
+  ladder at its middle: 2.46 against DF's 2.58 for its small world, a 0.95x that no other radius
+  comes near. It wins outright, and the test asserts the strict win rather than the number.
+- **What a founded world actually claims is about half of the unclipped square** — 47 to 123 regions
+  per claim against 169 — because our extent is a thinned blob rather than DF's filled square. Nine
+  civilizations claim 68.5% of the world at the rung the cap binds on, and 83–89% on the three small
+  rungs.
+- **A claim is mostly edge.** 100% of every claim is frontier on every sparse rung, 91–93% on the
+  normal ones, 63–67% on the crowded ones — against 28% for an unclipped radius-6 square. That is the
+  other half of the argument for deriving the frontier rather than storing it.
+- **Claims overlap by roughly as much as they cover**: at medium/sparse, 9 claims hold 451 region
+  rows over a union of 248. Overlap is ordinary and nothing resolves it, because there is no contest
+  step in DF.
+- **Nothing was re-rolled: 0 rejected attempts across 36 founded worlds.** The loop is reachable and
+  the shipped dials do not reach it.
+- **256 of 256 rulers seated, one per civilization at every rung; 256 of 256 civilizations dissolved
+  inside the 300-year dial.**
+- **A five-hundred-year world holds nothing at the end.** Eight worlds, nine civilizations each: all
+  72 fall, the last by **year 241**, and the world then stands empty for the remaining half of its
+  pre-history. Dwarf rulers reign 82–131 years, elves 159–239, goblins 12–19; ages at seating run
+  37–74, 76–145 and 4–9 against the rule's declared bands. **This is asserted as correct output** —
+  the test fails if a civilization *survives*, so the day succession lands the measurement is
+  revisited rather than silently invalidated.
+- **Site governments: 0 minted, all 35,724 settlements ungoverned.** Structural rather than sampled —
+  `CivFounder.Founding` carries five things and no sixth. Reported rather than omitted, because an
+  absent column reads as a column nobody ran.
+- **Every author a world scope can offer is royal**, at every seed, by construction: the world tier
+  holds rulers and nobody else. A rank check on the scribe list would leave that number unchanged and
+  hide it; §2.9's eligibility gate is what should refuse most kings, for the same reason it refuses
+  most farmers.
+- **A founding is seconds, not minutes, at the default dial** — 180,900 scope-years at medium/300 in
+  5.9s, roughly 31,000 scope-years per second, and 26 MB of `data/dwarfcraft` in 22 files. A world
+  reopened from it reads back 46,057 figures, 32,272 works, 190,764 copy events and 223,036
+  artifacts, all verified by `SaveIntegrity` on the way in.
+- **The abort's cost tracks how far into the founding it lands, not the dial** — 87 MB and a 54s
+  shutdown save for a medium world abandoned twelve seconds in, against 21 MB and 6s at four
+  seconds. The 56s figure that started that work is the price of aborting twelve seconds in, not a
+  worst case.
+- **The ledger's probe visits 1.98 slots at a thousand rows and 1.26 at a million**, which is the
+  load-independent quantity the O(1) claim was always about. The timings that used to be asserted —
+  163 ns against 738 ns on the run that fixed it — would have passed the old bound by fourteen
+  nanoseconds.
 
 ---
 
@@ -703,2768 +1090,6 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 - **The denominator moved too.** 4,770 figures here against the 1,295-works line's 2,600, which
   was post-cut. Any future citation of that line should say what it measured or it will be read
   as comparable.
-
----
-
-## [Unreleased] — Literature: the scribe list names rulers, and that is the answer rather than an accident
-
-T4.1e. One decision, its measurement, and a note about when to look again. **Built, suite green for
-what it touches** — 1,813 tests, the eight standing `fail(...)` markers unchanged and none of them
-new here; `TombstoneLedgerScaleTest`'s million-stub timing test fails in a full run on this machine
-and passes run alone, which is memory and not this work.
-
-**Giving the world tier a book (T4.1b) woke every producer that reads one.** Aging was the only one
-that ran, but the `scribe` list is ungated — everyone alive — and the world tier's living people are
-its civilizations' founding rulers. So the list has named kings since T4.1b, and the only thing
-keeping them from writing is that composition returns early at a scope with no sites and no library.
-**That gate is site-shaped, not author-shaped**, so the day world scope owns a settlement (§S3.5),
-kings begin writing books and it reads as a decision somebody made. This entry makes it one.
-
-### Scope
-
-In: whether office bears on authorship, said at the list; the measurement of what a composing world
-scope would produce; the standing instruction to re-audit the book's readers when world scope gains
-sites.
-
-Out, and named rather than forgotten: §2.9's profession-and-knowledge gate, which is what actually
-bounds authorship and is still blocked on the races-and-professions rework; any change to who the
-world tier holds, which is §S3.5's.
-
-### Changed
-
-- **Rulers are authors, and the scribe list says so.** §2.4 bounds authorship by a scholarly
-  profession and a domain-matched knowledge test, never by rank; DF's own rulers write. A "not a
-  king" check on this list would be a hardcoded exception standing in for the gate §2.9 owes, **and
-  it would be wrong in the other direction the moment a region's own people hold office** — it would
-  strike a resident scholar off the list for having been crowned. `ScribeListProducer` and
-  `WorkListKeys.SCRIBE` carry the decision; nothing in the code path changed.
-- **`PreHistory.worldScope(chronicle, actors, book, races)` carries the re-audit instruction.** The
-  check of what reads the world tier's book has been run once and found only the aging pass awake.
-  The early returns doing the gating today are all site-shaped, so the check is owed again the day
-  this scope declares sites, a library, or any other source — a new source is a new reader.
-
-### Added
-
-- **`RulersWriteBooksTest`** — three tests. The world tier's scribe list is exactly its living
-  rulers, built through the shipped registry over a real founding. The same scope with one site and a
-  library in it, nothing else touched, run forty years through the shipped machine, **hands the
-  composer kings** — so the decision above is load-bearing rather than theoretical, and anyone who
-  wants rulers kept out has to write a gate rather than rely on this staying quiet. And the census
-  below. It sits in `sim.history` because `Founding.minting()` is package-private, which is the same
-  reason `RulersDieOfAgeTest` does.
-
-### Measured
-
-- **Every author a world scope can offer is royal — one hundred percent, at every seed, by
-  construction.** The world tier holds rulers and nobody else, so a composing world scope would
-  produce a literature written entirely by kings. **That is a fact about the tier's membership and
-  not about the list's rule**, and the fix is §2.9's eligibility gate refusing most kings for the
-  same reason it refuses most farmers. A rank check would leave the number unchanged and hide it.
-  Asserted as a count, so the day §S3.5 gives the world tier ordinary people the test fails and says
-  which half moved.
-
-### Notes
-
-- **T4.1b left one unreachable refusal and this entry narrows why it is unreachable.** That entry
-  recorded the world tier's book refusing `recordDeed` loudly, unreachable "because composition
-  returns before touching a book at a scope with no sites". The reachability therefore depends on a
-  scope's sources rather than on anything about deeds, and it arrives with the same settlement §S3.5
-  is holding — which is now written down at the scope rather than in one entry's *Out* section.
-
----
-
-## [Unreleased] — Civilizations: a king dies of old age, and nothing was there to write it down
-
-T4.1b. The writer T4.1 named, the two ages a people declares, and the corrected mint. **Built, suite
-green** — 1,802 tests, the eight standing `fail(...)` markers unchanged and none of them new here.
-
-**Succession was not a prerequisite, and checking that is what unblocked this.** DF never waits for
-an heir: a vacancy is filled by promoting from the appointing entity's roster, then from the
-civilization's own, and failing both it converts a population count into a person. All three tiers
-are empty for us for one reason — **no civilization owns a site with people in it**, which is §S3.5's
-blocker and already the next entry, not a family of unbuilt systems.
-
-**One symptom, three missing pieces.** T4.1 reported a single missing writer. Scoping it found that
-the writer was missing because nothing above it existed either: the ledger had no way to revise a
-record, the world tier had no book to step, and the mint was seating rulers who were already past
-their own deadline. Each is small; the entry is the three together.
-
-### Scope
-
-In: the two ages per people and the shipped values; DF's founding-age rule; the ledger's fifth door
-and its idempotence ruling; the world tier's figure book and the two scope accessors it needs; the
-measurement of what a five-hundred-year world holds.
-
-Out, and named rather than forgotten: succession of any kind (§S3.5 is its blocker, not this entry);
-a deed door on the ledger — the world tier's book refuses `recordDeed` loudly rather than dropping
-it, and the refusal is unreachable because composition returns before touching a book at a scope with
-no sites; any consumer for biological maturity.
-
-### Added
-
-- **`FigureLedger.record(Death)`** — the fifth door, and the first that revises rather than creates.
-  A region's people die as drafts and are installed already dead, so every death the ledger had ever
-  seen arrived through a mint; a world figure never passes through a draft, which is exactly why
-  nothing could kill a king. `Death` is a capability in the pattern of the four mint tokens — a final
-  class with a private constructor, buildable only by a figure book — so `FigureBook.recordDeath`
-  remains the only writer of a death anywhere rather than merely the usual one.
-- **It hands nothing back, and that is the chokepoint holding.** A revision returning the revised
-  record would have been a fifth way to obtain a `Figure`, and `MintChokepointTest`'s "the ledger's
-  only producer is the mint" would have had to be relaxed to allow it. `theDeathDoorRevisesAndProducesNothing`
-  asserts the void return and the private constructor, so the next door in this pattern inherits the
-  argument instead of rediscovering it.
-- **`LedgerBook`** — a `FigureBook` over named membership resolved against the always-resident
-  ledger. `DraftBook` is the region's shape; this is the world's; the universal pass cannot tell them
-  apart, which is what keeps one aging stage serving both tiers.
-- **`WorldHistory.everyRosterFigure`** — the membership, as `rosterOf` unioned. Joined to the
-  no-year exemption list with `lineOf` and `rosterOf`, for the same reason and stated at the test that
-  enforces it: the set the pass ages and the set the predicate asks about must be one set.
-- **`PreHistory.worldScope(chronicle, actors, book, races)`** — the two accessors the world tier was
-  missing. Liveness comes off the book rather than beside it, so there is no arrangement in which a
-  king is dead to the pass that buried him and alive to the pass that would dissolve his civilization.
-- **`Race.maturityAge`** — biological maturity, shipped as declared data with a named trigger in the
-  pattern of the race evil flag. **No consumer, and one must not be added to justify it**: its
-  plausible readers are personality settledness and value drift, both unbuilt.
-- **`RaceLoaderTest.nothingReadsBiologicalMaturity`** — a `SourceScan` over `src/main/java` asserting
-  the field has no caller anywhere, so the day one appears the guard fires on that commit rather than
-  the field quietly acquiring a reader that wanted an adulthood and took the wrong age.
-- **`RulersDieOfAgeTest`** — nine tests: the age bands per people, the structural impossibility of an
-  over-age ruler, a king who dies of old age in a year the pass decided, the door's three refusals,
-  the book stepping rosters rather than the ledger, and the census below.
-
-### Changed
-
-- **The founding age draw is DF's rule.** `social adulthood + uniform(0, (shortest lifespan - social
-  adulthood) / 3)`, replacing a uniform draw across the whole adult range up to the *longest*
-  lifespan. The old shape could seat a dwarf at 168 against a deadline drawn from 150–170 — **minted
-  already past the year age alone would have killed him**, so wiring the death writer without this
-  would have killed a share of every world's rulers in the first year the pass ran. The new ceiling
-  is strictly below the bottom of the band, which makes an over-age ruler unrepresentable rather than
-  unlikely, and needs no guard to say so.
-- **Every people declares two ages.** `adult_age` is social adulthood — the legal threshold, and what
-  every existing reader already meant — and `maturity_age` is biological maturity. Both required in
-  data, ordered, and the order is checked: a file declaring maturity below adulthood is refused,
-  because the one mistake this shape invites is writing `36` and `50` the wrong way round, and nothing
-  reads the field yet to notice. Java's convenience constructors collapse the two for fixtures; a
-  *file* can never acquire the collapse by omission.
-- **The shipped ages moved.** Dwarf 36/50, elf 68/94, goblin 4/6 — against 12, 20 and 14 before, which
-  were social adulthood standing alone and set low. Elf lifespan 300–320 against 160–180.
-- **The goblins are mortal: 20–23.** They carried §A7.3's absent lifespan on the DF-fidelity argument
-  that DF writes them no `MAXAGE`. That argument's own paragraph predicted the problem from the other
-  side, and the world tier stepping its people is what made it real: **an immortal people is a
-  civilization nothing in this build can ever dissolve**, so the last thing standing in every world
-  would always have been goblin. **The mechanism is not deprecated** — the absence is still how a pack
-  says age kills nobody, the pass still skips before deriving, the derivation still throws if asked —
-  and the two tests that held it moved off the shipped goblins onto a fixture people, which is where
-  a test of a shape belongs anyway.
-
-### Measured
-
-- **A five-hundred-year world holds nothing at the end.** Eight worlds, nine civilizations each: all
-  72 fall, and the last one is gone by **year 241**. Dwarf rulers reign 82–131 years, elves 159–239,
-  goblins 12–19. The world then stands empty for the remaining half of its pre-history.
-- **That is the correct output, and it is asserted rather than tolerated.** Every founding ruler dies
-  of age inside the pre-history and no tier can fill the vacancy he leaves, for the §S3.5 reason at
-  the top of this entry. `whatAFiveHundredYearWorldHoldsAtTheEnd` fails if a civilization *survives* —
-  which would mean something filled a vacancy — so the day succession lands, the measurement is
-  revisited rather than silently invalidated.
-- **Recorded because an empty world looks broken and is not.** Left unwritten, the next person to open
-  one spends a day deciding the simulation is defective. It closes when §S3.5 does.
-- **Ages at seating, observed:** dwarves 37–74, elves 76–145, goblins 4–9, against the rule's declared
-  36–74, 68–145 and 4–9 — the low ends are sampling, not a different band.
-
-### Notes
-
-- **Only the aging stage woke at the world tier**, and that was checked rather than assumed. Giving
-  the world scope a book turns on every producer that reads one: the scribe list is ungated and now
-  names the rulers, but composition returns before touching a book when the scope has no sites; the
-  single and resident lists gate on sites and stay empty; widowhood walks a relation store that is
-  empty. So marriage, births, deeds and composition remain as absent at the world tier as they were,
-  and the entry changes one behaviour rather than eight.
-- **The mint's idempotence answer did not carry over to the death door**, and it needed its own:
-  the same death is free, a different one throws. Agreement is safe because the year is derived from
-  the figure's identity and never rolled, so a re-run cannot produce a different one — two answers
-  that agree are one computation run twice, which is what an interrupted founding replaying its years
-  actually is.
-- **Not verified on a dev server.** The path is the same one a founding takes and the suite drives it
-  end to end from `CivFounding.place` through the shipped machine; what a server would add is the two
-  storage-backed accessors, which are one line each.
-- `TombstoneLedgerScaleTest.aMillionStubsLoadQuicklyAndResolveInConstantTime` failed once under full
-  suite load and passes alone. Timing-sensitive and pre-existing; not caused by this work and not
-  counted as one of the eight standing markers.
-
----
-
-## [Unreleased] — Civilizations: a civilization is not beaten, it runs out of people
-
-T4.1. §S3.6.1's dissolution predicate, and the first civilization this simulation dissolved on its
-own. **Built, suite green** — 1,789 tests, the eight standing `fail(...)` markers unchanged and none
-of them new here.
-
-**The rule is two conjuncts and it is a pure function.** `Dissolution.dissolves` reads a
-civilization's own stored aggregates — the roster its record names, the pools it owns — and nothing
-else. No defeat term, no timer, no roll, and **nothing notifies it**: no death handler decrements a
-counter, no site subscribes a civ to its population, and there is no cached verdict anywhere. That is
-the property §S3.6.1 asks to be preserved rather than optimised into an event-driven update, and it
-is the reason a region founded at year 40 and evicted for three centuries can still be right about
-who fell while it was gone. The test for it asks the same question of a history round-tripped through
-its codec, which is the strongest available statement that there is no hidden state — a codec carries
-records, not notifications.
-
-**Split from the pass on purpose.** `DissolutionStage` walks the year's civ list at the close and
-decides who is asked; it holds none of the rule. Keeping the two apart is what lets the predicate be
-recomputed at any time by anybody, which is the whole of what transfers to region-on-demand.
-
-**T3.7's debt is discharged.** §S3.6.1a built the gate before the thing it guarded and said the first
-real dissolved civilization was owed here. It is now a real founding through `CivFounding.place`, a
-real death record in a real `FigureLedger`, the shipped nineteen-stage machine run year by year, and
-a fall nobody wrote: the civ stands in every year up to the one the pass could first see its king was
-dead, and falls in the year after.
-
-**One prerequisite is not discharged, and it is named rather than worked around: nothing in the
-shipped tree can kill a founding ruler.** He is minted at the world tier (§S3.3.1) and the world tier
-steps no people — the universal pass runs over a region's own drafts and he is in none of them. So
-every test here supplies the death record, and **a played world's civilizations still stand forever**
-— because their rosters cannot die, not because the predicate declines to fire. That is one missing
-writer in one named place, and it is the whole distance between this entry and a world that buries
-its own. It is stated here rather than left to be discovered as "dissolution does not work".
-
-Not verified on a dev server. A server can walk the whole path and would find nothing to dissolve,
-for the reason in the paragraph above.
-
-### Added
-
-- **`Dissolution`** — the predicate, as two conjuncts each readable on its own. Asserted over every
-  combination of the two, including the populated arms that nothing in this build can reach, so the
-  second conjunct arrives carrying its own evidence rather than being switched on later by whoever
-  wires the pools up.
-- **`DissolutionStage`**, first in the close: after the universal pass has recorded the year's deaths
-  and before the validator, so the record checked is the one it wrote. It draws no numbers and
-  consumes a list the validator already builds, so no list moves in the build order and no stream
-  moves (§S7.7).
-- **`WorldHistory.rosterOf`** — every figure a civilization's record names, rulers then office-holders.
-  **It takes no year**, which is `lineOf`'s exemption and for the same reason: membership is
-  cumulative and keeps its dead, so a roster filtered to the year asked about would drop exactly the
-  people the predicate wants to know whether anybody outlived. Derived from the always-resident
-  history rather than swept out of the ledger, because *its own stored aggregates* is the property
-  that has to survive and a sweep of every figure in the world is the shape §A7 rules out.
-- **`Liveness`** — the by-id probe the first conjunct is asked through, because the two tiers hold
-  their dead in different places: a region has drafts and a book, the world has the always-resident
-  ledger and no book at all. A scope's default answer is its own book's, so nothing that already
-  works needed wiring. **Unknown is alive**, exactly as `FigureBook.isDead` has it, and that polarity
-  is load-bearing: a scope holding half a world can never bury a civilization on the strength of not
-  having heard of its people.
-- **`CivPopulations`** — the second term's seam. Every scope answers zero, and that is a fact about
-  the world rather than a stub: pools are keyed by site and nothing maps a site to a civilization
-  (§S3.5). A sum rather than a per-pool test, and the two provably cannot disagree because a pool
-  cannot hold a negative headcount.
-- **`CivilizationsDissolveTest`** — twelve cases, including the ledger read (a death year *and* a
-  tombstone both count as dead, read through `FigureView` so a stripped record is not reported alive)
-  and the one-way latch, which is checked by running thirty-five years past a fall: a second
-  dissolution would throw on `Span.ending`, so the cheap assertion is also the loud one.
-
-### Changed
-
-- **The world scope can say who has died.** `PreHistory.worldScope` gained a ledger-backed overload
-  and `WorldFounding` passes it, through a region storage that refuses to be touched — resolving an
-  id is a read and a read that reached region storage would be the §S2.3 bug rather than a slow path.
-  Without it the pass would have evaluated the predicate against an empty book and reported nothing,
-  correctly, for a second reason nobody could see.
-- **`FoundingRerollTest` now seats a ruler.** Its founding stubs the mint down to "is there a site
-  here", so its civilizations named nobody — an empty roster, which this entry reads as a
-  civilization that has run out of people, in year 1. The fixture was recording half a founding; the
-  half it dropped is the one §S3.6.1 says prevents a same-year founding and death.
-- **`DeadGatesTheSimulationTest`'s standing civilization gained a king**, for the same reason and with
-  more at stake: without one it dissolves in the first year it is stepped, and every absence that
-  class asserts stops meaning anything while still passing.
-- **`StageMachineTest`** counts nineteen stages, and the census names the new one in place.
-
-### Notes
-
-- **An empty roster dissolves, and that closes a settle-by.** §S3.9 asked whether a same-year founding
-  and death is reachable and guessed the seated ruler prevents it. Both halves are now answered:
-  reachable exactly when a civilization is recorded with no ruler, and prevented on the real path by
-  the ruler the founding seats in the same block. No guard was added — a special case in the predicate
-  would have made a caller writing half a founding look correct.
-- **The fall closes the reign and every open tenure, and does not close wars.** A tenure outliving its
-  civilization is precisely the state T3.7's gate stops reporting and the validator refuses, so
-  closing it is a consequence of the fall rather than a second mechanic. A war is not: nothing
-  declares one yet, and what happens to a war whose belligerent has dissolved — victory, collapse, or
-  a war that simply stops — is an answer the war system owes. The validator will demand it on the
-  commit that first declares a war, which is the right place to be asked.
-- **DF's idempotency check is the one flag test that is not free here.** The civ list holds who stood
-  *in the year being run*, so a pass replaying year 21 of a world that already records a fall in 120
-  is handed that civilization, correctly. It is skipped in the pass and not in the predicate: "nobody
-  is alive and nothing is owned" stays true of a fallen civilization, and what changes is that there
-  is nothing left to record.
-- **A region dissolves nothing, structurally rather than by a test.** A region's scope declares no
-  chronicle, so its civ list is empty and the stage iterates nothing — a worker holds no world and
-  cannot end one. Had the list somehow been non-empty, `Chronicle.none()` refuses the write rather
-  than dropping it.
-- **`TombstoneLedgerScaleTest` flaked a second time** under full-suite load and passes alone, on a
-  run that touches no ledger code. Twice is the signal: it is a wall-clock ratio assertion measuring
-  the machine, and it should be converted to something load-independent before it fails on a day when
-  something really did regress.
-
----
-
-## [Unreleased] — Civilizations: fourteen sites, and the tombstone already handles four of them
-
-T3.7. §S3.6.1a's liveness gate, audited and closed. **Built, suite green** — 1,777 tests, the eight
-standing `fail(...)` markers unchanged and none of them new here.
-
-**The count is the result, so it goes first: fourteen sites.** DF gates on its dead flag in 62
-places across 43 functions; a cross-cutting audit of this tree that reported two sites would not
-have been done, and one that reported sixty would have been auditing DF. Fourteen is what one entity
-kind buys you — §5 is out of reach at T3.1b so no site government exists, DF's eight live clocks are
-out of scope, and a civilization is the only thing in the tree that can be dead.
-
-**Four of them iterate, and the tombstone means they were already correct** — the build
-(`CivListProducer`, which is the year filter every pass below it inherits), the step
-(`ActorStepStage.drift`), the close (`ValidateStage.checkCivilizations`), and the declared-empty
-`per_civ` economy slot, which steps nothing. That is the free case §S3.6.1a predicted, and it is now
-asserted rather than assumed: the shipped cycle runs 181 years over a fixture holding a fallen
-civilization, and the drift stage is never handed it while the standing one drifts.
-
-**Five resolve by id, and those are where DF's flag test had to survive**, because an id still
-resolves — to a tombstone. `rulerOf`, `holderOf`, `officesOf` and `atWar` return at the head;
-`officesHeldBy` continues the loop. Both of DF's arms, in DF's polarity, and neither invented: the
-loop arm is there because that query is keyed by the holder and reaches the civilization one record
-at a time, which is the shape DF's per-entity sweeps have.
-
-**The flag itself does not survive, and the substitution is §A8.1's.** `stoodIn(civ, year)` is the
-gate. DF's flag answers about now; a span answers about the year it is asked, so a region catching
-up at year 40 and global history at 300 disagree about exactly the civilizations that fell in
-between — which is the whole reason this build has no `isDead()` to test.
-
-**One hole, found by the audit and closed in it.** Reigns were held to containment inside their
-civilization's span; offices, which arrived at T3.2, never were. That was harmless until this entry
-and stopped being harmless the moment the gate landed: a tenure running past the fall is state the
-gate silently stops reporting, and from outside, an absence of work and a loss of state look
-identical. `ValidateStage` now refuses the year, which is what makes the gate's silence provably the
-first one.
-
-**Nothing can be dead yet, and that is the right order.** Phase 4 builds dissolution; this is the
-guard written before the thing it guards. Every assertion here therefore runs against a
-hand-built fixture — a civilization given a fall date by hand — and none of it is evidence about a
-civilization the simulation dissolved on its own. **T4.1 owes that check** and this entry does not
-discharge it.
-
-Not verified on a dev server. Nothing here has a path a server can walk: no world can dissolve a
-civilization, which is the same sentence as the paragraph above.
-
-### Added
-
-- **`DeadGatesTheSimulationTest`** — seven cases, and the audit itself lives in its class doc rather
-  than in this file, so the count is next to the code that would change it. The structural one finds
-  the head-returning by-id queries **by reflection**, for the reason `DatedWorldStateTest`'s
-  year-taking check does: a fifth one added later with the gate forgotten fails on the commit that
-  adds it. It also pins the audited set by name — the count is part of the result, so a query
-  arriving or leaving is a fact the suite states rather than absorbs.
-- **The fixture leaves the fallen civ's reign, office and war open, running past the fall**, and
-  that is the only shape that can tell a gate from an accident. A dissolution that also closed every
-  span would answer "nothing" to every dated query on a tree with no gate in it, and the test would
-  pass having proved nothing.
-
-### Changed
-
-- **`WorldHistory`'s five dated by-id queries gate on the span.** `officesOf` returns an empty list
-  rather than a filtered one, `rulerOf`/`holderOf` an absence, `atWar` false; `officesHeldBy` skips
-  per record. For `rulerOf` and `atWar` the gate cannot change an answer today, because reign and war
-  spans are already validated inside their civilizations' — it is the invariant made executable at
-  the point of use, which is where a future writer will meet it.
-- **`ValidateStage` checks an office against its civilization's span**, symmetric with the reign
-  check beside it and stated in the doc as the check that makes the gate's silence legible.
-
-### Notes
-
-- **Two queries take no year and are deliberately not gated, and both would be defects if they
-  were.** `civilization(id)` is the tombstone read itself — §S3.6.3 is explicit that a tombstone
-  reading as a missing entity converts 62 uniform skip sites into 62 error paths, which is a worse
-  trade than the memory saved. `lineOf` is a line of succession rather than a point in time, so
-  there is no year for a gate to test.
-- **Three more resolve by id and stay open on stated grounds.** `ValidateStage`'s span checks must
-  see fallen civilizations or they stop checking the spans that ended; `CivEntityValues` derives a
-  block that is a function of the id alone (§S3.1.2), so gating it on "stands now" would be the
-  current-value path §A8.1 removes; and `/dwarfcraft region` names a claimant out of its record,
-  which is the readability the tombstone exists to keep.
-- **The stores keyed by `CivId` were audited and are not sites.** `Territory`, `Frontier`,
-  `CultureBook` and `ArtifactLedger`'s claims hold no dated question, so there is nothing in them for
-  a gate to test — a fallen civilization's claim is the same historical fact after the fall as
-  before it, which is the append-only posture §S3.4 already commits to. Named here so the next audit
-  does not re-derive that they were considered.
-- **`TombstoneLedgerScaleTest` flaked once under full-suite load** (`resolve is not O(1): 70ns at 1k
-  vs 454ns at 1M`) and passes alone. It reads `FigureLedger`, which this entry does not touch. A
-  wall-clock ratio assertion running beside the rest of the suite on a RAM-constrained machine is
-  measuring the machine; worth converting to something load-independent before it fails on a day
-  when something really did regress.
-
----
-
-## [Unreleased] — Civilizations: a frontier is maintained by growth, and nothing here grows
-
-T3.4. §S3.4's frontier, derived. **Built, suite green** — 1,770 tests, the eight standing
-`fail(...)` markers unchanged and none of them new here.
-
-**The task arrived expecting to be emptied, and it very nearly was.** T3.3 left it holding two
-things: the frontier's unit, and whether it is a store at all. The second one answers the first
-task's shape entirely. **DF's frontier store and its yearly sweep are one thing with one cause, and
-the cause is claims that grow** — seventeen stamp sites, a new one every time a civilization founds
-a site, so the set changes underneath and re-deriving it means sweeping a full-map bitmap. Neither
-half of that is here. One stamp per civilization, at founding, into an append-only record whose
-union has no counterpart: **a yearly pass over a set that cannot change is maintenance of nothing**,
-and the store it would maintain is the one thing DF needed that we do not.
-
-**So the store and the pass are both absent for one reason and not two, and the shipped thing is the
-question** — a claimed region with a neighbouring region the same civilization does not claim,
-computed when asked, over a few hundred coordinates rather than a bitmap. §S1.2's own rule is derive
-rather than store, and this is the case it was written for.
-
-**What would build it was named, because that was the task's condition for building it at all.**
-The pass that founds civ-owned sites: it is what puts a second stamp on a living civilization, which
-is what makes a claim grow, which is what the sweep exists to service. **That is the same absence
-that keeps the influence index a copy of the ownership index rather than a store** (§S3.4.3) — one
-stamp per civilization means the two bitmaps hold identical content, and it stops meaning that the
-moment something stamps twice. The two absences have one cause and it is worth stating once: they
-are the single stamp, said twice.
-
-Not verified on a dev server this time. The claim path it reads was walked on one in T3.3 and is
-unchanged here; what is new is a derivation over that record and one line of a readout, and both are
-covered by tests against real stamps.
-
-### Added
-
-- **`Frontier`** — the derived query, and where the argument for having no store lives. Two entry
-  points, `of` for a claim's whole edge in reading order and `bounds` for one region, and no state
-  of any kind: nothing is written, nothing is cached, and there is no annual hook.
-- **`FrontierTest`** — nine cases, including the one the task asked for: a region that stops being
-  on an edge leaves the frontier while the store it derives from only grows. It passes with no erase
-  step existing anywhere in the tree, which is the finding rather than an implementation detail.
-
-### Changed
-
-- **`/dwarfcraft region` marks a claimant whose edge this region is on.** Per claim rather than for
-  the region, because claims overlap and a neighbour claimed by somebody else is still ground you do
-  not hold — one region is interior to one claim and frontier to another, and both readings are
-  correct.
-- **§S3.4.4 stops being a question and becomes the section.** It carried "whether it is a store at
-  all" as T3.4's to decide; it now carries the decision, the definition, and what would reverse it.
-  The Scope table's row follows: the frontier store and the yearly re-test are one deferred item with
-  one closing condition, not two.
-
-### Notes
-
-- **The edge is a claim's own, not the world's.** A world-level frontier — claimed by anybody,
-  bordering on claimed by nobody — is a different question and would need a rule for whose edge it
-  is. Nothing asks it yet, and inventing an answer would be the contest step §S3.4 keeps saying does
-  not exist.
-- **Uncivilized is unclaimed**, so a claim clipped by the edge of the civilized world is on the
-  frontier along the whole clip. Out there is ordinary Minecraft, and it is as unclaimed as ground
-  gets. This is the same honesty as the clip itself: a seat near the edge claims less because there
-  is less world there.
-- **Neighbouring is all eight around, at distance 1 under the metric the radius is measured in.**
-  For DF's filled square the four-neighbour and eight-neighbour readings agree, so the choice is
-  invisible there and only shows up here, where the extent thins a claim into a blob: a region
-  attached to the rest only cornerwise is on the edge, and it is on the edge under the same metric
-  that decided it was in the claim.
-- **Nothing was added to the annual cycle, and that is the deliverable.** The cheapest way to get
-  this wrong would have been a stage that runs once a year over every civilized region of every
-  world, forever, re-deriving a set that has not changed since founding — the cost of the mechanism
-  without the mechanism.
-
----
-
-## [Unreleased] — Civilizations: a claim is centred on a place, and a seat is one
-
-T3.3. §S3.4's territory stamp, built around the seat. **Built, suite green** — 1,761 tests, the
-eight standing `fail(...)` markers unchanged and none of them new here. (`TombstoneLedgerScaleTest`
-also failed on the final run at 345 ns against its 300 ns ceiling and passed on the run before it;
-it is a timing assertion on a loaded machine, not a finding.)
-
-**The question this task opened with was whether territory was blocked on the same absence as §S3.5,
-and it is not.** T3.1b established that no civilization holds a site — at year 1 there is none, and
-the settlements the region tier founds afterwards belong to nobody. §S3.5 is out of reach on that,
-because a site government takes a site as its **object**: it governs one, its mint is atomic with
-founding one, its offices are conditional on that one's type. **A stamp takes a site as a
-position** — somewhere to be centred, and nothing else about it. A civilization has a position from
-year 1, exclusively and for keeps, and it is its seat. §S3.5's refusal of a substitute site does not
-carry over, because that refusal turned on a proxy dropping the part that makes the mechanic worth
-having, and a coarser coordinate for a centre drops resolution instead.
-
-**So this is a substitution, recorded as one, and it changes the unit.** Not a site position but a
-civilized region; not DF's 16 world tiles but a count of regions; and the frontier (T3.4) inherits
-the change, since it derives from whatever the claim is stamped in. What is lost is resolution and
-multiplicity — one stamp per civilization for as long as a civilization has one place. Neither is a
-step of the mechanism, and the other sixteen call sites arrive with the civ-owned site pass as more
-calls to the same stamp.
-
-**Entry 7 stays falsified.** The claim is computed purely from where the civilization is, exactly as
-DF's is. It is also not a statement about the settlements standing inside it: those are drawn from
-the global race table and descend from nobody (§S3.3.0a), and a claimed region is a region a
-civilization claims.
-
-Verified on a real founding, not only in tests: `/dwarfcraft pregen small sparse 20 confirm` on a
-dev server founds three civilizations claiming **60 of that world's 64 civilized regions**, writes
-`territory.dat` beside `world_history.dat`, and `/dwarfcraft region 0 0` afterwards names all three
-of them as claimants of the origin region — which is the overlap case, from a world rather than a
-fixture.
-
-### Added
-
-- **`Territory`** — the ownership index, per civilization, in region coordinates. Append-only with
-  no erase, and structurally so: the one mutator unions and there is no counterpart to it. A claim
-  that could be dropped would be a border that could move, which is the growth-and-pressure system
-  §S3.4 says does not exist in DF and must not be invented here.
-- **`TerritoryStamp`** — the stamp, and where the substitution's argument lives. Square of the
-  radius around the seat under the metric `RegionPos.distanceTo` already uses, clipped to the
-  civilized extent. Drawless and deterministic: a claim is a function of a seat, a radius and the
-  extent, so it costs the founding no random numbers and cannot move what any civilization founded
-  after it gets.
-- **`TerritoryData` / `TerritoryStorage`** — the save, hung off the overworld beside world history
-  and created implicitly, because an empty record is the correct reading of a world whose
-  civilizations claim nothing.
-- **`TerritoryRadiusCensusTest`** and **`TerritoryRadiusDerivation`** — AR15, for the radius. See
-  *Measured*.
-- **`TerritoryRadiusTest`** — the radius, re-derived from the checked-in civilization census on
-  every build. The number is not written down anywhere it could go stale: a re-census that moves our
-  ladder moves the radius, and a build that keeps the old one fails here.
-- **`/dwarfcraft region` prints who claims it**, by name, beside whether the region is civilized —
-  a claim is state a player is affected by, so it is inspectable in-game (§S3 legibility). It lists
-  every claimant rather than picking one, because printing a single owner would be inventing the
-  contest step the simulation does not have.
-
-### Changed
-
-- **`CivFounder.Founding` carries five values, not four**, and step 5 of §S3.3's order is no longer
-  a comment saying it is deferred. `CivFounding.commit` writes the claim beside the reign and the
-  office, and the founding log line now says how much of the world its civilizations claim.
-- **`CivFounder.over` takes the civilized extent**, which is what the stamp is clipped against. It
-  is passed rather than recovered from `CivSeats`, because the seat pool deals itself down and a
-  claim has to be clipped against the whole civilized world rather than against what is left
-  unseated.
-- **§S3.4 gains 4.1 to 4.4**: the substitution argument, the measurement, the three things not built
-  and their separate reasons, and what T3.4 is left holding. §S3.3's step 5, §S3.3.0a's deferral
-  paragraph, the Scope deferral table and §S3.8's divergence table all follow it.
-
-### Notes
-
-- **The store's write method is `claim` and not `stamp`, and that is not a preference.**
-  `OneCensusTest` holds the artifact ledger's belief writer to one caller by scanning the tree for
-  `.stamp(`, and a second unrelated `.stamp(` in `CivFounding` tripped it. Renaming this one was the
-  fix; widening that scan to admit a new call is exactly the tidy-looking diff the test exists to
-  catch.
-- **The two guards that failed on the new store both failed correctly.** `SaveIntegrityTest` caught
-  a saved-data type before its integrity check knew about it and `DerivedOverrideStorageTest` caught
-  a store written into a save without the derived-override scan looking inside it. Both were updated
-  by adding the store, which is what they ask for.
-- **The claim is stamped where the mint is, not where the commit is.** It is a pure function of the
-  seat and could have been recomputed at commit; carrying it keeps `CivFounder` the one place that
-  says what a founding civilization gets, and keeps a rejected attempt's claim as discardable as its
-  ruler.
-- **Overlap is ordinary and nothing resolves it.** Two civilizations seated within twice the radius
-  both claim what lies between them, and neither wins it. There is no diffusion step, no contest and
-  no border pressure, because there is none in DF.
-
-### Measured
-
-**The radius: 6 regions.** DF's 16 is in world tiles and does not port — 16 regions would be a claim
-eight kilometres from its seat in every direction. What ports is *how much of its world a founding
-civilization's claim covers*: the claim over the map area per civilization, which is above 1.00
-exactly when a world's claims overlap.
-
-DF's ladder is 18.84 / 5.00 / **2.58** / 2.62 / 0.66 across its five map sizes. Ours spans 27x in
-civilized regions against a count band of 3 to 9, where DF spans 228x against 8x, so **one radius
-cannot match both ends of the menu** and fitting a curve to that would be fitting a coincidence.
-*The judgement, stated because it is not a measurement:* the ladders are matched at their middles —
-DF's small world, and our medium/normal rung at 619 civilized regions and 9 civilizations. Both are
-medians of their own ladder rather than rungs picked for the answer they give.
-
-| Radius | Regions claimed | Ratio | Of DF's |
-|---|---|---|---|
-| 4 | 81 | 1.18 | 0.46x |
-| 5 | 121 | 1.76 | 0.68x |
-| **6** | **169** | **2.46** | **0.95x** |
-| 7 | 225 | 3.27 | 1.27x |
-| 8 | 289 | 4.20 | 1.63x |
-
-**6 wins outright**, so unlike §S3.2.1a's cap there is no interval to choose the middle of — and the
-test asserts the strict win rather than the number, because a tie would mean the ladders match at a
-point the derivation cannot resolve.
-
-**What a founded world actually claims is about half of that**, and the gap is worth carrying
-forward. Nine shapes at four seeds, stamping around the seats the real placement dealt:
-
-| Shape | Civilized | Civs | Covered | Stamped |
-|---|---|---|---|---|
-| small/sparse | 75 | 3 | 90% | 1.94 |
-| small/normal | 120 | 3 | 84% | 1.78 |
-| small/crowded | 168 | 4 | 88% | 1.97 |
-| medium/sparse | 362 | 9 | 68% | 1.24 |
-| medium/normal | 619 | 9 | 69% | 1.29 |
-| large/sparse | 854 | 9 | 41% | 0.51 |
-| medium/crowded | 877 | 9 | 68% | 1.26 |
-| large/normal | 1,418 | 9 | 45% | 0.53 |
-| large/crowded | 2,020 | 9 | 42% | 0.53 |
-
-The middle rung stamps 1.29 against the 2.46 it was chosen by, because **our extent is a thinned,
-irregular blob rather than DF's filled square**: a seat anywhere near the frontier loses half its
-claim to regions that are not civilized. The derivation reads the unclipped number deliberately —
-DF's side of the comparison is unclipped too, and a radius read off the clipped one would move when
-a seat did. Both numbers are reported so that neither can be quoted as the other.
-
----
-
-## [Unreleased] — Civilizations: the throne is the last line of the file
-
-T3.2. §S3.1's ruler, seated in an office. **Built, suite green** — 1,746 tests, the eight standing
-`fail(...)` markers unchanged and none of them new here.
-
-T3.1 minted the ruler and left one clause of §S3.1 unbuilt: *holding the law-making office at link
-strength 100*. It held the backwards scan back on purpose, because there was nowhere to write the
-answer and a scan whose result is discarded reads as a mechanism that is present. **The fix was to
-build the missing half rather than the scan** — §S3.2's assignment store — after which the scan is
-one line.
-
-**Registry order decides who rules, and the shipped data said the wrong thing.** DF scans an
-entity's positions from the end and takes the first carrying the law-making responsibility. We have
-no position definitions at all — an office is an id a roster names — so nothing can be asked whether
-it makes laws, every entry is a candidate, and the scan stops on the first one it reads. *The
-law-making office is therefore defined as the last one declared*, and all three shipped rosters
-declared their throne **first**: a backwards scan over them would have crowned the hammerer, the
-diplomat and the snatcher. The rosters were reordered, and a test pins the three thrones by name so
-that moving `monarch` up a line fails loudly instead of shipping a world its hammerer rules.
-
-A predicate returning true for every office was rejected: it would have been a filtered scan wearing
-a table's clothes, and would have read as though the responsibility data were present.
-
-### Added
-
-- **`Incumbency`** — §S3.2's position assignment. One office of one civilization, its holder, the
-  link strength and a span. A founding writes exactly one per civ, at strength 100.
-- **`CivTemplate.lawMakingOffice()`** — the backwards scan, with what it cannot say written at it
-  rather than around it. Total, never optional: an empty roster is already refused at construction,
-  because a civilization is never headless.
-- **`WorldHistory.holderOf` / `officesOf` / `officesHeldBy`** — all three take the year, like every
-  other query on the type (§A8.2). `DatedWorldStateTest`'s reflection guard caught the new record accessor on the
-  commit that added it, which is what it is for.
-- **`/dwarfcraft figure` prints the office** — which seat of which civilization, since when, at what
-  link strength, asked by year. The ruler is state a player is affected by, so it is inspectable
-  (§S3 legibility). Printed outside the full-record/tombstone branch for the reason descent is:
-  stripping a record does not vacate a seat.
-
-### Changed
-
-- **The three shipped rosters declare their throne last** — `monarch`, `druid`, `demon`. The order
-  in those files is now load-bearing data, and `CivTemplate` says so at the list.
-- **`CivFounder.Founding` carries four values, not three.** The office lands in a fourth store, and
-  `CivFounding.commit` writes it beside the reign.
-
-### Notes
-
-- **`Reign` is untouched, and the overlap with it is deliberate.** A reign answers *who led this
-  civilization*; an incumbency answers *who holds this office*. They coincide for one seat in year 1
-  and diverge as soon as the claim work-list fills a seat that is not the throne — those incumbencies
-  have no reign at all, because holding the brokership is not ruling. Deriving the general case from
-  the special one is the shape that was refused. Where they do coincide, `CivFounder` writes both
-  from one scan and one figure, so the founding pair cannot be written inconsistent.
-- **No save version.** A vacancy is the absence of a record (§S3.2), so a history written before the
-  store existed reads as a world whose offices are all vacant — which is what it was. There is no old
-  value to salvage and therefore no sentinel to invent; the field is an absent list. Tested both
-  ways: a seated world round-trips, and a pre-offices history still reads.
-- **Nothing reads the link strength**, and nothing should be given to read it to justify the field.
-  Its consumer is §D3.3's prestige score, whose other two inputs — office precedence and hero
-  reputation — do not exist here. It is stored rather than assumed because the succession and the
-  claim work-list will write links at other strengths against the same positions, and a constant
-  would have to become a field then.
-- **The Entry 9b/9c latch is not consulted, and the test says why rather than only that.** At year 1
-  a civilization's population is nobody, so *every* civ in the suite is one below any requirement a
-  position could state, and every one is still seated. The stronger statement is structural:
-  `CivFounding.place` takes tables, an extent and a stream, so no population source is in reach and
-  no requirement *can* be read — the same argument that makes the seam unable to write.
-
----
-
-## [Unreleased] — Civilizations: a seat is not a site, and §S3.5 is out of reach
-
-T3.1b. **Design only — no code changed, nothing built, no suite run.** T3.1 gave a civilization a
-seat and recorded the site government and the territory stamp as deferred. Both records were wrong
-about *why*, in the same direction: they named work nobody had done, when the thing in the way is
-that **no site is founded by a civilization at any point in this build**.
-
-**The correction is to §S3, and it costs the entry two sections.**
-
-| Read as | Actually | Where it now says so |
-|---|---|---|
-| The seat is how we do a founding site | A divergence, and it had no untranslatability argument | §S3.8's new row |
-| §S3.5 is deferred on registry work | Out of reach — a site government governs a site | §S3.5's header, and the Scope table |
-| The seat's region is the civilization's | Its settlements ignore who is seated there | §S3.3.0a |
-
-**The argument the seat needed is not the obvious one, and the obvious one is false.** The tier
-split does not exist so a region can be founded on demand: §S7.1 founds *every* civilized region
-eagerly at world creation and §S7.2 withdrew presence-driven density outright, as a fix to a problem
-that only existed while the civilized area was unbounded. `WorldFounding` runs in that order — place,
-years, `RegionFounding.foundAll` — and nothing about it is lazy. What is actually in the way is that
-a region is the unit of **realisation and eviction** (§S1, §S4.2) and its generation runs on lockless
-parallel workers that may read only what was fixed before they started (§S4.1, §S4.5). Site-scale
-content is therefore region-owned and the civ roster is seed-time data above it, so year 1 has
-nothing at site granularity to hand out. DF has neither property: bounded, single-pass, fully
-resident, never evicted.
-
-**The argument is bounded on purpose.** It says a civilization holds no site *at year 1* — not that
-it never holds one. Left unbounded it would be quotable, later and by someone else, as licence for a
-civilization that never owns a site, which is a design decision this entry has no business making in
-a divergence row.
-
-### Changed
-
-- **§S3's Scope moves `SiteGovernment` out of scope**, and the deferral table gains it as a first row
-  with a reason and a closing condition. T3.1 left T3.5 and T3.6 looking merely unstarted; a
-  deferral with a reason and one without are different records, and this file distinguishes them
-  everywhere else.
-- **§S3.3's fourth step says "a seat"**, not "a founding site". §S3.3.0a is retitled and its
-  site-government paragraph names the blocker that binds rather than the registry work that does not.
-- **§S3.5 opens by saying it is out of this entry's reach** and that nothing should be built against
-  a substitute site — a seat standing in for one, or the nearest settlement in the seat's region.
-  Same refusal, and the same reason, as the rejected substitute sanctification condition: the proxy
-  drops the part that makes the mechanic worth having.
-- **§S3.8 gains the seat**, with the argument above.
-- **§S3.10 gains what this entry does *not* unblock.** It read as though a civ to attach a site to
-  were the same as a site founded by a civ.
-
-### Notes
-
-- **The dependency is finer than "site realisation", and this file is where the conflation started.**
-  §S3.5 needs ownership at the record level; the underworld breach and holy relic minting need
-  something on the ground. Those are not the same trigger, and the second is the one "site
-  realisation" names. Whether the owning pass rides with realisation or lands before it is an open
-  choice — recorded in §S3.10 as one rather than settled here. The T3.1 entry below and the *Open*
-  table both say "site realisation" for the per-civilization site-founding pass; they are left as
-  written, because they are a record of what was believed when the work shipped.
-- **A seat region's settlements are drawn from the global race table** — `RegionSites` reads
-  `region.tables().races().randomPeople(random)` and consults nothing about who is seated — so a
-  dwarf civilization's seat ordinarily holds elf and goblin settlements and may hold no dwarf one.
-  Stated in §S3.3.0a because it is what a reader assumes is already true. It is the same gap §S3.5 is
-  blocked on, seen from the region tier, and it is what §S3.2.1b means by a ratio rather than an
-  occupancy.
-- **The code was already right; the design document lagged.** `Civilization` and `CivSeats` both say
-  in their own text that a seat is not a site link. This is the drift direction this file's opening
-  warns about, arriving from the side it does not warn about — docs behind code, rather than ahead of
-  it.
-
----
-
-## [Unreleased] — Civilizations: a world is founded on its civilizations
-
-T3.1. §S3.3's founding order, built, and wired into both founding paths. **Built, suite green** —
-the eight standing `fail(...)` markers are unchanged and none of them is new here.
-
-**Three built-and-unreachable things close, and two of §S3.3's six steps are deferred with reasons.**
-
-| Owed | Shipped in | State |
-|---|---|---|
-| `CivPlacement` has no founder | T2.5 | **Closed.** `CivFounder` is the mint. |
-| `WorldFounding` runs one attempt | T2.6c | **Closed.** `CivFounding` wraps both founding paths in the attempt loop. |
-| `Figure.primaryEntity` has no writer | T1.5 | **Closed.** The founding ruler's slot holds their civilization. |
-
-Deferred, each with its reason in §S3.3.0a: the **site government** (needs an entity kind, a
-registry and the eight-field snapshot, and is conditional on a site type no table resolves), the
-**territory stamp** (three stores nothing has, stamped per founded site, at a radius §S3.4 says is a
-measurement nobody has taken), and **which office the ruler holds** (no position-assignment store to
-write the backwards scan's answer into — so the scan is deliberately not written, because a scan
-whose result is discarded looks like the mechanism is present).
-
-Verified on a real founding, not only in tests: `/dwarfcraft pregen small sparse 20 confirm` on a
-dev server writes three civilizations — one dwarf, one elf, one goblin — three seats, three reigns,
-three `civ_actor` standings and three figures carrying `primaryEntity`, all in `data/dwarfcraft`.
-
-### Added
-
-- **`CivFounder`** — §S3.3's mint. A template by reference, a name at the `civilization` name type
-  in the founding people's tongue, a seat, and a ruler. Values are step 2 and have no code, which is
-  the step being done right: the block is a function of the id and is derived at every read
-  (§S3.1.2).
-- **`CivSeats`** — the founding site, at the granularity the world tier has. A seat is a civilized
-  region and one civilization takes it; settlements are region-tier and are founded after the world
-  tier's years, so no `SiteId` exists at year 1 to give a civilization.
-- **`CivFounding`** — the wiring. Placement, verdict, re-roll and commit in one call that takes the
-  caller's years as a parameter, so the loading-screen path and `/dwarfcraft pregen` cannot found
-  different worlds. The commit runs inside the accepted attempt and before the caller's years, so it
-  cannot be forgotten and a rejected attempt reaches neither.
-- **`CivFounded`, a fourth door into `FigureLedger.mint`** (§S3.3.1). A founding ruler took no
-  workstation, filled no regional floor and was born to nobody the world records. Nobody pays for
-  them and nobody could: they are minted before any region exists, so there is no headcount to
-  debit. `MintCallSiteTest` and `MintChokepointTest` now guard four doors — that failure is the
-  review a new way of producing people is supposed to get.
-- **`FigureId.ofWorld`** — a world-scale figure id. A founding ruler exists before any region has
-  been generated, so a region-derived id would collide with one that region later hands out.
-- **`Civilization.seat`** — the one per-civ field beside its identity, and the one fact about a
-  civilization that is neither shared with its template nor derivable from its id.
-
-### Changed
-
-- **The civilization count is a dial read back, not a projection.** `Grounding.UNBUILT` is gone and
-  the readouts mark the count `AS_SET`. It existed for exactly one term — the count no system
-  honoured — and its legend read "nothing places a civilization", which is now false on a menu
-  describing a world that will have them.
-- **`CivFounding.found` takes the dial as a parameter** rather than reading the game rules. The
-  command path writes the rules before starting the founding, so a read would have worked — by call
-  order, which is this project's most repeated defect class.
-
-### Removed
-
-- **`Grounding.UNBUILT`** and its two translation keys. See above.
-
-### Notes
-
-- **`CivDensity.sitesPerCivilizedRegion` keeps its job, and here is the argument.** T2.1 deleted a
-  civs-per-region ratio; the question was whether this is that ratio renamed, since DF's site count
-  is emergent from civilizations and years rather than shaped by a density. It is not, on two
-  counts. A settlement *is* a thing that sits in a region, so a density over regions is the right
-  unit; and unlike the deleted ratio it has a consumer that honours it — `RegionSites` draws against
-  it, which is why the menu can promise a settlement count and be held to it. **T3.1 does not make
-  sites descend from civilizations**: it gives a civilization a seat, and the per-civilization
-  site-founding pass that would make settlements descend from civs is site realisation's and is not
-  built. The day that pass lands, a region's settlements come from two sources and this number
-  describes one of them — that is when to ask again. `dwarfcraft.sizing.derived.settlements`, the
-  line T2.1 renamed, stays.
-- **The roster is fixed at founding and is not closed.** `CivFounder` numbers from a supplied base
-  rather than from zero, and the wiring reads how many civilizations the world already has. Nothing
-  in this entry adds a civilization later; the held underworld-breach path will, and it will not
-  have to unpick a founder that assumed a world's civilizations were `0..n`.
-- **The one thing that is now unreachable in a shipped world is the re-roll**, and that is stated
-  rather than fixed. With no site-type table there is no terrain predicate to select seats on, so
-  the only way a legal world raises `NO_PLACEMENT_LOCATIONS` is the capacity case below — which is
-  refused rather than re-rolled. The loop is wired, correct and tested; nothing was invented to make
-  it fire.
-
-### Fixed
-
-- **A world can be too small for its dial, and every attempt fails identically.** Found by wiring
-  T2.6c's re-roll to a real placement, which is what that seam was owed.
-  `RejectReason.NO_PLACEMENT_LOCATIONS` is marked re-rollable because terrain is the seed's — but
-  the civilized extent is a function of the seed *and the sizing*, and every derived attempt of one
-  world gets the same extent. A dial of 300 on a small/sparse world (~75 civilized regions) would
-  have re-rolled on the default toggle until the player killed the game. `RejectReason.rerollable`
-  has nowhere to say "this instance of a re-rollable reason is not re-rollable", so `CivFounding`
-  refuses it once, before the first attempt, naming the dials that can change. It cannot become a
-  menu-level cap: the extent needs a seed, and the seed box may be empty until creation.
-
-### Measured
-
-**Settlements per civilization** — the number §S3.2.1a listed as unmeasurable because nothing placed
-a civilization. The census now runs the real placement at each shape's default dial, nine shapes at
-four seeds, and writes it to `civilizations.properties`.
-
-| Shape | Settlements | Civilizations | Settlements per civ |
-|---|---|---|---|
-| small/sparse | 34 | 3 | 11.3 |
-| small/normal | 120 | 3 | 40.0 |
-| small/crowded | 335 | 4 | 83.8 |
-| medium/sparse | 178 | 9 | 19.8 |
-| medium/normal | 619 | 9 | 68.8 |
-| large/sparse | 432 | 9 | 48.0 |
-| medium/crowded | 1,755 | 9 | 195.0 |
-| large/normal | 1,418 | 9 | 157.6 |
-| large/crowded | 4,040 | 9 | 448.9 |
-
-- **Every rung seats the whole dial.** The census's new `seated` column is the placement's own count
-  and equals the `expected` column on all nine shapes, so the band's arithmetic and the world's
-  behaviour are one number rather than two that agree by inspection. That is the half T2.2 could not
-  check at all.
-- **The spread is 40x and it is density-driven, not size-driven.** Sparse runs 11 / 20 / 48 and
-  crowded 84 / 195 / 449, because the band saturates at 9 while settlements keep growing with the
-  world.
-- **This is T5.1's input and nothing here argues about it.** Whether the cap moves is that entry's
-  decision; what is owed to it is the measurement, which is above.
-- **It is a ratio, not an occupancy.** A civilization holds a seat, not a share of the settlements
-  around it. It becomes an occupancy when site realisation attaches sites to civilizations, and this
-  is the number to re-read then.
-
----
-
-## [Unreleased] — Civilizations: an abandoned founding writes nothing on the way down
-
-T2.6j. T2.6f's measurement, acted on. The minute between an abort being accepted and the world
-disappearing is DwarfCraft's ledgers being encoded, gzipped and written into a directory that is
-deleted a second later — 87 MB of `data/dwarfcraft` after twelve seconds of a medium founding. **An
-abandoned founding now marks its storages clean, so vanilla's level save has nothing of ours left to
-write**, and the minute goes with it.
-
-It also closes the limit T2.6e recorded and could not reach. That test pinned "an abandoned founding
-adds nothing of DwarfCraft's" over the writes the mod makes itself, and had to exempt vanilla's own
-shutdown save because the mod did not control it. It does now, and the husk a failed delete leaves
-behind holds no simulation data at all rather than merely no generated datapack.
-
-**The risk is T2.6g's shape, and it is worse than what either task prevents.** Marking storages clean
-on a founding that was *not* abandoned discards a founded world's history, silently, at the moment it
-would otherwise have been written down. So the gate is the verdict `WorldFounding` raises where the
-abort is caught — never an inference from "nothing is founding", which is also what a world that
-founded perfectly well looks like by the time a save runs.
-
-### Added
-
-- **`AbandonedSave`, on `BEFORE_SAVE`.** Fabric's own event at the head of every `saveAllChunks`,
-  including the one `stopServer` runs on the way down, which is the only save an abandoned world ever
-  reaches. It walks `SaveIntegrity.types()` in every dimension and clears the dirty flag on each
-  store that carries one. Clearing there also covers the `saveAndJoin` each `SavedDataStorage` runs
-  when its level closes: nothing of ours re-dirties in between.
-- **A no-op on every save of every world nobody abandoned**, which is all of them but one. The verdict
-  belongs to one server start and is dropped at the top of the next, so the window in which this does
-  anything is the interval between the abort and the shutdown of the server that raised it.
-
-### Changed
-
-- **`SavedDataStorage.get`, not `computeIfAbsent`.** `get` returns the resident instance or reads an
-  existing file; it never constructs an empty store for a type this world has never had. On this path
-  `computeIfAbsent` would create a store in order to mark it clean, which is a file the abandonment
-  exists to prevent.
-- **`SaveIntegrity.types()` is reused rather than restated.** That list is assembled from the storage
-  classes precisely so a store cannot be added without appearing in it; a second list here would
-  drift, and the store that arrived late would be the one file an abandoned world still wrote.
-- **`AbandonedFoundingWritesNothingTest` is the guard for this change**, as T2.6e's caveat implied it
-  should be, rather than a test of its own. Its byte-identity assertion now runs a second time over a
-  real `SavedDataStorage` — vanilla's encode, gzip and write, not a stand-in, because "the save found
-  nothing to do" is exactly the claim a stand-in would assume. Its structural net picks the new file
-  up on its own: `AbandonedSave` is the second place in the mod to ask
-  `FoundingInProgress.abandoned()`, and the net failed until it was named.
-
-### Notes
-
-- **Four tests, and both mutations of the change are caught.** Marking clean without the fix leaves
-  the abandoned directory changed; removing the verdict gate fails the two tests that assert a
-  founded world and an outrun abort still save. The fixture makes every store the mod persists
-  resident and dirty — a founding twelve seconds in, as far as the save can tell — except `skeleton`
-  and `world_age`, which refuse to be default-constructed on purpose and which nothing in a unit test
-  can build. They are named in a test of their own so the fixture's blind spot cannot widen quietly;
-  the loop that carries them is the same loop, over the same list.
-- **What is unrun: the abort itself, again.** T2.6f's A–D table cannot be re-run to show the minute
-  gone, and deliberately so — it used a dedicated server's `stop` as a stand-in for the abort, and
-  `stop` does not raise the verdict this change is gated on. Confirming the saving is the number that
-  drops needs a founding abandoned by a click on the creation screen, which is the same GUI T2.6h
-  left open. The size of what is now skipped is in the table below.
-
-### Measured
-
-Real client, `--quickPlaySingleplayer`, on a world made foundable the way T2.6h made one — started
-once on a dedicated server, which holds it for the operator and so writes no age, then copied into
-`run/saves`. Default dials: medium/normal, 300 years.
-
-| | |
-| --- | --- |
-| Founding | 610 civilized regions, 183,300 scope-years, 4.1s |
-| Written | 26 MB of `data/dwarfcraft`, 22 files |
-| Reopened | 46,057 figures, 24,853 relationships over 10,014 figures, 32,272 works, 190,764 copy events, 223,036 artifacts |
-
-- **A founded world still saves and still loads.** The counts on the second open are the founding's
-  own report read back: 223,036 named objects and a 32,272 / 190,764 composition-to-copying split,
-  the same numbers `RegionFounding` logged on the first. No second founding, no marker left standing,
-  and `SaveIntegrity` verified all 22 files on the way in.
-- **26 MB is what an abandoned founding of the same shape now does not write.** Smaller than T2.6f's
-  87 MB because that was a thousand-year world aborted twelve seconds in, and this one is the default
-  three hundred run to completion; the point is the size of the thing, not the figure.
-
----
-
-## [Unreleased] — Civilizations: the minute after the abort has something on the screen, and the minute is ours
-
-T2.6f. The abort is accepted in about two seconds and the world is gone about a minute later, and for
-that minute the client drew nothing and answered nothing: one `Saving chunks` line in the log, a
-window the compositor marks not responding, and a player whose only evidence is that the game froze
-right after they clicked. **Killing it there is the one action that leaves the husk the delete
-exists to prevent.** The screen now stays up for the whole stop, with a clock on it.
-
-**And the wait is not vanilla's.** Measured on a dedicated server, the shutdown save that appears
-under vanilla's one `Saving chunks` line is almost entirely DwarfCraft's own ledgers —
-`data/dwarfcraft/*.dat`, 87 MB of them after twelve seconds of a medium founding — written into a
-level directory that is deleted one second later.
-
-### Changed
-
-- **`AbandonedCreation.stop` replaces `server.halt(true)` with vanilla's own shape.** `halt(false)`,
-  then frames drawn in a loop until `isShutdown()` — which is the server thread having ended, the
-  same thing the join waited for, so nothing downstream is less safe. This is what
-  `Minecraft.disconnect` does for its own saving screen, for the same reason, plus a
-  `RenderSystem.pollEvents()` per turn: vanilla's saves are short enough that nobody notices a
-  window that has stopped answering the window manager, and this one is not.
-- **`AbandoningWorld`, a screen with a clock on it.** Three lines: the click landed, *Minecraft* is
-  saving the world before deleting it, and the settings come back when it is done. The clock is the
-  part that does the work — a static message and a hung game look identical, and this player has
-  just been given a reason to suspect a hang.
-- **`announce` uses `setScreenAndShow`, not `gui.setScreen`.** Setting the screen and trusting a
-  frame to be drawn before the queued unwind is a race against task ordering that this side loses;
-  `setScreenAndShow` sets it and renders one frame on the calling thread, which is vanilla's
-  set-and-draw and the only way the message is guaranteed to be seen at all.
-- **The stop logs its own duration**, so the figure below is recorded by every abort from here on
-  rather than reconstructed from two vanilla timestamps.
-
-### Measured
-
-Dedicated server, this machine, `stop` sent a fixed time into a founding started from
-`/dwarfcraft pregen`. The save is the span from `Saving chunks … overworld` to
-`All dimensions are saved`; the bytes are `dimensions/minecraft/overworld/data/dwarfcraft`.
-
-| Run | Dials | Stopped | Ours on disk | Shutdown save |
-| --- | --- | --- | --- | --- |
-| A | no founding at all | at `Done` | 0 | under 1s |
-| B | medium/normal 1000y | 4s in | 21 MB | 6s |
-| C | large/normal 1000y | 11s in | 80 MB | 39s |
-| D | medium/normal 1000y | 12s in | 87 MB | 54s |
-
-- **It tracks how far into the founding the abort lands, not the dial.** D reproduces the reported
-  56s at the reported dials to within two seconds, and C — a world more than twice as wide, stopped
-  a second earlier — is *faster*. The founding writes ledger state at roughly the same rate whatever
-  the extent; what the size and year dials change is how long it runs before somebody gives up on
-  it, and the vanilla spawn area is 2.5 MB of the directory either way.
-- **So 56s is not a worst case.** It is the price of aborting twelve seconds in, and it is roughly
-  linear in the wait that preceded it: a player who watches a large founding for two minutes before
-  abandoning it pays proportionally more. The screen is what makes that survivable; it is not a
-  ceiling anyone should plan against.
-
-### Notes
-
-- **Nothing here makes the abort faster, deliberately.** The claim that "the delay is not ours" is
-  what the measurement overturned, and the fix that follows from it — an abandoned founding marking
-  its storages clean, so that vanilla's level save writes nothing for a directory on its way out —
-  is a change to persistence and to T2.6e's guarantee, not a screen. It is the next task, not this
-  one. T2.6e's caveat already named the gap: DwarfCraft adds no writes of its own, and vanilla saves
-  the level on the way down regardless.
-- **What is unrun.** The screen has not been walked on a real client: reaching it needs a world
-  created through the creation screen and a button clicked, which no `--quickPlay` flag reaches. The
-  three lines are covered by `AbandoningWorldTest` against the shipped language file, and the wait
-  loop is vanilla's own, transcribed from `Minecraft.disconnect` in 26.2. The client-side numbers
-  above are from the dedicated server, where `stop` stands in for the abort — the shutdown save is
-  the same vanilla call on both paths, and it reproduces the client's figure.
-
----
-
-## [Unreleased] — Civilizations: an interrupted founding and a failed one are not the same sentence
-
-T2.6i. T2.6h's residual risk, closed. Anything other than the abort thrown between the marker's
-raise and its drop leaves the marker standing, and refusing is correct — the founding genuinely did
-not complete. What was wrong is what the player was told: *interrupted* names a choice they made, so
-**a defect in the founding path reached them as a world they appeared to have abandoned**, with no
-crash and the cause only in a log they had no reason to open. The marker now records which of the
-two it was, and the failure branch logs the throwable where it is caught.
-
-### Changed
-
-- **`FoundingMarker` carries an `Outcome`** — `INTERRUPTED` or `FAILED` — and the format goes to
-  v2 with v1 frozen and read as `INTERRUPTED`. `raise` writes `INTERRUPTED` because that is the
-  state covering every ending nothing of ours can write from: the abort, a killed process, a power
-  cut. The abort path is unchanged and deliberately so — it already leaves the right verdict by
-  leaving the marker alone.
-- **`FoundingMarker.failed` writes over the raised marker and logs the throwable at ERROR.** The
-  log line is half the point of the method: the refusal it leaves behind is silent by design, so
-  without it a defect in the founding has no trace at all.
-- **`WorldFounding.foundOnce` gains a second catch beside the abort's**, on
-  `RuntimeException | Error`, which records the failure and rethrows unchanged so it still reaches
-  a crash log. It does **not** set the abandonment verdict: nothing is deleting this world
-  underneath the rest of the start, and T2.6e's write suppression is for a directory on its way out.
-- **Two wordings on the refusal screen.** The failure one names the years, says the failure is a bug
-  in DwarfCraft and not anything the player did, and points at `logs/latest.log`. The unreadable-
-  marker wording dropped "was interrupted" with them — a marker too damaged to say how it ended
-  should not make that accusation either.
-
-### Notes
-
-- **Recording the failure is not what makes the world safe, so failing to record it does not make
-  the world unsafe.** If the rewrite cannot be written, the marker raised before the years is still
-  standing and the world is still refused; what is lost is only the wording, which falls back to the
-  interruption. Same treatment `raise` already gets, and for the same reason — this runs on the
-  server thread with a client spinning on `isReady()`.
-- **The distinction is asserted through the shipped language file, not through the key.** The new
-  client test renders the real sentence for each outcome and asserts the failure one never says
-  "interrupted" and that no key renders as its own name. A source scan pins `FoundingMarker.failed(`
-  to the founding's own non-abort exit, so nothing else can describe a player's decision as a defect.
-- **The suite is still red at HEAD for T2.6h's eight**: `NothingHeldIsForgottenTest` (four),
-  `PerSiteCopyingTest`, `FormCandidatesTest` (two), `ValueAgendaTest`. Verified against a clean tree
-  before and after this change — none of them are this entry's, and none of them moved. The twenty
-  tests in the two touched classes pass.
-- **What is unrun.** The failure path has not been walked on a real client: it needs a founding made
-  to throw, which no `--quickPlay` flag reaches. The wording is covered by test, the file by test,
-  and the screen that renders it was walked in T2.6h.
-
----
-
-## [Unreleased] — Civilizations: a founded world still opens, walked on a real client
-
-T2.6h. T2.6g shipped its mixin and its screen unrun, and the risk it took was not that a husk
-opens: it is that a founded world does not. A marker raised before the first year and dropped after
-the census turns every world unopenable if the drop is ever missed, and the drop sits behind a call
-T2.6g's own commit message believed was conditional. **All three checks pass, the drop is reached,
-and T2.6g stands.** No code changed.
-
-Two of the premises the pass was set up against were wrong, and both are worth recording because
-each would have cost the next session the same discovery.
-
-- **The census is not gated on anything.** There is no `getenv` or `getProperty` anywhere in
-  `src/main` or `src/client`; every `DWARFCRAFT_*_CENSUS_*` variable belongs to a test harness that
-  dumps census data, and `WorldFounding.foundOnce` calls `censusOnce` unconditionally. There was no
-  branch to run check 1 both ways against, so it was run once.
-- **The build machine has a working graphics driver, and has had one for every entry that said
-  otherwise.** OpenGL genuinely is unavailable — `Driver does not support OpenGL` — which is what
-  every previous attempt will have hit. But 26.2 falls back, and the fallback works:
-  `Using graphics backend Vulkan, using drivers: 1.4.312 NVIDIA 580.173.02`, a GTX 1650. T2.6d's
-  "the build machine has no working graphics driver" and T2.6g's "both are unrun" are both false as
-  stated, and the client half of this project has been testable all along.
-
-The run: `--quickPlaySingleplayer`, which reaches `WorldOpenFlows.openWorld(String, Runnable)`
-through `Minecraft.createWorldOpenFlows()` — the mixin's exact injection target, confirmed against
-the 26.2 client jar — so the whole pass is driven from the command line without a GUI to click.
-A foundable world was made by starting the dedicated server on a fresh level name: it holds for the
-operator (§A13) and so writes no age, and the same directory copied into `run/saves` founds for
-real on an integrated server. Medium/normal, 300 pre-history years, the default dial.
-
-### Notes
-
-- **A founded world opens, and opens again (check 1, passes).** The marker is raised at 19:25:27,
-  the census runs, and `The founding completed; … is dropped and this world is open to be played`
-  lands at 19:25:33, followed by the player joining. Reopened from cold: no refusal, no second
-  founding, `Save integrity: 22 simulation files verified` and every ledger resident — 45,319
-  figures, 214,974 artifacts — straight into `joined the game`. A second world reproduced the
-  identical cycle. **This is the check T2.6g would have had to be reverted for, and it holds.**
-- **The marker is on disk only for the founding (check 2, passes).** A file watcher saw
-  `dwarfcraft_founding.dat` appear at 69 bytes while the years ran and vanish before the world
-  opened, on both worlds. Absent from the founded directory afterwards.
-- **A husk is refused, on both marker variants (check 3, passes).** A corrupt marker — the case the
-  ordering exists for, a process killed mid-write — refuses with the unreadable wording and logs
-  `could not be read; the world it belongs to is refused either way`. A valid marker refuses with
-  the wording that names the years. In both, **zero server-start lines and no crash**: the refusal
-  is on the Render thread before any server exists, which is the property the client half was
-  written for rather than a detail of it. The screen renders its title, names the world and the 300
-  years it was asked for, and returns to the world list.
-- **What is still unrun.** Creating a world through the creation screen, and the abort reached by a
-  player rather than by a planted file. Both need a GUI this pass could not click; neither is
-  reachable through `--quickPlay`, which requires a world that already exists.
-
-### Open
-
-- **The server-side complaint names the file with a `.` in the middle of it.**
-  `server.getWorldPath(LevelResource.ROOT)` leaves a trailing `.`, so the operator reads
-  `…/saves/T26H/./dwarfcraft_founding.dat` in `WorldFounding.refuseUnfoundedHusk`'s exception and in
-  both marker log lines. The same file either way, and the client screen is clean because it goes
-  through `getLevelPath` — but it is the text a dedicated-server operator is given to act on, and a
-  `.normalize()` closes it.
-- **`./gradlew build` is red at HEAD for reasons that are not T2.6g.** Eight failures with a clean
-  working tree: `NothingHeldIsForgottenTest` (four), `PerSiteCopyingTest`, `FormCandidatesTest`
-  (two), `ValueAgendaTest`. They are on `main` already and predate this pass. Recorded here rather
-  than fixed because a red suite nobody has named is the thing the numbering rule at the top of this
-  file exists to prevent.
-
-### Measured
-
-180,900 scope-years at medium/300 — 300 years over the world and each of 602 civilized regions —
-founded in 5.9s, with a census of 214,974 named objects, all of them last known at a site and none
-unlocated.
-
-- **Roughly 31,000 scope-years per second.** T2.6d's figure is roughly 20,000 at medium/1000, and
-  **the two are not a controlled comparison**: different year count, different machine load, and
-  this run had the region pipeline starting alongside it. The number is recorded as this run's, not
-  as a speedup.
-- **The founding is seconds, not minutes, at the default dial.** T2.6g's prose describes "a
-  five-hundred-year founding is minutes long"; at 300 years it is under six seconds, which changes
-  what the abort in T2.6b is protecting against for a player who never moves the dial off default.
-
----
-
-## [Unreleased] — Civilizations: the abort's two uncovered paths, walked by hand
-
-T2.6d. Two halves of T2.6b's abort have no automated cover and cannot be given any: deleting the
-level directory and reopening the creation screen both need a real founding driven from a real
-client, and the build machine has no working graphics driver. So they were walked by hand. **Both
-pass.** No code changed. Two defects were found alongside and are left open below, named here
-because a hand pass whose findings are not written down is a hand pass the next session will feel
-obliged to repeat.
-
-The run: dev client, medium world, 1000 pre-history years, world named `abort-a`, with vanilla's
-`fireSpreadRadius` set to 0 as a witness that the game-rule restore is exercised separately from the
-level-settings one.
-
-### Notes
-
-- **The level directory is deleted (path 1, passes).** `run/saves` held `DwarfCraft` and
-  `mixincheck` before and after; `abort-a` never persisted past the abort.
-  `The abandoned world 'abort-a' is deleted; it was never founded (§S3.2.4)` is in the log, from the
-  Render thread, which is the thread `AbandonedCreation.unwind` is queued onto and therefore the
-  right one.
-- **The creation screen reopens with its state intact (path 2, passes).** Seed, world name, world
-  type and all four sizing dials returned as set, and so did `fireSpreadRadius` — so
-  `createFromExisting` and `setGameRules` are both working, rather than one of them carrying the
-  other's evidence. **The civilizations dial came back as `Civilizations: 9 (from world size)`**,
-  not as an explicit 9: the untouched state survived the round trip, which is the half of that
-  restore that a screenshot of the number alone would not have distinguished.
-- **The free observations behaved.** The elapsed clock ticked, and the first attempt read without an
-  attempt number. The attempt line did not climb, which is correct in this build and not evidence
-  about the re-roll: nothing in `src/main` or `src/client` calls `FoundingAttempts`, so
-  `WorldFounding.FIRST_ATTEMPT` is the only attempt there is until §S3.3's mint exists.
-- **Not run: the second abort under the same name.** The `abort-a (1)` suffix is caused by a husk
-  taking the name, and no husk occurred, so what is untested is repeatability rather than a distinct
-  risk. It is the first thing to do on whatever run touches this next.
-
-### Defects, open
-
-- **An aborted founding still writes into the world it abandoned.** One line after
-  `The founding was abandoned by the player after 14323ms`, the log shows
-  `Minted 1 generated languages into run/saves/abort-a/datapacks/dwarfcraft_generated`. The cause is
-  ordering, not the founding: `WorldLanguages::mintOnce` is a separate `SERVER_STARTED` listener
-  registered *after* `WorldFounding.foundOnce`, and `foundOnce` catches `FoundingAborted` and
-  returns normally, so **the rest of the start-up chain runs as though nothing had been abandoned**.
-  Every listener behind that seam is in the same position; the mint is the one that happens to
-  write. §S3.2.4's "nothing has been written when the verdict is reached" remains true of the
-  attempt seam it describes and is false of the world directory, and the section now says which.
-  Harmless in this run only because the delete succeeded — and the delete is the one step
-  `AbandonedCreation` deliberately allows to fail. The failure mode is a husk directory holding a
-  generated datapack for a world that was never founded.
-- **The window is dead for the length of vanilla's shutdown, and the delay is not ours.** The abort
-  fired within ~2s of the preceding progress line, so the per-year check is as responsive as
-  `checkedEachYear` claims. What follows is 56 seconds inside vanilla chunk saving —
-  `Saving chunks for the overworld` at 17:33:42, the next line at 17:34:38, then the delete
-  immediately — with the client thread blocked in `server.halt(true)` and `announce`'s message the
-  last frame drawn. The OS marks the window not responding. **A player reads that as a crash and
-  kills the game, which is the one action that guarantees the husk the defect above describes**, so
-  the two compound rather than sitting side by side.
-
-### Measured
-
-631,000 scope-years at medium/1000, which is the founding this abort was measured against rather
-than an estimate of one.
-
-- **Roughly 20,000 scope-years per second**, from the progress lines.
-- **The founding's own remaining-time estimate converged** — 64.1s down to 15.6s remaining by 48%
-  — so it is a settling estimate rather than a wrong one, which is what the readout needed it to be.
-
----
-
-## [Unreleased] — Civilizations: the re-roll seam moves to where DF's is, which is before the years
-
-T2.6c. Wiring T2.6b's abort exposed two defects in T2.6's re-roll, and one move fixes both: the
-verdict goes ahead of the years, where DF has it. Suite: the same eight standing `fail(...)`
-markers, eight new tests, nothing else moved.
-
-### The two defects, which turned out to be one
-
-**Attempt 1 drew attempt 0's numbers.** `FoundingAttempts` re-rolls by running attempt *N* under
-`founding/attempt:N` — and at T2.6's seam that scope reached nothing. The world tier's stream is
-rooted at the world seed (`RandomScope.root(overworld().getSeed(), "global")`) and every region
-derives its own from that same seed, neither of them passed down from the attempt. A second attempt
-would have redone the first, been rejected for the same reason, and re-rolled until the player
-stopped it.
-
-**And there was nothing to discard it with.** By the time a verdict existed the attempt had already
-committed its years to saved data — the age captured, the chronicle written, every region's span
-run. A Reject at that seam needs an undo, and no undo exists or should.
-
-Both are the same defect: **the verdict was in the wrong place.** T2.6 read DF's Reject as "discard
-the world and generate another" and put the decision after a whole founding. DF makes it before
-one. Civ placement sits at year 1, ahead of the stage dispatch; it returns a failure and the driver
-throws the world away there. **The three hundred years never happen on a rejected attempt.**
-
-### Changed
-
-- **`FoundingAttempts` is two stages with the verdict between them** — `Placing` seats the
-  civilizations, `RejectReason.raisedBy` reads what that raised, and **`Years` runs only on the
-  attempt the policy kept**. Every one of §S3.2.4's three reasons is knowable the moment §S3.2.3's
-  placement loop ends, so the verdict is a function of placement alone and needs nothing the years
-  would produce. `Attempt` is now `Placed`, because it is a placement and not a founding.
-- **Nothing is written before the verdict, so a discard costs nothing and needs no undo.** That is
-  the whole of the fix for the second defect, and it is an absence rather than a mechanism:
-  `Placing` is documented as the stage nothing may outlive, and a placement that commits to saved
-  data has moved the seam back to where T2.6 had it.
-- **The attempt index reaches one derivation instead of every derivation.** Only the placement runs
-  under `founding/attempt:N`; the attempt's scope is closed before the years begin, and the world
-  tier and the regions keep the seed-rooted streams they have always had. They need no re-rooting,
-  because the attempt that reaches them is the only one whose years run.
-- **A rejected attempt costs a placement, not a founding**, which retires §2.4's "founding is ~8s,
-  so a handful of attempts is seconds". A discard is a pool of pairs dealt. `FoundingWatchLog` says
-  so — "discarded before its years" — and what the number is now *for* has changed with it: not
-  whether a re-roll is affordable, but whether it is making progress, which is the question a player
-  watching an unbounded one actually has.
-- **This changes what T2.6b's abort is for.** It guards the years, which are minutes; it does not
-  guard the re-rolls, which are cheap. The abort is unchanged in code — asked once per attempt and
-  at every year boundary through `checkedEachYear` — and the second of those is now the load-bearing
-  one.
-- **§S3.2.4 corrected rather than extended.** The Reject bullet described the re-roll at a seam that
-  does not work; the section now says where the verdict goes and lists the three things that follow
-  from it.
-- **`WorldFounding.FIRST_ATTEMPT`'s justification is rewritten**, because both reasons it gave are
-  gone. What is missing now is the *placement*: §S3.3's mint does not exist, so `CivPlacement` has
-  no founder to call and the loop has no first stage. Wiring it half-built would be worse than not
-  wiring it — a placement with no mint seats nothing, stalls, raises `NO_PLACEMENT_LOCATIONS`, and
-  that is the re-rollable reason, so every world ever created would re-roll on the default toggle.
-  **The loop is correct and has nothing to run.**
-
-### Added
-
-- **`FoundingRerollTest`** — the claim §S3.2.4 rests on, run against a real founding for the first
-  time. T2.6 asserted "one seed yields one accepted world" over supplied attempts, which could only
-  ever prove that the loop hands out different streams; what it could not reach is whether a real
-  placement *uses* them, and that is exactly where the defect was. This drives the whole chain —
-  `PlacementPool` over the shipped packs, `CivPlacement`'s countdown and stall detector,
-  `RejectReason.raisedBy`'s verdict, `PreHistory` over global scope — and asks one seed for two
-  worlds. The mint is the one thing still supplied, standing in for the half of a placement the seed
-  decides: whether there is a site to seat this pair at.
-
-### Notes
-
-- **A trace, not a count, is what tells two attempts apart.** The obvious assertion — that two
-  attempts placed different civilizations — passes by accident when both place none. Each attempt
-  records every pair the loop dealt and whether it seated, which two attempts share only if they
-  share a stream. Under the old derivation all four traces would have been identical, and the
-  founding would not have terminated at all.
-
-### Measured
-
-- **The test seed accepts on attempt 3**: four placements, three discarded, at the shipped dial of
-  nine over the three shipped templates with a mint that seats half of what it is dealt. Four
-  distinct traces, and the same four on a re-created world.
-- **The whole class runs in well under a tenth of a second** — six accepted foundings of twenty
-  world-tier years each, and the twenty-four placements of the attempts around them. Which is the
-  point of the entry stated as a number: what a re-roll costs is the small half.
-
----
-
-## [Unreleased] — Civilizations: the unbounded re-roll gets DF's bound, which is the abort
-
-T2.6b. The half of §S3.2.4's re-roll that T2.6 left out: the attempts on the screen the player is
-waiting on, and a way off it. Suite: the same eight standing `fail(...)` markers, twenty-four new
-tests, nothing else moved.
-
-T2.6 was right to refuse a guessed attempt cap and wrong to conclude nothing else went there.
-**DF's re-roll is not merely unbounded, it is unbounded and watched** — its player sees the reject
-count climb and stops it. That bound is a person rather than a number, and copying the mechanic
-means copying that half rather than inventing the number DF does not have. No cap is added here;
-`nothingIsCappedWhenNobodyIsWatching` pins that fifty discarded worlds is still not something the
-loop has an opinion about.
-
-### The finding that shaped the rest
-
-**In 26.2 the world-creation loading screen cannot receive input at all.**
-`Minecraft.doWorldLoad` sets the loading screen and then spins the client thread
-`while (!singleplayerServer.isReady() || gui.overlay() != null)`, calling `screen.tick()`,
-`renderFrame(false)`, `runAllTasks()` and `managedBlock` — and **none of those polls window
-events**. `RenderSystem.pollEvents()` is called from `Minecraft.run()` and from nowhere else in the
-game; the only other class that even mentions it is `PackSelectionScreen$Watcher`. For the whole of
-a world creation the window renders and hears nothing: no click, no key.
-
-That is invisible when a world load is a second and a half. It is the entire problem when it is a
-five-hundred-year founding across every civilized region, which §S3.2.4 may then re-roll from the
-top. So "DF's player has an abort button where ours has a loading screen" was understated: ours has
-a screen that is architecturally deaf, and the abort is three mechanisms rather than a button —
-pump the input, leave a loop whose only exit is a server that will never become ready, and undo
-what that loop had already set up.
-
-### Added
-
-- **`FoundingWatch`** (`sim.history`) — the observation seam, shaped like `PreHistoryProgress` for
-  the same reason: **reporting is a parameter, not a dependency.** `FoundingAttempts` calls it and
-  does not know what a log or a loading screen is. T2.6's log lines moved out unchanged into
-  **`FoundingWatchLog`**, which is now one sink among several rather than the only one there could
-  be.
-- **`FoundingAbort`** (`sim.history`) — whether the player has stopped waiting, and **the bound on
-  the re-roll**. Asked between attempts and never inside one: an attempt is a whole founding, half
-  of one is not a world, and stopping part-way leaves the state §A8.1's per-year commit exists to
-  prevent. `checkedEachYear` makes the same signal a `PreHistoryProgress`, so it is also asked at
-  every year of every tier — **the abort rides the progress channel because those calls already
-  are exactly the set of points at which the founding is between two whole years**, and threading a
-  second parameter through `PreHistory` and `RegionFounding` would reach the same call sites while
-  letting the two lists drift.
-- **`FoundingAborted`** — its own type, and deliberately not the `IllegalStateException` beside it.
-  The refusal is a defect in the toggles or the packs and belongs in a crash log; this is a player
-  deciding, nothing is wrong, and what it deserves is the creation screen back.
-- **`FoundingInProgress`** (`sim.history`) — the noticeboard between the founding and whoever is
-  waiting on it. **Static, which nothing else in the project is**, and justified in full at the
-  class: the founding is a call stack on the server thread and the reader is the client thread
-  blocked inside `doWorldLoad`, and at that moment neither holds a handle on the other's work.
-  It holds no world state and nothing in it is ever persisted.
-- **`FoundingReadout`** (client) — the three facts, as ordinary code rather than lines inside a
-  mixin. **The first attempt is not called "attempt 1"**: almost every world is founded on it, and
-  naming it would tell a player who will never see a second one that a count exists and theirs
-  might climb. It becomes a count when there is a count.
-- **`AbandonedCreation`** (client) — the unwind. Halts the server, **deletes the level directory**,
-  and reopens the creation screen through vanilla's own Re-Create path with the pending game rules
-  pushed back in. Sending the player to the title screen would make abandoning cost them the seed,
-  the name and all four sizing dials — so the choice would be between waiting out a hang and losing
-  the settings that caused it, and **nobody would abort**.
-- **`LevelLoadingScreenMixin`** and **`MinecraftWorldLoadMixin`** (client) — the button on the
-  screen the player is already looking at, and the two lines that make it clickable and the loop
-  leavable. Both `require = 1`; each names what breaks if it silently stops applying.
-
-### Changed
-
-- **`WorldFounding` composes a third progress channel**, last, so the year the player is looking at
-  has already been drawn when the abort is asked. The board is opened before the first year and
-  closed however the founding ends.
-
-### Notes
-
-- **The attempt loop is deliberately still not wired around the startup founding**, and the option
-  taken here was to make the *abort* reachable rather than to fake a re-roll. `FoundingAttempts`
-  re-rolls by running attempt *N* under a derived stream and throwing the previous world away, and
-  neither half exists yet: the world tier's stream is rooted at the world seed and every region
-  derives its own from the same seed, so a second attempt would draw the same numbers as the first
-  — and the first has already committed its years to saved data, which nothing at that seam can
-  discard. `WorldFounding.FIRST_ATTEMPT` says so where somebody would otherwise wire it. **What is
-  live today is the part that needed none of that**: a five-hundred-year founding is minutes long
-  and there has been no way out of it since the day it was written.
-- **The world is deleted on abort, and that is the point rather than a side effect.** What is on
-  disk is a directory the creation screen made seconds earlier, holding a `level.dat` of exactly
-  the settings the player is on their way back to change and an age captured over years that did
-  not all run. It is not a world; it is the wreck of the act being cancelled. A delete that fails
-  is logged and survived — the player gets their screen either way.
-- **The dial's own maximum is a fact about the packs and not about the world**, and stays that way.
-  `CivilizationCount.MAX` is quota × shipped templates. Whether it should also be advised by world
-  size is §T5.1's re-measurement, where settlements-per-civilization becomes measurable, and it is
-  not guessed here.
-- **No save is affected** and `WorldHistoryData.DATA_VERSION` does not move. A world that is
-  abandoned is deleted rather than migrated.
-- **What was verified in a running client, and what was not.** Both mixins were applied and
-  exercised on a real world load — dev client, quick-play into a throwaway copy of the dev world,
-  loaded to the point of a player joining, zero injection errors — which proves the injection
-  points and that an ordinary load is untouched. **The abort itself was not driven end to end**,
-  because reaching it needs a founding, and a founding needs a world that has never been created
-  before; that is a hands-on check on a machine with a working driver. The delete and the
-  reopened creation screen are the two paths with no automated cover at all.
-
----
-
-## [Unreleased] — Civilizations: a rejected world is re-rolled, not regenerated
-
-T2.6. §S3.2.4's failure handling — the three reasons a founding can fail at world scale, the
-Reject/Ignore toggle on each, and the derived re-roll a Reject means. Suite: the same eight
-standing `fail(...)` markers, nineteen new tests, nothing else moved.
-
-The half that is *not* built is the demand behind the third reason, and that is the section's
-own instruction rather than an omission: player figure binding is deferred, so nothing yet
-asks for a civilization a player could be bound to. The reason, its toggle, its default and
-its handling all exist; what it has no source of is a demand. **Retrofitting a third reason
-into a policy that had shipped with two means changing a persisted setting's shape rather
-than turning a constant**, which is why the slot is built inert now.
-
-### Added
-
-- **`RejectReason`** (`sim.history`) — §S3.2.4's three failure reasons, and the bridge from
-  §S3.2.3's report to them.
-  - `raisedBy(pool, report)` is written once so the mint's caller does not invent a second
-    reading of the same report. A founding that seated its dial raises nothing, and that
-    includes a dial of zero.
-  - **The two reachable reasons are told apart by the pool, not by the loop.** From inside
-    the placement loop they are one observation — a cycle that placed nothing. The difference
-    is whether there was anything to place: no candidate pairs is `NO_ENTITY_DEFINITIONS`,
-    pairs that could not be seated is `NO_PLACEMENT_LOCATIONS`.
-  - **`rerollable` is the load-bearing field**, because Reject means *regenerate*. Terrain is
-    the seed's, so another attempt is another answer; which templates and peoples ship is the
-    loaded packs' and is identical on every derived attempt.
-  - Quota exhaustion is not a third case: it also ends in a barren cycle and reads as
-    `NO_PLACEMENT_LOCATIONS`, which is unreachable rather than wrong — `CivilizationCount.MAX`
-    is *derived* from `PlacementPool.QUOTA` × the shipped templates, so no dial can outrun the
-    quotas.
-- **`RejectPolicy`** (`sim.history`) — the toggles, defaulting to Reject.
-  - **A policy is total, and the default is a property of the record.** A reason left out of
-    the map is filled in as Reject at construction rather than answered at lookup, so
-    `new RejectPolicy(Map.of())` *is* the shipped default and a policy saved before a fourth
-    reason existed still answers for it. There is no path on which a reason has no answer.
-- **`FoundingAttempts`** (`sim.history`) — the re-roll loop. `found(worldSeed, policy,
-  founding)` returns the world that was kept and what the discarded ones cost.
-  - **The re-roll is derived, which is what makes Reject portable at all.** DF regenerates
-    from a fresh seed; a Minecraft seed is a promise. Attempt *N* runs under the named scope
-    `founding/attempt:N` of the world seed's stream tree, so one seed always yields one
-    accepted world, and yields it again on a world re-created from the same seed and packs.
-  - **The attempt index is not stored, and must not be.** It is a position in a derivation,
-    re-walked from zero; a saved "accepted on attempt 3" would be a second answer able to
-    disagree with the derivation that produced it (§1e).
-  - **The cost of a rejected attempt is measured rather than assumed**, which is §S3.2.4's own
-    instruction. Each attempt is timed; each rejection logs what that attempt cost and what
-    the rejections have cost in total, and `Founded` carries both out of the loop. "Founding
-    is ~8s, so a handful of attempts is seconds" is now checkable against a log line.
-  - **Ignore keeps the world and says so.** The reasons the policy chose to live with come out
-    on `Founded.ignored` and each is logged at the point the world is accepted.
-
-### Notes
-
-- **A Reject on a reason no attempt could satisfy is refused, loudly.** Two of the three
-  reasons are the packs' answer, so re-rolling against one is not a regeneration but a
-  loading screen that never ends — at a whole founding per turn. The loop throws instead,
-  naming the reason, the toggle that would accept the world, and the fact that the data is
-  what has to change. The seed is never the thing to act on.
-- **What is not bounded is the re-rollable reason.** A world whose terrain seats nothing
-  re-rolls without limit, exactly as DF's does — and DF's player has an abort button where
-  ours has a loading screen. No attempt cap is invented for it: a guessed bound is what
-  §S3.2.3 refused for the stall detector, and the caller that could know whether more attempts
-  help is §S3.3's, which does not exist yet. **This is an open gap, not a resolved one**; what
-  keeps it visible rather than silent is that every discarded attempt announces its cost.
-- **Logging the Ignore short-fall is not a divergence** (§S3.8). DF's Ignore branch is silent
-  and does not even bump its own counter; copying the mechanic means falling short when the
-  toggle says fall short, and saying so changes no simulation outcome. It is observability. It
-  is stated at the call site so that a later reader does not record a divergence that is not
-  one.
-- **The third reason is inert by one constant.** `raisedBy` reaches its arm only when a
-  founding demands a controllable civilization, and
-  `PLAYER_BINDING_DEMANDS_A_CONTROLLABLE_CIV` is `false` because nothing can yet satisfy such
-  a demand — a reason raised against a demand nobody makes would reject every world ever
-  generated, on the default toggle. `theControllableReasonHasNoSourceYet` pins that nothing
-  raises it; the Ignore and the refusal tests drive it directly, so the handling around it is
-  tested rather than merely present.
-- **Nothing calls this yet.** The founding that would be rejected is §S3.3's mint, so no save
-  is affected and `WorldHistoryData`'s version does not move. `WorldFounding` is untouched:
-  wiring the attempt loop around it is the mint's arrival, not this entry's.
-
----
-
-## [Unreleased] — Civilizations: the countdown is spent on a civilization that exists
-
-T2.5. §S3.2.3's placement loop — the dial's countdown, the refillable pool, and the stall
-detector that ends a founding the terrain cannot support. Suite: the same eight standing
-`fail(...)` markers, eleven new tests, nothing else moved.
-
-The loop is transcribed from §S3.2.3 with one step added, and the added step is the
-divergence T2.4 left open (Notes). What it does *not* do is mint: what a founding
-civilization gets — values, a name, a site, territory, a ruler — is §S3.3's, and the loop is
-built and tested against a supplied founder because the countdown, the stall and the quota
-are all decidable without knowing what a civilization is made of. **The mint failing is a
-case this loop has to handle rather than one it could wait for**, and it is half the suite.
-
-### Added
-
-- **`CivPlacement`** (`sim.history`) — the loop half of §S3.2.3, against `PlacementPool`'s
-  pool half. `place(asked, pool, random, founder)` returns a `Report`.
-  - **The decrement is in the same block as the mint.** A slot is spent on a *completed*
-    civilization; every upstream failure loops back with the countdown, the quota and the
-    ordinal all untouched, having consumed only the pair it drew. **No partial or aborted
-    civilization is representable**, and that is a property of the `Founder` signature
-    rather than of a check — it returns a finished `Civilization` or nothing, so there is no
-    half-built record to discard and no path on which one is written, counted or seen.
-  - **The stall detector is copied exactly, and it is not an attempt limit.** The countdown
-    is snapshotted at each refill and compared at the next; one complete cycle that placed
-    nothing ends the founding. It scales with the world rather than with a guessed bound — a
-    dial of 300 against a founder that never succeeds tries *three* pairs and stops, which
-    is the test that says so. The snapshot opens at `-1` because no cycle has been dealt
-    when the first refill happens.
-  - **The refill path is tested as an ordinary case**, because at three templates it is: a
-    cycle is three pairs, so any dial above three crosses a refill and the shipped default
-    of nine crosses three of them. A dial of four already needs two.
-  - **The randomness stays in one place.** The cycle is shuffled once at `refill` and a draw
-    is a take from the front, so the only call in the loop that touches the world's stream
-    is the refill; the founder is handed no source at all. One seed founds one world, and
-    the suite pins it in both directions.
-  - `Report` carries what was placed, what was asked, and how many cycles were dealt.
-    `shortfall` and `stalled` are derived from the first two rather than stored — a
-    founding ends at zero or at a barren cycle, so a shortfall *is* a stall and a second
-    field recording it would be a second answer able to disagree (§S3.6.4).
-  - The `ordinal` handed to the founder is the count of completed civilizations, so a
-    world's civs are numbered densely however many mints failed on the way. A gap in it
-    would be a `CivId` nothing holds.
-
-### Notes
-
-- **Two mechanisms bound the quota, and they are not one rule.** DF erases *one pair at a
-  time*: the draw tests the front pair, an over-quota one is deleted, and the new front is
-  tested — so the several pairs of a spent template come out across successive iterations
-  and the template-level effect is emergent from pairwise deletion. T2.4 reaches the same
-  end state from the other side: a refill rebuilds the pool *without* the spent templates,
-  so those pairs are never dealt. **The second does not subsume the first**, and that is why
-  this is written down rather than left to read as one rule — refill-time exclusion cannot
-  reach a cycle already dealt, so a template that spends its quota halfway through a cycle
-  still has its remaining pairs in the pool, and drawing one is exactly the over-quota
-  placement `PlacementPool.placed` refuses. `CivPlacement` therefore carries DF's
-  erase-and-retest as a discard-and-re-enter, and the exclusion keeps it off the common
-  path. `aPairWhoseTemplateSpentItsQuotaMidCycleIsDiscardedRatherThanPlaced` is the test
-  that makes it load-bearing; without the discard it throws. A reader who assumed the
-  exclusion was the whole rule would read that step as dead code and delete it.
-- **§S3.2.4's second failure reason arrives with no branch written for it.** A pool with no
-  candidates at all — no people declares a template, or the pack ships none — refills empty,
-  and the second look at that emptiness is a stall like any other. "Every template is spent"
-  and "the terrain cannot support it" are the same observation from inside the loop, which
-  is why there is one test for it and not two.
-- **Giving up is reported, not decided.** §S3.2.4's Reject/Ignore toggle is not built; the
-  loop returns the shortfall and logs it. That log line is the section's own requirement
-  rather than debugging noise — a founding that quietly seats fewer civilizations than the
-  readout promised is the failure this project has recorded twice.
-- **A dial of zero is not a stall.** It founds nothing, touches neither the pool nor the
-  stream, and returns a report with no shortfall. A world the player asked to have no
-  civilizations is a world that succeeded at having none.
-- **Nothing calls this yet**, so no save can hold a civilization and `WorldHistoryData`'s
-  version still does not move. `Civilization.founded`'s javadoc names T2.5 as the moment
-  that reasoning expires; it expires at the founder, not here.
-
----
-
-## [Unreleased] — Civilizations: a template names its races, not the other way round
-
-T2.4b. `Race -> Optional<CivTemplate>` is deleted and replaced by `CivTemplate -> [Race]`,
-which is the relation DF's raws actually describe: an entity template names a list of
-creature tokens, and one creature can appear under more than one template. The three shipped
-blocks move out of the race files into a table of their own. Suite: the same eight standing
-`fail(...)` markers, sixteen new tests, nothing else moved.
-
-**The old shape was not wrong about the data — it was wrong about the relation, and the data
-agreed with it anyway.** Every people we ship has exactly one template, so a field on `Race`
-answered every question correctly and would have kept doing so right up until a template
-named two peoples. That is agreement-under-current-data, which this project has now recorded
-as a defect three times, and it was cheaper to fix before T2.5's loop existed than after.
-
-### Added
-
-- **`CivTemplate.races`** — the peoples a civilization of this template can be founded by, as
-  ids resolved at use. Non-empty and distinct, both refused at the codec: a template naming
-  nobody contributes no entry to the pool and is a block no path can read, and a people named
-  twice is two entries against one quota.
-- **`CivTemplates` + `CivTemplateLoader`** (`sim.race`) — `data/<ns>/dwarfcraft/civ_template/`,
-  the id from the filename as everywhere else. A table beside `Races` rather than a field
-  inside one, because neither derives from the other.
-  - **An empty table is legal here and refused in `RaceLoader`**, which is the one place the
-    two loaders differ. A pack with no races is a world nobody can live in; a pack with no
-    templates is a world whose peoples found nothing, and §S3.2.4 already owns that outcome
-    with a stall detector and a player-facing toggle. Refusing it at load would take the
-    decision away from the loop that has it. Logged, because a shortfall with no cause
-    attached is the failure this project has recorded twice.
-- **`Race.breeds()`** — derived, not declared: `SexOdds` is weights and a zero on one side
-  removes that sex outright, so a people with no males is already a people whose line ends.
-  A `breeds` flag beside the distribution would be two records of one fact, with a set-flag/
-  zero-weight pair nobody chose the meaning of.
-
-### Changed
-
-- **`PlacementPool` is a pool of `(template, people)` pairs.** The relation flattened: a
-  template naming fourteen creature tokens contributes fourteen entries, every one of them
-  holding the *same* template instance — so T2.4's `IdentityHashMap` and T1.2's `assertSame`
-  are already correct for this and did not change. `draw` returns a `Placement`.
-  - **The deal moved from `draw` to `refill`.** A cycle is shuffled once when it is built
-    (Fisher-Yates against the world's `RandomSource`, never `Collections.shuffle`), and
-    `draw()` takes the front and consumes nothing from the stream. `refill` takes the source;
-    `draw` no longer takes one.
-  - `templates()` is the distinct templates behind the pairs, and it is what
-    `CivilizationCount.MAX` is now read off — one quota each. `candidates()` is the pairs,
-    which is what `FLOOR` is read off. At three shipped templates naming one people apiece
-    the two counts agree; they are not the same question, and the suite asks each of its own.
-- **The eligibility filter is DF's, in DF's order, and the order is the whole entry.** A race
-  is admitted if it breeds, and only a race that does not falls through to a lifespan test
-  that rejects a band of one age or less. Written the other way round — "the band is wider
-  than one" — it reads as the same filter and is not: our goblins declare no `MAXAGE` at all
-  (T1.1b), so a lifespan-first filter drops the evil people outright, the world quietly stops
-  being able to found one of its three templates, and the census reports the shortfall with
-  no cause attached to it. The second arm is unreachable for everything shipped and is built
-  anyway, because it is the arm that says what the first one means.
-- **`Civilization` carries a template id beside its race id.** Forced, not incidental: the
-  template stopped being derivable from the people the moment one people could sit under two
-  templates, so a civ minted from a `Placement` has to store both halves of the pair.
-  `template(CivTemplates)` replaces `template(Races)`; the race field stays and is still what
-  the tongue of its members' names is resolved through.
-- The value and range field whitelists moved from `RaceLoader` to `CivTemplateLoader` with
-  the block they guard.
-
-### Removed
-
-- **`Race.civilization`**, and with it the wild-race check that lived in `Race`'s constructor.
-  A beast founding nothing is now checked where both tables are in hand — `PlacementPool.of`
-  throws on a template naming a wild race — because the two loaders are separate listeners
-  with no ordering between them and neither can see the other at load. A template naming a
-  race no pack ships is logged and skipped instead: a dangling id is a legal degrading state
-  (§S3.6.3), a live contradiction is not.
-
-### Notes
-
-- **`WorldHistoryData.DATA_VERSION` does not move, and the reasoning has an expiry date.**
-  `Civilization`'s new `template` field is required by the codec with no migration path,
-  which is only defensible because nothing in main mints a civilization yet — the placement
-  loop is T2.5 — so every history on disk holds an empty civilization list and parses under
-  the new codec exactly as it did under the old one. That condition is written into
-  `Civilization.founded`'s javadoc rather than left in this file. **The first build that can
-  write a civ is the last moment it holds.**
-- **The shipped templates are `mountain`, `forest` and `evil`** — DF's own entity ids, not the
-  race names, so that a template naming two peoples later does not read as one of them
-  wearing the other's name. Each names one race for now, and the `evil` flag stays a field
-  with no consumer.
-- **A template may not declare a `language`, and the whitelist refuses one by name.** The
-  tongue is `Race.language` and always was; now that one template can be founded by several
-  peoples, a token here would be one answer to a question with several correct ones, quietly
-  overriding all of them.
-- **`DwarfCraft-S3-Civilizations.md` §2.2 and §3 still describe the old shape** — "a cycle
-  deals each people that declares a block once", "a template, drawn from the pool, stored by
-  reference". The code and the design document disagree on this point until those two are
-  amended, which is the drift the top of this file names as the expected failure mode.
-
----
-
-## [Unreleased] — Civilizations: a template spends its quota and leaves the pool
-
-T2.4. A per-template placement quota (§S3.2.2), at DF's raws value of 100, against a dial
-that stops at 300 over three templates — **it is inert as shipped and it is built anyway**.
-Suite: the same eight standing `fail(...)` markers, nine new tests, nothing else moved.
-
-The reason to build a dormant number is that the mechanism it implies is the placement
-architecture. A quota that erases a race from the pool only means anything if the pool is a
-thing that gets refilled, and a pool that is refilled without the spent templates is
-§S3.2.3's loop rather than a shuffle that happens to work at three peoples. It is also what
-makes an all-goblin world a data configuration — one people declaring a block, or the quota
-turned down — instead of a special case somebody writes into the loop later.
-
-### Added
-
-- **`PlacementPool`** (`sim.history`) — what a founding civilization is drawn out of. Each
-  people that declares a civilization block enters the pool once per cycle, a draw takes it
-  out, and an empty pool is refilled from the race registry **without the peoples whose
-  quota is spent**. `PlacementPool.QUOTA` is the 100.
-  - **`draw` and `placed` are two calls, and that is §S3.2.3's decrement rule.** A slot is
-    spent on a *completed* civ, so a placement that fails downstream has drawn without
-    having tallied and neither the countdown nor the quota moves. Nothing here assumes a
-    draw succeeded.
-  - **This is the pool half only.** The countdown, the stall detector and the mint are the
-    loop's, and the loop is not built. What the pool exposes to it is `isEmpty` after a
-    refill: "every template is spent" and "the terrain cannot support it" are the same
-    observation from in here, and deciding what that means is §S3.2.4's, not the pool's.
-  - A refill of a pool that still holds peoples throws, as does a draw from an empty one.
-    Both are the loop's own emptiness test having been skipped, and both would deal a
-    people twice in one cycle.
-  - Registry order, which is sorted — a hash-ordered pool would give one seed a different
-    world on a different JVM, which is the same reason `Races` sorts.
-
-### Notes
-
-- **The tally is an `IdentityHashMap`, and not for speed.** It is keyed on the
-  `CivTemplate` instance, so this is the other end of the reference rule T1.2 built: DF
-  never clones a template because *this counter* compares pointers, and a count by pointer
-  is a count of a people only if every civ of that people holds the one pointer. Under a
-  plain `HashMap` — `CivTemplate` is a record, so equality is by value — two peoples that
-  happened to declare byte-identical blocks would silently share one quota, which is a data
-  coincidence deciding a placement outcome. `PlacementPoolTest` pins both directions: two
-  peoples holding the *same* template instance share one quota and leave the pool together;
-  a people holding an equal-but-cloned one gets a quota of its own and stays. A race
-  resolved from another table is refused outright rather than counted twice.
-- **`CivilizationCount.MAX` now names the constant it was derived from.** 300 was already
-  documented as the quota over the three peoples that declare a block; it links to
-  `PlacementPool.QUOTA` instead of restating the number, so the two cannot drift apart
-  silently. The suite asserts the arithmetic directly, and asserts the inertness the design
-  claims: placing a full dial of 300 gives each people exactly 100 and exhausts all three
-  at once, so the ceiling is precisely where the pool runs out for good.
-- **The exhaustion path is only reachable at a lowered quota**, which is why
-  `PlacementPool.of(races, quota)` is public rather than test-only. The number is data
-  about a world, not a law of the loop; a quota below 1 is refused, because a world that
-  founds no civilizations is the dial at zero and that is a count, not a quota.
-
----
-
-## [Unreleased] — Civilizations: the menu, measured
-
-T2.3d. The civilizations control is one slider again. The cycle button T2.3b added is
-deleted, and the thing it was protecting is kept: the default is no longer a position on
-the track, it is the state of not having touched the dial.
-
-The screen opens with the handle on the count the world size implies and the label reading
-`Civilizations: 9 (from world size)`. Any move commits that position — the label becomes
-`Civilizations: 12` and stays a choice. Untouched, the count keeps following the World size
-dial, so a player who picks Large afterwards gets Large's number and a player who asked for
-12 keeps 12. That is the whole content of the distinction, and it is why `OptionalInt` is
-still the model: `CivilizationCount.read` answers which state it is in, `OptionalInt.empty`
-is still the untouched one, and nothing under the widget changed.
-
-**The stated trade-off:** committing is one-way within a visit. There is no gesture back to
-derived short of leaving and re-entering the screen. Vanilla's game rules offer no revert
-either, so that is acceptable — but if one is ever wanted it must be a modifier-click or a
-reset affordance. A detent at the end of the travel is the T2.3b defect again, which is the
-one thing this control is not allowed to grow back.
-
-`ScreenGeometryTest` covers the replacement at every scale for free, and now covers it in
-the untouched state, where the old tree had no slider to place at all. `CivilizationDialTest`
-is unchanged: both of its assertions about the two states are about the model, not the
-widget, so they move to the slider as they stand. The eight standing `fail(...)` markers are
-still the same eight.
-
-T2.3c. The sizing screen's content column overflowed the window. It is fixed, and so
-is a second overflow found while fixing it — but the substance of this entry is the
-test, because a suite with a thousand assertions in it could not say where a single
-widget was. Suite unchanged otherwise: the same eight standing `fail(...)` markers.
-
-### What the measurement established, and where the T2.3b note was wrong
-
-The screen is now laid out headlessly — vanilla's own `HeaderAndFooterLayout` and
-`LinearLayout`, the shipped English strings, no client — and every widget's bounds
-read off. At an effective 427x240, which is what an 854x480 window gives at its own
-auto GUI scale:
-
-```
-y=  12..21    DwarfCraft World Sizing          header, on screen
-y= -99..-90   "Sizing for" (label)
-y= -86..-66   Sizing for: Single-player        OFF THE TOP
-y= -58..-38   World size: Medium               OFF THE TOP
-y= -58..-38   Civilization density: Normal     OFF THE TOP
-y= -30..-10   Pre-history: 250 years           OFF THE TOP
-y=  -2..18    Civilizations: from world size   top two pixels clipped
-y=  26..179   (readout block)
-y= 187..207   Advanced: Hidden
-y= 214..234   Done / Cancel                    on screen
-```
-
-**Two claims in the T2.3b note were wrong and one was understated.** The title is not
-cut off — it is in the header frame, which is anchored at `y=0`. Done and Cancel are
-not clipped — the footer is anchored at `height - footerHeight`. What is actually
-lost is **four interactive controls**, one of them **World size**, which makes this a
-different bug report than "the title is cut off": a player at default settings could
-not choose a world size at all, and got Medium without learning a size dial existed.
-
-The cause is one line of vanilla's, and it has no clamp in it:
-
-```java
-contentsFrame.setPosition(0, Math.min(headerHeight + 30, height - footerHeight - contentHeight));
-```
-
-The column is 306 tall. Below an effective height of 326 that second term goes
-negative and the top of the column is positioned above the top of the window.
-`HeaderAndFooterLayout` has no viewport; content taller than the window is not
-clipped or scrolled, it is gone.
-
-| Window | Scale | Effective | Off the top |
-|---|---|---|---|
-| 854x480 | 1 | 854x480 | nothing |
-| 854x480 | **2 (auto)** | 427x240 | mode, **World size**, density, pre-history, civilizations (part) |
-| 1280x720 | 2 | 640x360 | nothing |
-| 1280x720 | **3 (auto)** | 427x240 | mode, **World size**, density, pre-history, civilizations (part) |
-| 1366x768 | 2 | 683x384 | nothing |
-| 1366x768 | **3 (auto)** | 456x256 | mode, **World size**, density, pre-history (part) |
-| 1600x900 | 2 | 800x450 | nothing |
-| 1600x900 | **3 (auto)** | 534x300 | mode |
-| 1920x1080 | 3 | 640x360 | nothing |
-| 1920x1080 | **4 (auto)** | 480x270 | mode, **World size**, density |
-| 2560x1440 | 5 | 512x288 | mode, World size (part), density (part) |
-| 2560x1440 | **6 (auto)** | 427x240 | mode, **World size**, density, pre-history, civilizations (part) |
-
-**This is the common case.** Every window size tested loses the World size dial at
-its own auto GUI scale, and Auto is the default. The configurations that worked were
-the ones where a player had manually lowered the scale below what the game picked.
-
-### Fixed
-
-- **The content column scrolls.** It is wrapped in vanilla's `ScrollableLayout`, sized
-  to `layout.getContentHeight()` and re-sized on every reposition, which is exactly how
-  `DialogScreen` does it. Nothing is off the top at any window size or scale down to
-  the 320x240 floor; what does not fit is below the fold and reachable by the bar.
-  This is the second time letting vanilla's layout do the work removed a whole class
-  of defect rather than an instance, after the entry button moved into the More tab's
-  grid.
-- **The column is 300 wide, not 310.** `ScrollableLayout` reserves a scrollbar's width
-  on *both* sides so content stays centred whether or not the bar is showing — 10 a
-  side. At the 320-wide floor a 310 column came to 330 and hung off both edges. This
-  is a second defect, introduced by the fix for the first and caught by the test in
-  the same run, at the one size no real resolution-and-scale pair produces. The dials
-  are 146 wide so that two and a gap come to exactly 300.
-
-### Added
-
-- **`ScreenGeometryTest`** — the test that was missing, and the point of the entry.
-  The invariant: *at the minimum supported window size and at every standard GUI scale,
-  every interactive widget lies entirely inside the thing that can show it, and no two
-  of them overlap*. A headless assertion over the widget tree — no rendering, no
-  pixels, no timing, nothing to be flaky about.
-  - "The thing that can show it" is the screen, **unless the widget is inside a
-    scrolling container**, in which case it is the band that container's scrollbar can
-    actually travel over. Content below the fold is reached, not lost, and a check
-    that could not tell those apart would have forbidden the fix above.
-  - Overlap is only checked between widgets sharing a clip frame, because a scroll
-    container scissors its children: a dial below the fold is behind the viewport, not
-    on top of the footer.
-  - **It fails on the tree before the fix, with 31 failures naming the exact dials** —
-    which is the check that the test is worth having.
-  - `SizingButton.appendOnce` is now reachable over a bare `GridLayout`, so the same
-    class calls it five times and counts the rows. That is the accumulation defect
-    from T2.3b, retroactively: it fails if the guard is removed. Vanilla's create-world
-    screen cannot be built without a running game, so the grid is built here with two
-    stand-ins for Game Rules and Data Packs — enough for both halves of what went
-    wrong, the stale absolute position and the pile-up.
-- **`FixedWidthFont`** — a `Font` whose glyphs are all 6 wide. Real advances need a
-  loaded resource pack; everything above the glyph, including how tall a wrapped block
-  is, is vanilla's own arithmetic over those advances, and that is what a geometry test
-  checks. The stand-in is an over-estimate for narrow glyphs rather than an under-, so
-  a block measures at least as tall in the test as it draws.
-- **`ShippedLanguage`** — English as it really ships, vanilla's out of the client jar
-  and ours off disk. A geometry test running on raw translation keys measures the
-  wrong strings.
-
-### Changed
-
-- **`SizingScreen` gains a constructor taking its opening sizing and its `Hardware`.**
-  Both were read off the running game, and both are inputs rather than decisions this
-  screen makes: `ModRegistries` throws outside a game (noted at T2.3b), and
-  `Hardware.detect` answers differently on every machine — which would have made the
-  readout's height, and so the whole column's geometry, a property of the test runner.
-- **The test source set now sees the client one.** Four lines in `build.gradle`.
-  `SizingLangTest` reads the client sources as text because no such link existed; that
-  still works and is left alone, but the reason for it is gone.
-
-### Notes
-
-- **The suite could not have caught any of the three.** A footer collision, an
-  accumulating button and a vertical overflow all reached a screenshot, past a lang
-  scan, a marker check, a census and six sizing tests. None is reachable from the
-  model and all three are one assertion, which is the argument for writing the
-  assertion rather than for looking more often.
-- **Adding a screen to the check is one line** — an entry in `screens()`. There is one
-  screen today.
-- **The floor is tested directly as well as swept.** 320x240 is the smallest effective
-  size `Window.calculateScale` will produce, and it is the size that found the width
-  defect; no window-and-scale pair in the sweep lands on it exactly, and a player
-  dragging a window edge does.
-
----
-
-## [Unreleased] — Civilizations: the menu, rendered
-
-T2.3b. The sizing menu and the create-world screen were opened in a running client
-and looked at, which is the one thing no test in this section could do. Two defects
-came out of it, unrelated to each other, and **both are fixed**. Suite unchanged:
-the same eight standing `fail(...)` markers, none of them new here.
-
-### What the trace established, before anything was changed
-
-**Neither of the two suspected causes was the cause.** The screen was instrumented
-in a dev client and the create-world screen opened programmatically. On a clean
-profile at `HEAD`, the moment the menu opens:
-
-```
-rule civilizations=-1  field=OptionalInt.empty  count=9  defaultFor=9  regions=617
-slider initial=-1  message="Civilizations: from world size (9)"
-```
-
-So the sentinel is not coerced to a position, and the size-derived default is
-consulted. The reported `Civilizations: 1` is a **reachable state, not an opening
-one**, and the dial's own arithmetic says how it is reached:
-
-```
-click at x=4  -> asked=OptionalInt.empty  "Civilizations: from world size (9)"
-click at x=5  -> asked=OptionalInt[0]     "Civilizations: 0"
-click at x=6  -> asked=OptionalInt[1]     "Civilizations: 1"
-two right-arrows -> asked=OptionalInt[1]  "Civilizations: 1"
-```
-
-The dial ran `-1..300` over a 310-pixel track, and vanilla maps the mouse across
-`width - 8` of it: **302 pixels for 302 values, so the absence of a choice was one
-pixel wide**, indistinguishable on screen from 0 and from 1 with the handle hard
-against the end. A stray click on the track, or two presses of an arrow key, turned
-"from world size (9)" into a world founded with one civilization. That is the silent
-wrong world the report was worried about; it arrived by a different door than either
-candidate.
-
-**The button collision is arithmetic, and it is ours.** `run/mods` is empty — a dev
-run with this mod and Fabric API alone — so no other mod's footer is involved. The
-button was placed at a fixed `x = 6..126` against the screen's bottom edge, and
-vanilla centres a 308-wide footer there, so its left edge is `(width - 308) / 2`.
-Measured on the running screen:
-
-| Effective width | Create New World | World Sizing… | Overlap |
-|---|---|---|---|
-| 854 (scale 1) | `x=273..423` | `x=6..126` | none |
-| 427 (scale 2) | `x=59..209` | `x=6..126` | **67 px, clipping the C** |
-| 480 (scale 4) | `x=86..236` | `x=6..126` | **40 px** |
-
-It is therefore **scale-dependent in the general case**: the collision appears at
-every effective width under about 560 scaled pixels and at none above it. A big
-window at scale 1 never shows it, which is why it survived to be found by eye.
-
-### Fixed
-
-- **The civilization default cannot be nudged off by one pixel.** The single dial
-  with an absent position at the bottom is replaced by two controls: a cycle button
-  holding the state — `Civilizations: from world size (9)` against
-  `Civilizations: choose a number` — and a `0..300` slider that **only exists once
-  somebody has left the derived state deliberately**. A cycle button cannot be
-  crossed by a click that lands two pixels off. Choosing starts from the derived
-  count rather than from nought, so the first move of the dial is an adjustment of
-  the default instead of a jump away from it.
-- **The entry button is in vanilla's own grid, not on top of it.** `World Sizing…`
-  is now a row in the More tab's `GridLayout`, directly under Data Packs, at
-  vanilla's own 210-wide button size — `x=135..345, y=123..143` against a footer at
-  `y=230..250`. It cannot collide at any scale, because it is laid out by the same
-  code that lays out the buttons beside it rather than positioned against a screen
-  edge.
-
-### Changed
-
-- **`CivilizationCount.read`** is new and is where the menu's decision moved. It
-  answers which of the two states a dial is in and what number is in it, over an
-  `OptionalInt` and a `WorldShape`. The screen renders that answer instead of
-  working one out — a decision only the client could make was a decision nothing
-  could test, which is exactly the gap the report named.
-- **`SizingButton`** no longer adds a widget to the create-world screen's own list.
-  It finds the More tab through the public tab bar and appends to that tab's layout,
-  once per layout: the old version added on every screen init and **the buttons
-  accumulated** — a scale sweep left six of them at three stale positions, all still
-  clickable. No mixin, and none was needed: `TabNavigationBar.getTabs` and
-  `GridLayoutTab.getLayout` are both public. A fourth tab would have needed one, and
-  Game Rules is not a tab in 26.2 — it is a button on More, which is precisely the
-  precedent for a settings page visited before creation.
-- **Lang** gains `civilizations.chosen` and `civilizations.count`;
-  `dwarfcraft.sizing.civilizations` becomes the control's name rather than a
-  formatted line.
-
-### Added
-
-- **`CivilizationDialTest`** — the test that was missing. An untouched dial reads
-  the size-derived default on every shape; the shape the menu opens on reads 9 at
-  617 regions, which is the line that was showing 1; the readout, the dial and the
-  world that would be founded agree on every rung; and **a chosen count is a
-  different state from the default that happens to equal it**. It would not have
-  caught the pixel — nothing but a running client would — but it catches the two
-  failures the pixel was mistaken for, and those are the ones that found a world
-  with a number nobody chose.
-
-### Notes
-
-- **This entry is the argument for rendering the thing.** Six sizing tests, a
-  census, a lang scan and a marker check were all green across a menu whose default
-  could be destroyed by a stray click and a button that sat on top of Create New
-  World at most window sizes. Neither defect is reachable from the model, and both
-  were obvious within seconds of looking.
-- **`ModRegistries` cannot be loaded from the test source set.** Its static
-  initialiser registers game rules and attachments, and Fabric's attachment registry
-  fails outside a running game (`UnsupportedOperationException: Implemented via
-  mixin`). Compile-time constants off it are fine — the JVM inlines them — but any
-  method call is not, so the rule-value half of the round trip is verified in a
-  client or server run rather than in the suite. Worth knowing before writing the
-  next test that wants a game rule.
-- **A new layout defect was seen, and it is not the one that was open.** At an
-  effective 427x240 the sizing screen's content column overflows: the title and the
-  top two dials are cut off above the viewport, and Done and Cancel are clipped
-  below. At scale 1 on a full-screen window everything fits with room to spare. The
-  *Menu layout unverified* row closes on its own terms — the menu has now been seen
-  rendered, ten lines and a three-entry legend, all five markers, no raw keys — and
-  the overflow opens as its own row, with a measurement under it rather than a
-  suspicion.
-
----
-
-## [Unreleased] — Civilizations: a readout term says what it rests on
-
-T2.3. Every term in every sizing readout now carries a marker naming what kind of
-number it is, and a legend under the block saying what each marker means. **Built,
-suite green** — the same eight standing `fail(...)` markers, none of them new here.
-
-### Why a marker and not a correction
-
-The Open row this closes is *"the sizing menu shows a falsified estimate"*, and its
-second half is the general form: the readouts mixed promises about unbuilt systems
-with numbers projected from measured rates and marked neither, so any term could be
-quoted as a measurement by someone reading in good faith. That is not hypothetical
-and it is not one term — it is how a civilization count off a since-deleted ratio
-reached the *Not working* section of this file as a founding result, with the region
-and site counts beside it indistinguishable from the readout after the fact.
-
-T2.1 deleted that term. **Deleting an instance does not close the class**, which is
-this file's own standing practice: *a defect found once needs a guard for its class,
-not a fix for its instance*. T2.2 then added a caveat sentence under the civilization
-line, which is a fix for the instance again — it marks the terms whoever wrote it
-thought to mark, and says nothing about the next term to outrun its evidence.
-
-### The five kinds
-
-`Grounding` is the enum, and there are five because there are five, not two. Every
-term is stamped with one:
-
-| Marker | What it means | Terms today |
-|---|---|---|
-| `[as set]` | what was asked for, read back — not a claim about the world | the dials, the game rules, a `SizingCap`'s refusal |
-| `[measured]` | read off this machine or off this world, not projected | detected hardware; the founded extent in `/dwarfcraft sizing` |
-| `[estimate, measured rates]` | projected from rates measured over whole foundings | figures, world data |
-| `[estimate, modelled]` | projected from a model standing in for a measurement nobody has taken | dimensions, settlements, founding time, feasibility, the recommendation |
-| `[not built yet]` | what the founding will be asked for; no system produces it | the civilization count, alone |
-
-**A line is marked by the weakest thing on it.** *Known world* prints blocks that
-are exact arithmetic on the size dial beside a civilized-region count that is the
-thinning curve summed, so it is modelled; splitting it to save the exact half would
-buy a marker on a number nobody misreads.
-
-**The extent model is common to every projection and is deliberately not what the
-marker distinguishes.** Which regions a seed civilizes is a draw the estimate sums
-rather than samples, so every projected term inherits a few percent of slack from it
-— saying so per line would say nothing about any line. What the marker separates is
-the term's own rate: measured over whole foundings (§E6), or a model.
-
-### The fix is structural, not editorial
-
-Lines reach all three readouts through an `add(lines, used, grounding, line)` helper
-and nowhere else. **A term that has not been classified cannot be printed**, which is
-the difference between a rule and a set of caveat sentences somebody has to remember
-to write; the same shape as this file's *make it unbuildable rather than forbidden*.
-`SizingReadoutTest.everyReadoutLineSaysWhatItRestsOn` walks the whole ladder on two
-machines and fails on any line that could be quoted as a measurement, and it asserts
-all five kinds actually appear — a readout that stamped one marker on everything
-would otherwise pass and mean nothing.
-
-The legend is per readout: only the markers a readout used are explained under it.
-
-### Changed
-
-- **`SizingReadout`** — every line marked, the two hand-written caveat sentences
-  gone into `Grounding`'s legends, which is where they can no longer be the only two.
-- **`SizingScreen`** — both blocks marked, markers greyed and legends dark grey so
-  they read as annotation. The advanced block is marked too: it was carrying the
-  figure count and the scope-years with no caveat anywhere near them.
-- **`/dwarfcraft sizing`** — the third readout, and **the one that actually mixed a
-  measurement with an estimate inside a single sentence**: the founded world's own
-  extent and the menu's prediction of it were one line. They are two lines with two
-  markers now. **A stale paragraph is deleted with it** — it still told operators
-  that figures and world data were ranges "because the population model is
-  provisional", which stopped being true when §E6 measured the rate.
-- **`SizingLangTest`** gains the marker keys. They are derived in `Grounding` rather
-  than written on the screen, so the existing literal-key scan could not see them,
-  and it also pins the menu's marker strings equal to the console's — two strings
-  by necessity, and two strings drift.
-
-### Notes
-
-- **`[not built yet]` has exactly one member, and that is the point of having it.**
-  It is not a synonym for uncertain: nothing places a civilization, so the number is
-  a request rather than a prediction with error bars. When §2.3's placement loop
-  lands, that term moves to a measured kind and the marker moves with it — which is
-  a one-line change at the call site rather than a caveat sentence to find and edit.
-- **The menu grew lines.** Nine or ten with the legend, more with Advanced, against
-  the *Menu layout unverified* row's 6–8. That row is unchanged and still open: it
-  has never been seen rendered, and this makes seeing it more overdue, not less.
-- **What this does not close.** The row's first half — feasibility warning from a
-  heap model that is still `PROVISIONAL` — stands. The marker now says so on the
-  line rather than leaving it to be inferred, which is the honest state and not the
-  fix.
-
----
-
-## [Unreleased] — Civilizations: the count is a dial, and its default is censused
-
-T2.2. A worldgen dial, player-facing, range `{0, 300}`, with a size-derived
-default whose band was measured against our own world sizes rather than ported
-from DF's (§S3.2.1, §S3.2.1a). **Built, suite green** — the eight standing
-`fail(...)` markers are unchanged and none of them is new here.
-
-### The measurement, first, because the constant is one
-
-`CivilizationCountCensusTest` founds every settlement of the sizing menu's whole
-ladder — nine shapes, four seeds each, about 26,000 regions — in 676 ms, and
-writes what it counted to `civilizations.properties`. Ordered by civilized
-regions:
-
-| Shape | Civilized regions | Settlements |
-|---|---|---|
-| small/sparse | 75 (60..91) | 34 (25..42) |
-| small/normal | 120 (110..136) | 120 |
-| small/crowded | 168 (160..175) | 335 |
-| medium/sparse | **362 (346..380)** | 178 |
-| medium/normal | 619 (611..635) | 619 |
-| large/sparse | 854 (830..916) | 432 |
-| medium/crowded | 877 (870..885) | 1,755 |
-| large/normal | 1,418 (1393..1454) | 1,418 |
-| large/crowded | 2,020 (1993..2064) | 4,040 |
-
-**Our ladder spans 26.9x. DF's five sizes span ~228x in tiles.** That single
-number is why the shipped band is narrower than DF's 5 / 10 / 40, and it is a
-fact about our worlds rather than a softening of the shape.
-
-What ships is `clamp(round(9 x civilizedRegions / 362), 3, 9)` — **3, 3, 4, 9,
-9, 9, 9, 9, 9** across the ladder. Three distinct values, top two-thirds flat,
-saturating at medium/sparse, which is DF's shape on our ladder.
-
-Where each number came from:
-
-- **362** — the measured medium/sparse rung, the smallest shape that saturates,
-  which is where "the top two-thirds are flat" puts the cap. The menu's curve
-  predicts 371 there; `CivilizationCountTest` asserts that both land on the same
-  band step at every rung, so the count a player is shown before creation is the
-  count their world would get.
-- **3** — the floor, derived twice independently and agreeing to the number: it
-  is how many peoples declare a civilization block, so the smallest world shows
-  each of them, and it is what the seating judgement allows, since 34 settlements
-  admit a fourth capital only at one in nine.
-- **9** — the cap, from an interval the census pins to **8 to 10**. Below 8 the
-  third rung falls onto the floor and the band loses a value; above 10 the second
-  rung lifts off the floor and the bottom stops being flat. Nine is the middle of
-  three. **It is the one number here chosen rather than derived**, and the
-  interval it was chosen from is the measurement.
-- **300** — the dial's ceiling, and it is the placement pool's rather than DF's.
-  §2.2's dormant quota erases a race at 100 civs of it and three peoples declare
-  a block, so 300 is the most the loop could ever seat. DF stops at 300 too, on
-  five templates where its quota would allow 500 — the agreement is arithmetic,
-  and there is a test that will say so when a fourth people lands.
-
-**One judgement is in there and it is not a measurement: a founding site is at
-most one settlement in ten.** A civ is placed at a site (§S3.3) and drawn from a
-pool of them, so settlements are the ceiling; where inside it to sit is a
-decision about what a world feels like. Stated rather than buried in a rounding,
-and asserted per rung. The shipped band runs from one capital in 11 at the
-smallest world to one in 449 at the largest.
-
-**What the census could not pin:** settlements per civilization. Nothing places a
-civilization, so there is no occupancy to measure — only the ceiling and the
-band's shape. The number to re-read this against is the first founding that
-seats a roster.
-
-### Scope
-
-*Shipping:* `CivilizationCount`, the `dwarfcraft:civilizations` game rule, the
-fourth component on `WorldSizing`, `SizingEstimate.civilizations` returning, the
-menu slider and the three readouts, `CivilizationCountCensusTest`,
-`CivCensusRecord` and `CivilizationCountTest`.
-
-*Not shipping, and not a gap:* anything that places a civilization. The dial is
-what the founding will be handed; §2.3's refillable pool, §2.2's quota and
-§2.4's failure toggles are their own entries. The count is therefore the one
-number in the readout with no system behind it, which is why it is marked as
-such rather than printed beside the measured ones in the same voice.
-
-### The dial
-
-- **`dwarfcraft:civilizations`, range `-1..300`, defaulting to `-1`.** The dial
-  a player sees is `{0, 300}`; the rule is one wider because **every count in
-  that range is a world somebody could ask for** — nought civilizations is a
-  legal and legible answer — so there is no value left over to mean "untouched".
-  `-1` is not a position on the dial, it is the absence of one.
-- **A sentinel and not the derived number, deliberately.** A game rule default
-  has to be a constant, and a size-derived default is not. Writing the *medium*
-  world's count into the rule would mean a `level.dat` that sets the size and
-  nothing else gets the wrong default silently — the exact class of failure this
-  project keeps recording. `WorldSizing.civilizations` is therefore an
-  `OptionalInt`, and an untouched dial is empty rather than nine.
-- **The two are different answers and stay different.** Asking for the default
-  and asking for nothing are not the same sizing: the second follows the band if
-  the band ever moves, the first does not.
-- Out-of-range counts clamp and report a `SizingCap`, like the pre-history dial.
-- The menu's slider labels its lowest position *"Civilizations: from world size
-  (9)"* — the derived value shown rather than hidden behind the word, because a
-  default position that says only "Derived" tells a player nothing about what
-  moving it would change.
-
-### Notes
-
-- **The count is not persisted, and that is on purpose.** The Skeleton stores the
-  shape; once civilizations are placed the roster is the record of how many there
-  are, and a stored request beside it would be a second answer that can disagree.
-  `/dwarfcraft sizing` says the count it reports is derived from the size rather
-  than recalled from the world. Nothing migrates: no save carries the field.
-- **The readout now carries a marker, and it is one instance of the Open row
-  rather than its fix.** The civilization line is followed by *"civilizations are
-  what the founding will be asked for; nothing places them yet"*. The general
-  form — the readout mixing promises about unbuilt systems with numbers read back
-  from a run and marking neither — is still open for the terms that remain.
-  **Closed at T2.3, and the sentence is gone with it:** the marker is per term
-  now, every term carries one, and the sentence survives as the legend for
-  `[not built yet]` rather than as the one caveat somebody remembered to write.
-- **`/dwarfcraft pregen` keeps its three arguments and carries the fourth dial
-  through.** The subcommand names size, density and years; a fourth positional
-  argument would be a command-shape change for a dial an operator can already
-  set with `/gamerule`. What it must not do is reset it — `found` writes every
-  dial it holds into the rules, so the priced sizing now reads the civilization
-  count out of the rules rather than building an empty one over the top of it.
-- **`SizingEstimate.expectedCivilizedRegions` is public now.** The default
-  derives from it and the estimate is what holds the count, so an estimate that
-  had to exist first would be circular.
-- **The linear term divides by regions, and that is not the deleted shape
-  returning.** T2.1's objection to `REGIONS_PER_CIVILIZATION` was that it was a
-  density: twice the world was always twice the civilizations, forever, with no
-  dial over it. This is bounded at both ends, saturates a third of the way up the
-  ladder, and is a default for a value the player owns.
-
----
-
-## [Unreleased] — Civilizations: the civs-per-region ratio is deleted
-
-T2.1. `REGIONS_PER_CIVILIZATION` is gone, and with it the civilization count the
-sizing menu derived from it (§S3.2.1). **Built, suite green** — the eight standing
-`fail(...)` markers are unchanged and none of them is new here.
-
-### Scope
-
-*Shipping:* the constant and its javadoc, the `SizingEstimate.civilizations`
-component, and the three readouts that printed it — the menu line, `/dwarfcraft
-sizing`, and `SizingReadout`.
-
-*Not shipping, and not a gap:* the replacement. §2.1's dial — player-facing, range
-`{0, 300}`, defaulted from world size with a floor and a cap — is its own entry,
-and the number under it has to be censused against our world sizes rather than
-ported from DF's. Until then the menu shows no civilization count, which is the
-honest reading of a world where nothing founds civilizations.
-
-**It is deleted rather than retuned because the shape is what is wrong.** DF has
-no civs-per-region ratio anywhere. Its count comes off `TOTAL_CIV_NUMBER`, a
-worldgen dial defaulted from world *tiles* and exposed to the player; ours was a
-density over *regions*, hidden in a constant, and the two are not the same unit.
-A new value for 40 would keep the question DF never asks and answer it more
-precisely.
-
-**Deleting the readout is the point, not a side effect.** The count reached the
-Open table as a founding measurement — a number about a system nothing has built,
-printed beside numbers read back from a real run, with nothing marking which was
-which. Removing the unbuilt term is the narrow half of that fix; the marker
-separating promise from measurement is still open for the terms that remain.
-
-### Removed
-
-- **`SizingConstants.REGIONS_PER_CIVILIZATION = 40`** and its javadoc, which said
-  in its own text that nothing founds civilizations and the founding system would
-  honour it anyway.
-- **`SizingEstimate.civilizations`**, and the `max(1, round(civilized / 40))` that
-  produced it. The record's javadoc now says why the count is absent, so the next
-  reader asks for the dial rather than reinstating the ratio.
-- **`dwarfcraft.sizing.derived.civilizations`**, replaced by
-  `dwarfcraft.sizing.derived.settlements` — the site count was the half of that
-  line with a system behind it.
-
-### Notes
-
-- **The site count is unaffected.** It derives from `CivDensity.sitesPerCivilizedRegion`,
-  which is a density over regions on purpose: a site is a thing that sits in a
-  region, and DF's own placement is per-region. The objection to the civ ratio is
-  that civilizations are not.
-- **Nothing persisted this.** `SizingEstimate` is derived per query and never
-  written, so no save carries the field and there is no migration.
-
----
-
-## [Unreleased] — Civilizations: the primary-entity slot
-
-T1.5. A figure holds one primary entity id, §E4's chain resolves its bottom tier
-through that slot at every query, and the reserved belief tier is gone (§E4, §E6).
-**Built, suite green** — the eight standing `fail(...)` markers are unchanged and
-none of them is new here.
-
-### Scope
-
-*Shipping:* `EntityId`, the slot on the figure record and its save version,
-`ValueChains`, `EntityValues`, `CivEntityValues`, the three-tier chain, and
-`PrimaryEntityValuesTest`.
-
-*Not shipping, and not a gap:* anything that reassigns. No code path in this build
-founds a religion or a military unit, so the slot is written once and points at a
-civilization. `FigureDraft.withPrimaryEntity` is the mechanism and has no caller;
-the trigger that exercises it is the first live-clock entity kind.
-
-**Collapsing four tiers to three is adopting DF's shape, not diverging from it.**
-DF's figures hold an entity id and its resolver walks personal → cultural → that
-entity → zero. Our fourth layer was the divergence and had no untranslatability
-argument behind it — see the note below on why the reservation looked right.
-
-**It had to be now.** The entity tier was unreachable until this entry, because
-figures carried a home site and no affiliation; the civilization layer is what
-first gives it a referent. And a belief tier retired before religion populates it
-costs a rename, while one retired afterwards costs a migration.
-
-### Added
-
-- **`EntityId`, a sealed marker over the ids a figure can belong to**, permitting
-  `CivId` today. The slot is typed on it rather than on `CivId` for the reason the
-  field is not named `civId`: a religion occupies it on identical terms, and a
-  civ-typed field is wrong on the first reassignment without failing. `CivId` is
-  otherwise untouched — same tag, same derivation, same bytes.
-- **`SimIdCodecs.ENTITY`**, kind-dispatched rather than a bare uuid. Every save
-  this build writes holds a civ in that slot, so a uuid would round-trip today and
-  decode a religion's id as a civ's the day one exists. The kind is written now so
-  it never has to be added.
-- **`Figure.primaryEntity`**, empty for the unaffiliated — which is everybody, and
-  is a state rather than a hole. Ledger `dataVersion` 6; the v5 layout is frozen as
-  a reader and every figure it produces comes back unaffiliated, which is what a
-  world with nothing to belong to actually recorded.
-- **`ValueChains`**, the only supported way to obtain a chain, and it rebuilds one
-  every time. `EntityValues` is the one-method lookup it resolves the slot through,
-  implemented by `CivEntityValues` over `WorldHistory`. The interface exists so
-  `sim.value` stays a leaf — civilizations live in `sim.history`, which reads the
-  value package already — and so a religion registry can implement it without the
-  resolver learning about religions.
-- **`PrimaryEntityValuesTest`**, in five parts: a minted figure inherits what their
-  civilization holds and the tier says so; reassigning the slot moves the resolved
-  values with no refresh, re-mint or invalidation, and moves nothing above the
-  entity tier; after reassignment nothing answers with the civ they left, and a slot
-  naming a civ the world does not have answers with nothing rather than failing; the
-  unaffiliated resolve through an empty tier; and the slot survives a save while a
-  v5 world loads unaffiliated.
-
-### Changed
-
-- **`ValueTier.CIV` is `ValueTier.ENTITY`**, and `ValueResolution.ORDER` is
-  personal → culture → entity. A civilization is one occupant of that tier, so
-  `CivValues.derive` produces an `ENTITY` profile; nothing about the draw changed.
-- **`CivEntityValues` switches exhaustively over the sealed `EntityId`**, so the
-  day a religion can be belonged to, that class stops compiling. A default arm
-  returning empty would instead give every follower the values of nobody.
-- **§E4 and §E6 rewritten** to the three tiers, the slot, and the no-cache rule.
-  §A4.1's "same reasoning as the reserved belief tier" cross-reference is rewritten
-  rather than deleted: the reasoning is not what failed, the premise was, and a
-  stage slot is not in the same position because the ordering it holds is known.
-
-### Removed
-
-- **`ValueTier.BELIEF`**, and the belief profile every chain carried. It was built,
-  traversed and populated by nothing, in every chain the game ever assembled. The
-  reservation argument — that inserting a tier later moves every path above it —
-  was sound about a chain where religion needed a rung of its own, and religion
-  does not: it is an entity, and it goes in the slot below. `ValueResolutionTest`
-  now asserts over `ValueTier.values()`, so a fourth tier reintroduced anywhere
-  fails there.
-- **`ValueChain.of(values, civ, culture, personal)`**, the four-argument
-  convenience, which the canonical constructor now is.
-
-### Notes
-
-- **Resolution does not cache, and the test is what makes that mean something.** A
-  chain assembled per query and one flattened at mint agree on every assertion
-  anybody writes about a figure who never moves. Only a figure who moves separates
-  them, which is why the reassignment case exists in an entry that reassigns
-  nobody. DF caches this and its cache is stale-capable by construction.
-- **The two civilizations the test moves between are of one people**, so their value
-  blocks differ because their ids do and for no other reason. A resolver reading the
-  race, the template or the pack instead of the slot would see two identical
-  entities and pass everything.
-- **The culture tier is now the only built-and-empty tier**, and it is not the belief
-  tier's case: culture is a rung in DF and in §E4, and what it lacks is a producer.
-  Recorded as §E9.6 rather than acted on here — but "built, traversed and empty" is
-  now a live description of exactly one thing, and it should be answered rather than
-  inherited.
-
----
-
-## [Unreleased] — Civilizations: the tongue is resolved at use
-
-T1.4. A people's translation token is looked up in the language pool afresh at
-every composition and every render, and nothing between the race table and the
-renderer holds a `Language` (§S3.1, §S3.1.2). **Built, suite green** — the eight
-standing `fail(...)` markers are unchanged and none of them is new here.
-
-### Scope
-
-*Shipping:* the elvish and goblin ciphers, `LateBoundLanguageTest`, and the note
-§1.2 asked for at the resolver.
-
-*Not shipping, and not a gap:* a language field or accessor on `Civilization`, and
-`primeval` — see the notes. There was no resolution code to write: composition
-already read `Race.language` per name and rendering already resolved it per slot,
-so this entry ships the tongues that make the property observable and the test
-that pins it.
-
-**Elvish and goblin were the reason it could not be observed.** Every people but
-the dwarves named itself in a tongue no pack defined, so a name composed through a
-stale cache and a name composed correctly rendered to the same English string.
-The fallback was hiding the mechanism, not just the vocabulary.
-
-### Added
-
-- **`language/elvish.json` and `language/goblin.json`**, each ciphering all 22
-  lexicon concepts. Elf and goblin names now render natively — *Nerathlethien
-  Oreleth*, *Krakskurn Gorak* — which closes T1.1's note that their names fall
-  through to English.
-- **`LateBoundLanguageTest`**, in four parts: every people's tongue ships and
-  ciphers the whole lexicon; a race file that renames a people's tongue renames
-  what the next figure of that people is called, with the already-composed name
-  untouched and the same seed drawing the same concepts; one stored tuple renders
-  through the shipped pool, an empty pool and the shipped pool again, in that
-  order, so a cipher held anywhere would win the middle call; and `RegionTables`
-  is read off its own components to say a generation worker is handed no language
-  pool at all.
-- **The note §1.2 asked for, on `Languages.get`** — the one method the resolution
-  goes through. Resolving once at mint and keeping the index is the cache that
-  outlives its source: a reload swaps the table underneath it and every name from
-  before the reload renders in a tongue no pack ships.
-
-### Changed
-
-- **`RendererTest`'s unknown-language case no longer uses elvish**, which now
-  ships. A test that goes green because the thing it declared missing arrived is a
-  test that quietly stopped running; the token is now one no race declares.
-- **`LanguageMintTest` no longer hardcodes the authored roster.** It asserts every
-  loaded tongue but the minted one, so it fails the day the generated-language
-  branch breaks rather than the day a people gets a language.
-
-### Notes
-
-- **There is still no language field or accessor on the civilization**, and none
-  was added to give this entry something to call. `CivRecordTest` already reads the
-  record's components to say so; a `language(Races)` helper with no caller is the
-  stub T1.3 refused, and the mint that would want one is T2.
-- **`primeval` deliberately still does not ship.** The beasts declare it and no
-  pack defines it, which keeps §S10.4's widening a live path with a real consumer
-  rather than a branch only fixtures reach — the new test finds that race by
-  searching for an unshipped tongue and says so if one day there is none.
-- **Word forms and glue are not the language's business.** A name in an unknown
-  tongue widens per *slot*, so it comes out with English words in the native shape
-  — *Ironoath Mountains*, not *Ironoath of Mountains*. That is §S10.2's split
-  showing through, and the test asserts the string rather than "it equals the
-  English rendering", which it does not.
-
----
-
-## [Unreleased] — Civilizations: one roll per value slot
-
-T1.3. §1.1's two arms — absent range is the template's flat base, present range is
-a uniform draw inside it — are pinned by a test that can tell them apart. **Built,
-suite green** — the eight standing `fail(...)` markers are unchanged and none of
-them is new here.
-
-### Scope
-
-*Shipping:* `ValueRollAtMintTest`, on fixture peoples written for the purpose.
-
-*Not shipping, and not a gap:* the roll itself, which landed with T1.2's
-`CivValues` and needed no change to satisfy §1.1. The 33 value types have shipped
-since Entry 7; DF's other 31 slots are the ones its parser never reaches and are
-still not built.
-
-**The existing coverage was true and could not discriminate.** `CivRecordTest`
-asserts the rule over dwarves, and it has to — the mechanism must be live in the
-pack we ship. But every dwarven band is authored around its base, every base sits
-in the middle stretch of the scale, and no two values share a band, so several
-wrong mints agree with the right one on every number a dwarf can produce. The
-fixtures here are pushed off shipped data in the specific directions that separate
-them.
-
-### Added
-
-- **`ValueRollAtMintTest`**, over two fixture peoples in a temp pack: constants at
-  ±50 outside every band declared, bands with the base at an edge, two values
-  sharing one band, a band of zero width, and one value type declared bandless by
-  one people and across the whole scale by the other.
-
-### Measured
-
-Each wrong mint written into `CivValues` in turn, and what caught it:
-
-| Mutation | `CivRecordTest` | `ValueRollAtMintTest` |
-|---|---|---|
-| One roll per civ, reused across every slot | **passes** | fails |
-| Always the base | fails | fails (4 cases) |
-| The bandless arm draws too, base ±10 | fails | fails |
-| Centred on the base, not across the band | fails | fails |
-
-The first row is the entry. §1.1 says *per value slot*, and until now nothing in
-the tree could tell one roll per civilization from thirty-three.
-
-### Notes
-
-- **A zero-width band is flat for a different reason than a bandless value**, and
-  the test says which path it took rather than only that the numbers agreed. The
-  two are indistinguishable from outside, which is what makes them worth
-  separating: they are the arms the whole §S3.1.1 mechanism consists of.
-- **The race is not a term in the digest**, and the test now asserts it: two
-  peoples declaring one band give one civ id one strength. A people's contribution
-  is the declaration the draw reads, not the hash it is drawn from — §S3.1.2's
-  claim, previously stated only in prose.
-
----
-
-## [Unreleased] — Civilizations: the record
-
-T1.2. The civilization record gains the one thing it is allowed to hold about its
-people — a reference to their template — and a civ's values become a derivation
-rather than a field (§S3.1, §S3.1.2). **Built, suite green** — the eight standing
-`fail(...)` markers are unchanged and none of them is new here. Nothing mints a
-civilization yet; this entry ships the record a mint will fill.
-
-### Scope
-
-*Shipping:* `Civilization.race`, the template dereference through the race
-registry, `CivValues` as the derived civ tier of §E4's chain, and the record test
-that says what the record is not allowed to hold.
-
-*Not shipping, and not a gap:* the mint, the placement loop and the pool (T2),
-site governments, territory. A ruler field and site or territory links — see the
-notes.
-
-**O2 is answered and the derive branch is the one built.** T0.2 reports no writer
-targeting a Civilization and no runtime writer at all, so a civ's value block is
-write-once at mint from inputs that never change, which is the definition of a
-fact that should be recomputed. §S3.1.2 and §9's O2 row are updated in the design
-doc rather than left for a later pass to re-open.
-
-### Added
-
-- **`Civilization.race`**, the id of the people whose `CivTemplate` the civ
-  dereferences, with `template(Races)` resolving it. A reference, never a copy:
-  §S3.2.2's per-template quota tallies civilizations by template identity, and a
-  cloned block would count every civ against a template of its own and erase
-  nothing from the placement pool. Two civs of one race get back the one object.
-- **`CivValues`**, DF's single mint RNG call written as a derivation from the
-  civ id. A value the template bands is drawn inside the band; one it does not is
-  the template's base, flat across every civilization of that people (§S3.1.1).
-  Sibling to `PersonalValues`, `Orientations` and the derived natural-death year,
-  and nothing it produces is written down.
-- **`Civilization.values(Values, Races)`**, so the input tuple lives in one place
-  and no caller can invent a different one.
-
-### Notes
-
-- **The derivation takes the id and not the seed.** §S3.1.2 names `(civId,
-  worldSeed)` and a `CivId` is derived from `(worldSeed, ordinal)`, so the seed is
-  already inside it — the fifth civ of two worlds is two ids and gets two draws.
-  A second parameter would make every caller fetch a value the id carries, for a
-  distinction it cannot make. `Orientations` made the same call for the same
-  reason.
-- **There is no ruler field, and this is the pre-existing design rather than a
-  deferral.** A ruler is a `Reign` whose span contains the year asked about, and
-  §A8.2 enforces the absence of the alternative: there is no `currentRuler()`
-  anywhere on `WorldHistory`. A ruler on the civ record would be a second record
-  of one fact — §S3.6.4's defect, the one this entry's own doc refuses to copy —
-  and it would answer the year-300 question to a region catching up at year 40.
-  T3.2 seats the first ruler; it writes a reign.
-- **There are no site or territory links yet.** Both are append-only stores
-  stamped per founded site (§S3.4) and no civilization founds one. Empty lists
-  nothing appends to are what T1.1 already refused once: a field nothing writes is
-  indistinguishable from a field someone forgot.
-- **No migration arm, because no save can hold a civilization.** Nothing in main
-  constructs one — the record is written only by tests — so every existing world
-  encodes an empty list and reads back under the new codec unchanged.
-  `WorldHistoryData.DATA_VERSION` stays at 1. The first mint is what makes this
-  record's shape a compatibility surface.
-- **A civ whose people the pack has dropped is a legal state.** Its template
-  resolves to empty, its ethics fall through to the baseline and its values to
-  neutral, and its record, name and history stay readable — the posture §S3.6.3
-  requires of every dangling reference, and what `Races.get` already promised.
-
----
-
-## [Unreleased] — Civilizations: the absent max age
-
-T1.1b. The lifespan a race declares becomes one optional field, and its absence
-means age never kills that people (§A7.3). Goblins declare none, which is DF.
-**Built, suite green** — the eight standing `fail(...)` markers are unchanged and
-none of them is new here.
-
-### Scope
-
-*Shipping:* `Race.Lifespan` as an optional block replacing the flat `min_age` /
-`max_age` pair, the skip in the universal pass, a refusal in the derivation, the
-loader's guard on both the new field and the old spelling, and the seven shipped
-race files rewritten.
-
-*Not shipping, and not a gap:* nothing about rulers. T3.2 is what seats one, and
-this entry only removes the thing that would have unseated them.
-
-**This is a divergence reworked, not a data gap filled.** T1.1 recorded 250–300
-for goblins as provisional because the schema had no way to say "no maximum". A
-divergence created by a schema limitation is exactly the kind the standing rule
-says to rework rather than record, so the schema changed. It also bit hardest
-here of anywhere: a civilization seats its ruler at founding and the only vacate
-mechanism is replacement (§S3.1), so a lifespan on an immortal people quietly
-converts a permanent founder-ruler into a dynasty. Different polity, arrived at by
-a tuning number, and no test in the tree would have flagged it.
-
-### Changed
-
-- **`min_age` / `max_age` become one optional `lifespan` block.** Absent means the
-  natural-death draw is not made at all — not made large, not made and discarded.
-  The same shape `ValueDeclaration`'s optional range has, and the same argument:
-  never a sentinel band nobody reaches, never an `immortal` boolean beside a band,
-  because two fields can disagree and the pair where the flag is set and the band
-  is present means nothing anybody chose.
-- **The pass skips a bandless people where it skips a beast**, above the
-  derivation rather than at a comparison. A band ending in four digits is the
-  shape §A7.2 already rejected for beasts: a number somebody can tune down by
-  accident, and a figure still standing in a branch that will eventually kill them.
-- **`NaturalDeath` throws when asked for a people that declares no lifespan.** The
-  question has no answer, and returning a large one is the sentinel this entry
-  exists to delete. A pass that reaches it is broken and now says so.
-- **Goblins lose their band; dwarves (150–170) and elves (160–180) keep DF's.**
-  The beasts keep theirs, which the beast skip makes unread twice over.
-
-### Notes
-
-- **The flat pair is refused by name rather than ignored.** An unknown field
-  dropped on the floor would now load an old file as a people age never kills —
-  the one state this field was added to make sayable on purpose. Any pack still
-  writing `min_age` fails the reload naming the file.
-- **Adulthood is checked against the band only where there is one.** A people with
-  no band has every age reachable, so there is nothing for adulthood to arrive
-  after.
-- **The test is the founding, not a long number.** Twenty figures with no band run
-  the longest pre-history the world supports (`WorldAge.MAX_PRE_HISTORY_YEARS`)
-  and none dies of age; the control is the 250–300 band T1.1 shipped, over the
-  same years, which kills all twenty. Without the control the first half would
-  pass on any race whose band outran the span.
-
----
-
-## [Unreleased] — Civilizations: the race template's civ-founding fields
-
-T1.1. The race registry gains the block a civilization dereferences rather than
-stores (§S3.1), populated for dwarf, elf and goblin. **Built, suite green** — the
-eight standing `fail(...)` markers from earlier entries are unchanged and none of
-them is new here. No civilization is minted yet; this entry ships the data a mint
-will read and nothing that reads it.
-
-### Scope
-
-*Shipping:* `CivTemplate` on `Race` as an optional block, `EthicBlock`,
-`ValueDeclaration` / `ValueDeclarations`, the loader's typo guards for all three,
-and elf and goblin race files — which did not exist, so the two entity models
-shipped in the races entry had no people behind them until now.
-
-*Held, and not to be re-litigated:* the mint itself, the placement loop, site
-governments, territory. A human and a kobold template, having no race. The
-utterance-naming arm, which no shipped race carries (§S3.7).
-
-**The entity-level ethic override added one entry earlier is reverted, and the
-reversal is the point.** O5 found seven non-canonical ethic writers and one looked
-like a governed path, so a sparse per-entity override was added. O6 then showed
-that writer is a guardian-government takeover on a path no vanilla world reaches.
-Every surviving writer is out of scope here — five are warbands, which mint on a
-live clock, and two are live-play per-tick toggles. No entity this registry mints
-can carry an override, so the field would be held work with a stub. **It reopens
-with the first live-clock entity kind or the live-play ethic toggle, whichever
-lands first.** It was not kept "to save a migration later": a field nothing writes
-is indistinguishable from a field someone forgot.
-
-### Added
-
-- **`CivTemplate`, an optional block on a race file.** Default site type, ethics,
-  value declarations, position roster, evil flag. Optional because the race table
-  holds beasts as well as peoples — a dragon has no offices, and a wild race that
-  declares the block is refused rather than carrying data no path reaches.
-- **`EthicBlock` — stance per trigger, raw-authored, template-only.** Unresolved
-  at load and dereferenced at use: `EthicsLoader` and `RaceLoader` are separate
-  reload listeners with no ordering between them, so resolving at load would be a
-  guess about which ran first. The token fails at the loader; the *reference* fails
-  at `EthicBlock.layer(Ethics)`, which is where §E3's completeness over every
-  registered trigger is already enforced and where the file is still attributable.
-- **`ValueDeclaration` — a base and an optional range, per value type.** The
-  absent range is the mechanism and not a special case (§S3.1.1): no range is a
-  racial constant, a range is per-civ character. **One field with an absent state,
-  never a base plus an `is_rolled` boolean** — two fields can disagree, and the
-  pair where the flag is set and the band is missing means nothing anybody chose.
-  A base outside its own range is refused; it is a number that can never be
-  produced and never read.
-- **Nothing rolls yet.** No `roll(RandomSource)` on the declaration. The single
-  RNG call §S3.1.1 describes belongs to the mint, and a draw method with no caller
-  is the stub this entry spent its scope note refusing.
-- **Dwarf, elf and goblin templates: 22 ethics and all 33 value types each.**
-  Goblins differ in every one of them — `dark_fortress` against `mountain_hall`
-  and `forest_retreat`, a roster of demon / warlord / lasher / snatcher, a block
-  that is `acceptable` almost everywhere and `required` for torture-as-example,
-  and the evil flag. **There is no tier field and none should be added** (§S3.7):
-  a file declaring `tier` fails the reload, as does one declaring `ethics_override`.
-- **The evil flag ships as data with no consumer**, which is what the held
-  underworld-breach mechanic will read. Nothing was added to justify it.
-
-### Changed
-
-- **Roster order is load-bearing and the list is not sorted.** A civilization's
-  first ruler is found by scanning the roster backwards, so declaration order
-  decides who rules; sorting it would be the cosmetic-looking change that seats a
-  different figure. Noted on the record and guarded by a test that writes a roster
-  in non-alphabetical order and asserts it comes back that way.
-- **`RaceLoader`'s typo whitelist extends to the new nested blocks** — the civ
-  block's own fields, a value declaration's `base` / `range`, a range's `min` /
-  `max`. The value rows get the same treatment a trait row already had, for the
-  same reason: a misspelled `range` is not a codec failure, it is a value that
-  quietly stops being per-civ character, which reads as a world where every civ of
-  a people happens to agree.
-
-### Notes
-
-- **The translation token is `Race.language`, not a second field.** §S3.1 lists it
-  on the template and it is already there, already resolved by name at every
-  generation rather than cached. Two fields for one tongue is the shape that lets a
-  civ's name and its members' names come out of different languages.
-- **Elf and goblin are now peoples the world can found sites out of**, where
-  before the shipped table held dwarves and four beasts. Their tongues do not ship,
-  so their names render through the English fallback (§S10.4) until T1.4 — a
-  degrading state the race loader already documents as legal, not a gap.
-- **Goblin ages are a provisional divergence.** DF goblins have no `MAXAGE` and do
-  not die of old age; our schema has no immortal case, and the age band is what the
-  natural-death draw reads. 250–300 stands in. Elf ages are DF's. **Closed by
-  T1.1b**, which gave the lifespan an absent state and took the stand-in out.
-- **Site type and office ids are unregistered references.** There is no site-type
-  table and no position table yet, so nothing checks them — the same posture
-  `language` already has. They are what site realisation and the claim work-list
-  will read.
 
 ---
 
@@ -6238,14 +3863,12 @@ Entries 1, 1b, 1c, 1d, 1e, 1g, 2, 5, 5c. The layer beneath history.
 
 ## Not working
 
-**The repository has one copy, and the working tree is no longer clean.** ~~No
-commits at all.~~ ~~Committed at `81ed2b4`, 805 files, working tree clean.~~
-**Worse than when that was written.** One commit exists; **roughly 210 files of
-work sit uncommitted on top of it**, some untracked, and no remote is configured.
-So the position is now a single disk holding one old commit plus everything since,
-in a form no tool can restore. The failure mode that took the project to zero has
-not narrowed — it has widened, and this is the only item in this file that can
-lose all the others.
+**The repository has one copy.** ~~No commits at all.~~ ~~Committed at `81ed2b4`, 805 files,
+working tree clean.~~ ~~**Worse than when that was written.** One commit exists; roughly 210 files of
+work sit uncommitted on top of it, some untracked.~~ **Half fixed.** Commit-at-every-task-boundary
+was adopted through the civilization layer and the history is now 36 commits, one per task, so
+bisecting and baselining work again. **No remote is configured**, so the position is still a single
+disk holding everything, and this is still the only item in this file that can lose all the others.
 
 *It has already started costing.* D4b could not baseline its three red tests
 against a clean tree: `git stash` reverts the ~210 files to the initial commit,
@@ -6255,10 +3878,10 @@ running them. That worked because the markers are unconditional `fail(...)` call
 and self-evidently prior — **it will not work for a failure that is neither.**
 Bisecting is unavailable for the same reason.
 
-Two fixes, both cheap, neither optional: **commit at every task boundary**, which
-this task list already provides for free; and **configure a remote**, private if
-that matters. Either alone halves the risk. Neither is a design decision and both
-have been deferred across six versions.
+Two fixes, both cheap, neither optional: ~~**commit at every task boundary**, which
+this task list already provides for free~~ — **done** — and **configure a remote**, private if
+that matters. The second alone is now the whole of this item, it is not a design decision, and it
+has been deferred across seven versions.
 
 **Three datapack loaders swallow their own validation.** `Language`, `Phonology` and
 `PartOfSpeech` extend the vanilla reload scanner, which catches thrown validation and
@@ -6325,7 +3948,12 @@ rather than logged — in 7.9s total, 1.0s of it in the history pass over 26,200
 scope-years. The zero was stale. What the 2,600 turns out to be is under
 *Measured* in Unreleased.
 
-**The civilization count in that line was never measured.** It is `SizingEstimate`,
+~~**The civilization count in that line was never measured.**~~ **Closed at 0.10.0, and the
+constant it came off is deleted.** The count is a dial now (T2.2), the readout marks it `AS_SET`,
+and what a founding seats has been measured over the whole menu — 3 / 3 / 4 / 9 / 9 / 9 / 9 / 9 / 9
+across the ladder, 256 of 256 rulers seated. The record of what was wrong is kept below because the
+trap it names is general and the fix for the general form is the `Grounding` marker rather than the
+deletion of one term — so it is struck rather than removed. ~~It is `SizingEstimate`,
 the sizing readout, not a founding result: `max(1, round(civilized / REGIONS_PER_CIVILIZATION))`
 over the constant 40, which counts nothing and has no elements — `round(130/40)` = 3. The
 200-year dial does not enter the term. A real founding produces **zero** civilizations,
@@ -6335,14 +3963,16 @@ told apart from the readout either** — `SizingEstimate` gives civilized ≈ 13
 `NORMAL` sites-per-region of 1.0, sites = 130, the same two numbers. Agreement under
 current data is not identity, the same trap this file has recorded before; whether those
 two were read from the run is unestablished, so the only number here confirmed measured is
-the 2,600.
+the 2,600.~~
 
 **The line stays unreadable; the next one will not be.** Nothing recovers what was read
 from that run — the numbers are gone and re-founding would produce a different world, not
 an answer. What T2.3 changes is the source: every term in every sizing readout now prints
 what it rests on, so a paste of `/dwarfcraft sizing` into this file carries `[measured]`
-on the founded extent and `[not built yet]` on the civilization count, and cannot be
-quoted flat months later by someone who was not here.
+on the founded extent and its own marker on every other term, and cannot be quoted flat months
+later by someone who was not here. ~~`[not built yet]` on the civilization count~~ — **that marker
+had one member and has none: T3.1 built the system it was waiting for, and the marker was deleted
+rather than re-explained (0.10.0).**
 
 Also open from earlier versions:
 
@@ -6357,7 +3987,7 @@ Also open from earlier versions:
   strings written at binding time persist, which is the case griefing reports are
   usually about.
 - ~~`TombstoneLedgerScaleTest` fails on roughly half of full-suite runs.~~ ~~**Not
-  reproducible.**~~ **Recurred.** It failed once during E5 on a resolve-time
+  reproducible.**~~ **Recurred.** ~~It failed once during E5 on a resolve-time
   comparison and passed on every subsequent run. It is a **wall-clock benchmark
   asserting a complexity class**, which is a test whose failure mode is the
   machine being busy — the original entry's worry was that a test failing half the
@@ -6367,12 +3997,15 @@ Also open from earlier versions:
   **Recurred again in D3, passing and failing on consecutive runs of one unchanged tree.** That is
   four versions of the same flake, and the original worry has now happened: it is being reported as
   known-unrelated without being read. It is the one item here fixable in an afternoon, and every
-  pass that defers it spends the attention it would have cost.
+  pass that defers it spends the attention it would have cost.~~
+  **Fixed at T5.1 (0.10.0).** The assertion is a probe count rather than a wall clock — the slots a
+  lookup visits, read off the probe's own counter, which is load-independent where a duration is
+  not. The timings are still measured and still logged; nothing fails on one.
 
 **Documents that disagree with the tree.** `CLAUDE.md` points at
 `@docs/architecture.md` and `@TASKS.md`; neither exists, so its instruction to
-check items off a task list is unfollowable. `mod_version` is 0.1.0 while this
-file is at 0.6.0. `AnnualCycle`'s javadoc says twelve stages, then eleven, then
+check items off a task list is unfollowable. ~~`mod_version` is 0.1.0 while this
+file is at 0.6.0.~~ **Closed:** it tracks this file and is 0.10.0 with this cut. `AnnualCycle`'s javadoc says twelve stages, then eleven, then
 two of the eleven deferred — twelve ship, two deferred, and the 0.4.0 entry below
 still says eleven. ~~`SizingConstants` still carries the 0.5–19.2 band as best
 available knowledge with nothing in source recording the measured 0.067, and the
@@ -6410,8 +4043,8 @@ and `int quality` against a record that carries `Judgement`.
 | D11 — do editions occur | Blocked on event-log writers, not on literature. D10 measured the current answer as zero and asserts its own premise, so the day the log gains a writer the founding test fails and names this row. No work is held waiting for it |
 | The subject pool outlives the event log | Pools and cursors persist; the log does not. Today both are empty so nothing shows. **Whatever gives the event log writers must give it persistence in the same change** — otherwise a reload leaves every author holding dangling ids behind an advanced cursor that says those events were already read, and the pool cannot refill. Worse than empty, and silent |
 | The live composition gate | The cap is deleted and generation is bounded by the profession gate — but **live composition has no bound at all.** DF's eligibility rule sits on its generation wrappers only, and no test was found above its live per-tick roll. DF can afford that because its histories end; a save does not. ~~The one bound in this section with nothing to adopt.~~ **Not the only one, and not a literature problem — the general case.** Eight of the eleven entity types (Religion, MerchantCompany, Guild, NomadicGroup, Outcast, MigratingGroup, PerformanceTroupe, MilitaryUnit) mint on a byte-identical live-clock idiom: a 1-in-48 roll per eligible living figure per simulated year, gated only on profession. Nothing is ever removed — `dead` has six set sites and zero clear sites, and `~historical_entity`'s only caller itself has no callers. So entity population grows as living figures x years without bound, and DF affords it for the same reason it affords the unbounded live composition roll: **its histories end and a save does not**. Same argument, same shape, three places now. Whatever bound we adopt should be one mechanism applied to all of them rather than three separately-invented gates |
-| Displacement producers | **Three of five, as of AR7.** Death, hand-over and finding all write the slot with their own dated event, composing as one fold over the years. Repatriation and sacking do not exist: repatriation is blocked on the civilization layer below, and sacking on a conquest outcome in the history plus a destruction event type (the latter is AR10's). Nothing is stubbed for either |
-| The civilization layer | **Not built, and the settlement plan said it was.** No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages. ~~**The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run.~~ **The fork is closed, and it dissolves rather than resolving.** DF places every founding civilization at year 1, behind the stage driver's first branch and ahead of the dispatch, so the whole placement path is unreachable from year 2 onward. A roster fixed before one stage of history steps is seed-time data, which any worker can read without holding a chronicle — the constraint that made this a fork never applies to it. **One exception, and it is held with a trigger, not a counter-example:** stage 12 mints a live type-0 civilization when a site breaches the underworld, drawn from races flagged EVIL (GOBLIN alone in vanilla raws). It needs a site on the ground and a resolved feature shell, so it blocks on site realisation exactly as holy relic minting does, and lands in the same held-with-a-trigger row shape rather than being stubbed. **Research is on file — Entry 7 (Category 2), confirmed by Entry 24 — but its territory finding is now falsified and must not be built from.** ~~Territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations.~~ The bitmap is computed **purely from where sites are**, and the tiers are not three radii of one thing: `areas` and `territory` hold block coords (world tile >> 4) and are indexes into two full-map bitmaps on `world_data`, while only `territory_frontier` holds world-tile coords and is derived as claimed tiles having an unclaimed neighbour. All three exist at year 0. Claiming is **per-site stamping at a hardcoded radius of 16 world tiles** across all 17 call sites, never diffusion, and **no contest or border-pressure step exists anywhere**. `areas` and `territory` are append-only with no erase; the frontier alone is maintained, re-tested yearly in stage 8 and erased where a tile is no longer on an edge. So territory is not a partition question and never was — it is a stamp per site plus one yearly edge sweep |
+| Displacement producers | **Three of five, as of AR7.** Death, hand-over and finding all write the slot with their own dated event, composing as one fold over the years. Repatriation and sacking do not exist: ~~repatriation is blocked on the civilization layer below~~ **repatriation is blocked on site realisation** — the civilization layer is built (0.10.0) and an object goes home to a *place*, which no civilization owns — and sacking on a conquest outcome in the history plus a destruction event type (the latter is AR10's). Nothing is stubbed for either |
+| ~~The civilization layer~~ | **Built and cut at 0.10.0.** A world seats its whole dial at year 1 — template, name, seat, claim, throne and king each — writes them to disk, and dissolves every one of them of old age inside the pre-history. **Two of the five consumers are served**: the ethics layer keyed by civilization has entities to key on, and the CIV work-list stages have a roster to walk. **Three are not, and they were never waiting on this row** — subject choice, repatriation and artifact claims wait on **site realisation**, which is the distinction T3.1b had to make twice: a civilization to attach a site to is not a site founded by a civilization. What else stays open and is not closed here: the `EthicShift` divergence and the cultural identity tier (rows above), the bound on live-clock minting, site governments and the derivation copy (row below), and the underworld breach. ~~No civilization is created outside a test; every real world's roster is empty, and the stages that walk it iterate nothing. Five consumers wait on it: subject choice, repatriation, artifact claims, the ethics layer keyed by civilization, and the CIV work-list stages.~~ ~~**The fork is which tier mints them** — a worker holds no chronicle, so anything a worker must read cannot be a function of years run.~~ **The fork is closed, and it dissolves rather than resolving.** DF places every founding civilization at year 1, behind the stage driver's first branch and ahead of the dispatch, so the whole placement path is unreachable from year 2 onward. A roster fixed before one stage of history steps is seed-time data, which any worker can read without holding a chronicle — the constraint that made this a fork never applies to it. **One exception, and it is held with a trigger, not a counter-example:** stage 12 mints a live type-0 civilization when a site breaches the underworld, drawn from races flagged EVIL (GOBLIN alone in vanilla raws). It needs a site on the ground and a resolved feature shell, so it blocks on site realisation exactly as holy relic minting does, and lands in the same held-with-a-trigger row shape rather than being stubbed. **Research is on file — Entry 7 (Category 2), confirmed by Entry 24 — but its territory finding is now falsified and must not be built from.** ~~Territory is a decoupled claim layer of three concentric tiers with per-tile ownership tracked independently of site locations.~~ The bitmap is computed **purely from where sites are**, and the tiers are not three radii of one thing: `areas` and `territory` hold block coords (world tile >> 4) and are indexes into two full-map bitmaps on `world_data`, while only `territory_frontier` holds world-tile coords and is derived as claimed tiles having an unclaimed neighbour. All three exist at year 0. Claiming is **per-site stamping at a hardcoded radius of 16 world tiles** across all 17 call sites, never diffusion, and **no contest or border-pressure step exists anywhere**. `areas` and `territory` are append-only with no erase; the frontier alone is maintained, re-tested yearly in stage 8 and erased where a tile is no longer on an edge. So territory is not a partition question and never was — it is a stamp per site plus one yearly edge sweep |
 | Vanilla villager breeding | Villagers become the custom races, so their bed-and-food breeding gate is on the path. DF gates on marriage, shared location and a cooldown. Decide whether vanilla's gate is replaced or left running alongside — two breeding systems on one creature is the failure mode |
 | Heirloom claims | **Held with a trigger — the races rework.** A claim is a family heirloom if the claimant's kind breeds in mated pairs and can learn, and a personal treasure otherwise. The rule is derived at claim time from race and caste, never stored, so it is not a migration when it lands. Held rather than hard-coded because "our figures have families" is exactly the answer the races rework exists to give, and hard-coding it now would make the branch look settled. Until then every claim is Treasure — which loses nothing mechanically, since Heirloom and Treasure both generate theft plots and only Heirloom routes to the family registry. **Do not close this with a blanket "all figures have families" flag before races land.** Note the DF branch may itself be dead in vanilla: `MATES_TO_BREED` appears in no shipped raws and sits in an engine-derived block, so whether the heirloom arm ever fires there is unproven |
 | Site governments and the derivation copy (T3.5, T3.6) | **Held with a trigger — a pass that founds sites *owned by* civilizations.** One blocker for both tasks, and it is record-level ownership, **not** site realisation on the ground (§S3.10, T3.1b): the entity kind, the mint and the snapshot are all specified and none of them can be built against a world where no civilization founds a site. **Do not substitute** a seat, or the nearest settlement in a seat's region — the proxy drops the part that makes the mechanic worth having, the same refusal as holy relic minting below. What the two tasks are owed, so the later pass does not re-derive it: **T3.5** mints site, government and event in one atomic block (§5), and only for civ-founded sites on the default-site-type path — the five hardcoded types (camp, monument, lair, shrine, cave) get none, and the guard asserting that is written before the thing it guards; conquest mints a **fresh** government rather than transferring, so governments accumulate and their count is not derivable from site count; the fortress arm inherits no offices and is reproduced as its own arm rather than smoothed. **T3.6** is the one-shot snapshot with no back-reference (§5.1) — template by reference, race, exactly three flag bits, performed forms, ethics, values, scholar flag, permitted skills; deities and worship unless the child is a religion; positions deep-copied only for non-fortress governments; and flag propagation built as **two** steps, a narrow masked copy then explicit per-bit re-add, because one wider mask agrees with DF on today's bits and diverges the moment a bit is added. Not copied, and the list is load-bearing: belief systems, resources, position assignments, law, diplomacy, honors, artifact claims, site links, **entity links**, id, name — DF writes links by hand at call sites after the creator returns (T0.3), so no civ-to-government link is written here and the derived entity holds no reference to its parent at all. **T0.6 reports this unblocked of its own question:** the ethic-overriding government inside civ placement is a guardian takeover on a path no vanilla world reaches, not the founding-site government — build neither it nor the entity-level override. Done-when: a derived government has offices and zero incumbents (§3.2), the other half of Entry 9d's claim work-list |

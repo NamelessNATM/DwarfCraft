@@ -79,10 +79,10 @@ public record FigureDraft(
 	 * A living person with nothing recorded against them yet — the ordinary case (§S3.2): a villager
 	 * who has just claimed a workstation and is being minted for it.
 	 *
-	 * <p>Unaffiliated, and not because affiliation was forgotten here: no code path in this build
-	 * founds an entity anybody can belong to, so a slot filled at this call would be filled with
-	 * something invented. It is set by whoever founds the affiliation, through
-	 * {@link #withPrimaryEntity}.
+	 * <p>Unaffiliated, and not because affiliation was forgotten here: this door mints the people a
+	 * region founds, and a region founds nobody into anything. The slot is set by whoever founds the
+	 * affiliation, through {@link #withPrimaryEntity} — which since T3.1 is
+	 * {@code CivFounder}, seating a founding ruler in the civilization they founded.
 	 */
 	public static FigureDraft living(FigureId id, Name name, Identifier race, int birthYear,
 			Identifier profession, Optional<SiteId> homeSite, Genome genes) {
