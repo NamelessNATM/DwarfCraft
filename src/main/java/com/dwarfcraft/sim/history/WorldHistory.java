@@ -331,19 +331,69 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 
 	// ---- Writes. Each returns a new history; nothing is edited in place. ----
 
-	/** This history with {@code civilization} in it, replacing any record under the same id. */
+	/**
+	 * This history with {@code civilization} in it, replacing any record under the same id.
+	 *
+	 * <p><b>A span may only gain its end (§S3.6.2).</b> Dead is a one-way latch — six set sites and
+	 * zero clear ones in DF — and this is the writer, so this is where the latch lives. A record
+	 * whose span reopens, whose fall moves, or whose founding year moves is refused: the first is a
+	 * civilization resurrected, and the other two are two accounts of when the same thing happened,
+	 * with nothing later able to say which was right.
+	 *
+	 * <p><b>It is a refusal rather than an argument about callers.</b> No shipped path can reach it:
+	 * the one writer of an open span is {@link CivFounder}, and {@link CivFounding#found} takes its
+	 * first ordinal from the count of records the history already holds, so a re-run mints fresh ids
+	 * instead of writing over old ones. That is a property of today's call graph and not of this
+	 * record — the same shape as the half-written founding §S3.6.1 names — and it is one comparison
+	 * to make it a property of the record. Nothing downstream would have caught it: {@code
+	 * ValidateStage} tests that a civ on the year's list stood in that year, and a reign or tenure
+	 * inside a <em>widened</em> span is still contained by it.
+	 *
+	 * <p>An identical record over the top of itself is allowed, and has to be: {@link
+	 * CivFounding#commit} is idempotent by design, so an interrupted founding restarts by committing
+	 * the same civilizations again.
+	 *
+	 * @throws IllegalStateException if it would reopen or re-date a span this history already holds
+	 */
 	public WorldHistory with(Civilization civilization) {
 		Objects.requireNonNull(civilization, "civilization");
 		List<Civilization> merged = new ArrayList<>(civilizations.size() + 1);
 
 		for (Civilization existing : civilizations) {
-			if (!existing.id().equals(civilization.id())) {
+			if (existing.id().equals(civilization.id())) {
+				rejectReopening(existing, civilization);
+			} else {
 				merged.add(existing);
 			}
 		}
 
 		merged.add(civilization);
 		return new WorldHistory(merged, reigns, incumbencies, wars);
+	}
+
+	/**
+	 * The latch, tested where the record is written (§S3.6.2).
+	 *
+	 * <p>Two spans of one civilization agree or one of them is wrong. The legal revision is exactly
+	 * DF's set site — an open span gaining the year it ended — and everything else is a clear site,
+	 * of which DF has none.
+	 */
+	private static void rejectReopening(Civilization existing, Civilization written) {
+		Span held = existing.span();
+		Span incoming = written.span();
+
+		if (held.equals(incoming)) {
+			return;
+		}
+
+		if (held.isOpen() && incoming.from() == held.from()) {
+			// The fall: the record gains its second date, which is the whole of what may change.
+			return;
+		}
+
+		throw new IllegalStateException("civilization " + existing.id().display() + " stood "
+				+ held + " and cannot be rewritten as " + incoming + "; dead is a one-way latch and "
+				+ "a span may only gain its end (§S3.6.2)");
 	}
 
 	/**

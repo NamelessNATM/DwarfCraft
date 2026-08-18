@@ -979,10 +979,34 @@ later and spends a day deciding the simulation is broken. The test fails if a
 civilization *survives* — which would mean something filled a vacancy, and nothing
 in this build can.
 
-### 6.2 Dead is a one-way latch, and it is inherited
+### 6.2 Dead is a one-way latch, and it is inherited — **latch built (T4.2); inherited blocked on §5**
 
 Six set sites, zero clear sites. Same posture as cull-immunity and artifact
 status.
+
+**The latch is on the writer, and it is a refusal rather than an argument about
+callers.** `WorldHistory.with(Civilization)` refuses a span that reopens, a fall
+that moves and a founding year that moves; the one legal revision is an open span
+gaining its end, which is DF's set site. It was reachable before that: the write
+replaced by id, so a record with an open span over a closed one resurrected a
+civilization, and nothing downstream would have said so — `ValidateStage` asks
+whether a civ on the year's list stood in that year, and a reign or tenure inside a
+*widened* span is still contained by it. **The prior safety was that no shipped
+caller could write one** (the only writer of an open span is `CivFounder`, and
+`CivFounding.found` takes its first ordinal from the count of records already held,
+so a re-run mints fresh ids) — which is a property of the call graph and not of the
+record, the same shape as §6.1's half-written founding, and it costs one comparison
+to stop being one. `DeadIsAOneWayLatchTest` asserts both halves of the parity claim,
+the second reflectively: `fallen` is the only method that produces another record,
+so a `refounded()` added later fails on the commit that adds it.
+
+**The inherited half has no subject, and it is blocked rather than done.** Nothing
+in the tree derives an entity from another — no religion, no site government (§5,
+out of reach at T3.1b), no split path — so "an entity split from a dead parent is
+born dead" has nothing to be true of and nowhere to hold the propagation. It is
+carried to §5 rather than closed with the latch: two things in one task, one built
+and one with no subject, closed together is how a real blocker disappears into a
+green checkmark.
 
 **An entity split from a dead parent is born dead**, permanently — creation-time
 propagation, not dissolution. A real mechanic; reproduce it. Direction is
@@ -992,7 +1016,7 @@ registers distinct.
 A second creation-inherited bit rides alongside in every one of those blocks and is
 unidentified (O4). Do not model the lifecycle as a single flag until it is.
 
-### 6.3 We tombstone; DF never frees
+### 6.3 We tombstone; DF never frees — **satisfied by the closed span (T4.3)**
 
 DF's teardown path exists and is unreachable — the destructor's only caller has
 no callers itself. A dissolved civ stays in the registry forever, flagged, ids
@@ -1012,12 +1036,41 @@ that affordance. **The tombstone must therefore be resolvable and must answer
 converts 62 uniform skip sites into 62 error paths, which is a worse trade than the
 memory we saved.
 
-### 6.4 Derive the dissolution event from the flag
+**And that requirement is already met, which is the whole of what this section
+owes.** T4.1's fall closes the span and leaves the record: `WorldHistory
+.civilization` resolves the id (deliberately ungated — §6.1a audits it as the
+tombstone read itself), `stoodIn` answers false after the fall and true before it,
+and the name, seat and template are still readable. **The closed span is the
+tombstone.**
+
+**There is no stripper owed here, and the reason corrects §8.** The record is an id,
+a template id, a race id, a name, a seat and a span; values are derived (§1.2) and
+the template is shared by reference, so there is no struct to free — and the count
+is bounded, because founding runs once at world creation against the dial. **DF's
+never-free posture would have been fine at civ scale.** The unbounded-growth
+argument belongs to figures and to the live-clock kinds (§8's last row), not here;
+§8's tombstone row is narrowed rather than struck. One consequence, so it is not
+carried as a phantom prerequisite: `TombstoneLedgerScaleTest` guards a million
+figure stubs and nine civilizations never reach that regime — its flakiness is a
+figure-ledger problem, still worth fixing and **not blocking anything in §6**.
+
+### 6.4 Derive the dissolution event from the flag — **blocked on the event ledger (T4.4)**
 
 DF maintains the dead flag and the dissolution event **separately**, so legends
 and game logic read two records of one fact and can disagree. Do not copy this.
 Derive one from the other.
 
+**Blocked, and for the reason §4's founding event is:** `EventLog` is a read seam
+with no producer behind it, every shipped scope answers `none()`, and `Event`
+carries no codec and no store. Nothing to derive, and nowhere to put it.
+
+**The instruction above is also stale in a way that matters, and the correction is
+what should survive to whoever builds the ledger.** There is no flag to derive
+*from*: the state is the span. So the shape is that dissolution **emits the event at
+the single site that closes the span** (`DissolutionStage.dissolve`), or the event is
+**projected from the span** and not stored twice. Writing "derive the event from the
+flag" into a world with no flag is how DF's two-records-of-one-fact defect walks back
+in through the front door.
 
 ---
 
@@ -1057,7 +1110,7 @@ Each needs an untranslatability argument or gets reworked.
 |---|---|
 | **A seat instead of a founding site** | DF founds a civilization and its first site in one block at year 1, on a bounded map generated once and never evicted. Ours cannot, and the reason is not that regions are founded lazily — they are not, every civilized region is founded eagerly at world creation (§S7.1, and §S7.2 withdrew presence-driven density outright). It is that a region is the **unit of realisation and eviction** (§S1, §S4.2) and its generation runs on lockless parallel workers that may read only what was fixed before they started (§S4.1, §S4.5). Site-scale content therefore has to be region-owned, and the civilization roster has to be seed-time data fixed above it — so at year 1 there is nothing at site granularity to hand out. The seat is that constraint's residue: the finest thing the world tier can name, taken exclusively so placement can still run out (3.0a). **Sound, and deliberately bounded** — it argues a civilization holds no site *at year 1*, not that it never holds one. When a pass founds civ-owned sites this row becomes a statement about scheduling, and the seat becomes what it already reads as: where the civilization began. |
 | **A territory stamp around a seat, in regions** | The same constraint as the row above, one step downstream: there is nothing at site granularity at year 1 to centre a stamp on, and the finest thing the world tier can name is a region. What makes this translatable where the site government is not is *what the site is used for* — a government takes one as its object and a stamp takes one as a position, and a civilization has a position from year 1 (4.1). The radius is then a measurement rather than a port, because 16 world tiles and 16 regions are not the same distance, and it was taken against our own ladder (4.2). **Sound, and bounded the same way**: one stamp per civilization is what a world with one place per civilization has, and the other sixteen call sites arrive as more calls to the same stamp. |
-| **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound. |
+| **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound — **but narrowed at T4.3, because it was false at the one scale it was being applied to.** A civ roster is founded once and capped by the dial, so our civilization count is bounded exactly as DF's is and never-free would have been fine for it; what §6.3 actually needs is only that a dissolved record stay resolvable and answer dead, which the closed span already does. The unbounded argument holds for figures and for the live-clock kinds (last row) and is kept there. |
 | **Cultural identity tier** | DF mints it in a finalizing phase *after all history*, from an entity immutable since mint — a terminal snapshot that exists because worldgen ends. Ours never ends, so there is no moment at which it could be taken. Genuinely untranslatable; the tier needs an explicit decision, not a port. Note that DF's "cultural drift" is representable in its schema and **never happens**. |
 | **Logging the Ignore short-fall** | Observability, not behaviour. Not a divergence at all — stated so a reader does not record one. |
 | **Derived world re-roll on reject** | DF regenerates from a fresh world; a Minecraft seed is a promise. Deriving attempt *N* from `(worldSeed, attemptIndex)` preserves the mechanic and the promise. Sound. |
