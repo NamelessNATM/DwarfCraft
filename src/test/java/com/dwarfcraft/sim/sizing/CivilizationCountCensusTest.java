@@ -4,11 +4,24 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.actor.ActorRoster;
+import com.dwarfcraft.sim.figure.DraftBook;
+import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.harness.CivCensusRecord;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.CivFounder;
 import com.dwarfcraft.sim.history.CivFounding;
+import com.dwarfcraft.sim.history.FoundingAbort;
+import com.dwarfcraft.sim.history.FoundingAttempts;
+import com.dwarfcraft.sim.history.FoundingWatch;
 import com.dwarfcraft.sim.history.PlacementPool;
+import com.dwarfcraft.sim.history.PreHistory;
+import com.dwarfcraft.sim.history.RejectPolicy;
+import com.dwarfcraft.sim.history.WorldHistory;
+import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.name.ShippedNameTypes;
+import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
@@ -19,6 +32,12 @@ import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.seed.RegionSeeds;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
+import com.dwarfcraft.sim.stage.AnnualCycle;
+import com.dwarfcraft.sim.stage.StageMachine;
+import com.dwarfcraft.sim.territory.Frontier;
+import com.dwarfcraft.sim.territory.Territory;
+import com.dwarfcraft.sim.territory.TerritoryStamp;
+import com.dwarfcraft.sim.worklist.WorkListScope;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -30,8 +49,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * AR15: <b>a census of how much world there is to put civilizations in</b>, reported rather than
@@ -68,6 +89,26 @@ import java.util.Locale;
  * <p>Every run rewrites {@link CivCensusRecord}, which is what {@code CivilizationCountTest} reads
  * the shipped constants against. The record rather than any number in this class is the thing two
  * builds are compared on.
+ *
+ * <h2>What a founding produces, and not only what it has room for (T5.1)</h2>
+ *
+ * <p>The census began as a measurement of <em>how much world there is</em> — regions and settlements
+ * — because that was all there was to measure. It now runs the founding itself, so it reports what
+ * the founding does with that room: the civilizations seated and the rulers on them, the attempts
+ * the reject loop spent getting there, the regions those civilizations claim and the edge of what
+ * they claim, and — after the three centuries the dial asks for — how many of them are still
+ * standing.
+ *
+ * <p><b>The pass is still not the whole founding, and the boundary moved rather than dissolved.</b>
+ * The region tier's years are not run: this founds every settlement of about 26,000 regions and then
+ * stops, because settlements are what bounds the civilization count and stepping them for three
+ * centuries would be days of work rather than minutes. What <em>is</em> run for three centuries is
+ * the world tier — one figure per civilization — which is what the dissolution column needs and is
+ * two orders of magnitude cheaper than the region tier it sits beside.
+ *
+ * <p><b>Two of the columns are zero and are reported anyway.</b> Site governments are unbuilt
+ * (§S3.5) and no settlement on this ladder is governed; that zero is the state of the system, and a
+ * census that omitted the column would read as one that never asked.
  */
 class CivilizationCountCensusTest {
 	private static final Logger LOGGER = LoggerFactory.getLogger(DwarfCraft.MOD_ID);
@@ -83,8 +124,16 @@ class CivilizationCountCensusTest {
 	private static final long[] SEEDS = {
 			0x5EED_0F_DEC1_5105L, 0x1234_5678_9ABC_DEF0L, 0x0DDB_A11_C0FFEEL, -0x4321_0FED_CBA9_8765L};
 
-	/** The pre-history dial's default. Irrelevant to site count, and pinned so the run is stated. */
+	/**
+	 * The pre-history dial's default. Irrelevant to site count, and the span the dissolution column
+	 * below is read at — a world is founded through three centuries and what is left standing at the
+	 * end of them is what a player would open.
+	 */
 	private static final int FOUNDED_THROUGH = 300;
+
+	/** Loaded once. The placement asks for it per attempt, and a census re-reading a file per world
+	 * would be timing the disk. */
+	private static final CivTemplates TEMPLATES = ShippedCivTemplates.load();
 
 	@Test
 	@EnabledIfEnvironmentVariable(named = "DWARFCRAFT_CIV_CENSUS", matches = "1")
@@ -123,6 +172,12 @@ class CivilizationCountCensusTest {
 		long civilized = 0;
 		long sites = 0;
 		long civilizations = 0;
+		long rulers = 0;
+		long attempts = 0;
+		long claimed = 0;
+		long overlap = 0;
+		long frontier = 0;
+		long dissolved = 0;
 		int fewestCivilized = Integer.MAX_VALUE;
 		int mostCivilized = 0;
 		int fewestSites = Integer.MAX_VALUE;
@@ -137,11 +192,17 @@ class CivilizationCountCensusTest {
 				seedSites += found(pos, seed, skeleton, tables);
 			}
 
-			int seedCivs = place(seed, shape, skeleton, tables);
+			Founding founding = place(seed, shape, skeleton, tables);
 
 			civilized += extent.size();
 			sites += seedSites;
-			civilizations += seedCivs;
+			civilizations += founding.civilizations();
+			rulers += founding.rulers();
+			attempts += founding.attempts();
+			claimed += founding.claimedRegions();
+			overlap += founding.overlappingClaims();
+			frontier += founding.frontierRegions();
+			dissolved += founding.dissolved();
 			fewestCivilized = Math.min(fewestCivilized, extent.size());
 			mostCivilized = Math.max(mostCivilized, extent.size());
 			fewestSites = Math.min(fewestSites, seedSites);
@@ -158,24 +219,106 @@ class CivilizationCountCensusTest {
 				(int) Math.round(civilized / (double) SEEDS.length),
 				(int) Math.round(sites / (double) SEEDS.length),
 				(int) Math.round(civilizations / (double) SEEDS.length),
+				(int) rulers, (int) attempts,
+				(int) Math.round(claimed / (double) SEEDS.length),
+				(int) Math.round(overlap / (double) SEEDS.length),
+				(int) Math.round(frontier / (double) SEEDS.length),
+				(int) dissolved,
 				fewestCivilized, mostCivilized, fewestSites, mostSites);
 	}
 
 	/**
-	 * One world's civilizations, placed the way production places them (§S3.3) — the whole loop, under
-	 * the attempt scope a first attempt runs under.
+	 * One world's founding, run the way production runs it (§S3.2.4, §S3.3): the reject-and-re-roll
+	 * loop, the real placement inside it, and then the three centuries of world-tier years the
+	 * accepted attempt is given.
 	 *
-	 * <p>Nothing is written and nothing could be: {@link CivFounding#place} is handed tables, an
-	 * extent and a stream, and there is no ledger or chronicle in reach of it.
+	 * <p><b>The loop rather than a bare attempt, because the retries are one of the numbers.</b> T3.1
+	 * measured a single {@code attempt:0} and could not have reported a re-roll if one had happened;
+	 * this goes through {@link FoundingAttempts#found} under the shipped {@link RejectPolicy#DEFAULT},
+	 * so a rung whose worlds are re-rolled says so in the census instead of looking like a rung whose
+	 * worlds are cheap.
+	 *
+	 * <p>Nothing is written to a save and nothing could be: the placement is handed tables, an extent
+	 * and a stream, and the years below run over an in-memory chronicle and a book of the drafts the
+	 * placement produced.
 	 */
-	private static int place(long seed, WorldShape shape, Skeleton skeleton, RegionTables tables) {
+	private static Founding place(long seed, WorldShape shape, Skeleton skeleton,
+			RegionTables tables) {
 		int asked = CivilizationCount.defaultFor(shape);
 
-		try (RandomScope attempts = RandomScope.root(seed, "founding");
-				RandomScope stream = attempts.push("attempt:0")) {
-			return CivFounding.place(seed, 0, asked, tables, ShippedCivTemplates.load(),
-					skeleton.extent(), stream).placement().size();
+		FoundingAttempts.Founded<CivFounding.Roster> world = FoundingAttempts.found(seed,
+				RejectPolicy.DEFAULT, FoundingAbort.never(), FoundingWatch.none(),
+				(stream, attempt) -> CivFounding.place(seed, 0, asked, tables, TEMPLATES,
+						skeleton.extent(), stream),
+				FoundingAttempts.Years.none());
+
+		CivFounding.Roster roster = world.world();
+		Territory territory = Territory.EMPTY;
+		Set<FigureId> rulers = new HashSet<>();
+		int stamped = 0;
+
+		for (CivFounder.Founding founding : roster.founded()) {
+			territory = territory.with(founding.civilization().id(), founding.claim());
+			rulers.add(founding.ruler().id());
+			stamped += founding.claim().size();
 		}
+
+		int frontier = 0;
+
+		for (Territory.Holding holding : territory.holdings()) {
+			frontier += Frontier.of(territory, holding.civ()).size();
+		}
+
+		// Claims overlap freely and nothing resolves it (§S3.4), so the two readings differ and the
+		// difference is the overlap rather than a defect: what every civilization claims between them,
+		// against the ground at least one of them claims.
+		return new Founding(roster.size(), rulers.size(), world.attempts(),
+				territory.claimedRegions(), stamped - territory.claimedRegions(), frontier,
+				dissolved(seed, roster, tables));
+	}
+
+	/**
+	 * How many of {@code roster}'s civilizations are gone by the end of the pre-history — the
+	 * dissolution predicate (§S3.6.1) run the way the annual pass runs it, over the whole ladder
+	 * rather than over the one world T4.1b measured.
+	 *
+	 * <p><b>The book is the founding's own drafts and not a ledger, which is the one substitution
+	 * here and it is a substitution of the store rather than of the people.</b> {@code LedgerBook}
+	 * needs a {@code FigureLedger}, and minting into one goes through a package-private door the
+	 * commit owns; the drafts are the same rulers, carry the same birth years and the same peoples,
+	 * and liveness comes off the book either way — so the aging pass ages the same men and the
+	 * predicate asks about the same ids. What is not exercised is the ledger's own resolve, which is
+	 * {@code RulersDieOfAgeTest}'s and not a census's.
+	 *
+	 * <p>Cheap next to the rest of the run: the world tier holds one figure per civilization, so this
+	 * is at most nine people stepped three hundred times, against the two thousand regions above.
+	 */
+	private static int dissolved(long seed, CivFounding.Roster roster, RegionTables tables) {
+		if (roster.founded().isEmpty()) {
+			return 0;
+		}
+
+		Chronicle chronicle = Chronicle.inMemory(WorldHistory.EMPTY);
+		List<FigureDraft> rulers = new ArrayList<>();
+
+		for (CivFounder.Founding founding : roster.founded()) {
+			chronicle.record(founding.civilization());
+			chronicle.record(founding.reign());
+			chronicle.record(founding.office());
+			rulers.add(founding.ruler());
+		}
+
+		StageMachine machine = AnnualCycle.machine();
+		WorkListScope scope = PreHistory.worldScope(chronicle, ActorRoster.EMPTY,
+				new DraftBook(rulers), tables.races());
+
+		try (RandomScope world = RandomScope.root(seed, "global")) {
+			for (int year = CivFounding.FOUNDING_YEAR; year <= FOUNDED_THROUGH; year++) {
+				PreHistory.runYear(machine, scope, year, world);
+			}
+		}
+
+		return roster.size() - chronicle.state().civilizationsIn(FOUNDED_THROUGH).size();
 	}
 
 	/**
@@ -261,6 +404,62 @@ class CivilizationCountCensusTest {
 					rung.sites / (double) Math.max(1, rung.civilizations)));
 		}
 
+		lines.add("");
+		lines.add("what the founding seated, and what was left of it three centuries later (T5.1). "
+				+ "rulers, attempts and dissolved are totals over all " + SEEDS.length + " seeds, "
+				+ "against the seats those seeds offered; the rest are means:");
+		lines.add(String.format(Locale.ROOT, "%-16s %8s %12s %9s %9s %14s",
+				"shape", "founded", "rulers", "attempts", "re-rolls", "dissolved"));
+
+		for (Rung rung : ladder) {
+			int seats = rung.civilizations * SEEDS.length;
+
+			lines.add(String.format(Locale.ROOT, "%-16s %8d %7d of %2d %9d %9d %7d of %2d",
+					rung.shape, rung.civilizations, rung.rulers, seats, rung.attempts,
+					rung.attempts - SEEDS.length, rung.dissolved, seats));
+		}
+
+		lines.add("");
+		lines.add("re-rolls over the whole ladder: " + retries(ladder) + " rejected attempts across "
+				+ (ladder.size() * SEEDS.length) + " founded worlds");
+
+		lines.add("");
+		lines.add("what a radius of " + TerritoryStamp.RADIUS_REGIONS + " regions actually claims — "
+				+ "an unclipped claim is " + square(TerritoryStamp.RADIUS_REGIONS) + " regions with "
+				+ "a frontier ring of " + ring(TerritoryStamp.RADIUS_REGIONS) + ", and what follows "
+				+ "is what the civilized extent leaves of that. 'rows' counts claimed regions once "
+				+ "per claimant, 'union' counts ground claimed by anybody once:");
+		lines.add(String.format(Locale.ROOT, "%-16s %6s %8s %8s %9s %9s %10s %9s",
+				"shape", "union", "overlap", "rows", "per claim", "of 169", "frontier", "of rows"));
+
+		for (Rung rung : ladder) {
+			int rows = rung.claimedRegions + rung.overlappingClaims;
+			double perClaim = rows / (double) Math.max(1, rung.civilizations);
+
+			lines.add(String.format(Locale.ROOT,
+					"%-16s %6d %8d %8d %9.1f %8.0f%% %10d %8.0f%%",
+					rung.shape, rung.claimedRegions, rung.overlappingClaims, rows, perClaim,
+					100.0 * perClaim / square(TerritoryStamp.RADIUS_REGIONS), rung.frontierRegions,
+					100.0 * rung.frontierRegions / Math.max(1, rows)));
+		}
+
+		lines.add("");
+		lines.add("and what share of the civilized world that union is:");
+
+		for (Rung rung : ladder) {
+			lines.add(String.format(Locale.ROOT, "%-16s %6d of %6d civilized regions = %5.1f%%",
+					rung.shape, rung.claimedRegions, rung.civilizedRegions,
+					100.0 * rung.claimedRegions / rung.civilizedRegions));
+		}
+
+		lines.add("");
+		lines.add("site governments (§S3.5): 0 minted, all " + sites(ladder) + " settlements "
+				+ "ungoverned. The zero is structural rather than a sample: a government takes a site "
+				+ "as its object and is minted atomically with founding one, CivFounder.Founding "
+				+ "carries a civilization, a ruler, a reign, an office and a claim and no sixth "
+				+ "thing, and no pass founds a civ-owned site. Reported rather than omitted, because "
+				+ "an absent column reads as a column nobody ran.");
+
 		for (String line : lines) {
 			LOGGER.info("{}", line);
 		}
@@ -279,6 +478,38 @@ class CivilizationCountCensusTest {
 		}
 	}
 
+	/** Attempts beyond the kept one, over the whole ladder: the rejections §S3.2.4's loop threw away. */
+	private static int retries(List<Rung> ladder) {
+		int rejected = 0;
+
+		for (Rung rung : ladder) {
+			rejected += rung.attempts - SEEDS.length;
+		}
+
+		return rejected;
+	}
+
+	/** Settlements founded across the ladder, over every seed — the denominator of the line above. */
+	private static long sites(List<Rung> ladder) {
+		long total = 0;
+
+		for (Rung rung : ladder) {
+			total += (long) rung.sites * SEEDS.length;
+		}
+
+		return total;
+	}
+
+	/** Regions in an unclipped claim of {@code radius} under the metric the stamp is measured in. */
+	private static int square(int radius) {
+		return (2 * radius + 1) * (2 * radius + 1);
+	}
+
+	/** Regions on its outer ring, which is its frontier where the extent has clipped nothing. */
+	private static int ring(int radius) {
+		return square(radius) - square(radius - 1);
+	}
+
 	/**
 	 * (Template, people) pairs a civilization can be founded from (§S3.2.2) — the placement pool's
 	 * whole membership, and the reading that {@link CivilizationCount#FLOOR} agrees with.
@@ -291,8 +522,33 @@ class CivilizationCountCensusTest {
 		return fewest == most ? "" : " (" + fewest + ".." + most + ")";
 	}
 
-	/** One shape's measurement: the mean over the seeds, and the spread they came in at. */
+	/**
+	 * One shape's measurement: the mean over the seeds, and the spread they came in at.
+	 *
+	 * <p>{@code rulers}, {@code attempts} and {@code dissolved} are totals across the seeds rather
+	 * than means, because what is being read off them is whether they are zero or whether they equal
+	 * something else — a mean of four would hide one world in four having been re-rolled.
+	 */
 	private record Rung(WorldShape shape, int civilizedRegions, int sites, int civilizations,
-			int fewestCivilized, int mostCivilized, int fewestSites, int mostSites) {
+			int rulers, int attempts, int claimedRegions, int overlappingClaims, int frontierRegions,
+			int dissolved, int fewestCivilized, int mostCivilized, int fewestSites, int mostSites) {
+	}
+
+	/**
+	 * One founded world, at the instant the founding ends and again at the end of its pre-history.
+	 *
+	 * @param civilizations what the placement seated
+	 * @param rulers distinct figures seated on them — equal to the above unless one man holds two
+	 *        thrones, which nothing can produce and which the census would rather report than assume
+	 * @param attempts worlds placed, the kept one included: {@code 1} is a world accepted first time
+	 * @param claimedRegions civilized regions claimed by at least one civilization
+	 * @param overlappingClaims claimed-region rows beyond that union — ground claimed twice or more,
+	 *        which §S3.4 says is an ordinary answer and not a contest to resolve
+	 * @param frontierRegions claimed regions with an unclaimed neighbour, summed over the claims —
+	 *        each claim's own edge, since there is no world-level frontier (§S3.4)
+	 * @param dissolved civilizations with a closed span at year {@link #FOUNDED_THROUGH}
+	 */
+	private record Founding(int civilizations, int rulers, int attempts, int claimedRegions,
+			int overlappingClaims, int frontierRegions, int dissolved) {
 	}
 }

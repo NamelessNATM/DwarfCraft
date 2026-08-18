@@ -223,6 +223,66 @@ independent counts rather than an occupancy. It becomes an occupancy when site
 realisation attaches sites to civilizations, and the number to re-read then is
 this one.
 
+#### 2.1c The cap, decided on the measurement — **built (T5.1)**
+
+**The cap does not move. It stays at 9, and the band around it is unchanged.**
+T2.2 chose it against the band's shape because that was the only thing available:
+nothing placed a civilization, so settlements per civilization could not be
+measured and the cap could not be chosen against it. It can now, and this is that
+decision. Three readings, arrived at independently, and all three leave it where
+it is.
+
+**One — the seating judgement is not pressed.** The cap binds at medium/sparse,
+the smallest rung that saturates, which founds 178 settlements. The one stated
+judgement — a founding site is at most one settlement in ten — permits **17**
+there. Nine is 53% of that. The judgement binds hard exactly once on the whole
+ladder, and it is at the *floor*: small/sparse founds 34 settlements and permits
+3, which is `FLOOR` to the number. So the measurement pins the floor and leaves
+the cap loose, which is the opposite of what a cap chosen against the band would
+be expected to produce, and is the reason it is worth having asked.
+
+**Two — the band re-derived around a larger cap loses its shape, and loses it at
+the bottom.** With `FLOOR = 3` and the measured saturation at 362 regions, a cap
+of 8, 9 or 10 gives three distinct values with the top two-thirds flat. **At 11
+the ladder splits into four**, and the value that appears is the second rung
+lifting off the floor — so "the smallest worlds found one civilization per people"
+stops being true of the bottom of the ladder rather than of one shape. Every
+candidate the density argument produces (17, 18, 20, 24) is on the far side of
+that. The admissible interval is therefore still **8 to 10**, re-derived against a
+measured ladder that now includes the placement rather than against the sizing
+menu's curve.
+
+**Three — DF's per-template density does not port, and the census can now show
+why.** DF caps at 40 across five or six templates and we cap at 9 across three:
+8.0 or 6.7 per people against 3.0, so ours looks roughly half as dense. That
+comparison assumes the two ladders are comparable and they are not — DF's spans
+~228x in world tiles and ours spans **26.9x** in civilized regions. Normalise the
+band's growth to the ladder it is measured against and the two nearly agree: DF's
+band multiplies 8x over its ladder (the 0.383 power of it), ours multiplies 3x
+over ours (the 0.334 power). **DF's own growth rate applied to our ladder gives a
+cap of 10.6**, not 20 to 24. The honest size of the gap is one civilization, and
+it points into the interval above rather than out of it.
+
+At the *floor* the two are identical and always were: DF founds 5 across 5
+templates, we found 3 across 3 — one civilization per people, in both. The whole
+divergence is in the band's dynamic range, and that is the thing the ladders
+differ by.
+
+**What the extension added to the decision, and could not have before.** T5.1's
+census also stamps the territory, and it changes what the cap's practical ceiling
+is. At medium/sparse, nine civilizations already claim **68.5%** of the civilized
+world, and the three small rungs run 83–89%. A cap of 17 there would take the
+union to most of the extent and make *claimed* and *civilized* the same map. The
+settlements bound admits 17; the ground does not obviously admit it, and nobody
+had a number for that until this entry. It is recorded rather than acted on — it
+argues in the same direction as the other three, and no cap is being chosen off
+it.
+
+**Recorded either way, per T5.1.** The cap was chosen once against the band and
+has now been re-examined against the measurement it was owed. The answer is the
+same number, and the reason it is the same number is different from the reason it
+was picked.
+
 ### 2.2 A second, dormant cap — **built (T2.4)**
 
 A per-template quota erases a race from the placement pool once that many civs of
@@ -747,6 +807,16 @@ hundred coordinates.
   square's outer ring — and where the extent has thinned it into a blob, a region
   attached to the rest only cornerwise is on the edge.
 
+**Measured at T5.1, and it is not a ring.** The founding census stamps every claim
+on the ladder and counts the edge of each. On the three **sparse** rungs
+essentially every claimed region is on its own frontier — 100%, 100% and 99.8% of
+claimed rows — and on the normal rungs 91–93%, falling to 63–67% on the crowded
+ones. An unclipped claim of radius 6 is 169 regions with a 48-region ring, or 28%
+edge; a real one is 47–123 regions of which nearly all are edge on a thin world.
+**The frontier is what is left of a claim after the extent has eaten it, not the
+outside of a square** — which is the same fact §4.2 records from the other side,
+and it is why a stored frontier would have been storing almost the whole claim.
+
 **What would build the store is what would grow a claim**, and that is the pass
 that founds civ-owned sites — the same absence that holds §5, and the same one that
 keeps the influence index a copy of the ownership index rather than a store (4.3).
@@ -770,6 +840,16 @@ seat's region — for the reason holy relic minting rejected a substitute
 condition: any proxy available today drops the part that makes the mechanic worth
 having, which is that a government is seated where a civilization actually
 founded something.
+
+**Censused at T5.1, and the zero is in the record.** The founding census reports
+site governments minted and settlements ungoverned across the whole ladder: **0
+minted, all 35,724 settlements ungoverned**, at nine shapes and four seeds each.
+That is structural rather than a sample — `CivFounder.Founding` carries a
+civilization, a ruler, a reign, an office and a claim and no sixth thing — and it
+is reported rather than omitted because an absent column reads as a column nobody
+ran. The number to watch is the ratio: the day a governed site exists, the census
+says how many of a world's settlements have a government without anyone having to
+add a measurement for it.
 
 A site government is a **separate entity derived from the civilization**, not a
 field on the site.
@@ -831,6 +911,15 @@ event-driven update.
 The rule is `Dissolution`, a pure function; the pass is `DissolutionStage`, which
 walks the year's civ list at the close. They are separate so the rule stays
 something anybody can recompute and the pass stays the thing that runs once a year.
+
+**Measured across the whole ladder at T5.1, and T4.1b's finding is not a property
+of one shape.** The founding census runs the world tier's three hundred years on
+every rung: **every civilization founded dissolves — 256 of 256, at nine shapes
+and four seeds each.** T4.1b measured one world at 500 years and found all 72
+gone by year 241; this says the same thing about every shape the menu offers and
+inside the shipped 300-year dial. Nothing here is a defect: no tier can fill the
+vacancy a dead king leaves, which is §5's blocker, and the number closes when §5
+does.
 
 **The roster is what the civilization's record names** — its rulers and its
 office-holders — and it takes no year, for the reason the line of succession does

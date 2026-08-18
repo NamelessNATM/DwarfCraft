@@ -197,22 +197,50 @@ public final class TombstoneLedgerData extends SavedData {
 
 	/** The row holding {@code uuid}, or -1. Linear probing over a table kept at most half full. */
 	private int row(UUID uuid) {
+		return (int) probe(uuid) - 1;
+	}
+
+	/**
+	 * How many slots a lookup of {@code id} visits — the quantity that is O(1) here, and the one
+	 * {@code TombstoneLedgerScaleTest} asserts on.
+	 *
+	 * <p><b>It is counted by the probe itself rather than by a copy of it.</b> A second loop written
+	 * beside {@link #probe} could agree with it today and drift, and a test asserting a complexity
+	 * class against a re-implementation of the thing measures the re-implementation.
+	 */
+	int probeLength(FigureId id) {
+		return (int) (probe(Objects.requireNonNull(id, "id").uuid()) >>> 32);
+	}
+
+	/**
+	 * One linear probe: {@code row + 1} in the low half — {@code 0} for a miss — and the number of
+	 * slots visited in the high half.
+	 *
+	 * <p>Packed rather than returned as two values because this is the read every resolve in the
+	 * world goes through, and a lookup that allocated a pair per call would be the cost the columnar
+	 * layout exists to avoid. The step counter is an increment on a register: it is here because the
+	 * property this table promises is a bound on <em>steps</em>, and a promise nothing can read is a
+	 * promise nothing can check.
+	 */
+	private long probe(UUID uuid) {
 		long msb = uuid.getMostSignificantBits();
 		long lsb = uuid.getLeastSignificantBits();
 		int mask = buckets.length - 1;
 		int slot = mix(msb ^ lsb) & mask;
+		long steps = 0;
 
 		while (true) {
 			int entry = buckets[slot];
+			steps++;
 
 			if (entry == 0) {
-				return -1;
+				return steps << 32;
 			}
 
 			int row = entry - 1;
 
 			if (idBits[row * 2] == msb && idBits[row * 2 + 1] == lsb) {
-				return row;
+				return (steps << 32) | (row + 1);
 			}
 
 			slot = (slot + 1) & mask;

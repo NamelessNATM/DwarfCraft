@@ -91,6 +91,18 @@ public final class CivilizationCount {
 	 * <p>It is also inside the seating judgement at every rung: the saturating shape founds 178
 	 * settlements, so nine capitals is one settlement in twenty there, and the ratio only loosens
 	 * further up the ladder — one in 449 at the top.
+	 *
+	 * <p><b>Re-measured at T5.1 against settlements per civilization, and it did not move</b>
+	 * (§S3.2.1c). T2.2 could only choose this against the band's shape, because nothing placed a
+	 * civilization and there was no occupancy to read; T3.1 supplied the occupancy and T5.1 is where
+	 * it decides. Three readings, and each of them leaves the cap where it is: the seating judgement
+	 * binds at the saturating rung and admits 17, so nine sits at 53% of what the only stated bound
+	 * allows; a cap above 10 splits the bottom of the ladder into a fourth value and lifts the second
+	 * rung off the floor, which is the shape §2.1 refuses to smooth; and DF's per-template density
+	 * does not port, for the same reason its tiles-per-civilization did not — normalised to the
+	 * ladder each is measured against, DF's band grows as the 0.383 power of a 228x ladder and ours
+	 * as the 0.334 power of a 26.9x one, which puts DF's own rate at 10.6 here rather than at the 20
+	 * to 24 a raw per-template port implies.
 	 */
 	public static final int CAP = 9;
 
