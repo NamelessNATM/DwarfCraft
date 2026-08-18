@@ -706,6 +706,73 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Literature: the scribe list names rulers, and that is the answer rather than an accident
+
+T4.1e. One decision, its measurement, and a note about when to look again. **Built, suite green for
+what it touches** — 1,813 tests, the eight standing `fail(...)` markers unchanged and none of them
+new here; `TombstoneLedgerScaleTest`'s million-stub timing test fails in a full run on this machine
+and passes run alone, which is memory and not this work.
+
+**Giving the world tier a book (T4.1b) woke every producer that reads one.** Aging was the only one
+that ran, but the `scribe` list is ungated — everyone alive — and the world tier's living people are
+its civilizations' founding rulers. So the list has named kings since T4.1b, and the only thing
+keeping them from writing is that composition returns early at a scope with no sites and no library.
+**That gate is site-shaped, not author-shaped**, so the day world scope owns a settlement (§S3.5),
+kings begin writing books and it reads as a decision somebody made. This entry makes it one.
+
+### Scope
+
+In: whether office bears on authorship, said at the list; the measurement of what a composing world
+scope would produce; the standing instruction to re-audit the book's readers when world scope gains
+sites.
+
+Out, and named rather than forgotten: §2.9's profession-and-knowledge gate, which is what actually
+bounds authorship and is still blocked on the races-and-professions rework; any change to who the
+world tier holds, which is §S3.5's.
+
+### Changed
+
+- **Rulers are authors, and the scribe list says so.** §2.4 bounds authorship by a scholarly
+  profession and a domain-matched knowledge test, never by rank; DF's own rulers write. A "not a
+  king" check on this list would be a hardcoded exception standing in for the gate §2.9 owes, **and
+  it would be wrong in the other direction the moment a region's own people hold office** — it would
+  strike a resident scholar off the list for having been crowned. `ScribeListProducer` and
+  `WorkListKeys.SCRIBE` carry the decision; nothing in the code path changed.
+- **`PreHistory.worldScope(chronicle, actors, book, races)` carries the re-audit instruction.** The
+  check of what reads the world tier's book has been run once and found only the aging pass awake.
+  The early returns doing the gating today are all site-shaped, so the check is owed again the day
+  this scope declares sites, a library, or any other source — a new source is a new reader.
+
+### Added
+
+- **`RulersWriteBooksTest`** — three tests. The world tier's scribe list is exactly its living
+  rulers, built through the shipped registry over a real founding. The same scope with one site and a
+  library in it, nothing else touched, run forty years through the shipped machine, **hands the
+  composer kings** — so the decision above is load-bearing rather than theoretical, and anyone who
+  wants rulers kept out has to write a gate rather than rely on this staying quiet. And the census
+  below. It sits in `sim.history` because `Founding.minting()` is package-private, which is the same
+  reason `RulersDieOfAgeTest` does.
+
+### Measured
+
+- **Every author a world scope can offer is royal — one hundred percent, at every seed, by
+  construction.** The world tier holds rulers and nobody else, so a composing world scope would
+  produce a literature written entirely by kings. **That is a fact about the tier's membership and
+  not about the list's rule**, and the fix is §2.9's eligibility gate refusing most kings for the
+  same reason it refuses most farmers. A rank check would leave the number unchanged and hide it.
+  Asserted as a count, so the day §S3.5 gives the world tier ordinary people the test fails and says
+  which half moved.
+
+### Notes
+
+- **T4.1b left one unreachable refusal and this entry narrows why it is unreachable.** That entry
+  recorded the world tier's book refusing `recordDeed` loudly, unreachable "because composition
+  returns before touching a book at a scope with no sites". The reachability therefore depends on a
+  scope's sources rather than on anything about deeds, and it arrives with the same settlement §S3.5
+  is holding — which is now written down at the scope rather than in one entry's *Out* section.
+
+---
+
 ## [Unreleased] — Civilizations: a king dies of old age, and nothing was there to write it down
 
 T4.1b. The writer T4.1 named, the two ages a people declares, and the corrected mint. **Built, suite

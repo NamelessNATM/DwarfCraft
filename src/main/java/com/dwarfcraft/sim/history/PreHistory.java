@@ -176,6 +176,15 @@ public final class PreHistory {
 	 * reads the ledger, and there is no arrangement in which a king is dead to the pass that buried
 	 * him and alive to the pass that would dissolve his civilization.
 	 *
+	 * <p><b>Handing over a book woke every stage that reads one, and the audit of what that is has
+	 * to be re-run when this scope gains sites (T4.1e).</b> Today only the universal pass actually
+	 * runs: composition is offered the same people and returns at its own door because a scope with
+	 * no sites and no library has nowhere to write. That gate is site-shaped, not author-shaped, so
+	 * it evaporates the day this overload's scope declares either — and the one deliberate answer
+	 * already recorded is that the kings it would then hand a pen to are legitimate authors
+	 * ({@link com.dwarfcraft.sim.worklist.ScribeListProducer}). Anything else this scope grows a
+	 * source for is a new reader of the book and gets the same check.
+	 *
 	 * <p>{@code races} is a snapshot for the reason {@link com.dwarfcraft.sim.region.RegionTables} is
 	 * one: a founding runs for minutes and a datapack reload must not swap the table underneath it.
 	 */

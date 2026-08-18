@@ -487,6 +487,16 @@ and a literate world. It is blocked on the races-and-professions rework and name
 §2.9; until it lands, generation admits everyone alive and over-produces by roughly an order of
 magnitude. **That is the known defect, and it is not a cap's job to fix it.**
 
+**Eligibility is profession and knowledge, and never office.** Rank is not a term in the gate: DF's
+own rulers write books, and the world tier's people are its civilizations' founding rulers, so the
+`scribe` list names kings and is right to. **A "not a ruler" check would be a hardcoded exception
+standing in for the gate above**, and it would be wrong from the other side the moment a region's own
+people hold office — it would strike a resident scholar off the list for having been crowned. The one
+thing it costs is worth stating: the world tier holds rulers and nobody else, so a world scope that
+composed at all would produce a literature written entirely by kings. That is a fact about who that
+tier holds (§S3.5), and what fixes it is the gate above refusing most kings for the same reason it
+refuses most farmers.
+
 **The live clock needs its own gate and does not inherit that one.** DF's eligibility rule sits
 on the generation wrappers only; its live composition path runs behind a low per-tick roll inside
 autonomous NPC behaviour, with no profession test found above it. A running world therefore has

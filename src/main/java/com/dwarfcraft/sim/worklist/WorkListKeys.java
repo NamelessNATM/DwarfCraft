@@ -62,6 +62,11 @@ public final class WorkListKeys {
 	 * dropped. What the membership rule does not contain is a count of anyone's works: the cap this
 	 * list once applied bounded carried inventory rather than authorship and is deleted, and the
 	 * gate that belongs here is §2.9's profession-and-knowledge test, which has no producer yet.
+	 *
+	 * <p><b>Office is not part of the membership rule (T4.1e).</b> The world tier's people are its
+	 * civilizations' rulers, so this list names kings; §2.4 bounds authorship by profession and
+	 * knowledge and never by rank, so they belong on it. See {@link ScribeListProducer}, where the
+	 * decision and the one thing it costs are written down.
 	 */
 	public static final WorkListKey<FigureId> SCRIBE = register("scribe", FigureId.class);
 
