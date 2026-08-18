@@ -49,7 +49,7 @@ public final class RaceLoader extends SimplePreparableReloadListener<Races> {
 
 	/** What one race file may say. Anything else is a typo, and a typo is a load failure. */
 	private static final Set<String> FIELDS = Set.of("language", "lifespan", "adult_age",
-			"wild", "orientation", "sex", "traits");
+			"maturity_age", "wild", "orientation", "sex", "traits");
 
 	/**
 	 * What a lifespan may say (§A7.3). Guarded for the reason a value declaration is, and harder:

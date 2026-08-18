@@ -53,13 +53,32 @@ import java.util.Optional;
  * written back and nothing to reconcile (§A7.2). The band is read by the natural-death check in the
  * universal pass and by nothing else, which is a structural guard rather than a convention.
  *
- * <p>{@link #adultAge} is the other half of the same question and is read for a different reason:
- * the marriage gate rejects a pair if either is a child. DF answers "is this a child" by profession,
- * and figures here have no profession that says so, so the translation is an age threshold. It is
- * checked against a declared band rather than left free — a people whose adulthood arrives at or
- * after certain death is a people that can never marry, and the symptom is a civilisation that
- * quietly stops reproducing several systems away from the file that caused it. A people with no
- * band has nothing to check it against and needs none: every age is reachable.
+ * <h2>Two ages, and only one of them is a threshold anything crosses (T4.1b)</h2>
+ *
+ * <p>A people declares <b>{@link #adultAge}, its social adulthood</b>, and <b>{@link #maturityAge},
+ * its biological maturity</b>. They are different facts and the second is always the later one; the
+ * human parallel is eighteen and twenty-five.
+ *
+ * <p><b>Social adulthood is the legal threshold, and every right an adult has opens there.</b>
+ * Offices, marriage, children, counting as an adult figure at all — the marriage gate rejects a pair
+ * if either is a child, and this is the age that answers it. DF answers "is this a child" by
+ * profession, and figures here have no profession that says so, so the translation is an age
+ * threshold. It is checked against a declared band rather than left free — a people whose adulthood
+ * arrives at or after certain death is a people that can never marry, and the symptom is a
+ * civilisation that quietly stops reproducing several systems away from the file that caused it. A
+ * people with no band has nothing to check it against and needs none: every age is reachable.
+ *
+ * <p><b>Biological maturity is when the brain finishes developing, and nothing reads it.</b> It is
+ * declared data with a named trigger, in the pattern of {@link CivTemplate#evil}: its plausible
+ * consumers are personality settledness and value drift, both unbuilt, and until one of them exists
+ * this field must not be given a reader. A consumer added to justify the field would be a system
+ * invented backwards from a number, which is how a simulation acquires mechanics nobody designed.
+ *
+ * <p><b>The pair is ordered, and the order is checked.</b> A file declaring maturity below adulthood
+ * is refused rather than loaded, because the one mistake this shape invites is writing the two the
+ * wrong way round — {@code 36} and {@code 50} swapped is a legal-looking file and an unreadable
+ * people. Equal is allowed and means the two are not distinguished, which is what every wild race
+ * shipped here declares.
  *
  * <h2>A wild race is not a people (§A6.5)</h2>
  *
@@ -73,8 +92,9 @@ import java.util.Optional;
  *
  * <p>The age fields are declared by a wild race and read by nothing: a beast is routed out of the
  * natural-death branch entirely (§A7.2) and can never marry, having no settlement to marry into.
- * {@link #adultAge} is required anyway so that a race file has one shape, and so that a wild entry
- * later promoted to a people arrives with the number already stated. The lifespan is optional for a
+ * Both age fields are required anyway so that a race file has one shape, and so that a wild entry
+ * later promoted to a people arrives with the numbers already stated; the shipped beasts declare
+ * their maturity equal to their adulthood, because no biology is modelled for a beast to finish. The lifespan is optional for a
  * beast for the reason it is optional for anybody — a race that declares none is one age never
  * kills — and the beasts shipped here declare theirs, which the skip then makes unreadable twice
  * over.
@@ -130,7 +150,11 @@ import java.util.Optional;
  * this one — and now that one template can be founded by several peoples, it would have to.
  *
  * @param lifespan the band a death by age is drawn across, absent for a people age never kills
- * @param adultAge the age at which a figure stops being a child
+ * @param adultAge social adulthood: the age at which a figure stops being a child, and the age
+ *        every right an adult has opens at
+ * @param maturityAge biological maturity: data with no consumer, which personality settledness and
+ *        value drift will read (T4.1b). Deliberately unread — do not add a consumer to justify the
+ *        field.
  * @param wild whether this is a beast's race rather than a people a settlement can hold
  * @param orientation how this people's interest is distributed, drawn against by
  *        {@link com.dwarfcraft.sim.orientation.Orientations}
@@ -139,7 +163,7 @@ import java.util.Optional;
  * @param traits the heritable appearance this people carries, empty in everything shipped
  */
 public record Race(Identifier id, Identifier language, Optional<Lifespan> lifespan, int adultAge,
-		boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
+		int maturityAge, boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
 	public Race {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(language, "language");
@@ -158,7 +182,30 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 					+ "would reach adulthood alive, so none of them could ever marry and the line "
 					+ "would end without anything having reported a failure");
 		}
+
+		if (maturityAge < adultAge) {
+			// The one mistake the pair invites: 36 and 50 written the wrong way round is a
+			// legal-looking file. Refused rather than loaded, because nothing reads maturity yet and
+			// a swapped pair would therefore sit in the pack undetected until the day something does.
+			throw new IllegalArgumentException(id + " declares maturity_age " + maturityAge
+					+ " below its adult_age " + adultAge + "; biological maturity is the later of the "
+					+ "two ages (T4.1b), so this is the pair written the wrong way round");
+		}
+
+		if (lifespan.isPresent() && maturityAge >= lifespan.get().max()) {
+			throw new IllegalArgumentException(id + " declares maturity_age " + maturityAge + " at or "
+					+ "above the top of its lifespan " + lifespan.get() + "; nobody of this people "
+					+ "would finish growing up alive");
+		}
 	}
+
+	/**
+	 * <b>Every convenience constructor below collapses the two ages</b>, declaring a people whose
+	 * biological maturity is not distinguished from its social adulthood (T4.1b). That is a legal
+	 * people and it is what the shipped beasts are; it is spelled as a constructor rather than as a
+	 * codec default so that a <em>file</em> can never acquire the collapse by omission. A pack states
+	 * both numbers or fails the reload.
+	 */
 
 	/** A people: the ordinary case, and what every race file that says nothing about it declares. */
 	public Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge) {
@@ -169,8 +216,17 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 	 * A people age never kills (§A7.3): no band, so the natural-death draw is never made for them.
 	 */
 	public Race(Identifier id, Identifier language, int adultAge) {
-		this(id, language, Optional.empty(), adultAge, false, OrientationOdds.DEFAULT,
+		this(id, language, Optional.empty(), adultAge, adultAge, false, OrientationOdds.DEFAULT,
 				SexOdds.DEFAULT, Traits.EMPTY);
+	}
+
+	/**
+	 * The shape the canonical constructor had before biological maturity arrived, kept because the
+	 * ages a fixture cares about are the ones the pass reads. Collapses the two, per the note above.
+	 */
+	public Race(Identifier id, Identifier language, Optional<Lifespan> lifespan, int adultAge,
+			boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
+		this(id, language, lifespan, adultAge, adultAge, wild, orientation, sex, traits);
 	}
 
 	/**
@@ -191,8 +247,8 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 	/** A race whose lifespan is a flat band rather than the absent one (§A7.3). */
 	public Race(Identifier id, Identifier language, int minAge, int maxAge, int adultAge,
 			boolean wild, OrientationOdds orientation, SexOdds sex, Traits traits) {
-		this(id, language, Optional.of(new Lifespan(minAge, maxAge)), adultAge, wild, orientation,
-				sex, traits);
+		this(id, language, Optional.of(new Lifespan(minAge, maxAge)), adultAge, adultAge, wild,
+				orientation, sex, traits);
 	}
 
 	/**
@@ -201,6 +257,10 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 	 * <p>{@code wild} defaults to false rather than being required, because a pack that does not
 	 * mention it is describing a people — the reading a file written before wild races existed
 	 * already had, and the one a pack author who has never heard of them intends.
+	 *
+	 * <p>{@code maturity_age} is required for the reason {@code adult_age} is: a file has one shape,
+	 * and a defaulted second age would be a number nobody chose sitting where a fact about a people
+	 * belongs. Nothing reads it yet (T4.1b).
 	 *
 	 * <p>{@code lifespan} is the one optional field whose absence is not a default: it means age
 	 * never kills this people (§A7.3). The flat {@code min_age} / {@code max_age} pair it replaces
@@ -213,15 +273,16 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 				Identifier.CODEC.fieldOf("language").forGetter(Race::language),
 				Lifespan.CODEC.optionalFieldOf("lifespan").forGetter(Race::lifespan),
 				Codec.INT.fieldOf("adult_age").forGetter(Race::adultAge),
+				Codec.INT.fieldOf("maturity_age").forGetter(Race::maturityAge),
 				Codec.BOOL.optionalFieldOf("wild", false).forGetter(Race::wild),
 				OrientationOdds.CODEC.optionalFieldOf("orientation", OrientationOdds.DEFAULT)
 						.forGetter(Race::orientation),
 				SexOdds.CODEC.optionalFieldOf("sex", SexOdds.DEFAULT).forGetter(Race::sex),
 				Traits.CODEC.optionalFieldOf("traits", Traits.EMPTY).forGetter(Race::traits))
 				.apply(instance,
-						(language, lifespan, adultAge, wild, orientation, sex, traits) ->
-								new Race(id, language, lifespan, adultAge, wild, orientation, sex,
-										traits)));
+						(language, lifespan, adultAge, maturityAge, wild, orientation, sex, traits) ->
+								new Race(id, language, lifespan, adultAge, maturityAge, wild,
+										orientation, sex, traits)));
 	}
 
 	/**
@@ -258,7 +319,8 @@ public record Race(Identifier id, Identifier language, Optional<Lifespan> lifesp
 
 	@Override
 	public String toString() {
-		return id + " (" + (wild ? "wild, " : "") + language + ", adult at " + adultAge + ", "
+		return id + " (" + (wild ? "wild, " : "") + language + ", adult at " + adultAge
+				+ (maturityAge == adultAge ? "" : ", mature at " + maturityAge) + ", "
 				+ lifespan.map(Lifespan::toString).orElse("no lifespan") + ", sex " + sex
 				+ (traits.isEmpty() ? "" : ", " + traits.size() + " traits") + ")";
 	}

@@ -5,5 +5,6 @@
     "max": 900
   },
   "adult_age": 30,
+  "maturity_age": 30,
   "wild": true
 }

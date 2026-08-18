@@ -302,6 +302,33 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		return List.copyOf(roster);
 	}
 
+	/**
+	 * Every figure any civilization in this history names, in civilization order (T4.1b).
+	 *
+	 * <p>The membership the world tier's {@link com.dwarfcraft.sim.figure.LedgerBook} steps, and it
+	 * is {@link #rosterOf} unioned rather than a second definition of who belongs to a world: the set
+	 * the universal pass ages and the set §S3.6.1's predicate asks about are the same set, derived
+	 * once, so no world can age somebody its dissolution cannot see or vice versa.
+	 *
+	 * <p>Takes no year, for the reason {@link #rosterOf} takes none: membership is cumulative and
+	 * keeps its dead. The dead are filtered by the book, which reads the ledger — not here, which
+	 * holds no record of anybody.
+	 *
+	 * <p>Fallen civilizations are included, and that costs nothing: every figure on a fallen
+	 * civilization's roster is dead, which is what dissolved it, so they never reach the living set.
+	 * Excluding them by year would make this the one query in this record that disagreed with the
+	 * roster it is built from.
+	 */
+	public List<FigureId> everyRosterFigure() {
+		Set<FigureId> named = new LinkedHashSet<>();
+
+		for (Civilization civilization : civilizations) {
+			named.addAll(rosterOf(civilization.id()));
+		}
+
+		return List.copyOf(named);
+	}
+
 	// ---- Writes. Each returns a new history; nothing is edited in place. ----
 
 	/** This history with {@code civilization} in it, replacing any record under the same id. */

@@ -387,6 +387,52 @@ would now load as a people age never kills. A people with no band is run through
 the longest pre-history the world supports and nobody dies of age, with the 250–300
 band as the control that kills all of them over the same years.
 
+**Amended at T4.1b: no shipped people declares the absence any more.** The goblins
+carried it, on the DF-fidelity argument above. What that paragraph predicted came
+true from the other side: with the world tier now stepping its own people, an
+immortal people is a civilization *nothing in this build can ever dissolve*, and
+since no tier can fill a vacancy yet (§S3.5), the last thing standing in every
+world would always have been goblin. The shipped goblins therefore declare
+`20–23`. **The mechanism is unchanged and is not deprecated** — the absence is
+still the way a pack says age kills nobody, the pass still skips before deriving,
+and the derivation still throws if anything asks. What moved is one data file, and
+the tests that held the mechanism moved with it: they run on a fixture people
+rather than on whoever happens to be immortal this week.
+
+**§A7.4 — A people declares two ages, and only one of them is a threshold
+anything crosses (T4.1b).** `adult_age` is **social adulthood**, the legal
+threshold: offices, marriage, children, counting as an adult figure at all. Every
+right an adult has opens there and every reader in the tree means this one.
+`maturity_age` is **biological maturity**, when the brain finishes developing, and
+it is always the later of the two — the human parallel is 18 and 25.
+
+| people | social adulthood | biological maturity | lifespan |
+| --- | --- | --- | --- |
+| dwarf | 36 | 50 | 150–170 |
+| elf | 68 | 94 | 300–320 |
+| goblin | 4 | 6 | 20–23 |
+
+**Biological maturity has no consumer and must not be given one.** It ships as
+declared data with a named trigger, in the pattern of the race evil flag (§S3.7):
+its plausible consumers are personality settledness and value drift, both unbuilt.
+A reader added to justify the field would be a system invented backwards from a
+number.
+
+**Both are required, and the order is checked.** A file declaring maturity below
+adulthood is refused rather than loaded, because the one mistake this shape invites
+is writing the pair the wrong way round — `36` and `50` swapped is a legal-looking
+file and an unreadable people, and nothing reads the field yet to notice. Equal is
+allowed and means the two are not distinguished, which is what every wild race
+declares: a beast has no biology modelled to finish.
+
+**The lifespan column is the *shortest* life, and the upper end is a decision.**
+The number a people is described by is `min` — the age from which age can kill —
+because that is the number the founding draw reads (§S3.3.1). The band above it is
+20 years wide for the peoples who live centuries, which is what the shipped dwarf
+already declared, and proportionally narrow for the goblins: a 20-year band on a
+20-year life would make natural death a coin-flip between 20 and 40 rather than a
+band.
+
 ---
 
 ## §A8 — Dated world-scale state

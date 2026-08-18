@@ -1,8 +1,9 @@
 {
   "language": "dwarfcraft:elvish",
   "lifespan": {
-    "min": 160,
-    "max": 180
+    "min": 300,
+    "max": 320
   },
-  "adult_age": 20
+  "adult_age": 68,
+  "maturity_age": 94
 }

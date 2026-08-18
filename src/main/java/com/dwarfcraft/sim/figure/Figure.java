@@ -78,6 +78,22 @@ public final class Figure implements FigureView {
 	}
 
 	/**
+	 * This record with a death written onto it (T4.1b).
+	 *
+	 * <p><b>The only revision a figure record has.</b> Package-private and reached from exactly one
+	 * place — {@link FigureLedger#record(Death)} — so a death arrives here through the same kind of
+	 * named door a person arrives through, rather than through a setter anybody can call.
+	 *
+	 * <p>Built by handing this record's own fields back through {@link FigureDraft#died}, so the
+	 * transition has one definition and a record and a draft cannot disagree about what dying twice
+	 * means. The draft refuses it; the door above decides what to do about that before calling here.
+	 */
+	Figure died(int year, Identifier cause) {
+		return new Figure(new FigureDraft(id, name, race, birthYear, deathYear, deathCause,
+				profession, homeSite, primaryEntity, deeds, genes).died(year, cause));
+	}
+
+	/**
 	 * A record read back from disk. Not a mint: this person was debited when they were first minted,
 	 * possibly in a world session years ago, and charging the pool again here would delete a person
 	 * from the statistical layer on every load.

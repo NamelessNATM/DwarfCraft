@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.birth.Birth;
+import com.dwarfcraft.sim.figure.Death;
 import com.dwarfcraft.sim.figure.Figure;
 import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
@@ -99,6 +100,37 @@ class MintChokepointTest {
 		}
 
 		assertEquals(List.of("mint", "mint", "mint", "mint"), producers);
+	}
+
+	/**
+	 * <b>And the fifth door does not join them</b> (T4.1b). {@link FigureLedger#record(Death)} is the
+	 * ledger's first writer that revises a record rather than creating one, and it hands nothing
+	 * back: a revision that returned the revised record would be a fifth way to obtain a
+	 * {@link Figure}, and the assertion above would have had to be relaxed to allow it.
+	 *
+	 * <p>Its argument is a capability like the four mint tokens, and for the same reason — dying is
+	 * something the universal pass says about somebody, not something any caller may assert.
+	 */
+	@Test
+	void theDeathDoorRevisesAndProducesNothing() {
+		for (Method method : FigureLedger.class.getDeclaredMethods()) {
+			if (method.getName().equals("record") && Modifier.isPublic(method.getModifiers())) {
+				assertEquals(void.class, method.getReturnType(),
+						"the death door hands back a record; obtaining a Figure is the mint's alone");
+			}
+		}
+
+		assertEquals(0, Death.class.getConstructors().length,
+				"Death has a public constructor; anything can now assert that somebody died");
+
+		for (Method method : Death.class.getDeclaredMethods()) {
+			boolean isFactory = Modifier.isStatic(method.getModifiers())
+					&& Death.class.isAssignableFrom(method.getReturnType());
+
+			assertTrue(!isFactory || !Modifier.isPublic(method.getModifiers()),
+					() -> "Death." + method.getName() + " is a public factory; a death can be "
+							+ "recorded without going through a figure book (§A7.1)");
+		}
 	}
 
 	/**

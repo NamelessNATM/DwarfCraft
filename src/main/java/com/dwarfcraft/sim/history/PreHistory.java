@@ -1,13 +1,18 @@
 package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.sim.actor.ActorRoster;
+import com.dwarfcraft.sim.figure.FigureBook;
+import com.dwarfcraft.sim.figure.LedgerBook;
 import com.dwarfcraft.sim.figure.Liveness;
+import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.stage.StageMachine;
 import com.dwarfcraft.sim.time.WorldAge;
 import com.dwarfcraft.sim.worklist.WorkListScope;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -116,11 +121,14 @@ public final class PreHistory {
 	/**
 	 * The scope the world's own pre-history runs over (§A1, global scope).
 	 *
-	 * <p>What is here is what the world tier actually holds: its spans. There are no world-scale
-	 * figures, sites or cultures yet — the Skeleton records where civilization is, not who is in it —
-	 * so those come back as the interface's empty defaults, which is the correct answer for a world
-	 * that has no global population rather than a stub standing in for one. The machine runs over it
-	 * regardless, and a pass that writes nothing is what an empty tier is supposed to produce (§A4.1).
+	 * <p>What is here is what the world tier actually holds: its spans. Sites and cultures come back
+	 * as the interface's empty defaults, which is the correct answer for a tier that has none rather
+	 * than a stub standing in for one.
+	 *
+	 * <p><b>This overload holds no people either, and that is now a choice a caller makes rather than
+	 * a fact about the tier.</b> The world does have figures — every civilization's founding ruler is
+	 * minted here — and the overload below hands them over. This one is for a caller with no ledger
+	 * to build a book from, and its pass ages nobody.
 	 *
 	 * <p>The spans come in as a {@link Chronicle} rather than a {@link WorldHistory}, because five
 	 * hundred years is exactly long enough for the difference to matter: a captured value would show
@@ -145,11 +153,62 @@ public final class PreHistory {
 	 * having notified it, which is the property the predicate exists to keep.
 	 */
 	public static WorkListScope worldScope(Chronicle history, ActorRoster actors, Liveness liveness) {
+		return worldScope(history, actors, liveness, FigureBook.empty(), Races.EMPTY);
+	}
+
+	/**
+	 * The scope a world tier that <em>steps its own people</em> runs over (T4.1b): the same spans,
+	 * plus the book the universal pass ages and the peoples it reads a band from.
+	 *
+	 * <p><b>This is what closes the missing writer §S3.6.1 named.</b> The world tier holds figures —
+	 * a civilization's founding ruler is minted here, in year 1, before any region exists — and until
+	 * this overload there was nothing to hand the pass, so the aging stage ran over an empty book and
+	 * a king could not die of anything. The stage did not change and did not need to: it reads a
+	 * book, a race table and a roster, and it cannot tell which tier supplied them (§A1).
+	 *
+	 * <p><b>The book is named membership, never the ledger</b> — see {@link LedgerBook}, where the
+	 * cost argument lives. At this tier the membership is the civilizations' rosters, which is the
+	 * set §S3.6.1's predicate already reads, so the year's aging and the year's dissolution walk the
+	 * same handful of ids.
+	 *
+	 * <p><b>Liveness comes off the book</b> rather than beside it, which is the interface default and
+	 * is what makes the two answers structurally the same one: the book is the ledger, the predicate
+	 * reads the ledger, and there is no arrangement in which a king is dead to the pass that buried
+	 * him and alive to the pass that would dissolve his civilization.
+	 *
+	 * <p>{@code races} is a snapshot for the reason {@link com.dwarfcraft.sim.region.RegionTables} is
+	 * one: a founding runs for minutes and a datapack reload must not swap the table underneath it.
+	 */
+	public static WorkListScope worldScope(Chronicle history, ActorRoster actors, FigureBook book,
+			Races races) {
+		Objects.requireNonNull(book, "book");
+		return worldScope(history, actors, book::isDead, book, races);
+	}
+
+	private static WorkListScope worldScope(Chronicle history, ActorRoster actors, Liveness liveness,
+			FigureBook book, Races races) {
 		Objects.requireNonNull(history, "history");
 		Objects.requireNonNull(actors, "actors");
 		Objects.requireNonNull(liveness, "liveness");
+		Objects.requireNonNull(book, "book");
+		Objects.requireNonNull(races, "races");
 
 		return new WorkListScope() {
+			@Override
+			public Collection<FigureId> figures() {
+				return book.figures();
+			}
+
+			@Override
+			public FigureBook book() {
+				return book;
+			}
+
+			@Override
+			public Races races() {
+				return races;
+			}
+
 			@Override
 			public String name() {
 				return "global";

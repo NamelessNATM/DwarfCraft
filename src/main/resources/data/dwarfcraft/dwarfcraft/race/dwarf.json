@@ -4,5 +4,6 @@
     "min": 150,
     "max": 170
   },
-  "adult_age": 12
+  "adult_age": 36,
+  "maturity_age": 50
 }

@@ -211,24 +211,41 @@ class PlacementPoolTest {
 	}
 
 	/**
-	 * DF's eligibility filter, in DF's order (§S3.2.2). Goblins declare no lifespan at all — age does
-	 * not kill them (§A7.3) — so a filter that tested the band first would drop the evil people
-	 * outright, and the census would report a world short of a template with no cause attached.
+	 * DF's eligibility filter, in DF's order (§S3.2.2): a people is admitted because it breeds, and
+	 * the band is never the first question. A filter that tested the band first would drop a people
+	 * age does not kill outright, and the census would report a world short of a template with no
+	 * cause attached.
+	 *
+	 * <p><b>Asserted against a fixture rather than against the goblins</b>, who declared no lifespan
+	 * until T4.1b gave every shipped people a mortal band. The property is about the filter's order
+	 * and not about who happens to be immortal this week, so it is stated over a people built here —
+	 * which also keeps it true on the day a pack ships another one.
 	 */
 	@Test
 	void aPeopleWithNoLifespanIsAdmittedBecauseItBreeds() {
-		Race goblins = ShippedRaces.load().get(GOBLIN).orElseThrow();
+		Race deathless = new Race(id("deathless"), id("elvish"), 20);
+		CivTemplate template = naming(id("evil"), List.of(deathless.id()));
 
-		assertTrue(goblins.lifespan().isEmpty(), "the goblins grew a lifespan; this test is moot");
-		assertTrue(goblins.breeds());
+		assertTrue(deathless.lifespan().isEmpty(), "the fixture is not the case under test");
+		assertTrue(deathless.breeds());
+
+		PlacementPool pool = PlacementPool.of(tableOf(deathless), tableOf(template));
+
+		assertEquals(1, pool.candidates().stream()
+				.filter(entry -> entry.people().id().equals(deathless.id())).count(),
+				"a people age never kills is not in the pool; a lifespan-first filter is the usual "
+						+ "cause");
+	}
+
+	/** And the shipped goblins, who are now mortal, are still dealt under the template naming them. */
+	@Test
+	void theShippedGoblinsAreStillDealt() {
 		assertEquals(List.of(GOBLIN), shipped(id("evil")).races(),
 				"the evil template stopped naming the goblins");
 
-		PlacementPool pool = shipped();
-
-		assertEquals(1, pool.candidates().stream()
+		assertEquals(1, shipped().candidates().stream()
 				.filter(entry -> entry.people().id().equals(GOBLIN)).count(),
-				"the goblins are not in the pool; a lifespan-first filter is the usual cause");
+				"the goblins are not in the pool");
 	}
 
 	/** The other arm, reachable only by a people that cannot produce a next generation of itself. */

@@ -706,6 +706,128 @@ afterwards, verified by `AuthorshipIsNotCappedTest` passing.
 
 ---
 
+## [Unreleased] — Civilizations: a king dies of old age, and nothing was there to write it down
+
+T4.1b. The writer T4.1 named, the two ages a people declares, and the corrected mint. **Built, suite
+green** — 1,802 tests, the eight standing `fail(...)` markers unchanged and none of them new here.
+
+**Succession was not a prerequisite, and checking that is what unblocked this.** DF never waits for
+an heir: a vacancy is filled by promoting from the appointing entity's roster, then from the
+civilization's own, and failing both it converts a population count into a person. All three tiers
+are empty for us for one reason — **no civilization owns a site with people in it**, which is §S3.5's
+blocker and already the next entry, not a family of unbuilt systems.
+
+**One symptom, three missing pieces.** T4.1 reported a single missing writer. Scoping it found that
+the writer was missing because nothing above it existed either: the ledger had no way to revise a
+record, the world tier had no book to step, and the mint was seating rulers who were already past
+their own deadline. Each is small; the entry is the three together.
+
+### Scope
+
+In: the two ages per people and the shipped values; DF's founding-age rule; the ledger's fifth door
+and its idempotence ruling; the world tier's figure book and the two scope accessors it needs; the
+measurement of what a five-hundred-year world holds.
+
+Out, and named rather than forgotten: succession of any kind (§S3.5 is its blocker, not this entry);
+a deed door on the ledger — the world tier's book refuses `recordDeed` loudly rather than dropping
+it, and the refusal is unreachable because composition returns before touching a book at a scope with
+no sites; any consumer for biological maturity.
+
+### Added
+
+- **`FigureLedger.record(Death)`** — the fifth door, and the first that revises rather than creates.
+  A region's people die as drafts and are installed already dead, so every death the ledger had ever
+  seen arrived through a mint; a world figure never passes through a draft, which is exactly why
+  nothing could kill a king. `Death` is a capability in the pattern of the four mint tokens — a final
+  class with a private constructor, buildable only by a figure book — so `FigureBook.recordDeath`
+  remains the only writer of a death anywhere rather than merely the usual one.
+- **It hands nothing back, and that is the chokepoint holding.** A revision returning the revised
+  record would have been a fifth way to obtain a `Figure`, and `MintChokepointTest`'s "the ledger's
+  only producer is the mint" would have had to be relaxed to allow it. `theDeathDoorRevisesAndProducesNothing`
+  asserts the void return and the private constructor, so the next door in this pattern inherits the
+  argument instead of rediscovering it.
+- **`LedgerBook`** — a `FigureBook` over named membership resolved against the always-resident
+  ledger. `DraftBook` is the region's shape; this is the world's; the universal pass cannot tell them
+  apart, which is what keeps one aging stage serving both tiers.
+- **`WorldHistory.everyRosterFigure`** — the membership, as `rosterOf` unioned. Joined to the
+  no-year exemption list with `lineOf` and `rosterOf`, for the same reason and stated at the test that
+  enforces it: the set the pass ages and the set the predicate asks about must be one set.
+- **`PreHistory.worldScope(chronicle, actors, book, races)`** — the two accessors the world tier was
+  missing. Liveness comes off the book rather than beside it, so there is no arrangement in which a
+  king is dead to the pass that buried him and alive to the pass that would dissolve his civilization.
+- **`Race.maturityAge`** — biological maturity, shipped as declared data with a named trigger in the
+  pattern of the race evil flag. **No consumer, and one must not be added to justify it**: its
+  plausible readers are personality settledness and value drift, both unbuilt.
+- **`RaceLoaderTest.nothingReadsBiologicalMaturity`** — a `SourceScan` over `src/main/java` asserting
+  the field has no caller anywhere, so the day one appears the guard fires on that commit rather than
+  the field quietly acquiring a reader that wanted an adulthood and took the wrong age.
+- **`RulersDieOfAgeTest`** — nine tests: the age bands per people, the structural impossibility of an
+  over-age ruler, a king who dies of old age in a year the pass decided, the door's three refusals,
+  the book stepping rosters rather than the ledger, and the census below.
+
+### Changed
+
+- **The founding age draw is DF's rule.** `social adulthood + uniform(0, (shortest lifespan - social
+  adulthood) / 3)`, replacing a uniform draw across the whole adult range up to the *longest*
+  lifespan. The old shape could seat a dwarf at 168 against a deadline drawn from 150–170 — **minted
+  already past the year age alone would have killed him**, so wiring the death writer without this
+  would have killed a share of every world's rulers in the first year the pass ran. The new ceiling
+  is strictly below the bottom of the band, which makes an over-age ruler unrepresentable rather than
+  unlikely, and needs no guard to say so.
+- **Every people declares two ages.** `adult_age` is social adulthood — the legal threshold, and what
+  every existing reader already meant — and `maturity_age` is biological maturity. Both required in
+  data, ordered, and the order is checked: a file declaring maturity below adulthood is refused,
+  because the one mistake this shape invites is writing `36` and `50` the wrong way round, and nothing
+  reads the field yet to notice. Java's convenience constructors collapse the two for fixtures; a
+  *file* can never acquire the collapse by omission.
+- **The shipped ages moved.** Dwarf 36/50, elf 68/94, goblin 4/6 — against 12, 20 and 14 before, which
+  were social adulthood standing alone and set low. Elf lifespan 300–320 against 160–180.
+- **The goblins are mortal: 20–23.** They carried §A7.3's absent lifespan on the DF-fidelity argument
+  that DF writes them no `MAXAGE`. That argument's own paragraph predicted the problem from the other
+  side, and the world tier stepping its people is what made it real: **an immortal people is a
+  civilization nothing in this build can ever dissolve**, so the last thing standing in every world
+  would always have been goblin. **The mechanism is not deprecated** — the absence is still how a pack
+  says age kills nobody, the pass still skips before deriving, the derivation still throws if asked —
+  and the two tests that held it moved off the shipped goblins onto a fixture people, which is where
+  a test of a shape belongs anyway.
+
+### Measured
+
+- **A five-hundred-year world holds nothing at the end.** Eight worlds, nine civilizations each: all
+  72 fall, and the last one is gone by **year 241**. Dwarf rulers reign 82–131 years, elves 159–239,
+  goblins 12–19. The world then stands empty for the remaining half of its pre-history.
+- **That is the correct output, and it is asserted rather than tolerated.** Every founding ruler dies
+  of age inside the pre-history and no tier can fill the vacancy he leaves, for the §S3.5 reason at
+  the top of this entry. `whatAFiveHundredYearWorldHoldsAtTheEnd` fails if a civilization *survives* —
+  which would mean something filled a vacancy — so the day succession lands, the measurement is
+  revisited rather than silently invalidated.
+- **Recorded because an empty world looks broken and is not.** Left unwritten, the next person to open
+  one spends a day deciding the simulation is defective. It closes when §S3.5 does.
+- **Ages at seating, observed:** dwarves 37–74, elves 76–145, goblins 4–9, against the rule's declared
+  36–74, 68–145 and 4–9 — the low ends are sampling, not a different band.
+
+### Notes
+
+- **Only the aging stage woke at the world tier**, and that was checked rather than assumed. Giving
+  the world scope a book turns on every producer that reads one: the scribe list is ungated and now
+  names the rulers, but composition returns before touching a book when the scope has no sites; the
+  single and resident lists gate on sites and stay empty; widowhood walks a relation store that is
+  empty. So marriage, births, deeds and composition remain as absent at the world tier as they were,
+  and the entry changes one behaviour rather than eight.
+- **The mint's idempotence answer did not carry over to the death door**, and it needed its own:
+  the same death is free, a different one throws. Agreement is safe because the year is derived from
+  the figure's identity and never rolled, so a re-run cannot produce a different one — two answers
+  that agree are one computation run twice, which is what an interrupted founding replaying its years
+  actually is.
+- **Not verified on a dev server.** The path is the same one a founding takes and the suite drives it
+  end to end from `CivFounding.place` through the shipped machine; what a server would add is the two
+  storage-backed accessors, which are one line each.
+- `TombstoneLedgerScaleTest.aMillionStubsLoadQuicklyAndResolveInConstantTime` failed once under full
+  suite load and passes alone. Timing-sensitive and pre-existing; not caused by this work and not
+  counted as one of the eight standing markers.
+
+---
+
 ## [Unreleased] — Civilizations: a civilization is not beaten, it runs out of people
 
 T4.1. §S3.6.1's dissolution predicate, and the first civilization this simulation dissolved on its

@@ -526,6 +526,38 @@ scale and never enters a region's scratch buffer, so §7.4's notability cut has 
 path to them. The profession reset is `UNEXPLAINED` — nobody claimed a role — and
 the civ-actor registration is a standing on the actor roster from year 1.
 
+### 3.1a How old he is — **DF's rule, corrected (T4.1b)**
+
+```
+age at seating = social adulthood + uniform(0, (shortest lifespan - social adulthood) / 3)
+```
+
+A floor at the age the office opens at, and a span reaching only a third of the
+way from there to the bottom of his people's death band (§A7.4). Dwarves are
+seated at 36–74 and rule for about a century, elves at 68–145 and rule for
+longer, goblins at 4–9 and rule for eleven to sixteen years.
+
+**What the shape buys is that an over-age founding ruler is unrepresentable.** Our
+first draw ran uniformly across the whole adult range up to the *longest* lifespan,
+so a dwarf could be seated at 168 against a deadline drawn from 150–170 — minted
+already past the year age alone would have killed him, and therefore dead in the
+first year anything asked. The ceiling here is strictly below the bottom of the
+band, so no draw outlives its own deadline and no guard is needed to say so. A
+pack declaring adulthood at or past the bottom of its own band has said its people
+can die before growing up; the draw degenerates to the floor and the pack keeps
+what it asked for.
+
+**The birth year and the death deadline come out of one read of one band**, which
+is DF's coupling. It stays a coupling and not a stored pair: the deadline is still
+derived from the figure's identity at every read and written down nowhere (§A7.2),
+so what the two share is the band, not a rolled number.
+
+**A draw and not a constant**, because their ages are the first thing succession
+will run against. A people that declares no lifespan has no band to take a third
+of and is seated at adulthood exactly — an invented span would be an invented
+lifespan for a people that has none, and the constant costs nothing there because
+age never kills them and their relative ages therefore decide nothing.
+
 ### 3.2 Offices exist; incumbents do not — **the store built with T3.2**
 
 The derived-entity copy carries the position roster and never the assignments.
@@ -837,15 +869,6 @@ closed and is left to fail** — nothing declares one yet, and a war whose belli
 has dissolved is an answer the war system owes rather than one this pass should
 invent.
 
-**Nothing in the shipped tree can kill a founding ruler, so no played world
-dissolves anything yet.** He is minted at the world tier (§3.3.1) and the world tier
-steps no people — the universal pass runs over a region's own drafts and he is in
-none of them. The predicate, the pass and the ledger read are all live and asserted
-against real foundings with a real death record; what is missing is one writer, in
-one named place. Until it lands, a world's civilizations stand forever because their
-rosters cannot die, which is a different fact from the predicate declining to fire
-and should not be mistaken for it.
-
 ### 6.1a Dead gates the simulation, everywhere — **audited and gated (T3.7)**
 
 Not a label. The flag is read at 62 sites across 43 functions with uniform
@@ -901,6 +924,61 @@ The stores keyed by `CivId` — `Territory`, `Frontier`, `CultureBook`,
 question, and a fallen civ's claim is the same historical fact after the fall as
 before it, which is the append-only posture §4 already commits to.
 
+### 6.1b The writer that was missing — **built (T4.1b)**
+
+T4.1 ended by naming what stood between the predicate and a world that buries its
+own: nothing in the shipped tree could kill a founding ruler. It was one symptom
+of three missing pieces, and all three landed together.
+
+**The ledger's fifth door.** A region's people die as drafts and are installed
+already dead, so every death the ledger had ever seen arrived through a mint; a
+world figure never passes through a draft, so there was no write path onto a record
+that already existed. `FigureLedger.record(Death)` is that path — a capability token
+in the pattern of the four mint doors, buildable only by a figure book, which keeps
+`FigureBook.recordDeath` the only writer of a death anywhere. It hands nothing back,
+so obtaining a `Figure` remains the mint's alone.
+
+**Its idempotence answer is its own, and had to be.** The mint doors are idempotent;
+the draft book refuses a second death outright. Neither carries over unchanged,
+because an interrupted founding re-mints its rulers over themselves and a re-run
+year is a legitimate way to reach the same death twice. So: **the same death is
+free, a different one throws.** Agreement is safe rather than lenient — the year is
+derived from the figure's identity and never rolled, so a re-run cannot produce a
+different one, and two answers that agree are one computation run twice.
+
+**The world tier's book.** `LedgerBook` is a `FigureBook` over named membership
+resolved against the always-resident ledger. The membership is the civilizations'
+rosters — the same set this predicate already reads, so the year's aging and the
+year's dissolution walk the same handful of ids. **It is never a sweep of the
+ledger**: that holds every committed region figure, is the cost §A7 exists to rule
+out, and would decide the dead of regions nobody loaded. Nor could it be filtered by
+inspection — a `FigureId` is a hash, and the world-minted derivation differs only in
+its preimage.
+
+**And the aging stage did not change.** It reads a book, a race table and a roster,
+and cannot tell which tier supplied them (§A1). What was missing was never a pass;
+it was three accessors and a writer.
+
+### 6.1c What a five-hundred-year world holds at the end — **zero, and that is correct**
+
+Measured over eight worlds, nine civilizations each: **every civilization falls,
+and the last one is gone by year 241.** Dwarf rulers reign 82–131 years, elves
+159–239, goblins 12–19; the world stands empty for the remaining two-thirds of its
+pre-history.
+
+That is the honest output of a world without site populations, not a defect. Every
+founding ruler now dies of age inside the pre-history, and no tier can fill the
+vacancy he leaves: DF promotes from the appointing entity's roster, then from the
+civilization's own, and failing both converts a population count into a person — all
+three are empty here for one reason, that no civilization owns a site with people in
+it. **That is §5's blocker, already the next entry, and not a family of unbuilt
+systems.**
+
+It is written down here, and asserted by a test, so that nobody opens an empty world
+later and spends a day deciding the simulation is broken. The test fails if a
+civilization *survives* — which would mean something filled a vacancy, and nothing
+in this build can.
+
 ### 6.2 Dead is a one-way latch, and it is inherited
 
 Six set sites, zero clear sites. Same posture as cull-immunity and artifact
@@ -939,6 +1017,7 @@ memory we saved.
 DF maintains the dead flag and the dissolution event **separately**, so legends
 and game logic read two records of one fact and can disagree. Do not copy this.
 Derive one from the other.
+
 
 ---
 

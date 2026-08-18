@@ -5,8 +5,9 @@ import com.dwarfcraft.registry.ModRegistries;
 import com.dwarfcraft.sim.actor.ActorRosterStorage;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.artifact.CensusPass;
+import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
-import com.dwarfcraft.sim.figure.Liveness;
+import com.dwarfcraft.sim.figure.LedgerBook;
 import com.dwarfcraft.sim.region.RegionStorage;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionFounding;
@@ -156,14 +157,24 @@ public final class WorldFounding {
 	};
 
 	public static WorkListScope worldScope(MinecraftServer server) {
+		Chronicle chronicle = WorldHistoryStorage.chronicle(server);
+
+		// Region storage refuses because nothing on this path may reach it: resolving a figure is a
+		// read (§S2.3), and recording a death revises a record the world already holds and debits no
+		// settlement — only a mint does that, and this scope mints nobody.
+		FigureLedger ledger = FigureLedgerStorage.ledger(server, REFUSES_TO_LOAD);
+
 		return PreHistory.worldScope(
-				WorldHistoryStorage.chronicle(server),
+				chronicle,
 				ActorRosterStorage.actors(server).roster(),
-				// The world tier steps no people and so has no book, but §S3.6.1 asks whether a named
-				// king is dead — which the always-resident ledger answers by id, without loading the
-				// region he lived in (§S2.3). Region storage refuses because resolving is a read and a
-				// read that reached it would be the §S2.3 bug rather than a slow path.
-				Liveness.of(FigureLedgerStorage.ledger(server, REFUSES_TO_LOAD)));
+				// The people the world tier holds: whoever its civilizations name, resolved against
+				// the always-resident ledger (T4.1b). The membership is read afresh each year rather
+				// than captured, because a world five hundred years long seats rulers after this
+				// call returns.
+				new LedgerBook(() -> chronicle.state().everyRosterFigure(), ledger),
+				// The peoples the natural-death check reads a band from. A snapshot on the server
+				// thread, taken once for the whole founding, for the reason RegionTables is one.
+				DwarfCraft.raceLoader().races());
 	}
 
 	/**

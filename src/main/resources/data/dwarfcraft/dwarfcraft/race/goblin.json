@@ -1,4 +1,9 @@
 {
   "language": "dwarfcraft:goblin",
-  "adult_age": 14
+  "lifespan": {
+    "min": 20,
+    "max": 23
+  },
+  "adult_age": 4,
+  "maturity_age": 6
 }

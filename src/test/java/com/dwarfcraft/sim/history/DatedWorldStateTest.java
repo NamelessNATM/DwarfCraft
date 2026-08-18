@@ -139,6 +139,10 @@ class DatedWorldStateTest {
 					|| method.getName().equals("civilization")
 					|| method.getName().equals("lineOf")
 					|| method.getName().equals("rosterOf")
+					// And its union, on exactly the terms rosterOf is on: it is the membership the
+					// world tier's book steps (T4.1b), derived from rosterOf, so a year here would
+					// make the pass that ages a world disagree with the roster it ages.
+					|| method.getName().equals("everyRosterFigure")
 					|| method.getName().equals("isEmpty")
 					|| method.getName().equals("civilizations")
 					|| method.getName().equals("reigns")

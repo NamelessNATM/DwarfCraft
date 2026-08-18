@@ -55,7 +55,14 @@ class AbsentLifespanTest {
 	private static final Identifier GOBLIN = id("goblin");
 	private static final Identifier LASHER = Identifier.withDefaultNamespace("mason");
 
-	/** As {@code goblin.json} declares them: an adulthood, and no lifespan at all. */
+	/**
+	 * A people age never kills: an adulthood, and no lifespan at all.
+	 *
+	 * <p>Named for the goblins because that is the people this shape was built for, and it is no
+	 * longer them — T4.1b gave every shipped people a mortal band, so the absence is now a shape a
+	 * pack may declare rather than one the pack ships. A fixture rather than a load, so that the
+	 * mechanism is tested whatever the data does next.
+	 */
 	private static final Race GOBLINS = new Race(GOBLIN, id("goblin"), 14);
 
 	/** The stand-in T1.1 shipped, kept as a control so the run above is not merely a short one. */
@@ -145,17 +152,33 @@ class AbsentLifespanTest {
 		assertFalse(book.draft(figure(0)).orElseThrow().isDead());
 	}
 
-	/** The shipped pack is the one under test: DF's values, restored. */
+	/**
+	 * <b>No shipped people declares an absent lifespan any more, and that is a data decision rather
+	 * than the mechanism going away</b> (T4.1b). The goblins carried §A7.3's absence until this
+	 * entry, on the grounds that DF writes them no {@code MAXAGE}; a world in which one people cannot
+	 * die of age is a world whose last standing civilizations are always theirs, and the decision was
+	 * to make every shipped people mortal and keep the absence as something a pack may declare.
+	 *
+	 * <p>So this asserts the shipped bands, and every other test in this class asserts the mechanism
+	 * over {@link #GOBLINS}, a fixture built here. That is the right split: the absence is a shape
+	 * the loader, the mint and the universal pass must handle, and whether anything shipped uses it
+	 * is a separate question that a pack can answer differently tomorrow.
+	 */
 	@Test
-	void theShippedGoblinDeclaresNoLifespanAndTheOthersDeclareDfs() {
+	void everyShippedPeopleIsMortalAndTheAbsenceIsStillAShapeAPackMayDeclare() {
 		Races shipped = ShippedRaces.load();
 
-		assertEquals(Optional.empty(), shipped.get(GOBLIN).orElseThrow().lifespan(),
-			"the shipped goblin carries a lifespan again; DF declares no MAXAGE for them");
 		assertEquals(Optional.of(new Race.Lifespan(150, 170)),
 			shipped.get(id("dwarf")).orElseThrow().lifespan());
-		assertEquals(Optional.of(new Race.Lifespan(160, 180)),
+		assertEquals(Optional.of(new Race.Lifespan(300, 320)),
 			shipped.get(id("elf")).orElseThrow().lifespan());
+		assertEquals(Optional.of(new Race.Lifespan(20, 23)),
+			shipped.get(GOBLIN).orElseThrow().lifespan(),
+			"the shipped goblin lost its lifespan again; T4.1b made every people mortal, and a "
+					+ "people age never kills is a civilization nothing can ever dissolve");
+
+		assertEquals(Optional.empty(), GOBLINS.lifespan(),
+			"the fixture the rest of this class runs on is no longer the case under test");
 	}
 
 	/** Adulthood is unaffected: it is a threshold, and every age is reachable when none is fatal. */

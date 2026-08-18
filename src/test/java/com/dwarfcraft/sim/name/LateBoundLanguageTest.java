@@ -132,7 +132,7 @@ class LateBoundLanguageTest {
 		assertEquals(ELVISH, first.language());
 
 		write(pack, "{\"language\": \"dwarfcraft:goblin\", \"lifespan\": {\"min\": 160, \"max\": 180}, "
-				+ "\"adult_age\": 20}");
+				+ "\"adult_age\": 20, \"maturity_age\": 25}");
 
 		Races after = ShippedRaces.load(List.of(TestPacks.SHIPPED, pack));
 		Name second = person(after, ELF, RandomSource.create(7));

@@ -8,6 +8,8 @@ import com.dwarfcraft.sim.profession.ProfessionTaken;
 import com.dwarfcraft.sim.quota.QuotaTopUp;
 import com.dwarfcraft.sim.region.RegionStorage;
 
+import net.minecraft.resources.Identifier;
+
 import java.util.Objects;
 import java.util.Optional;
 
@@ -182,6 +184,94 @@ public final class FigureLedger {
 	public Figure mint(CivFounded founding) {
 		Objects.requireNonNull(founding, "founding");
 		return record(Optional.empty(), founding.draft());
+	}
+
+	/**
+	 * The fifth door, and the first that revises rather than creates (T4.1b): somebody the world
+	 * already has a record of has died.
+	 *
+	 * <p><b>Why a door at all.</b> A region's people die as drafts and are installed already dead, so
+	 * every death the ledger had ever seen arrived through a mint. A world-tier figure never passes
+	 * through a draft, which is why nothing in this tree could kill a founding ruler: there was no
+	 * write path onto a record that already existed. {@link Death} cannot be built outside this
+	 * package, so the set of ways the world buries somebody stays as small and as compiler-enforced
+	 * as the set of ways it produces them.
+	 *
+	 * <h2>Idempotence, which this door has to answer explicitly</h2>
+	 *
+	 * <p>The mint doors are idempotent because a person is minted once and re-minting hands back what
+	 * is already there. That answer does not carry over unchanged, because {@link DraftBook}'s is the
+	 * opposite: dying twice throws, on the grounds that a pass stepping someone it has already buried
+	 * is a defect in the loop. Both are right about their own tier and this door needs its own
+	 * ruling, because an interrupted founding re-mints its rulers over themselves and a re-run year
+	 * is a legitimate way to arrive at the same death twice.
+	 *
+	 * <p><b>So: the same death is free, a different one throws.</b> Recording a death that agrees
+	 * with the one already on the record — same year, same cause — returns the record untouched. That
+	 * is safe rather than lenient, because the year is derived from the figure's identity and the
+	 * cause from the branch that derived it (§A7.2), so a re-run genuinely cannot produce a different
+	 * answer; agreement is evidence the same computation ran twice, which is what a re-run is. Two
+	 * different deaths for one person is the defect {@link DraftBook} refuses, and it is refused here
+	 * too.
+	 *
+	 * <h2>It hands nothing back, and that is the chokepoint holding</h2>
+	 *
+	 * <p>{@link Figure} has no accessible constructor and the four mint doors are the only public
+	 * methods that produce one, which is what makes "there is no path that records without debiting"
+	 * a compiler-enforced statement rather than a reviewed one. A revision that returned the revised
+	 * record would be a fifth way to obtain a {@link Figure} and would quietly widen that. Callers
+	 * that want to see the result resolve the id, like everybody else.
+	 *
+	 * @throws IllegalArgumentException if the world has no full record under this id, or if it holds
+	 *         a different death for them
+	 */
+	public void record(Death death) {
+		Objects.requireNonNull(death, "death");
+		FigureId id = death.figure();
+		Optional<Figure> existing = data.find(id);
+
+		if (existing.isEmpty()) {
+			// Including the stripped case, deliberately. A stub carries a death year and nothing to
+			// revise, so a caller that reached here for one is a pass stepping somebody the world has
+			// already reduced to a reference — said loudly rather than absorbed, for the reason
+			// re-minting a stripped id is.
+			throw new IllegalArgumentException("figure " + id.display() + " died in " + death.year()
+					+ " but the ledger holds no full record for them; a pass buries who the world "
+					+ "has written down (§A1)");
+		}
+
+		Figure record = existing.get();
+
+		if (record.isDead()) {
+			boolean sameDeath = record.deathYear().getAsInt() == death.year()
+					&& record.deathCause().filter(death.cause()::equals).isPresent();
+
+			if (!sameDeath) {
+				throw new IllegalStateException("figure " + id.display() + " died in "
+						+ record.deathYear().getAsInt() + " of "
+						+ record.deathCause().map(Identifier::toString).orElse("nothing recorded")
+						+ ", and something is now recording a death in " + death.year() + " of "
+						+ death.cause() + "; two deaths for one person is a pass stepping somebody it "
+						+ "has already buried");
+			}
+
+			return;
+		}
+
+		data.put(record.died(death.year(), death.cause()));
+	}
+
+	/**
+	 * The full record under {@code id}, for readers inside this package that need what a stub does
+	 * not carry.
+	 *
+	 * <p>In-package and package-private on purpose: {@link FigureView} is what every caller outside
+	 * writes against, and reaching a full-record field by downcast is the bug that split exists to
+	 * delete. {@link LedgerBook} needs the race and the birth year the universal pass reads, which a
+	 * tombstone does not have, so it asks for the shape it needs rather than testing for it.
+	 */
+	Optional<Figure> full(FigureId id) {
+		return data.find(id);
 	}
 
 	/**

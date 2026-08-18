@@ -265,26 +265,56 @@ public final class CivFounder implements CivPlacement.Founder {
 
 		return FigureDraft.living(id,
 				NameComposer.person(lexicon, people.language(), grammar, random),
-				people.id(), year - adultAge(people, random), ActorDrafts.UNEXPLAINED,
+				people.id(), birthYear(people, random), ActorDrafts.UNEXPLAINED,
 				Optional.empty(), Genome.EMPTY)
 				.withPrimaryEntity(civ);
 	}
 
 	/**
-	 * How old the first ruler is in year 1, drawn between adulthood and the end of their people's
-	 * declared band.
+	 * The year the first ruler was born, which is year 1 minus how old he is when he is seated.
+	 *
+	 * <p><b>DF's rule, and the band is a third of the shortest possible life (T4.1b).</b> The age is
+	 * {@code social adulthood + uniform(0, (shortest lifespan - social adulthood) / 3)}: a floor at
+	 * the age the office opens at, and a span reaching only a third of the way from there to the
+	 * bottom of the people's death band. A dwarf founding ruler is therefore 36 to 74 and rules for
+	 * about a century, an elf 68 to 145, a goblin 4 to 9.
+	 *
+	 * <p><b>What that shape buys is that an over-age founding ruler is unrepresentable.</b> The draw
+	 * we had before ran the whole way to the top of the band, so a dwarf could be seated at 168
+	 * against a deadline of 150 — minted already past the year age would have killed him, and
+	 * therefore dead in the first year anything asked. The ceiling here is strictly below the bottom
+	 * of the band, so there is no draw that outlives its own deadline, and no guard is needed to say
+	 * so. (A pack declaring adulthood at or past the bottom of its own band has said its people can
+	 * die before growing up; the draw degenerates to the floor and the pack keeps what it asked for.)
+	 *
+	 * <p><b>The birth year and the death deadline come out of one read of one band</b>, which is
+	 * DF's coupling and the reason this method reads {@link Race.Lifespan#min} rather than taking an
+	 * age from elsewhere. It stays a coupling and not a stored pair: the deadline is still derived
+	 * from the figure's identity at every read and written down nowhere (§A7.2), so what is shared
+	 * here is the band, not a rolled number.
 	 *
 	 * <p><b>A draw and not a constant</b>, because a constant would make every founding ruler in the
 	 * world exactly the same age, and their ages are the first thing the succession stages will run
-	 * against. A people that declares no lifespan — our goblins, for whom age does not kill (§A7.3) —
-	 * has no upper end to draw against, so their band is adulthood to twice it: a number, said out
-	 * loud as one, rather than a lifespan invented for a people that has none.
+	 * against. A people that declares no lifespan (§A7.3) has no band to take a third of, so its
+	 * ruler is seated at adulthood exactly — an invented span would be an invented lifespan for a
+	 * people that has none, and the constant costs nothing there because age never kills them and
+	 * their relative ages therefore decide nothing.
 	 */
-	private static int adultAge(Race people, RandomSource random) {
-		int adult = people.adultAge();
-		int oldest = people.lifespan().map(Race.Lifespan::max).orElse(adult * 2);
+	private int birthYear(Race people, RandomSource random) {
+		return year - ageAtSeating(people, random);
+	}
 
-		return oldest <= adult ? adult : adult + random.nextInt(oldest - adult + 1);
+	private static int ageAtSeating(Race people, RandomSource random) {
+		int adult = people.adultAge();
+		Optional<Race.Lifespan> band = people.lifespan();
+
+		if (band.isEmpty()) {
+			return adult;
+		}
+
+		int span = Math.max(0, (band.get().min() - adult) / 3);
+
+		return adult + random.nextInt(span + 1);
 	}
 
 	/**

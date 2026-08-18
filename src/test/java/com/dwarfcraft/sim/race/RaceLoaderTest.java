@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.dwarfcraft.sim.gene.Mixing;
 import com.dwarfcraft.sim.gene.Trait;
 import com.dwarfcraft.sim.gene.Traits;
+import com.dwarfcraft.sim.harness.SourceScan;
 import com.dwarfcraft.sim.harness.TestPacks;
 import com.dwarfcraft.sim.orientation.OrientationOdds;
 import com.dwarfcraft.sim.sex.SexOdds;
@@ -23,6 +24,8 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 class RaceLoaderTest {
@@ -38,9 +41,9 @@ class RaceLoaderTest {
 	}
 
 	/**
-	 * A1's done criterion, as amended by §A7.3: a shipped people declares an adulthood age, and a
-	 * lifespan if age kills it at all. The band's own order is checked where a band exists — an
-	 * absent one is a people age never kills and has no order to be in.
+	 * A1's done criterion, as amended by §A7.3 and §A7.4: a shipped people declares two ages in
+	 * order, and a lifespan if age kills it at all. The band's own order is checked where a band
+	 * exists — an absent one is a people age never kills and has no order to be in.
 	 */
 	@Test
 	void everyShippedRaceDeclaresItsAgesInOrder() {
@@ -49,10 +52,16 @@ class RaceLoaderTest {
 		for (Identifier id : races.ids()) {
 			Race race = races.get(id).orElseThrow();
 
+			assertTrue(race.maturityAge() >= race.adultAge(),
+					() -> race + " finishes growing up before it is an adult; the pair is the wrong "
+							+ "way round (§A7.4)");
+
 			race.lifespan().ifPresent(band -> {
 				assertTrue(band.min() < band.max(), () -> race + " has an age band with no width");
 				assertTrue(race.adultAge() < band.max(),
 						() -> race + " reaches adulthood no earlier than certain death");
+				assertTrue(race.maturityAge() < band.max(),
+						() -> race + " finishes growing up no earlier than certain death");
 			});
 		}
 	}
@@ -66,6 +75,46 @@ class RaceLoaderTest {
 				id("aardvark"), race("aardvark")));
 
 		assertEquals(List.of(id("aardvark"), id("zircon")), races.ids());
+	}
+
+	/**
+	 * <b>The two ages, as shipped</b> (T4.1b, §A7.4). Social adulthood is the legal threshold and is
+	 * what every reader in the tree means; biological maturity is the later one and is read by
+	 * nothing. Pinned here because they are the numbers the founding draw and the marriage gate are
+	 * built on, and a pack that moved them would move both several systems away.
+	 */
+	@Test
+	void everyShippedPeopleDeclaresBothAges() {
+		Races races = ShippedRaces.load();
+
+		assertEquals(36, races.get(DWARF).orElseThrow().adultAge());
+		assertEquals(50, races.get(DWARF).orElseThrow().maturityAge());
+		assertEquals(68, races.get(id("elf")).orElseThrow().adultAge());
+		assertEquals(94, races.get(id("elf")).orElseThrow().maturityAge());
+		assertEquals(4, races.get(id("goblin")).orElseThrow().adultAge());
+		assertEquals(6, races.get(id("goblin")).orElseThrow().maturityAge());
+	}
+
+	/**
+	 * <b>Biological maturity has no consumer, and this is what keeps it that way.</b> It ships as
+	 * declared data with a named trigger, in the pattern of the race evil flag: its plausible readers
+	 * are personality settledness and value drift, both unbuilt (§A7.4). A reader added to justify
+	 * the field would be a system invented backwards from a number, which is how a simulation
+	 * acquires mechanics nobody designed.
+	 *
+	 * <p>Fails on the commit that adds one, which is the point — and the fix is to bring the system
+	 * that reads it, not to delete this test.
+	 */
+	@Test
+	void nothingReadsBiologicalMaturity() {
+		// The accessor is a record component and the codec names it as a method reference, so
+		// nothing in the tree calls it — not even the file that declares it.
+		Set<String> readers = SourceScan.filesMatching(Pattern.compile("maturityAge\\s*\\("));
+
+		assertEquals(Set.of(), readers,
+			"biological maturity acquired a reader. If a settledness or value-drift system landed, "
+					+ "replace this with a test of what it does with the age; if something merely "
+					+ "needed an adulthood, it wanted adultAge — the legal threshold — instead");
 	}
 
 	@Test
@@ -113,7 +162,7 @@ class RaceLoaderTest {
 	 */
 	@Test
 	void aRaceMissingItsAdultAgeFailsRatherThanDefaulting(@TempDir Path pack) throws IOException {
-		for (String missing : List.of("adult_age")) {
+		for (String missing : List.of("adult_age", "maturity_age")) {
 			write(pack, "elf.json", elf(missing));
 
 			IllegalStateException refused = assertThrows(IllegalStateException.class,
@@ -133,7 +182,7 @@ class RaceLoaderTest {
 	@Test
 	void anInvertedAgeBandFailsLoudlyAndNamesTheFile(@TempDir Path pack) throws IOException {
 		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 170, "
-				+ "\"max\": 150}, \"adult_age\": 12}");
+				+ "\"max\": 150}, \"adult_age\": 12, \"maturity_age\": 20}");
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
 				() -> ShippedRaces.load(List.of(pack)));
@@ -148,7 +197,7 @@ class RaceLoaderTest {
 	@Test
 	void anAgeBandWithNoWidthIsRefused(@TempDir Path pack) throws IOException {
 		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, "
-				+ "\"max\": 150}, \"adult_age\": 12}");
+				+ "\"max\": 150}, \"adult_age\": 12, \"maturity_age\": 20}");
 
 		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
 	}
@@ -160,7 +209,7 @@ class RaceLoaderTest {
 	@Test
 	void adulthoodAtOrAfterCertainDeathIsRefused(@TempDir Path pack) throws IOException {
 		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, "
-				+ "\"max\": 170}, \"adult_age\": 170}");
+				+ "\"max\": 170}, \"adult_age\": 170, \"maturity_age\": 170}");
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
 				() -> ShippedRaces.load(List.of(pack)));
@@ -175,7 +224,8 @@ class RaceLoaderTest {
 	 */
 	@Test
 	void aRaceMayDeclareNoLifespanAtAll(@TempDir Path pack) throws IOException {
-		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"adult_age\": 12}");
+		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"adult_age\": 12, "
+				+ "\"maturity_age\": 20}");
 
 		Race elf = ShippedRaces.load(List.of(pack)).get(id("elf")).orElseThrow();
 
@@ -192,7 +242,7 @@ class RaceLoaderTest {
 	void theFlatAgePairIsRefusedRatherThanReadAsAPeopleAgeNeverKills(@TempDir Path pack)
 			throws IOException {
 		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"min_age\": 150, "
-				+ "\"max_age\": 170, \"adult_age\": 12}");
+				+ "\"max_age\": 170, \"adult_age\": 12, \"maturity_age\": 20}");
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
 				() -> ShippedRaces.load(List.of(pack)));
@@ -204,7 +254,7 @@ class RaceLoaderTest {
 	@Test
 	void anUnknownFieldInsideTheLifespanIsRefused(@TempDir Path pack) throws IOException {
 		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": 150, "
-				+ "\"max\": 170, \"mx\": 190}, \"adult_age\": 12}");
+				+ "\"max\": 170, \"mx\": 190}, \"adult_age\": 12, \"maturity_age\": 20}");
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class,
 				() -> ShippedRaces.load(List.of(pack)));
@@ -215,7 +265,7 @@ class RaceLoaderTest {
 	@Test
 	void aNegativeAgeIsRefused(@TempDir Path pack) throws IOException {
 		write(pack, "elf.json", "{\"language\": \"dwarfcraft:elvish\", \"lifespan\": {\"min\": -1, "
-				+ "\"max\": 170}, \"adult_age\": 12}");
+				+ "\"max\": 170}, \"adult_age\": 12, \"maturity_age\": 20}");
 
 		assertThrows(IllegalStateException.class, () -> ShippedRaces.load(List.of(pack)));
 	}
@@ -460,6 +510,7 @@ class RaceLoaderTest {
 		fields.put("language", "\"dwarfcraft:elvish\"");
 		fields.put("lifespan", "{\"min\": 150, \"max\": 170}");
 		fields.put("adult_age", "12");
+		fields.put("maturity_age", "20");
 		fields.remove(missing);
 
 		if (added != null) {
