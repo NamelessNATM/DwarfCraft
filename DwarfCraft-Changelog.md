@@ -160,6 +160,36 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — The history has an off-site copy
+
+`git@github.com:NamelessNATM/DwarfCraft.git`. All 39 commits of `main` pushed, tracking set to
+`origin/main`. **No code changed and nothing was built or run — this is an infrastructure note, and
+it is here because until now the only copy of this tree was one disk.**
+
+*Nothing about the mod is different.* The version is not cut, the suite was not re-run, and the entry
+claims nothing about the state of implementation. The next body of work takes the next number as if
+this entry were not here.
+
+### Notes
+
+**The repository was empty and the working tree clean**, so the push was a fast-forward from nothing
+and no history was rewritten, merged or dropped. `git ls-remote` before the push confirmed the remote
+had no refs — a non-empty remote would have been a different decision, not a `--force`.
+
+**SSH refused before git ever ran, and the fix was outside this repo.** `~/.ssh/config` and
+`~/.ssh/codespaces` were group-writable at 664; OpenSSH ignores such files rather than trusting them,
+so the failure surfaced as `Could not read from remote repository`, which reads like a missing key or
+a wrong URL. Both were set to 600. That unblocks SSH generally on this machine, not only this push,
+and it is recorded here because the next such failure will look like an access-rights problem and
+will not be one.
+
+**What is not set up.** No CI, no tags, no release artifacts, and no second branch — `main` is the
+only ref that exists. `mod_version` is unchanged at 0.10.0 and still means what the cut said it
+means; a GitHub repository with no tags does not publish anything, and nothing here should be read as
+a release.
+
+---
+
 ## [Unreleased] — Civilizations are visible from inside a world
 
 `/dwarfcraft civs [year]` — the roster, each civilization's ruler, seat, filled offices and the years
