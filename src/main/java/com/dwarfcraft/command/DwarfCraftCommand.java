@@ -1,6 +1,7 @@
 package com.dwarfcraft.command;
 
 import com.dwarfcraft.sim.history.WorldFounding;
+import com.dwarfcraft.sim.time.WorldAge;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -109,6 +110,15 @@ public final class DwarfCraftCommand {
 						// event, so what it needs is a calendar rather than a founding.
 						.then(Commands.literal("transform")
 								.executes(DebugCommand::transform)))
+				.then(Commands.literal("civs")
+						// The year is optional and defaults to now, because "who rules" is the question
+						// asked ninety-nine times out of a hundred and typing the current year to get it
+						// would be a papercut. It is an argument at all because standing and ruling are
+						// dated (§A8.2): without it the report cannot see a civilization that has fallen,
+						// which on a long world is nearly all of them.
+						.executes(founded(CivsCommand::run))
+						.then(Commands.argument("year", IntegerArgumentType.integer(WorldAge.FIRST_YEAR))
+								.executes(founded(CivsCommand::inYear))))
 				.then(Commands.literal("calendar")
 						.executes(founded(CalendarCommand::run)))
 				.then(Commands.literal("sizing")

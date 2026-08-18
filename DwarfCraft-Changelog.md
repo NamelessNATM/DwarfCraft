@@ -160,6 +160,86 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — Civilizations are visible from inside a world
+
+`/dwarfcraft civs [year]` — the roster, each civilization's ruler, seat, filled offices and the years
+it stood, asked about any year the world has records for. **Built, suite unchanged at 1,813 tests
+with the same eight inherited `fail(...)` markers 0.10.0 was cut on, none of them touched here.**
+
+**0.10.0 founded civilizations, seated rulers, stamped territory and buried every one of them, and
+none of it could be looked at from inside a world.** `/dwarfcraft region` named a region's claimants
+and stopped; nothing printed a roster, a ruler or a reign; every id is a hash nobody can derive by
+hand, so there was no path from a cold start to an id the other subcommands accept. The only observer
+of the whole layer was the test suite — which is the same defect class as a sizing screen that shows
+the wrong number, in the direction that is harder to notice: the tree was correct and the world was
+blank.
+
+*This is a legibility entry, not a simulation one.* It adds no state, decides nothing, and reads
+through the same dated queries `RulerSeatingTest` and `CivilizationsDissolveTest` already assert
+against. T3.2's verification debt was discharged by those tests and is not re-discharged here — they
+check more than a command ever could, per civilization and at the cap.
+
+### Scope
+
+In: the roster query, its year argument, and the two renderings that make its output true rather than
+merely short — the exclusive-end conversion on every span, and the note on a year the world has not
+reached.
+
+Out, named rather than forgotten:
+
+- **Wars.** `WorldHistory.warsIn(year)` is a query with no reader here. A war is between two
+  civilizations and belongs on a line of its own, not folded into a per-civ block that would have to
+  print each war twice.
+- **A `CivId`-targeted subcommand.** `civs` prints a civ id it has nowhere to send you: there is no
+  `/dwarfcraft civ <id>` for territory, values or the full position roster. `figure` is the one
+  paste-forward this closes.
+- **Territory per civilization.** Which regions a civ holds is still readable only one region at a
+  time, from the region's end.
+
+### Added
+
+- **`CivsCommand` and `/dwarfcraft civs [year]`** — over `civilizationsIn`, `rulerOf` and
+  `officesOf`. Per civilization: name in its own tongue and in English, the `CivId`, people,
+  template, seat region, the span it stood, its ruler, and every filled office with holder, span and
+  link strength. A vacant seat is the absence of a line, because a vacancy is the absence of a
+  record; an interregnum prints as an interregnum rather than as a missing ruler.
+- **The year argument, defaulting to now.** Standing, ruling and holding office are dated queries
+  (§A8.2, §S3.6.1a), so a report of the present cannot see a civilization that fell — which on a long
+  world is nearly all of them. Without the argument the command could not observe dissolution at all,
+  which is half of what 0.10.0 built.
+- **Every id in the report prints in the display form `FigureIds` parses.** A ruler is a paste into
+  `/dwarfcraft figure`, verified end to end on a live server rather than argued from the parser.
+- **The subcommand list in `ReadOnlyCommandTest` gains `civs`**, so the report cannot be renamed or
+  dropped without a build failure, and the package's read-only scan now covers it — the command
+  resolves ruler names through a `RegionStorage` that throws on contact, for the reason
+  `FigureCommand` does.
+
+### Notes
+
+**It was checked on a running server, and that is the point of the entry.** A founded world
+(small/sparse, 20 years) over the dedicated-server console: three civilizations, one of them fallen,
+each with its ruler and its one filled office, and the fallen goblin king's `FIG:` string pasted into
+`/dwarfcraft figure` resolving to the same office from the other end. A report about invisible state
+that had only ever been read by a test would have been the same mistake one layer up.
+
+**Two things the live run changed, and neither was visible from the suite:**
+
+- **The span wording was off by one.** `Span.until` is exclusive — "the first year it was no longer
+  true" — so a civilization that fell in year 21 stood through year 20 and appeared, correctly, in
+  the year-20 roster with `→ 21 (fallen)` beside it. Both readings were available in one report. It
+  now prints `years 1–20 (fell in year 21)`: the conversion is done once, in one place, and both
+  numbers are shown so neither reading survives.
+- **A year past the world's own answers, and now says so.** `civs 99999` on a year-20 world reports
+  two civilizations standing, which is true of the records and is not a simulation: an open span has
+  no end date and therefore reads as true forever. The report says which of the two it is doing,
+  because it is otherwise indistinguishable from a year that was actually simulated.
+
+**What is still invisible.** Territory from the civilization's end, wars, the vacant seats on a
+roster, and everything §S3.5 defers. The gap this closes is the roster and the throne; it does not
+close the class.
+
+---
+
 ## [0.10.0] — Civilizations: a world is founded on its civilizations, and buries every one of them
 
 T1.1 through T5.2, the whole civilization layer: the data a civilization dereferences, the record,

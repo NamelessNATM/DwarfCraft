@@ -234,8 +234,8 @@ class ReadOnlyCommandTest {
 			registered.add(matcher.group(1));
 		}
 
-		assertEquals(Set.of("dwarfcraft", "ledger", "region", "figure", "claims", "journal", "calendar",
-						"sizing", "content", "remove", "debug", "name", "transform"),
+		assertEquals(Set.of("dwarfcraft", "ledger", "region", "figure", "civs", "claims", "journal",
+						"calendar", "sizing", "content", "remove", "debug", "name", "transform"),
 				registered);
 	}
 
