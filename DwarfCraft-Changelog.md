@@ -160,6 +160,75 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A lapsed claim is an archived link, never an absent one (F2.5)
+
+F2.5. **The entity-site link layer**, transcribing §59.9's shape: one writer, get-or-create, **one
+object filed in both indexes**, and every meaning stamped by the caller after the mint returns. Four
+files in `com.dwarfcraft.sim.site`; nothing calls it yet, because the door that will is the year-1
+placement rework (D1) — the same reason F2.1 gave.
+
+**The finding this is built around is that "which side does a link live on" is not a choice.** DF's
+single creator has 123 callers, mints only when the pair has no link, and files what it made into
+the entity's vector *and* the site's. A second minting door is not a duplicate function — it is a
+link that exists on one side of the world and not the other, and neither side can see that anything
+is wrong.
+
+### Added
+
+- **`EntitySiteLink`** — entity, site, type, flags, archive. The entity side is typed on `EntityId`
+  rather than on `CivId`, because at year 1 the first of the two links belongs to the site's
+  *government* and not to the civilization that minted it.
+- **`SiteLinks`** — the one writer. `stamp` is get-or-create then caller-stamp; `clear` archives.
+  There is no `unlink` and there will not be one.
+- **`SiteLinkType`** — `NONE` and `ALL`. `NONE` is what the creator writes and is what makes
+  *filed but unstamped* a distinguishable state; without it the caller-stamped property is not
+  assertable at all.
+- **`SiteLinkFlag`** — `residence`, `capital`, `land_for_holding`, `central_holding_land`. Bits 9 and
+  10 for the last two, per the entry's correction of the earlier 17/18 reading, though we serialize
+  by name: the bit numbers are DF's layout, not our format.
+- **`ALinkIsOneObjectInTwoIndexesTest`** — the writer guard, including the one-door source scan in
+  `AFreshSiteHasNoAffiliationTest`'s idiom: `new EntitySiteLink(` appears in one file, and the mint
+  and both stamping methods in exactly one other.
+- **`AYear1FoundingWritesTwoLinksTest`** — **exactly two link objects, both arms.** Three means the
+  capital stamp appended instead of looking up; one means the government's link is missing. Both are
+  silent failures, which is why the count is the assertion.
+- **`NoFlagIsDroppedWithoutBeingArchivedTest`** — the round-trip, written that way because "nothing
+  deletes links" is trivially green on a tree where nothing clears flags either.
+
+### Notes
+
+- **Ownership ships as the predicate, not as a field.** `SiteLinks.holders(site)` is
+  `type == ALL && residence`, evaluated every time it is asked. This is what makes F2.1's
+  "a site has no current-owner field" a statement rather than a vacancy — the test bill asks for the
+  presence of the derived predicate alongside the absence of any scalar it could shortcut, and the
+  predicate now exists.
+- **The indexes hold bonds, not links.** DF's link is a struct mutated in place, so one object in two
+  vectors is free; ours is a record, so a stamp makes a new value and an index holding link objects
+  would hold copies that stopped moving. Resolving through the map at read time makes a half-updated
+  link unrepresentable rather than merely avoided.
+- **No sorted insert.** DF sorts the entity's vector because a binary search over it *is* its
+  get-or-create; ours is the keyed map, so a sort here would be an order maintained for no reader.
+- **Four fields are not here, and the omissions are the entry's own rule about `cur_owner_id`
+  applied twice.** No copied site position (the site record answers that, and two answers disagree
+  the first time anything moves), and no start year, end year, link strength or cache index — DF
+  writes none of them on any founding path, and its ownership predicate reads the start only as the
+  `−1` it never leaves. The door that ends a link is the door that adds an end year.
+- **The two-link guard is written against the writer, not against a founding door, because there is
+  no founding door yet** — D1 is unbuilt and the site government is held (§S3.5), so a second entity
+  stands where the government will. What the guard pins meanwhile is the property that makes the
+  count two: the capital stamp is a *get*.
+- **Retyping is refused.** A link's type is what the tie *is*, stamped once; what it means is the
+  flags, and those move. Nothing in the founding path retypes one, and a door that quietly did would
+  convert a tie into a different kind of tie with no trace — the opposite of what the archive is for.
+- **Clearing archives whatever it clears; which flags an ending clears stays the caller's.** DF's
+  worldgen destruction takes the capital bit alone and leaves `residence` set, so a ruined site still
+  has an owner, while a fortress ending sweeps the lot. Reproducing DF's mask *inside* the writer
+  would make one flag droppable without a trace, and the archive word is the whole history layer.
+- **Nothing persists links yet.** The book is in-memory with a `Codec` on the record; the ledger and
+  its save version land with the founding door that has somewhere to commit them.
+
+---
+
 ## [Unreleased] — A settlement is a number, and every name is withdrawn from it (F1.3)
 
 F1.3. **Population becomes a scalar with a race tag**, transcribing §59.5: exactly one
