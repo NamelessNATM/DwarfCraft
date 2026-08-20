@@ -160,6 +160,74 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A site is what its founder built and what its ground allows (F2.1)
+
+F2.1. **The site record and its allocator**, transcribing §59.4's split: identity from the founder,
+elaboration from the tile. `com.dwarfcraft.sim.site` is new and holds four files; nothing calls it
+yet, because the door that would is the year-1 placement rework (D1) and that is not this task.
+
+**F1.4 has no counterpart in the tree, and this was built without it.** There is no tile selector,
+no tile scoring, no biome arrays and no site-type table — `CivSeats` says so in its own class note,
+and `CivTemplate.defaultSiteType` is still an id nothing resolves. So the allocator's terrain side
+arrives as a value it is handed, `FoundingTile`, holding the two things DF's 920 bytes actually read:
+a position and whether the tile is a mountain. **That is the right seam regardless of when the
+selector lands** — the split only holds if the elaborating half cannot reach past what it was given,
+and a record with two fields has no third question it could ask by adding a lookup.
+
+### Added
+
+- **`Site`** — id, type, name, position, maker, founded year, depth pair, farming ladder. Every
+  component required and validated, no setter and no builder, so **a `Site` that exists is a `Site`
+  that is finished**. That is DF's unreachability property (no store to memory, one `ret`, published
+  once at the end) implemented by the language rather than by ordering, which is what the entry
+  predicted it would be.
+- **`SiteAllocator`** — the one door. Reads `defaultSiteType` and the founder's tongue first, the
+  tile second. One draw, and it is the name's.
+- **`SiteTypes`** — ids only, in the `NameTypes` idiom. `mountain_hall`, `forest_retreat`,
+  `dark_fortress` as the three shipped templates declare them, plus `cave`, which no template
+  declares and which exists so that reaching it fails loudly.
+- **`FoundingTile`** — the allocator's whole view of terrain.
+- **12 tests**, `SiteMintTest` and `AFreshSiteHasNoAffiliationTest`.
+
+### Notes
+
+- **The depth pair is one object because it is read as a pair.** The land-holding gate is
+  `min == 0 && max > 0`, so `(0,0)` and `(1,1)` both fail it and only `(0,1)` passes — a single
+  depth scalar cannot express the difference, and the allocator's own value fails the gate its
+  caller reads. The per-door values are the founding door's to stamp and to assert (§59.9); this
+  writes the ground's answer and stops.
+- **The terrain arm is inside one type.** `mountain_hall` on a mountain gets `(1,1)` and
+  pasture/small-crops at 50; off a mountain it farms the surface at 70/10 and reaches nothing below.
+  A retreat or a fortress gets neither, on either ground — a reader tidying this into `if
+  mountainous` would erase the branch, so both arms and the negative case are asserted.
+- **No size pair, and it is not an omission.** The only size DF's allocator writes is the cave arm's,
+  and the cave arm is a named hold this refuses. A field every founding leaves at zero is a field
+  nothing reads; it lands with the adoption arm that gives it a value.
+- **No seed fields (D17)** and **no population**. The first is derivable from the site key
+  per-subject on demand; the second is a scalar with a race tag whose baseline the caller overwrites
+  in any case (§59.5), so it belongs to a different transaction.
+- **DF's farming ladder is additionally gated behind template flags 18/19 and 51/52, and those flags
+  are not authored on our side.** They are the authoring bill's, alongside the biome arrays and the
+  symbol selections. Until they exist the terrain arm is the whole rule, and a gate that is always
+  true would be an invented one — recorded here so the authoring pass does not have to rediscover
+  which half is missing.
+- **Site names are composed at `NameTypes.SITE` through the general palette**, which is §59's finding
+  that DF names sites from symbol slot 0 rather than slot 2 — slot 2 serves the site-*holding entity*.
+  The per-people symbol selection is the authoring bill's.
+- **The guard is the entry's, written the way the entry asks for absences to be written.** "The
+  allocator writes no entity link and no territory" is trivially green on a tree where nothing writes
+  links at all, so both halves assert the presence of what *is* written alongside the absence of what
+  is not: a source scan over the allocator, a component scan over the record, and a scan asserting
+  the allocator is the only thing in the tree that constructs a `Site`.
+
+### Measured
+
+`./gradlew build`: 1830 tests, 8 failed, all eight the pre-existing deliberate `fail(...)` markers
+(AR14 ×4, C1b, C4c, D8, and `PerSiteCopyingTest`'s spread) this file's numbering rule allows. The 12
+new tests pass.
+
+---
+
 ## [Unreleased] — The trigger is a question asked of the save (T0.2)
 
 T0.2. **Naming the point at which founding runs, and it is a census rather than a decision** — the
