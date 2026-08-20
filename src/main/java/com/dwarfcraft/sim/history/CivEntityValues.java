@@ -2,6 +2,7 @@ package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.EntityId;
+import com.dwarfcraft.sim.id.GovernmentId;
 import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.value.EntityValues;
 import com.dwarfcraft.sim.value.ValueProfile;
@@ -14,10 +15,18 @@ import java.util.Optional;
  * The entity tier of §E4's chain as this build can fill it: out of the civilization a figure's
  * primary-entity slot names.
  *
- * <p>One kind, and the switch says so exhaustively rather than falling through. {@link EntityId} is
- * sealed, so the day a religion can be belonged to, this class stops compiling — which is where the
- * work of teaching the resolver about it should surface. A default arm returning empty would instead
- * give every member of that religion the values of nobody, correctly typed and quietly wrong.
+ * <p>The switch is exhaustive rather than falling through. {@link EntityId} is sealed, so the day
+ * another kind can be belonged to, this class stops compiling — which is where the work of teaching
+ * the resolver about it should surface. A default arm returning empty would instead give every
+ * member of that entity the values of nobody, correctly typed and quietly wrong.
+ *
+ * <p><b>That is not a hypothetical any more: the site government arrived and this is where it
+ * landed.</b> Its arm answers empty, and unlike a default arm it says why — there is no store to
+ * resolve a {@link GovernmentId} against. A government's block is on its own record, copied from its
+ * parent at derivation because it is not a function of its own id (§S3.5.1), so the resolver's work
+ * on the day the founding door commits governments to a ledger is one lookup and a field read, not a
+ * second derivation. Nothing can reach this arm before then: a figure's primary-entity slot is
+ * written by {@link CivFounder} alone and it writes a civilization.
  *
  * <p>Holds the history, the value table and the template table, all of which the caller already has,
  * and derives per call: a civilization's block is a function of its id (§S3.1.2), so there is nothing
@@ -39,6 +48,11 @@ public record CivEntityValues(WorldHistory history, Values values, CivTemplates 
 
 		return switch (entity) {
 			case CivId civ -> history.civilization(civ).map(found -> found.values(values, templates));
+
+			// Empty because there is nowhere to look, not because a government has no values — see
+			// the class note. The block is on SiteGovernment; what is missing is the ledger holding
+			// one, which lands with the founding door that mints them.
+			case GovernmentId _ -> Optional.empty();
 		};
 	}
 }

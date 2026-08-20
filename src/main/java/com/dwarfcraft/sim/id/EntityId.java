@@ -16,8 +16,14 @@ package com.dwarfcraft.sim.id;
  * that accepted a {@link SiteId} or a {@link WorkId} would be a reference into the wrong ledger with
  * no compiler between it and a save.
  *
+ * <p><b>A site government is the second kind, and adding it is what the paragraph above predicted
+ * would happen.</b> It is a separate entity derived from a civilization rather than a field on the
+ * site it governs (§S3.5), it holds the {@code residence} link that makes it that site's owner, and
+ * a figure can belong to one. Nothing about the figure record, the link record or any save written
+ * before it existed had to move.
+ *
  * <p>Not every world-scale id is one of these. A {@link WarId} names something civilizations do
  * rather than something a person belongs to, and nobody's values resolve through a war.
  */
-public sealed interface EntityId extends SimId permits CivId {
+public sealed interface EntityId extends SimId permits CivId, GovernmentId {
 }

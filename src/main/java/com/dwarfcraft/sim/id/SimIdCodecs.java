@@ -27,6 +27,7 @@ public final class SimIdCodecs {
 	public static final Codec<CivId> CIV = codec(CivId::fromUuid);
 	public static final Codec<WarId> WAR = codec(WarId::fromUuid);
 	public static final Codec<ArtifactId> ARTIFACT = codec(ArtifactId::fromUuid);
+	public static final Codec<GovernmentId> GOVERNMENT = codec(GovernmentId::fromUuid);
 
 	public static final StreamCodec<ByteBuf, RegionId> REGION_STREAM = streamCodec(RegionId::fromUuid);
 	public static final StreamCodec<ByteBuf, FigureId> FIGURE_STREAM = streamCodec(FigureId::fromUuid);
@@ -57,12 +58,12 @@ public final class SimIdCodecs {
 	/**
 	 * Any {@link EntityId}: what a figure's primary-entity slot persists through.
 	 *
-	 * <p><b>Kind-dispatched rather than a bare uuid, and that is a decision about the future rather
-	 * than about today.</b> A civilization is the only thing that can occupy the slot now, so
-	 * {@link #CIV} would round-trip every save this build writes — and the day a religion can occupy
-	 * it, every one of those saves would decode a religion's uuid as a civ id, or force a format
-	 * version to say which kind the field held. The kind is written now, into saves whose slot is
-	 * always a civ, so that it never has to be added.
+	 * <p><b>Kind-dispatched rather than a bare uuid, and the decision has now been paid off.</b> A
+	 * civilization was the only thing that could occupy the slot when this was written, so
+	 * {@link #CIV} would have round-tripped every save of that build — and a site government, which
+	 * is an entity of exactly the same kind, would have decoded as a civ id or forced a format
+	 * version to say which kind the field held. The kind was written into saves whose slot was always
+	 * a civ, and adding {@link IdKind#GOVERNMENT} cost nothing here and nothing on disk.
 	 *
 	 * <p>An id of a non-entity kind is a decode error rather than a throw: the file is what is
 	 * wrong, and §S6.5 stops the server over a save it cannot read rather than guessing.
@@ -71,8 +72,8 @@ public final class SimIdCodecs {
 			id -> id instanceof EntityId entity
 					? DataResult.success(entity)
 					: DataResult.error(() -> id.display() + " is not an entity anyone can be affiliated "
-							+ "with; the primary-entity slot holds " + IdKind.CIV + " and nothing else "
-							+ "this build knows about"),
+							+ "with; the primary-entity slot holds " + IdKind.CIV + " or "
+							+ IdKind.GOVERNMENT + " and nothing else this build knows about"),
 			entity -> DataResult.success(entity));
 
 	private SimIdCodecs() {

@@ -25,7 +25,13 @@ public enum IdKind {
 	 * A locatable object (§2.4). Region-scoped like the work it may proxy: it is minted by the pass
 	 * that composed one, out of that region's own ordinal space.
 	 */
-	ARTIFACT("ART", (byte) 8);
+	ARTIFACT("ART", (byte) 8),
+
+	/**
+	 * A site government (§S3.5). Named by the site it was minted for rather than by a region or by
+	 * the world — see {@link GovernmentId}.
+	 */
+	GOVERNMENT("GOV", (byte) 9);
 
 	private final String prefix;
 	private final byte tag;

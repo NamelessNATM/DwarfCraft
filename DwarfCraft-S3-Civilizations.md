@@ -826,9 +826,15 @@ maintain.
 
 ---
 
-## 5. Site governments — **out of this entry's reach (T3.1b)**
+## 5. Site governments — **built (F2.6), less the door that calls the mint**
 
-**Read this section as research, not as work waiting to start.** Everything below
+**Built at F2.6, and the trigger below is what released it.** The entity kind, the mint and the
+conditional arms are in the tree; what is still absent is a founding door that calls them, so no
+world contains a government and the census below still reports its zero correctly. The paragraph
+that follows is the hold as it stood, kept because it is the argument against the substitute site
+and that argument has not expired — the mint takes a real site's type or it takes nothing.
+
+**Read the rest of this section as research, not as work waiting to start.** Everything below
 is a mechanism attached to a civ-founded site, and there is no civ-founded site:
 year 1 has no site at all, and the settlements the region tier founds afterwards
 have no owner and no type (3.0a). What unblocks it is a pass that founds sites
@@ -865,7 +871,7 @@ field on the site.
 - **A government seated at a fortress inherits no offices at all** — a conditional
   arm in the copy, worth reproducing rather than smoothing.
 
-### 5.1 Derivation is a one-shot snapshot
+### 5.1 Derivation is a one-shot snapshot — **built (F2.6)**
 
 The copy has **no back-reference**: the parent is a parameter, used and
 discarded. What an entity inherited is unrecoverable from the entity afterwards.
@@ -888,6 +894,17 @@ resources block, position assignments, law, diplomacy, honors, artifact claims,
 site links, entity links, id, name.
 
 > A derived entity begins as its parent's worldview, never its estate.
+
+**What F2.6 found when it transcribed this.** Most of the copy list is the template pointer on our
+tree — ethics, the roster, the value declarations and the evil flag all live on the shared block, so
+copying the pointer copies them and a second ethics block would be the divergence `CivTemplate`
+exists to prevent. Performed forms, the scholar flag, permitted skills, deities and worship have no
+counterpart here at all. **Values are the one item genuinely stored**, and the only one that could
+have gone wrong invisibly: a civilization's block is a function of its *own* id (§S3.1.2), so a
+government deriving one from its own id would roll a fresh character and produce a complete,
+plausible profile that was nobody's inheritance. **The flag bits have nothing to propagate** — we
+have no per-entity flag word — so the two-step shape is recorded rather than built, and it is what
+goes here if an entity ever gains a flag of its own.
 
 ---
 

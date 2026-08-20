@@ -160,6 +160,94 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A derived entity begins as its parent's worldview (F2.6)
+
+F2.6. **The site government and its derivation copy**, transcribing §59.8 and §S3.5.1: a separate
+entity derived from a civilization, minted by **one body that every founding door calls**, taking
+**one bit from the site** and producing **offices with zero incumbents**. Three files in
+`com.dwarfcraft.sim.site` and one new id kind. Nothing calls it yet — the door that will is the
+year-1 placement rework (D1), the same reason F2.1 and F2.5 gave. Discharges T3.5 and T3.6, which
+were held with a trigger.
+
+**The finding this is built around is that the mint reads no year, no game mode and no stage.** Civ
+placement and both stage-8 expansion doors push identical arguments into an identical function, so
+the year-1 path takes no shortcut the conquest path does not also get. There is nothing to arm on,
+and the way to keep that true is to leave the mint nothing it *could* arm on.
+
+### Added
+
+- **`SiteGovernment`** — id, template, race, values, positions. Five components, and the guard
+  asserts the list rather than assuming it.
+- **`GovernmentMint`** — the one body. Five arguments: an id, the parent, the template table, the
+  value table, and the site's type id.
+- **`GovernmentId`** — the second `EntityId`, which is what F2.5 predicted when it typed a link's
+  owner on the interface rather than on `CivId`. Named by **the site and an ordinal**: conquest mints
+  a *fresh* government rather than transferring one, so governments accumulate and a site that has
+  changed hands three times has named three of them. An id derived from the site alone would make the
+  second collide with the first.
+- **`SiteTypes.FORTRESS`** and `isFortress` — DF's type 8. **`DARK_FORTRESS` is type 1 and is not
+  one**, so a goblin site government keeps its warlord, lasher, snatcher and demon; a predicate
+  written against the word rather than the type would leave every goblin site in the world headless
+  and nothing else in the build would notice.
+- **`ValueProfile.codec(tier, values)`** — a factory, for the reason `CivTemplate.codec(id)` is one.
+- **`AGovernmentIsItsParentsWorldviewTest`**, **`AFortressGovernmentInheritsNoOfficesTest`**,
+  **`OneBodyServesEveryFoundingDoorTest`** — the copy list, the conditional arm and its input, and
+  the shared body.
+
+### Notes
+
+- **Most of §S3.5.1's copy list is the template pointer here, and that is our tree agreeing with DF
+  rather than skipping work.** Ethics, the roster, the value declarations and the evil flag all live
+  on `CivTemplate`, shared by every civilization of that people and dereferenced at use (§S3.1) — so
+  copying the pointer copies them, and the assertion is `assertSame` rather than `assertEquals`. A
+  second ethics block on the government would be exactly the divergence that record exists to
+  prevent. Performed forms, the scholar flag, permitted skills, deities and worship have no
+  counterpart in this tree, and a field each would be five fields nothing writes.
+- **Values are the one item genuinely stored, and the one that would have gone wrong invisibly.** A
+  civilization's block is derived from its *own* id and written down nowhere (§S3.1.2), which is
+  right there because nothing overwrites it. A government's block is **inherited**, so it is not a
+  function of this record's identity: a government deriving one from its own id would roll a fresh
+  character and produce a complete, correctly-typed, plausible profile that was nobody's inheritance.
+  So it is copied as a value, and it is a snapshot in the strict sense — it keeps the numbers taken
+  at derivation even if `CivValues.SCHEME` is later re-versioned and its parent re-draws.
+- **The site arrives as its type and nothing else.** DF's mint reads the site six ways and five of
+  them are linkage, which is the caller's work on every founding path (§59.9, §59.11) and is
+  `SiteLinks`' here. What is left is `sete(type == 8 Fortress)`. A `Site` parameter would put the
+  position, the maker and the depth pair in reach of a function that must not read them, and the
+  natural implementation reads what it is handed — so the parameter is an `Identifier` and the guard
+  asserts that `SiteTypes` is named in the mint only as `isFortress`.
+- **The fortress arm is reproduced, not smoothed.** No shipped template declares the type and the
+  type-8 birth is out of scope for entries 59 and 60 — but the *arm* is not: it belongs to the mint
+  whatever built the site under it, and a mint written without it is one that has to be reopened
+  rather than called. A dropped template lands in the same place by a different route: there is no
+  roster to copy, and an invented one would be offices this people never declared.
+- **Offices, never incumbents.** The roster is copied and nobody is seated; the universal vacancy
+  pass fills every seat immediately afterwards, and it is the same pass that fills a civilization's
+  (§59.6). `Incumbency` stays typed on `CivId` and gains nothing here — a vacancy is the absence of a
+  record, so "zero incumbents" is the mint being unable to write one rather than a count it reports.
+- **No back-reference, and the id carries the rule too.** The parent is a parameter, read and
+  discarded; nothing on the record names the civilization it came from, the site it governs, or its
+  own name, seat or span. The id is derived from the site rather than from the maker for the same
+  reason — a parent encoded in an id is a reference nothing can ever migrate. O3 stays open and is
+  answered by not writing the link, per T0.3: DF writes links by hand at call sites after the creator
+  returns, so no civ-to-government link is written here.
+- **The sealed `EntityId` did its job.** Adding the kind stopped `CivEntityValues` compiling, which
+  is where the work of teaching the resolver about it was supposed to surface. Its government arm
+  answers empty and says why: there is no ledger to resolve a `GovernmentId` against yet, and nothing
+  can reach the arm before there is — a figure's primary-entity slot is written by `CivFounder`
+  alone and it writes a civilization. On the day the founding door commits governments to a store,
+  that arm is one lookup and a field read rather than a second derivation, which is the whole payoff
+  of storing the block.
+- **`SimIds.derive` now takes any parent id rather than a `RegionId`.** No bytes move for any
+  existing kind — what was hashed was always the parent's uuid, never the fact that it was a
+  region's. A government is the first derived record whose parent is not a region.
+- **Nothing persists a government yet, and the census still reports zero.** The codec is on the
+  record; the ledger and its save version land with the founding door that has somewhere to commit
+  them. `CivilizationCountCensusTest`'s "0 minted, all settlements ungoverned" is unchanged and
+  correct — the mint exists, and no world calls it.
+
+---
+
 ## [Unreleased] — A lapsed claim is an archived link, never an absent one (F2.5)
 
 F2.5. **The entity-site link layer**, transcribing §59.9's shape: one writer, get-or-create, **one

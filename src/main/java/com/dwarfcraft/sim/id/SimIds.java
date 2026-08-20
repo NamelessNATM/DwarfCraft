@@ -9,8 +9,8 @@ import java.util.UUID;
 /**
  * Derivation of simulation ids.
  *
- * <p>An id is a pure function of the tuple that names it — a kind tag plus a parent {@link RegionId}
- * plus a local ordinal — hashed with SHA-256. Nothing consults a counter, a registry or another
+ * <p>An id is a pure function of the tuple that names it — a kind tag plus a parent id plus a local
+ * ordinal — hashed with SHA-256. Nothing consults a counter, a registry or another
  * worker, so two workers generating figure 7 of the same region independently produce the same
  * {@link FigureId}, in any order, with no coordination and no merge step. Ordinals are local to a
  * region: each region owner counts from 0 in its own space.
@@ -47,25 +47,35 @@ public final class SimIds {
 			case CIV -> CivId.fromUuid(uuid);
 			case WAR -> WarId.fromUuid(uuid);
 			case ARTIFACT -> ArtifactId.fromUuid(uuid);
+			case GOVERNMENT -> GovernmentId.fromUuid(uuid);
 		};
 	}
 
-	/** Derives the id of the {@code ordinal}-th record of {@code kind} owned by {@code region}. */
-	static UUID derive(IdKind kind, RegionId region, long ordinal) {
-		if (region == null) {
-			throw new IllegalArgumentException("region id is required to derive a " + kind);
+	/**
+	 * Derives the id of the {@code ordinal}-th record of {@code kind} owned by {@code parent}.
+	 *
+	 * <p><b>The parent is any id, not only a {@link RegionId}.</b> It was a region for as long as
+	 * every derived record was a region's — a figure, a site, a piece of work all count from zero in
+	 * their region's own space. A site government does not: it is minted with one founding of one
+	 * site and numbered by how many governments that site has had, so the site is what names it
+	 * ({@link GovernmentId}). Widening the parameter changes no bytes for any existing kind, because
+	 * what is hashed was always the parent's uuid rather than the fact that it was a region's.
+	 */
+	static UUID derive(IdKind kind, SimId parent, long ordinal) {
+		if (parent == null) {
+			throw new IllegalArgumentException("a parent id is required to derive a " + kind);
 		}
 
 		if (ordinal < 0) {
 			throw new IllegalArgumentException("local ordinal must be non-negative, got " + ordinal);
 		}
 
-		UUID parent = region.uuid();
+		UUID owner = parent.uuid();
 		return hash(ByteBuffer.allocate(SCHEME_BYTES.length + 1 + 8 + 8 + 8)
 				.put(SCHEME_BYTES)
 				.put(kind.tag())
-				.putLong(parent.getMostSignificantBits())
-				.putLong(parent.getLeastSignificantBits())
+				.putLong(owner.getMostSignificantBits())
+				.putLong(owner.getLeastSignificantBits())
 				.putLong(ordinal)
 				.array());
 	}

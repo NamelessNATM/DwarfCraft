@@ -47,6 +47,36 @@ public final class SiteTypes {
 	 */
 	public static final Identifier CAVE = DwarfCraft.id("cave");
 
+	/**
+	 * A castle: DF's type 8, and the one type a site government reads (§59.8, §S3.5.1).
+	 *
+	 * <p><b>No shipped template declares it and the type-8 birth is out of scope for this entry</b> —
+	 * it is a hardcoded-constant path alongside monuments, and the door that founds one is not built.
+	 * The constant is here anyway because the arm that reads it is <em>not</em> out of scope: the
+	 * government mint suppresses its position copy for a fortress seat, and that conditional belongs
+	 * to the mint whatever built the site under it. Reproducing it now is the entry's instruction —
+	 * the fortress arm is its own arm and is not to be smoothed into the general one — and a mint
+	 * written without it is a mint that has to be reopened rather than called.
+	 *
+	 * <p>Unlike {@link #CAVE} this is not a refusal: a pack may declare it, {@link SiteAllocator}
+	 * will mint it, and what it gets is a government with no offices.
+	 */
+	public static final Identifier FORTRESS = DwarfCraft.id("fortress");
+
 	private SiteTypes() {
+	}
+
+	/**
+	 * Whether a site of {@code type} is a fortress — the single bit a site contributes to the
+	 * government derived over it (§59.8).
+	 *
+	 * <p><b>{@link #DARK_FORTRESS} is not one, and the name is the trap.</b> DF's DarkFortress is
+	 * type 1 and its Fortress is type 8; the position copy is suppressed on 8 alone, so a goblin
+	 * civilization's dark fortress inherits the full roster — warlord, lasher, snatcher, demon —
+	 * exactly as a mountain hall does. A predicate written against the word rather than the type
+	 * would quietly leave every goblin site government headless.
+	 */
+	public static boolean isFortress(Identifier type) {
+		return FORTRESS.equals(type);
 	}
 }

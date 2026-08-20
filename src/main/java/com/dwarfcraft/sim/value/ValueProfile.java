@@ -1,5 +1,7 @@
 package com.dwarfcraft.sim.value;
 
+import com.mojang.serialization.Codec;
+
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -28,8 +30,15 @@ import java.util.OptionalInt;
  * resolve to the same strength but answer from different tiers, and the tier is what legibility
  * renders.
  *
- * <p>Not persisted here. A drifting culture's profile belongs to History and a figure's derives from
- * {@code (id, race, worldSeed)} (§E5); a codec on this class would invite a second home for either.
+ * <p><b>Persisted only where a profile was inherited rather than held.</b> A drifting culture's
+ * profile belongs to History and a figure's derives from {@code (id, race, worldSeed)} (§E5), so
+ * neither goes through {@link #codec}: writing either down would be the second home this class was
+ * originally written to refuse. A site government's block is the one case that has no other home —
+ * it is a snapshot of its parent civilization's worldview taken at derivation (§S3.5.1), and a
+ * civ's block is a function of the <em>civ's</em> id, so a government deriving one from its own id
+ * would roll a fresh character rather than inherit one. That is what makes the copy a stored field
+ * and not a computation, and it is why the codec is a factory: the registry is needed to validate,
+ * and it is not available where a static {@code CODEC} would be initialised.
  */
 public final class ValueProfile {
 	private final ValueTier tier;
@@ -70,6 +79,24 @@ public final class ValueProfile {
 	 */
 	public static ValueProfile empty(ValueTier tier) {
 		return new ValueProfile(Objects.requireNonNull(tier, "tier"), Map.of());
+	}
+
+	/**
+	 * A codec for profiles at {@code tier}, validated against {@code values} on the way in.
+	 *
+	 * <p>A factory rather than a constant for the reason {@link com.dwarfcraft.sim.race.CivTemplate}'s
+	 * is: the registry is a reload listener and a decode that could not see it would have to either
+	 * skip the check {@link #of} exists to make or invent a second, weaker one. A type the pack has
+	 * since dropped is a load failure rather than a silent drop, which is §S6.5's posture — a save
+	 * naming a value nothing registers is a pack mismatch, and guessing past it produces a world
+	 * whose entities care about fewer things than the file says.
+	 */
+	public static Codec<ValueProfile> codec(ValueTier tier, Values values) {
+		Objects.requireNonNull(tier, "tier");
+		Objects.requireNonNull(values, "values");
+
+		return Codec.unboundedMap(Identifier.CODEC, Codec.INT)
+				.xmap(strengths -> of(tier, values, strengths), profile -> profile.strengths);
 	}
 
 	public ValueTier tier() {
