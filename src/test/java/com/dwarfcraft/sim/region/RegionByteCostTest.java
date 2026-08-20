@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.ConceptionQueueData;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
@@ -523,7 +524,7 @@ class RegionByteCostTest {
 			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(relations),
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools,
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
 			NotabilityFilter.declaredBy(() -> DECLARED));
 		RegionStateData states = new RegionStateData();
 		RegionSeedData seeds = new RegionSeedData();

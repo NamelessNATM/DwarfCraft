@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRoster;
 import com.dwarfcraft.sim.artifact.ArtifactNames;
 import com.dwarfcraft.sim.artifact.CopyMint;
 import com.dwarfcraft.sim.artifact.Displacement;
@@ -537,6 +538,13 @@ public final class RegionScratch {
 		// dead — has been thrown away.
 		List<Pregnancy> pregnancies = scope == null ? List.of() : scope.expecting();
 
+		// And who it made into an actor, and of what kind (§A3). This one is not recoverable by
+		// looking at the people afterwards, which is the difference between it and the nine above:
+		// a category is stored precisely because it is not a function of the figure's other fields,
+		// so a roster left in this buffer is a promotion the world cannot work out again. It is the
+		// live case rather than a precaution — every civilized region promotes actors at founding.
+		ActorRoster promotions = scope == null ? ActorRoster.EMPTY : scope.actors();
+
 		// §2.4's asymmetry, and the reason it lives here rather than in the composition stage or in
 		// the library: a scratch buffer exists only while a region is being generated, so a proxy
 		// minted from one is a proxy minted by worldgen by construction. The composition stage and
@@ -623,7 +631,7 @@ public final class RegionScratch {
 
 		return new GeneratedRegion(pos, id, civilized, simulatedTo, List.copyOf(sites),
 				List.copyOf(pending), works, copies, proxies, displaced, bonds, betrothals,
-				conceptions, pregnancies);
+				conceptions, pregnancies, promotions);
 	}
 
 	public boolean isFrozen() {

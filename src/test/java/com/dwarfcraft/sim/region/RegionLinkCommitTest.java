@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.ConceptionQueueData;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
@@ -86,7 +87,7 @@ class RegionLinkCommitTest {
 			new ArtifactLedger(new ArtifactLedgerData()), relations,
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools, NotabilityFilter.everyone());
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone());
 
 	/**
 	 * <b>A bond written into a region's scope is in the world's store after the commit, and the
@@ -179,7 +180,7 @@ class RegionLinkCommitTest {
 				new ArtifactLedger(new ArtifactLedgerData()), relations,
 				new MarriageQueue(new MarriageQueueData()),
 				new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools,
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
 			NotabilityFilter.declaredBy(() -> DECLARED));
 
 		FigureId stranger = FigureId.of(new RegionPos(9, 9).id(WORLD_SEED), 0);

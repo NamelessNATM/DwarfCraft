@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterStorage;
 import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureLedger;
@@ -105,7 +106,7 @@ public final class RegionDriver implements AutoCloseable {
 						CopyLedgerStorage.ledger(server), ArtifactLedgerStorage.ledger(server),
 						RelationLedgerStorage.ledger(server), MarriageQueueStorage.queue(server),
 						ConceptionQueueStorage.queue(server), PregnancyQueueStorage.queue(server),
-						PopulationPoolStorage.get(server),
+						ActorRosterStorage.actors(server), PopulationPoolStorage.get(server),
 						// Read per commit, not captured: the driver is built at server start and the
 						// registry loads with the packs, so a snapshot could be taken before there is
 						// one, and would be stale after every /reload.

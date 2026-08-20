@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterStorage;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
@@ -63,7 +64,7 @@ public final class RegionFounding {
 
 	private static final RegionCommitter.CommitReport NOTHING_COMMITTED =
 			new RegionCommitter.CommitReport(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Map.of(), 0, 0,
-					0, 0, 0, 0, 0, 0, 0, 0);
+					0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 	private RegionFounding() {
 	}
@@ -151,7 +152,8 @@ public final class RegionFounding {
 				CopyLedgerStorage.ledger(server), ArtifactLedgerStorage.ledger(server),
 				RelationLedgerStorage.ledger(server), MarriageQueueStorage.queue(server),
 				ConceptionQueueStorage.queue(server), PregnancyQueueStorage.queue(server),
-				PopulationPoolStorage.get(server), NotabilityFilter.everyone());
+				ActorRosterStorage.actors(server), PopulationPoolStorage.get(server),
+				NotabilityFilter.everyone());
 
 		RegionGenerationPool pool = new RegionGenerationPool(skeleton, RegionTables::current);
 
@@ -388,7 +390,9 @@ public final class RegionFounding {
 				running.conceptionsBooked() + one.conceptionsBooked(),
 				running.conceptionsAlreadyBooked() + one.conceptionsAlreadyBooked(),
 				running.conceived() + one.conceived(),
-				running.alreadyConceived() + one.alreadyConceived());
+				running.alreadyConceived() + one.alreadyConceived(),
+				running.standingsRecorded() + one.standingsRecorded(),
+				running.standingsAlreadyHeld() + one.standingsAlreadyHeld());
 	}
 
 	/**

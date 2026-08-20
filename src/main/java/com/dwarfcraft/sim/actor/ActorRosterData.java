@@ -24,11 +24,15 @@ import java.util.Optional;
  * {@code EthicShiftLedger} makes for a conscience: what a figure <em>is</em> is written once, what
  * has <em>happened</em> to them lives in a store keyed by their id.
  *
- * <p><b>Nothing writes it yet.</b> No shipped system promotes anyone — the actor step and the quota
- * top-up that would are later entries — so on a world played today this file is never created and
- * every rebuild reads an empty roster. It exists now because the read path is what A1 delivers and
- * a durable read path with no durable store behind it is a promise rather than a mechanism, the
- * same reasoning as {@code FigureLedger.strip} being present and uncalled.
+ * <p><b>Both tiers write it, and that is checked rather than stated</b> (T0.3). The world tier
+ * writes through {@code LedgerActorMint} and through civilization founding; the region tier writes
+ * through the commit stage, which installs the roster its pass accumulated in the scratch buffer.
+ * The region half used to be missing, and this paragraph used to say nothing wrote the store at
+ * all — an asserted absence, green in exactly the world it was meant to rule out, while every
+ * civilized region promoted actors at founding and lost every one of them at the freeze. What says
+ * so now is {@code ActorRosterCommitTest}, which asserts a category survives a region being
+ * dropped and its work-lists rebuilt: an assertion about a fact surviving cannot pass in a world
+ * where the fact was never written.
  */
 public class ActorRosterData extends SavedData {
 	public static final int DATA_VERSION = 1;

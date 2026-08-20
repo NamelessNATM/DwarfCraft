@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.ConceptionQueueData;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
@@ -87,7 +88,7 @@ class NotabilityFilterTest {
 			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools, filter);
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, filter);
 
 	@Test
 	void someoneStillAliveIsAlwaysKept() {

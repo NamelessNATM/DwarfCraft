@@ -110,6 +110,11 @@ public final class RegionScope implements WorkListScope {
 	 * field points at the latest, so a work-list rebuild reading it mid-year gets a consistent
 	 * snapshot rather than a table being written. The buffer is thread-confined, so one worker owns
 	 * every write.
+	 *
+	 * <p><b>Drained at freeze, like the nine accumulators around it</b> (T0.3). It used to be the
+	 * one that was not, and the loss was total rather than partial: a category is not recomputable
+	 * from the figure's other fields (§A3), so a promotion left here was not a fact the world could
+	 * work out again from what it committed — it was a fact the world no longer had.
 	 */
 	private ActorRoster roster = ActorRoster.EMPTY;
 

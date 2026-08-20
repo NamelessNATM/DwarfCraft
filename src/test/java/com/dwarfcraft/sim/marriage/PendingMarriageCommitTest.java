@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.marriage;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.ConceptionQueueData;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
@@ -85,7 +86,7 @@ class PendingMarriageCommitTest {
 			new ArtifactLedger(new ArtifactLedgerData()),
 			new RelationLedger(new RelationLedgerData()), queue,
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools, NotabilityFilter.everyone());
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone());
 
 	/**
 	 * <b>The done criterion for persistence.</b> A match scheduled into a region's scope is in the

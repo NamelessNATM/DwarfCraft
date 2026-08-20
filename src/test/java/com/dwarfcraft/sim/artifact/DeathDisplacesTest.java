@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.artifact;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -103,7 +104,7 @@ class DeathDisplacesTest {
 			new CopyLedger(content, new CopyLedgerData()), artifacts,
 			new RelationLedger(new RelationLedgerData()), new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools,
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
 			NotabilityFilter.declaredBy(() -> DECLARED));
 
 	/**

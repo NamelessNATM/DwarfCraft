@@ -1,5 +1,7 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
+import com.dwarfcraft.sim.actor.ActorStanding;
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.artifact.Displacement;
 import com.dwarfcraft.sim.artifact.Proxied;
@@ -144,6 +146,14 @@ public final class RegionCommitter {
 	 */
 	private final PregnancyQueue pregnancies;
 
+	/**
+	 * Where the pass's promotions land (§A3). Required for the reason the relation ledger is, and
+	 * with the failure this one was actually found in: a committer without one installs a region's
+	 * beasts and heroes as ordinary people, and the standing cannot be worked out again afterwards
+	 * — a category is stored precisely because it is not a function of the figure's other fields.
+	 */
+	private final ActorRosterData actors;
+
 	/** The third door (§7.1), for the children the pass's births produced. */
 	private final BirthMint births;
 
@@ -163,8 +173,8 @@ public final class RegionCommitter {
 	 */
 	public RegionCommitter(FigureLedger figures, ContentLedger content, CopyLedger copies,
 			ArtifactLedger artifacts, RelationLedger relations, MarriageQueue betrothals,
-			ConceptionQueue conceptions, PregnancyQueue pregnancies, PopulationPoolData population,
-			NotabilityFilter notability) {
+			ConceptionQueue conceptions, PregnancyQueue pregnancies, ActorRosterData actors,
+			PopulationPoolData population, NotabilityFilter notability) {
 		this.figures = Objects.requireNonNull(figures, "figures");
 		this.mint = new ProfessionMint(this.figures);
 		this.beasts = new QuotaMint(this.figures);
@@ -176,6 +186,7 @@ public final class RegionCommitter {
 		this.relations = Objects.requireNonNull(relations, "relations");
 		this.betrothals = Objects.requireNonNull(betrothals, "betrothals");
 		this.conceptions = Objects.requireNonNull(conceptions, "conceptions");
+		this.actors = Objects.requireNonNull(actors, "actors");
 		this.population = Objects.requireNonNull(population, "population");
 		this.notability = Objects.requireNonNull(notability, "notability");
 		this.owner = Thread.currentThread();
@@ -409,6 +420,31 @@ public final class RegionCommitter {
 			}
 		}
 
+		// And who the pass promoted, and to what (§A3). Not on the same terms as the links: a
+		// standing is per-figure state and says nothing at all about somebody the ledger has no
+		// record of, whereas a link naming a dropped figure still makes a lineage legible (§S2.3).
+		// The roster also has no prune path — nothing ever takes a figure off it — so a standing
+		// installed for somebody the notability cut dropped would sit in an always-resident store
+		// forever, describing nobody. Assigning is idempotent, so a region committed twice promotes
+		// once.
+		for (GeneratedRegion.PendingFigure pending : notable) {
+			FigureId promoted = pending.draft().id();
+			Optional<ActorStanding> standing = region.promotions().standing(promoted);
+
+			if (standing.isEmpty()) {
+				continue;
+			}
+
+			boolean alreadyHeld = actors.standing(promoted).equals(standing);
+			actors.assign(promoted, standing.get().category(), standing.get().sinceYear());
+
+			if (alreadyHeld) {
+				tally.standingsAlreadyHeld++;
+			} else {
+				tally.standingsRecorded++;
+			}
+		}
+
 		// And who it conceived (§4.3), on the same terms one hop further out. This is the row that
 		// carries the father's genes, so it is also the one whose loss could not be undone by
 		// booking again next year — which is exactly why it is installed here rather than left in a
@@ -547,7 +583,9 @@ public final class RegionCommitter {
 			int conceptionsBooked,
 			int conceptionsAlreadyBooked,
 			int conceived,
-			int alreadyConceived) {
+			int alreadyConceived,
+			int standingsRecorded,
+			int standingsAlreadyHeld) {
 		/**
 		 * <b>The breakdown has to add up to the total, and that is checked rather than trusted.</b>
 		 * The two are written by one loop, so a trigger minting objects the breakdown does not name is
@@ -617,13 +655,18 @@ public final class RegionCommitter {
 		private int conceived;
 		private int alreadyConceived;
 
+		/** Promotions installed into the world's roster (§A3), and the ones it already held. */
+		private int standingsRecorded;
+		private int standingsAlreadyHeld;
+
 		private CommitReport toReport() {
 			return new CommitReport(regions, sitesEstablished, sitesShared, figuresMinted,
 					beastsMinted, figuresBorn, figuresAlreadyRecorded, figuresDropped, worksRecorded,
 					worksAlreadyRecorded, copiesRecorded, copiesAlreadyRecorded, proxiesRecorded,
 					proxiesByOccasion, worksDisplaced, worksAlreadyDisplaced, bondsRecorded,
 					bondsAlreadyRecorded, matchesScheduled, matchesAlreadyScheduled, conceptionsBooked,
-					conceptionsAlreadyBooked, conceived, alreadyConceived);
+					conceptionsAlreadyBooked, conceived, alreadyConceived, standingsRecorded,
+					standingsAlreadyHeld);
 		}
 	}
 }

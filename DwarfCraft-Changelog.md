@@ -160,6 +160,75 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — The region tier's promotions reach the roster (T0.3)
+
+T0.1's verdict, built. `RegionScope.roster` drains at `freeze()`, travels on `GeneratedRegion`, and
+is installed into `ActorRosterData` by the commit stage — so a beast roused out of the wilds and a
+hero recruited out of a village are still a beast and a hero after the region that made them is
+gone. **Built and run: 1,818 tests, 8 failed — the same eight inherited `fail(...)` markers 0.10.0
+was cut on, none of them touched here. The five new tests are the only change to the count.**
+
+*This was live data loss, not a future risk.* `RegionFounding` runs every civilized region's
+pre-history at world creation and those passes promote actors; every one of those promotions died
+with the worker's scratch buffer. The version is not cut and `mod_version` is unchanged.
+
+### Fixed
+
+**The tenth accumulator drains.** `RegionScratch.freeze()` copies `scope.actors()` out beside the
+bonds, matches, bookings, pregnancies and the library, and `RegionCommitter.install` assigns each
+standing into the world's roster. Idempotent, like every other install there: assigning a standing
+already held is a no-op in the store, so a region committed twice promotes once and the report says
+which happened.
+
+**The two mints now agree that a promotion is a thing that happened.** `LedgerActorMint` wrote
+`roster.assign(id, category, year)` and `ScratchActorMint` wrote into a buffer nothing read; the
+region tier now reaches the same store by the same route the other nine accumulators take, rather
+than by a second door of its own.
+
+### Changed
+
+**`RegionCommitter` takes an `ActorRosterData` and has no default for it.** Nineteen call sites
+updated by hand. A defaulted store is exactly how a committer that silently drops standings stays
+wired into every call site that did not think about it — the same reasoning the notability filter's
+constructor already carries, and this is the defect that reasoning was written about.
+
+**`GeneratedRegion` gains an `ActorRoster promotions` component**, and a sibling constructor for a
+pass that promoted nobody, so hand-built regions in tests say so rather than being updated to repeat
+`ActorRoster.EMPTY`.
+
+**`CommitReport` gains `standingsRecorded` and `standingsAlreadyHeld`.** A drain nothing counts is a
+drain whose loss is invisible, which is how this one survived: no number anywhere was short.
+
+### Added
+
+**`ActorRosterCommitTest` — five tests, and every one of them asserts a standing survives
+something**: the freeze, the commit, the region being dropped and its work-lists rebuilt from the
+world's store, a save and reload, and a second commit of the same region. Verified to catch the
+original defect rather than merely to pass beside it — reverting the freeze drain alone fails all
+five.
+
+### Notes
+
+**The guard it replaces was a sentence, not a test, and that is why nothing failed.**
+`ActorRosterData`'s javadoc said "Nothing writes it yet. No shipped system promotes anyone." An
+absence is what a working drain and a missing drain look like from the same distance, so the claim
+read as true in exactly the world it was meant to rule out. The paragraph now says what holds and
+names the test that holds it — an assertion that a fact *survives* cannot pass in a world where the
+fact was never written.
+
+**Standings are filtered against the notability cut and links are not, deliberately.** A bond naming
+a dropped figure still makes a lineage legible and resolves to a well-formed absence (§S2.3); a
+standing is per-figure state and says nothing at all about somebody the ledger has no record of. The
+roster has no prune path — `ActorRoster` has no `without`, by design — so a standing installed for a
+dropped figure would sit in an always-resident store forever, describing nobody. The reason is at
+the loop and the behaviour is pinned by a test rather than left to be rediscovered as growth.
+
+**T0.1's two watch items are untouched.** `SiteDraft.population` against a changed datapack, and
+`References.Subjects.unsaved()`, are where that entry left them; neither is a T0.3 defect and
+neither was in scope here.
+
+---
+
 ## [Unreleased] — A promotion is something that happened, and one of the two mints forgets it (T0.1)
 
 The seat's rule — *a fact stored on a regenerable object is either persisted separately or lost* —

@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRoster;
 import com.dwarfcraft.sim.artifact.Displacement;
 import com.dwarfcraft.sim.artifact.Proxied;
 import com.dwarfcraft.sim.birth.Conception;
@@ -75,6 +76,13 @@ import java.util.OptionalInt;
  * something irrecoverable: the father's genes as they stood at the conception. A region evicted
  * between the two hops loses nothing, because the snapshot left with the row.
  *
+ * <p><b>{@link #promotions} is who the pass made an actor of, and of what kind</b> (§A3). It travels
+ * for the reason the bonds do and one they cannot state: a category is not recomputable from a
+ * figure's other fields — that is the whole of §A3 — so a standing left in the buffer is not a fact
+ * the world can work out again, it is a fact the world no longer has. Every civilized region
+ * promotes actors at founding, so a pass whose roster stayed behind installs a population of people
+ * nobody knows are its monsters.
+ *
  * <p><b>{@link #betrothals} is who the pass promised to whom, and has not married yet</b> (§3.1).
  * It travels for the reason the bonds do and a sharper one: a match is honoured by a later pass, so
  * one that stayed in the buffer would come due after the only copy of it had been discarded — a
@@ -95,7 +103,8 @@ public record GeneratedRegion(
 		List<Relationship> bonds,
 		List<PendingMarriage> betrothals,
 		List<Conception> conceptions,
-		List<Pregnancy> pregnancies) {
+		List<Pregnancy> pregnancies,
+		ActorRoster promotions) {
 	public GeneratedRegion {
 		Objects.requireNonNull(pos, "pos");
 		Objects.requireNonNull(id, "id");
@@ -110,6 +119,17 @@ public record GeneratedRegion(
 		betrothals = List.copyOf(betrothals);
 		conceptions = List.copyOf(conceptions);
 		pregnancies = List.copyOf(pregnancies);
+		Objects.requireNonNull(promotions, "promotions");
+	}
+
+	/** A region whose pass promoted nobody. What every caller wrote before the roster drained. */
+	public GeneratedRegion(RegionPos pos, RegionId id, boolean civilized, OptionalInt simulatedTo,
+			List<SiteDraft> sites, List<PendingFigure> figures, List<WrittenContent> works,
+			List<CopyEvent> copies, List<Proxied> proxies, List<Displacement> displacements,
+			List<Relationship> bonds, List<PendingMarriage> betrothals,
+			List<Conception> conceptions, List<Pregnancy> pregnancies) {
+		this(pos, id, civilized, simulatedTo, sites, figures, works, copies, proxies, displacements,
+				bonds, betrothals, conceptions, pregnancies, ActorRoster.EMPTY);
 	}
 
 	/** A region that produced no literature. Most of them, and every one this build generates. */

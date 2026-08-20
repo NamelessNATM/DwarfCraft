@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.region;
 
+import com.dwarfcraft.sim.actor.ActorRosterData;
 import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.ConceptionQueueData;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
@@ -350,7 +351,7 @@ class SubstrateMilestoneTest {
 			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), pools,
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
 			NotabilityFilter.declaredBy(() -> DECLARED));
 
 		private final Set<FigureId> recorded = new HashSet<>();
