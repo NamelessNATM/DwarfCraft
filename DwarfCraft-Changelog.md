@@ -160,6 +160,43 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — The trigger is a question asked of the save (T0.2)
+
+T0.2. **Naming the point at which founding runs, and it is a census rather than a decision** — the
+wiring already answers it, and the three candidates the task named are not equally available. The
+trigger is **the first server start of a level that has no world age**: `SERVER_STARTED`, after the
+Skeleton and before the tick loop, asking `WorldAgeStorage.captureOnce` whether this start is the
+one. Documentation only — no source, no tests, nothing built or run here.
+
+**Not world creation**: there is no level, so there is nothing for a founding to be written into,
+and the loading-bar reservation on `SERVER_STARTING` is not a founding — it derives a throwaway
+Skeleton to size a bar whose denominator the initial chunk load is about to fix. **Not the first
+tick**: by then the chunks are loaded, the screen is closing and a player is about to be in a world
+that has no history, and the years would be spent inside a tick, which is what a dedicated server's
+watchdog kills. **The second trigger is not a start at all** — on a dedicated server `heldForOperator`
+falls the listener through and `/dwarfcraft pregen` is the trigger (§A13). Two answers, one founding.
+
+**Compatible with the resume model**, checked in four places rather than asserted. The cursor's
+completion condition and the trigger's idempotence key are the same fact — the world has an age —
+so there is no second flag to keep in step; nothing resumes *across* the trigger, because the sliced
+path writes the age **last** and an interrupted founding is therefore a world the trigger fires on
+again; the trigger rather than the save decides whether a founding is running, which is what makes
+"a resume cursor may never be persisted" a rule with a reason rather than an implementation detail
+of `PreGeneration`; and the placement pool is refilled per cycle with a rejected attempt writing
+nothing, so restart-from-year-1 is the same draw and not a lossy fallback.
+
+**One asymmetry, recorded because it looks like an inconsistency and is not.** The blocking path does
+not restart — `FoundingMarker` refuses a half-founded world on the next start (§S3.2.4, T2.6g) —
+because there the age was already captured and the creating client is deleting the level anyway.
+Resume is the command path's; refusal is the loading screen's.
+
+**The rule harvested:** a founding trigger must be a predicate over the save, evaluated on every
+start, and its predicate must be the same fact the founding's last write establishes. An event that
+fires once is a founding a crash can lose; a flag beside the age is a second opinion about whether
+the world has a history.
+
+---
+
 ## [Unreleased] — The region tier's promotions reach the roster (T0.3)
 
 T0.1's verdict, built. `RegionScope.roster` drains at `freeze()`, travels on `GeneratedRegion`, and

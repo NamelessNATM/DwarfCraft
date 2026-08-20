@@ -1605,6 +1605,110 @@ one pass and separated them exactly.
 
 ---
 
+## T0.2 — When founding runs
+
+*Naming the trigger point. Three candidates were on the table — world creation,
+first load, first tick — and the tree already answers it; this section is the
+census that reads the answer off the wiring rather than a choice made here.*
+
+### The trigger, named
+
+**The first server start of a level that has no world age.**
+
+Concretely, and this is the whole of it: `ServerLifecycleEvents.SERVER_STARTED`,
+registered in `DwarfCraft.onInitialize` after `SkeletonStorage.generateOnce` and
+before the tick loop, calling `WorldFounding.foundOnce`. The event fires on
+**every** start of every world; what makes it a founding is
+`WorldAgeStorage.captureOnce` returning `founded`. So the trigger is a pair, and
+both halves have to be named or the sentence is wrong:
+
+| | |
+|---|---|
+| **when it is asked** | `SERVER_STARTED`, once per server start, always |
+| **when it answers yes** | the overworld's `WorldAgeData` is absent — this start is the one that writes it |
+
+**The event is re-armed, never consumed.** There is no "has founded" flag beside
+the age, and there must not be: the age *is* the flag, asked of the record that
+holds it. A second store able to disagree with the first about whether a world has
+a history is the defect that store would exist to cause.
+
+### Why not the other two
+
+**Not world creation.** There is no level at creation time and therefore nothing
+for a founding to be written into — no `ServerLevel`, no `SavedDataStorage`, no
+stored Skeleton. The creation screen holds dials, and a dial is only a dial while
+the world is being created; the moment it is written down it is the world's age.
+The one thing that *does* happen before the level exists is
+`reserveProgressOnce` on `SERVER_STARTING`, and it is not a founding — it derives
+a throwaway Skeleton from seed and sizing purely to size the loading bar, because
+the bar's denominator is fixed by the initial chunk load and a weight added after
+that is a bar that steps backwards.
+
+**Not the first tick.** By the first tick the initial chunks are loaded, the
+loading screen is closing and a player is about to be in the world. Founding on a
+tick would put the world's whole history behind the moment somebody could already
+see the world lacking one — and it would spend that history inside a tick, which
+on a dedicated server is what the watchdog kills. Every property the founding
+relies on — no players, no tick rate to protect, a loading screen still open to
+report into — belongs to the instant before the first tick, and `SERVER_STARTED`
+is that instant.
+
+### The second trigger, and it is not a start
+
+A dedicated server has no world-creation screen, so its dials arrive at first
+start as whatever the defaults are. `heldForOperator` — derived, never stored, and
+exactly "a dedicated server whose world has never been founded" — makes the
+`SERVER_STARTED` trigger fall through, and the real trigger there is an operator
+running `/dwarfcraft pregen` (§A13). **So "when founding runs" has two answers,
+one per distribution**, and they are one founding: both go through
+`CivFounding.found`, in the same order, under the same streams. What differs is
+only how the years are spent — one blocks the start, one slices across ticks.
+
+### Compatibility with the resume model
+
+The resume model is §15's D18 as built: a founding is a state machine whose
+progress counter is its resume cursor, sliced under `PreGeneration.SLICE_NANOS`
+on the command path. Four checks, and the trigger passes all four for one reason
+— **it is a question asked of the save, not an event the save can miss.**
+
+1. **The cursor's completion condition and the trigger's idempotence key are the
+   same fact.** A founding is finished exactly when the world has an age, and that
+   is what the next start reads. There is no second thing to keep in step.
+2. **Nothing resumes *across* the trigger.** Within one run the cursor slices;
+   between runs the founding starts again from year 1. That is safe because the
+   founding is a pure function of the seed and the dials, committed over the top of
+   itself — and it is *necessary* because the sliced path writes the age **last**,
+   so an interrupted founding is a world with no age, which is precisely a world
+   the trigger fires on again. Had the age been captured first, the trigger would
+   read a founded world over a history that stopped halfway.
+3. **The trigger, not a save, decides whether a founding is running.** Which is
+   why the cursor is a non-persistent attachment: a save carrying one would restore
+   a founding nobody started. This constrains the resume model rather than being
+   constrained by it — **a resume cursor may never be persisted**, and the reason
+   is here rather than in `PreGeneration`.
+4. **Anything a founding draws from is rebuilt per cycle, so there is nothing to
+   resume.** The placement pool is refilled from the race registry each cycle
+   (T2.4) and its quota tally lives with it; a rejected attempt writes nothing
+   (`FoundingAttempts.Placing`), and the commit is on the far side of the verdict.
+   Restart-from-year-1 is therefore not a lossy fallback — it is the same draw.
+
+**The one asymmetry, and it is deliberate.** The blocking path does not restart:
+`FoundingMarker` is raised before the years and cleared after the census, so an
+integrated founding that stopped partway is **refused** on the next start rather
+than founded again (§S3.2.4, T2.6g). Both paths agree that a half-founded world is
+not a world; they disagree about whether it is worth re-founding, because on that
+path the age was already captured and the client that created it is deleting the
+level anyway. Resume is the command path's; refusal is the loading screen's.
+
+### The rule
+
+**A founding trigger must be a predicate over the save, evaluated on every start,
+and its predicate must be the same fact the founding's last write establishes.**
+An event that fires once is a founding that a crash can lose; a flag beside the
+age is a second opinion about whether the world has a history.
+
+---
+
 ## Working practices harvested from this entry
 
 **In DF, a label is a naming convention, not a specification. Every scope, count
