@@ -34,6 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * {@code /dwarfcraft region <x> <z>} — what is known about one region of the grid.
@@ -69,7 +70,8 @@ final class RegionCommand {
 				+ ", z " + pos.minChunkZ() + ".." + pos.maxChunkZ());
 		lines.add("  id: " + pos.id(level.getSeed()).display());
 		lines.add("  civilized: " + civilized(server, pos));
-		lines.add("  claimed by: " + claimants(server, pos));
+		lines.add("  held by: " + holders(server, pos));
+		lines.add("  within reach of: " + influencers(server, pos));
 		lines.add("  seed: " + seed(level, pos));
 
 		int presentYear = WorldAgeStorage.currentYear(level);
@@ -103,37 +105,54 @@ final class RegionCommand {
 	}
 
 	/**
-	 * Which civilizations claim this region (§S3.4), by name, so that a claim is inspectable in-game
+	 * Which civilizations hold this region — the ones whose own settlements stand in it (§S3.4).
+	 *
+	 * <p><b>Two lines rather than one, because there are two claims and they are not the same
+	 * claim.</b> Ground held is where a civilization is; reach is how far it is felt, and the second
+	 * is 169 regions wide where the first is one. A readout that printed a single "claimed by" would
+	 * have to pick, and either pick is a lie about the other index (§S3.4.3).
+	 */
+	private static String holders(MinecraftServer server, RegionPos pos) {
+		Territory territory = TerritoryStorage.territory(server);
+
+		return name(server, territory.claimants(pos), civ -> "");
+	}
+
+	/**
+	 * Which civilizations reach this region (§S3.4), by name, so that a claim is inspectable in-game
 	 * rather than only in the save.
 	 *
 	 * <p><b>More than one is an ordinary answer and the line does not pick between them.</b> Claims
 	 * overlap freely and nothing resolves the overlap — printing a single owner would be inventing a
 	 * contest step the simulation does not have.
 	 *
-	 * <p>A claimant is marked when this region is on the edge of <em>its</em> claim (§S3.4, T3.4).
+	 * <p>A civilization is marked when this region is on the edge of <em>its</em> reach (§S3.4, T3.4).
 	 * That is per claim rather than for the region, because a neighbour claimed by somebody else is
 	 * still ground you do not hold: one region can be interior to one claim and frontier to another.
 	 * Derived on the spot — there is no frontier store to read (see {@link Frontier}).
 	 */
-	private static String claimants(MinecraftServer server, RegionPos pos) {
+	private static String influencers(MinecraftServer server, RegionPos pos) {
 		Territory territory = TerritoryStorage.territory(server);
-		List<CivId> claiming = territory.claimants(pos);
 
-		if (claiming.isEmpty()) {
+		return name(server, territory.influencers(pos), civ -> Frontier.bounds(territory, civ, pos)
+				? " [frontier — borders on unclaimed ground]"
+				: "");
+	}
+
+	/** Civilizations by name in their own tongue, with whatever the line wants to say about each. */
+	private static String name(MinecraftServer server, List<CivId> civs,
+			Function<CivId, String> note) {
+		if (civs.isEmpty()) {
 			return "nobody";
 		}
 
 		WorldHistory history = WorldHistoryStorage.history(server);
-		List<String> names = new ArrayList<>(claiming.size());
+		List<String> names = new ArrayList<>(civs.size());
 
-		for (CivId civ : claiming) {
-			String name = history.civilization(civ)
+		for (CivId civ : civs) {
+			names.add(history.civilization(civ)
 					.map(civilization -> render(civilization.name()) + " (" + civ.display() + ")")
-					.orElseGet(civ::display);
-
-			names.add(Frontier.bounds(territory, civ, pos)
-					? name + " [frontier — borders on unclaimed ground]"
-					: name);
+					.orElseGet(civ::display) + note.apply(civ));
 		}
 
 		return String.join(", ", names);

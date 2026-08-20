@@ -117,7 +117,7 @@ class TerritoryRadiusCensusTest {
 				long stamped = 0;
 
 				for (RegionPos seat : seats) {
-					Set<RegionPos> claim = TerritoryStamp.around(seat, CANDIDATES[i], extent);
+					Set<RegionPos> claim = TerritoryStamp.disc(seat, CANDIDATES[i], extent);
 					stamped += claim.size();
 					union.addAll(claim);
 				}

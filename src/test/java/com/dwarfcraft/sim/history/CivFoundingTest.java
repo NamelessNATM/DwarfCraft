@@ -94,12 +94,14 @@ class CivFoundingTest {
 			assertTrue(extent(4).contains(civ.seat()), civ.seat() + " is outside the civilized world");
 			assertTrue(seats.add(civ.seat()), "two civilizations were seated at " + civ.seat());
 
-			// 5. Territory, stamped around that seat and clipped to the civilized world (§S3.4).
-			// Around the seat rather than a founded site, which is a substitution with an argument —
-			// see TerritoryStamp — and the seat's own region is the one region it certainly holds.
-			assertTrue(founding.claim().contains(civ.seat()),
-					civ.id().display() + " does not claim the region it was founded in");
-			assertTrue(extent(4).civilized().containsAll(founding.claim()),
+			// 5. Territory: the disc it reaches and the region it holds, both stamped at that seat
+			// and clipped to the civilized world (§S3.4, §59.11). At the seat rather than at a
+			// founded site, which is a substitution with an argument — see TerritoryStamp.
+			assertEquals(Set.of(civ.seat()), founding.claim().territory(),
+					civ.id().display() + " holds ground that is not where it was founded");
+			assertTrue(founding.claim().influence().contains(civ.seat()),
+					civ.id().display() + " does not reach the region it was founded in");
+			assertTrue(extent(4).civilized().containsAll(founding.claim().influence()),
 					civ.id().display() + " claims a region outside the civilized world");
 
 			// 6. A ruler, of its people, alive, bound to it, and holding no role they never took.

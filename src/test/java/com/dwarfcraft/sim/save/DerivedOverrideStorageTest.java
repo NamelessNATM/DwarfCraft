@@ -62,6 +62,7 @@ import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
 import com.dwarfcraft.sim.territory.TerritoryData;
+import com.dwarfcraft.sim.territory.TerritoryStamp;
 import com.dwarfcraft.sim.time.WorldAge;
 import com.dwarfcraft.sim.value.PersonalValues;
 import com.dwarfcraft.sim.value.ValueProfile;
@@ -440,7 +441,8 @@ class DerivedOverrideStorageTest {
 		// record about a civilization and a place, which is the shape a stored ethic or value block
 		// would most plausibly ride along on if one ever escaped the derivation.
 		TerritoryData territory = new TerritoryData();
-		territory.claim(CivId.of(SEED, 0), Set.of(new RegionPos(0, 0), new RegionPos(1, 0)));
+		territory.claim(CivId.of(SEED, 0), new TerritoryStamp.Stamp(
+				Set.of(new RegionPos(0, 0)), Set.of(new RegionPos(0, 0), new RegionPos(1, 0))));
 
 		stores.put("territory", encode(TerritoryData.CODEC, territory));
 

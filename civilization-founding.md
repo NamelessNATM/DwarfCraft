@@ -1222,7 +1222,7 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
 - **Territory is recomputable from the site list.** A test that rebuilds both
   bitmaps from scratch and asserts they equal the incrementally-stamped ones. If
   they ever diverge, something has written territory without a site behind it —
-  which is the only way this mechanism can go wrong.
+  which is the only way this mechanism can go wrong. *Landed in F2.7.*
 - **A civ has no scalar seat and a site has no capital field.** The seat is the
   link carrying the `capital` bit. Assert the query exists and that at most one
   link per civ carries the bit — the relocation routine clears across *all* links
@@ -1237,7 +1237,10 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
   Interregnum and landlessness are both states, not errors.
 - **The stamp radius is one named constant.** A 16 appearing in two places is the
   defect; the neighbourhood-load distance and the influence radius are the same
-  number and must be unable to drift apart.
+  number and must be unable to drift apart. *Landed in F2.7:*
+  `RegionNeighbourhood.LOAD_DISTANCE_REGIONS` is defined as
+  `TerritoryStamp.RADIUS_REGIONS`, and a source scan asserts it reads it rather
+  than repeating the literal.
 - **Exactly two link objects after a year-1 founding**, whether or not
   `HAS_LAND_HOLDER` is set. Three means the capital stamp created instead of
   getting; one means the government link is missing.

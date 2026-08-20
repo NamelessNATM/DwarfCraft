@@ -12,6 +12,22 @@ import java.util.Set;
 /**
  * Where a claim borders on unclaimed ground (§S3.4).
  *
+ * <h2>It is the edge of the influence disc, and that is a choice worth stating</h2>
+ *
+ * <p>There are two indexes to ask this of (§S3.4.3) and only one of them has an interior. The
+ * influence disc is a filled square that the extent has eaten into, so asking where it ends is a
+ * question with content. The ownership index is one region per settlement: every member of it
+ * borders on ground the civilization does not hold, so its frontier is itself and the answer says
+ * nothing that counting the settlements does not.
+ *
+ * <p>So {@link #of(Territory, CivId)} reads influence, and {@link #of(Set)} is there for a caller
+ * that means the other one. <b>DF puts its edge test beside the territory tile</b> — the 3x3 test
+ * runs in the same breath as the ownership stamp (§59.11) — and this is a divergence rather than a
+ * transcription: at DF's resolution the ownership bitmap is a filled area and the question has an
+ * answer there too. At ours it does not, and the measurement §S3.4.4 reports (91-93% of claimed
+ * rows on the normal rungs, essentially all of them on the sparse ones) was taken over the disc.
+ *</p>
+ *
  * <h2>Derived, and there is no store</h2>
  *
  * <p>DF holds the frontier as its third territory store and re-tests it once a year, erasing tiles
@@ -50,8 +66,8 @@ import java.util.Set;
  * </ul>
  *
  * <p>Neighbouring means the eight surrounding regions: distance 1 under {@link
- * RegionPos#distanceTo}, which is the metric the claim's own radius is measured in
- * ({@link TerritoryStamp#RADIUS_REGIONS}). A claim is a square under that metric, so its frontier is
+ * RegionPos#distanceTo}, which is the metric the disc's own radius is measured in
+ * ({@link TerritoryStamp#RADIUS_REGIONS}). A disc is a square under that metric, so its frontier is
  * the square's outer ring — and where the extent has thinned the claim into a blob, a region joined
  * to the rest only cornerwise is on the edge, because under this metric it has neighbours the claim
  * does not hold.
@@ -61,19 +77,29 @@ public final class Frontier {
 	}
 
 	/**
-	 * Every region on the edge of what {@code civ} claims, in reading order (x then z).
+	 * Every region on the edge of what {@code civ} reaches, in reading order (x then z).
 	 *
-	 * <p>Empty when the civilization claims nothing. It is never empty for a civilization that claims
-	 * something: a finite claim always has an outermost region.
+	 * <p>Empty when the civilization reaches nothing. It is never empty for a civilization that
+	 * reaches something: a finite claim always has an outermost region.
 	 */
 	public static List<RegionPos> of(Territory territory, CivId civ) {
 		Objects.requireNonNull(territory, "territory");
 		Objects.requireNonNull(civ, "civ");
 
-		Set<RegionPos> claimed = territory.of(civ)
-				.<Set<RegionPos>>map(Territory.Holding::regions)
-				.orElse(Set.of());
+		return of(territory.of(civ)
+				.<Set<RegionPos>>map(Territory.Holding::influence)
+				.orElse(Set.of()));
+	}
 
+	/**
+	 * Every region of {@code claimed} with a neighbour outside it, in reading order (x then z).
+	 *
+	 * <p>The whole of the mechanism, over whichever index the caller means. Takes a set rather than a
+	 * civilization's record because the frontier has no input beyond the claim itself — which is the
+	 * property that makes it derived and not a store.
+	 */
+	public static List<RegionPos> of(Set<RegionPos> claimed) {
+		Objects.requireNonNull(claimed, "claimed");
 		List<RegionPos> edge = new ArrayList<>();
 
 		for (RegionPos region : claimed) {
@@ -87,9 +113,9 @@ public final class Frontier {
 	}
 
 	/**
-	 * Whether {@code region} is on the edge of what {@code civ} claims.
+	 * Whether {@code region} is on the edge of what {@code civ} reaches.
 	 *
-	 * <p>False for a region the civilization does not claim, including one just outside it: the
+	 * <p>False for a region the civilization does not reach, including one just outside it: the
 	 * frontier is claimed ground bordering on unclaimed, not the unclaimed ground beyond it.
 	 */
 	public static boolean bounds(Territory territory, CivId civ, RegionPos region) {
@@ -98,7 +124,8 @@ public final class Frontier {
 		Objects.requireNonNull(region, "region");
 
 		return territory.of(civ)
-				.map(holding -> holding.claims(region) && bordersUnclaimed(holding.regions(), region))
+				.map(holding -> holding.influences(region)
+						&& bordersUnclaimed(holding.influence(), region))
 				.orElse(false);
 	}
 

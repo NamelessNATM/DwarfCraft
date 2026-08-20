@@ -176,7 +176,7 @@ public final class CivFounding {
 	/**
 	 * Writes an accepted attempt down: the civilizations, their reigns and the one office each of them
 	 * has filled into world history, their rulers into the figure ledger, those rulers onto the actor
-	 * roster, and what each of them claims into the territory record.
+	 * roster, and what each of them holds and reaches into the territory record.
 	 *
 	 * <p>Server thread only, and idempotent: every id is derived from the world seed and a civilization
 	 * ordinal, and every store replaces by id — the territory record by union, which comes to the same
@@ -212,9 +212,10 @@ public final class CivFounding {
 			territory.claim(founding.civilization().id(), founding.claim());
 		}
 
-		DwarfCraft.LOGGER.info("The world is founded on {} civilizations: {}, claiming {} of its {} "
-				+ "civilized regions", roster.size(), roster.report(),
-				territory.territory().claimedRegions(), roster.seats());
+		DwarfCraft.LOGGER.info("The world is founded on {} civilizations: {}, holding {} and reaching "
+				+ "{} of its {} civilized regions", roster.size(), roster.report(),
+				territory.territory().claimedRegions(), territory.territory().influencedRegions(),
+				roster.seats());
 	}
 
 	/**

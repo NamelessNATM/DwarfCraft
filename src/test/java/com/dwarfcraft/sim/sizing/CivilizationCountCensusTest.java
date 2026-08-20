@@ -260,7 +260,7 @@ class CivilizationCountCensusTest {
 		for (CivFounder.Founding founding : roster.founded()) {
 			territory = territory.with(founding.civilization().id(), founding.claim());
 			rulers.add(founding.ruler().id());
-			stamped += founding.claim().size();
+			stamped += founding.claim().influence().size();
 		}
 
 		int frontier = 0;
@@ -273,7 +273,7 @@ class CivilizationCountCensusTest {
 		// difference is the overlap rather than a defect: what every civilization claims between them,
 		// against the ground at least one of them claims.
 		return new Founding(roster.size(), rulers.size(), world.attempts(),
-				territory.claimedRegions(), stamped - territory.claimedRegions(), frontier,
+				territory.influencedRegions(), stamped - territory.influencedRegions(), frontier,
 				dissolved(seed, roster, tables));
 	}
 

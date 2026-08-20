@@ -638,7 +638,7 @@ claim work-list at runtime are two halves of one mechanism.
 
 ---
 
-## 4. Territory — **built (T3.3 stamp, T3.4 frontier), stamped around the seat**
+## 4. Territory — **built (T3.3 stamp, T3.4 frontier, F2.7 the pair), stamped at the site**
 
 Much smaller than Entry 7 implied. **Entry 7's "independent of settlement" is
 falsified** — the claim is computed purely from where sites are.
@@ -666,6 +666,19 @@ borders — there are none to model.
 
 Our radius is a **measurement**, not a port: DF's 16 is in world tiles and ours
 would be in regions.
+
+**The per-site stamp is two calls and they are different shapes (F2.7, §59.11).**
+`influence_disc` takes the radius; `territory_tile` takes the position and stamps
+the one tile under it. So *influence is reach* and *territory is ground held*, and
+the row above that reads as though both were "coarse block coords at one radius"
+is the earlier, coarser reading. What this build shipped as `Territory` from T3.3
+onward was always the disc; the tile is what F2.7 added, and adding it is what
+makes the second index a store rather than a copy (4.3).
+
+**Both are stamped by the caller, immediately after the site exists** — never by
+the allocator, whose 12-call census contains neither (§59.4, §59.11). The live
+caller is still `CivFounder` at the seat, because a stamp needs a site only as a
+**position** (4.1) and this build founds no site a civilization owns.
 
 ### 4.1 Not blocked on the missing site, and the reason is not the seat's availability
 
@@ -759,13 +772,14 @@ clipped one would move when a seat did.
 
 ### 4.3 What is not built, each with the reason
 
-- **The influence index (`areas`).** DF's second bitmap is stamped by the same
-  pass at the same radius. With one stamp per civilization the two would hold
-  byte-identical content on every world, forever, and a test of the second could
-  only assert that it equals the first. It becomes a store the moment something
-  writes one without the other; nothing here can. Adding it later is additive, for
-  the reason `incumbencies` was — an absent list reads as a world that claimed no
-  influence, which is what these saves are.
+- ~~**The influence index (`areas`).**~~ **Built at F2.7, on the condition this
+  bullet named.** The argument for holding it was that one stamp per civilization
+  at one radius makes the two bitmaps byte-identical forever, so a test of the
+  second could only assert that it equals the first — and it becomes a store the
+  moment something writes one without the other. §59.11's disc-and-tile pair does
+  exactly that: the disc reaches 6 regions, the tile is the one region the site
+  stands in. The store landed the way the bullet predicted it would — additively,
+  with old saves reading as a world that holds no ground, which is what they are.
 - **The founding event.** §4 has every stamp preceded by a history event carrying
   the site id. **There is no event ledger**: `EventLog` is a read seam, nothing in
   this build produces an event, and every shipped scope answers `none()`. The
@@ -818,9 +832,17 @@ outside of a square** — which is the same fact §4.2 records from the other si
 and it is why a stored frontier would have been storing almost the whole claim.
 
 **What would build the store is what would grow a claim**, and that is the pass
-that founds civ-owned sites — the same absence that holds §5, and the same one that
-keeps the influence index a copy of the ownership index rather than a store (4.3).
-The two absences are the single stamp, said twice. The maintenance arrives with
+that founds civ-owned sites — the same absence that holds §5. (The other half of
+this sentence has been discharged: the influence index is no longer a copy of the
+ownership index, because F2.7 gave the two different shapes rather than waiting
+for a second stamp site to give them different contents.)
+
+**The frontier is asked of the disc, and that is a divergence rather than a
+transcription (F2.7).** DF runs its 3x3 edge test in the same breath as the
+territory tile. At our resolution the ownership index is one region per
+settlement, so every member of it borders on ground the civilization does not
+hold and its frontier is itself — a question with no content. The disc is the
+index with an interior, and the measurement above was taken over it. The maintenance arrives with
 the growth it exists to service, and the definition above is what it would
 maintain.
 

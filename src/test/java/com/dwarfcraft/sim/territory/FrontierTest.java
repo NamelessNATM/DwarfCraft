@@ -33,7 +33,7 @@ class FrontierTest {
 	@Test
 	void theFrontierIsTheOuterRingOfAClaim() {
 		Territory territory = Territory.EMPTY
-				.with(ONE, TerritoryStamp.around(new RegionPos(0, 0), 2, extent(10)));
+				.with(ONE, reaching(TerritoryStamp.disc(new RegionPos(0, 0), 2, extent(10))));
 
 		List<RegionPos> edge = Frontier.of(territory, ONE);
 
@@ -47,7 +47,7 @@ class FrontierTest {
 	/** Claiming one region is claiming an edge and nothing else. */
 	@Test
 	void aClaimOfOneRegionIsEntirelyFrontier() {
-		Territory territory = Territory.EMPTY.with(ONE, Set.of(new RegionPos(4, -1)));
+		Territory territory = Territory.EMPTY.with(ONE, reaching(Set.of(new RegionPos(4, -1))));
 
 		assertEquals(List.of(new RegionPos(4, -1)), Frontier.of(territory, ONE));
 	}
@@ -70,22 +70,22 @@ class FrontierTest {
 		CivilizedExtent extent = extent(10);
 		RegionPos seat = new RegionPos(0, 0);
 
-		Territory before = Territory.EMPTY.with(ONE, TerritoryStamp.around(seat, 0, extent));
-		int claimedBefore = before.of(ONE).orElseThrow().size();
+		Territory before = Territory.EMPTY.with(ONE, reaching(TerritoryStamp.disc(seat, 0, extent)));
+		int claimedBefore = before.of(ONE).orElseThrow().influence().size();
 
 		assertTrue(Frontier.bounds(before, ONE, seat),
 				"a civilization claiming one region claims an edge and nothing else");
 
 		// The only way a claim changes: another stamp, unioned in. There is no counterpart to it.
-		Territory after = before.with(ONE, TerritoryStamp.around(seat, 1, extent));
+		Territory after = before.with(ONE, reaching(TerritoryStamp.disc(seat, 1, extent)));
 
 		assertFalse(Frontier.bounds(after, ONE, seat),
 				"the seat is surrounded on all eight sides and is still called frontier");
 		assertFalse(Frontier.of(after, ONE).contains(seat), "the frontier disagrees with itself");
 
-		assertTrue(after.of(ONE).orElseThrow().size() > claimedBefore,
+		assertTrue(after.of(ONE).orElseThrow().influence().size() > claimedBefore,
 				"the claim did not grow, so this proves nothing");
-		assertTrue(after.of(ONE).orElseThrow().regions().containsAll(before.of(ONE).orElseThrow().regions()),
+		assertTrue(after.of(ONE).orElseThrow().influence().containsAll(before.of(ONE).orElseThrow().influence()),
 				"the append-only store lost a region while the frontier was changing");
 	}
 
@@ -97,9 +97,9 @@ class FrontierTest {
 	void aClaimClippedByTheEdgeOfTheCivilizedWorldIsFrontierAlongTheClip() {
 		CivilizedExtent extent = extent(2);
 		Territory territory = Territory.EMPTY
-				.with(ONE, TerritoryStamp.around(new RegionPos(0, 0), 4, extent));
+				.with(ONE, reaching(TerritoryStamp.disc(new RegionPos(0, 0), 4, extent)));
 
-		assertEquals(extent.size(), territory.of(ONE).orElseThrow().size(),
+		assertEquals(extent.size(), territory.of(ONE).orElseThrow().influence().size(),
 				"the whole civilized world should be claimed");
 		assertTrue(Frontier.bounds(territory, ONE, new RegionPos(2, 2)),
 				"a region on the edge of the civilized world is not on the frontier");
@@ -118,12 +118,13 @@ class FrontierTest {
 	void aNeighbourClaimedBySomebodyElseIsStillNotYours() {
 		CivilizedExtent extent = extent(10);
 		Territory territory = Territory.EMPTY
-				.with(ONE, TerritoryStamp.around(new RegionPos(0, 0), 1, extent))
-				.with(TWO, TerritoryStamp.around(new RegionPos(2, 0), 3, extent));
+				.with(ONE, reaching(TerritoryStamp.disc(new RegionPos(0, 0), 1, extent)))
+				.with(TWO, reaching(TerritoryStamp.disc(new RegionPos(2, 0), 3, extent)));
 
 		RegionPos shared = new RegionPos(1, 0);
 
-		assertEquals(List.of(ONE, TWO), territory.claimants(shared), "the fixture is not the overlap case");
+		assertEquals(List.of(ONE, TWO), territory.influencers(shared),
+				"the fixture is not the overlap case");
 		assertTrue(Frontier.bounds(territory, ONE, shared),
 				"the second civilization's claim filled in the first one's edge");
 		assertFalse(Frontier.bounds(territory, TWO, shared),
@@ -137,10 +138,10 @@ class FrontierTest {
 	 */
 	@Test
 	void aDiagonalGapIsAnEdge() {
-		Set<RegionPos> claimed = new HashSet<>(TerritoryStamp.around(new RegionPos(0, 0), 1, extent(10)));
+		Set<RegionPos> claimed = new HashSet<>(TerritoryStamp.disc(new RegionPos(0, 0), 1, extent(10)));
 		claimed.remove(new RegionPos(1, 1));
 
-		Territory territory = Territory.EMPTY.with(ONE, claimed);
+		Territory territory = Territory.EMPTY.with(ONE, reaching(claimed));
 
 		assertTrue(Frontier.bounds(territory, ONE, new RegionPos(0, 0)),
 				"the four regions orthogonally around the seat are claimed and the corner is not, "
@@ -151,7 +152,7 @@ class FrontierTest {
 	@Test
 	void theUnclaimedSideOfTheEdgeIsNotTheFrontier() {
 		Territory territory = Territory.EMPTY
-				.with(ONE, TerritoryStamp.around(new RegionPos(0, 0), 1, extent(10)));
+				.with(ONE, reaching(TerritoryStamp.disc(new RegionPos(0, 0), 1, extent(10))));
 
 		assertFalse(Frontier.bounds(territory, ONE, new RegionPos(2, 0)));
 		assertFalse(Frontier.of(territory, ONE).contains(new RegionPos(2, 0)));
@@ -161,7 +162,7 @@ class FrontierTest {
 	@Test
 	void theFrontierIsOrdered() {
 		Territory territory = Territory.EMPTY
-				.with(ONE, TerritoryStamp.around(new RegionPos(0, 0), 1, extent(10)));
+				.with(ONE, reaching(TerritoryStamp.disc(new RegionPos(0, 0), 1, extent(10))));
 
 		assertEquals(List.of(
 				new RegionPos(-1, -1), new RegionPos(-1, 0), new RegionPos(-1, 1),
@@ -169,6 +170,17 @@ class FrontierTest {
 				new RegionPos(1, -1), new RegionPos(1, 0), new RegionPos(1, 1)),
 				Frontier.of(territory, ONE),
 				"the ring of a 3 by 3 claim, in reading order, and its middle is not on it");
+	}
+
+	/**
+	 * A claim that reaches these regions and holds none of them.
+	 *
+	 * <p>The frontier is asked of the influence disc (see {@link Frontier}), so what a fixture has to
+	 * state is reach. Holding nothing is not a special case being dodged: a site's own region is
+	 * inside its disc, so a held region is always a reached one and the edge is the same either way.
+	 */
+	private static TerritoryStamp.Stamp reaching(Set<RegionPos> regions) {
+		return new TerritoryStamp.Stamp(Set.of(), regions);
 	}
 
 	/** A square civilized world of the given radius in regions, every region inside it civilized. */

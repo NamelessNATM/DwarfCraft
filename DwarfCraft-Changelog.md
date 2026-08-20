@@ -160,6 +160,69 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A claim is where you stand and how far you are felt (F2.7)
+
+F2.7. **The founding stamp pair**, transcribing §59.11's epilogue: `influence_disc(entity, pos,
+radius)` and `territory_tile(entity, pos)`, run by the caller immediately after the site exists and
+never by the allocator. Both indexes are now stamped from a site position and both are recomputable
+from the site list, which is the property D13 asks for by name.
+
+**The finding this is built around is that the two stamps are different shapes.** §S3.4.3 declined
+to build the influence index because with one stamp per civilization at one radius the two bitmaps
+would hold byte-identical content on every world forever — and it named the condition that would
+change that: something writing one without the other. A disc and a tile taken from the same position
+are that condition. What shipped as `Territory` was always the **disc**; what was missing was the
+**tile**.
+
+### Added
+
+- **`TerritoryStamp.Stamp`** and **`TerritoryStamp.of(site, extent)`** — the pair, in one call, in
+  the caller. `around` is now `disc`, because "around" no longer distinguishes the two stamps.
+- **`TerritoryStamp.rebuild`** and **`rebuildAround`** — both indexes rebuilt from the site list, and
+  the lazy per-region half a generated region will use (D13). Keyed by the civilization that *holds*
+  each site, never by `Site.maker`: a maker is provenance and stays true of a site its builders lost
+  centuries ago (D12), so the holder stays the caller's answer.
+- **`RegionNeighbourhood`** — the neighbourhood-load distance, **defined as `TerritoryStamp.
+  RADIUS_REGIONS`** rather than declared beside it. §59.11's defect is the radius appearing in two
+  places: two constants that agree today are not one constant, and raising the radius alone leaves
+  regions silently missing the claims that reach into them.
+- **`Territory.Holding` holds two sets** — `territory` and `influence` — with `claims`/`claimants`
+  keeping their DF meaning (the ownership index) and `influences`/`influencers` added for reach.
+  A holding that holds ground it does not reach is refused: every disc contains its own tile.
+- **`TerritoryIsRecomputableFromTheSiteListTest`** — the bill's test, over a real founded world:
+  rebuild both bitmaps and compare against what the founding stamped, run the rebuild off allocated
+  `Site` records, and assert the per-region rebuild agrees with the whole-world one.
+- **`TheStampRadiusIsOneNumberTest`** — the identity three ways: equal values, a source scan that the
+  load distance *reads* the radius rather than repeating it, and a boundary check that a site at
+  exactly the distance reaches and one past it does not.
+- **`AVersionOneClaimLoadsAsInfluenceTest`** — `TerritoryData` is version 2; version 1's `regions`
+  reads as influence, its ownership index reads as empty, and the next save is written as v2.
+
+### Notes
+
+- **The frontier is the edge of the disc, and that is a stated divergence.** DF puts its 3x3 edge
+  test beside the territory tile; at our resolution the ownership index is one region per settlement,
+  so every member of it is its own edge and the question has no content there. §S3.4.4's measurement
+  (91-93% of claimed rows on the normal rungs) was taken over the disc, and it still is.
+  `Frontier.of(Set)` exists for a caller that means the other index.
+- **Nothing about the radius moved.** §S3.4.2's derivation measured a 33x33-equivalent stamp against
+  DF's ladder — an influence disc on both sides — so `TerritoryRadiusTest` and the census are
+  unchanged and still pick 6.
+- **The seat still stands in for the site, and only for its position.** The live caller is
+  `CivFounder`, which has a seat and not yet a site record; the seat is where that civilization's
+  year-1 site will stand, so nothing about the stamp moves when D1 lands — the position is read off a
+  `Site` instead of off a seat.
+- **An empty ownership index is the honest reading of a v1 save**, not a gap: that world founded no
+  site a civilization holds. Same argument `incumbencies` and the influence index itself were held
+  under.
+- **`/dwarfcraft region` prints two lines now** — "held by" and "within reach of" — because a single
+  "claimed by" would have to pick an index, and either pick misreports the other.
+- **`Founding.claim` keeps its name** though it now carries a `Stamp`. `OneCensusTest` holds
+  `.stamp(` to one caller by source scan — the artifact ledger's belief writer — and an accessor
+  named `stamp()` trips it. Worth recording as a live instance of that guard doing its job.
+
+---
+
 ## [Unreleased] — A derived entity begins as its parent's worldview (F2.6)
 
 F2.6. **The site government and its derivation copy**, transcribing §59.8 and §S3.5.1: a separate
