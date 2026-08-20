@@ -123,4 +123,6 @@ costs one message; an invented API costs a debug cycle.
 - Do not add dependencies, config systems, or abstraction layers without asking.
 - Do not write comments that restate the code. Comment *why*, especially around sim invariants.
 - Do not create README/summary/docs files unless asked.
+- **"Commit" means commit *and* push.** When I ask for a commit, finish the job: commit on the
+  current branch and push it. Do not stop at the commit and ask whether to push.
 - When a mistake repeats, ask me to add the rule here rather than re-explaining it in chat.
