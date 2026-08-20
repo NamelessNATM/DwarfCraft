@@ -655,7 +655,8 @@ The mechanism, entire:
 
 - **Per-site stamping at a fixed radius.** DF uses 16 world tiles, hardcoded, at
   all seventeen call sites. Every stamp is preceded by a history event carrying
-  the site id.
+  the site id (F2.8, and the order is the event's constraint rather than the
+  stamp's: it reads the link list the founding wrote two steps earlier).
 - **No diffusion, no contest, no border pressure.** No such step exists anywhere
   in the binary.
 - **One yearly pass** re-tests stored frontier tiles and drops those no longer on
@@ -780,12 +781,16 @@ clipped one would move when a seat did.
   exactly that: the disc reaches 6 regions, the tile is the one region the site
   stands in. The store landed the way the bullet predicted it would — additively,
   with old saves reading as a world that holds no ground, which is what they are.
-- **The founding event.** §4 has every stamp preceded by a history event carrying
-  the site id. **There is no event ledger**: `EventLog` is a read seam, nothing in
-  this build produces an event, and every shipped scope answers `none()`. The
-  event is not a line this task withheld — it is a store that does not exist, and
-  minting one for this would be building the ledger. It lands when the ledger does,
-  and the stamp is where it attaches.
+- ~~**The founding event.**~~ **The mint landed at F2.8; the ledger did not, and the
+  two were separable after all.** §4 has every stamp preceded by a history event
+  carrying the site id, and `CreatedSite` is that event: builder, holder, site,
+  minted after the links and before the stamps. What the earlier reading conflated
+  is a *record* with a *store* — a mint that returns an `Event` costs no disk
+  layout, no `dataVersion` and no migration path, and it is the thing the ordering
+  argument is actually about. `EventLog` is still a read seam, every shipped scope
+  still answers `none()`, and the store lands behind it without this mint moving.
+  **The event's owner is `SiteLinks.holders(site)` evaluated at the mint** — §59.11's
+  own payload, and the third instance of the derived-predicate posture (§59.10, §12).
 - **The yearly frontier pass (T3.4).** DF re-tests stored frontier tiles because
   its claims grow as sites are founded. Nothing in this build grows a claim: one
   stamp per civilization, at founding, never added to. A yearly pass over every

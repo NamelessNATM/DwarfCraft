@@ -160,6 +160,62 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — What a founding records is who holds it, asked (F2.8)
+
+F2.8. **The created-site event**, transcribing §59.11's payload: minted inside the founding
+transaction, **after the links and before the stamps**, carrying the entity that built the site, the
+entity that holds it, and the site. The holder is `SiteLinks.holders(site)` — the ownership predicate
+evaluated at the mint — and there is no parameter through which a caller could supply one instead.
+
+**The finding this is built around is that the mint's position in the block is not incidental.** DF
+runs it four instructions above the territory stamps and two below the links, and that ordering is
+what makes an owner askable at all: the link list it reads was written two steps earlier. An event
+minted above the links names a builder and no owner, **and does so permanently** — nothing
+re-derives a logged event. So the order is a refusal here rather than a comment: a site that names a
+maker and has no holder is the transaction run backwards, and `CreatedSite` throws on it.
+
+**Provenance is stored and ownership is derived, and this is the one record that carries both.**
+`Site.maker` is the single entity-facing scalar a site has, stamped once and never rewritten on
+conquest; who holds the site is asked of the links every time. Recording the answer in an event is
+not storing the field — an event says what was true when it happened, and the site's *present* owner
+is still only ever the predicate.
+
+### Added
+
+- **`CreatedSite.of(id, site, links)`** — the mint. Three arguments and none of them is an entity:
+  the year and the builder come off the `Site`, because a parameter for either is a second answer to
+  a question the record already answers, and the owner comes off the links.
+- **`CreatedSite.IMPORTANCE`** — one constant, and every founding scores it. Importance is ours
+  rather than DF's (its history events have no such field) and it has one reader: subject-pool
+  retention (§S6.2). Nothing this build records distinguishes one founding from another — a site has
+  no size and no population at creation — so a scorer here would be inventing a spread from fields
+  that do not exist. The scale is set by the second event type that lands.
+- **`EventTypes.CREATED_SITE`** — the first event type id a mint writes, in one place because the
+  shape file, the noun table and the sentence bank are all keyed on it.
+- **`TheCreatedSiteEventDerivesItsOwnerTest`** — the derivation (one `Site`, two link lists, two
+  owners), the refusal (the mint above the links), and a signature scan asserting no door here
+  accepts an `EntityId` alongside the presence of the `holders(` call. The third because the first
+  two stay green on a mint that takes an owner and happens to be handed the right one.
+
+### Notes
+
+- **Nothing calls it yet, for F2.6's reason**: the year-1 pass founds no site a civilization owns, so
+  there is no creation to record (D1). This is not the seat standing in the way F2.7's stamp let it —
+  a stamp needs a site as a *position* and an event needs it as the *thing that was created*.
+- **There is still no event ledger, and this does not build one.** `EventLog` remains a read seam,
+  every shipped scope still answers `none()`, and the mint returns the record for whatever lands
+  behind the seam to hold. A store is a disk layout, a `dataVersion` and a migration path, and none
+  of that is decided by one event type having a mint.
+- **`created_site` has no `event_shape` and no sentence bank**, so a narrator asked for an account of
+  one declines rather than inventing (§2.3). That is authoring work per type and is the ordinary
+  state of a type whose mint lands before its prose — the id existing is not a claim that it can be
+  narrated.
+- **A site with no maker records neither builder nor owner and is not refused.** Seven of DF's
+  creators leave the field unset; the refusal is about a builder *without* an owner, which is an
+  ordering failure, not about an owner being absent, which is a prehistoric cave.
+
+---
+
 ## [Unreleased] — A claim is where you stand and how far you are felt (F2.7)
 
 F2.7. **The founding stamp pair**, transcribing §59.11's epilogue: `influence_disc(entity, pos,

@@ -509,6 +509,14 @@ id, and **the ownership predicate evaluated at event time** rather than a stored
 scalar. Consistent with §10 — even the history event derives ownership rather than
 reading it.
 
+*Landed in F2.8 as `CreatedSite`, and the ordering turned out to be the mechanism
+rather than a detail of DF's codegen.* The event can only ask the link list because
+the links were written two steps above it, and an event minted higher names a
+builder and no owner **forever** — nothing re-derives a logged event. So a site
+that names a maker and has no holder is refused at the mint. The builder comes off
+`Site.maker` and the holder off `SiteLinks.holders`, which is store-provenance /
+derive-ownership visible in one record.
+
 So **T3.5's "site, government and event in one atomic block" is confirmed, and the
 block is larger than specified**: site, government, two links, event, influence
 disc, territory tile. All in one transaction, at every door.
@@ -1250,7 +1258,11 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
 - **A site has no current-owner field.** A source scan asserting the *presence* of
   the derived ownership predicate and the absence of any scalar it could shortcut.
   Written this way round because "no field stores the owner" is trivially green on
-  a tree where nothing answers ownership either.
+  a tree where nothing answers ownership either. *Landed in F2.5 at the site record
+  and in F2.8 at the one reader that has a field to fill:* the created-site event's
+  mint takes no `EntityId` at all — a reflection scan over its doors, beside a
+  source scan for the `holders(` call — so an owner cannot be handed in even
+  correctly.
 - **Nothing writes `start_hr`, `end_hr`, `former_flag` or `entity_cache_index` at
   founding.** Same shape — assert the presence of the fields that *are* written
   alongside the absence of the ones that are not.
