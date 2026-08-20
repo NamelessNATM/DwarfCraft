@@ -160,6 +160,107 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A promotion is something that happened, and one of the two mints forgets it (T0.1)
+
+The seat's rule — *a fact stored on a regenerable object is either persisted separately or lost* —
+run over every object the generator rebuilds, field by field, with a verdict on each.
+**Design only. No code changed and nothing was built or run — the suite was not executed and no
+number here is a measurement of it.** The version is not cut and the entry claims nothing about the
+state of implementation.
+
+The sweep is in `civilization-founding.md` §T0.1, which is committed here for the first time — the
+whole Entry 59 research document was untracked until now and arrives with this entry rather than
+being split out of it.
+
+### Research
+
+**The regenerable set is six types, and that is the whole of it.** Established from the tree rather
+than from the design doc: `grep "extends SavedData"` returns **23 stores**, and `RegionCache` is the
+only thing in the mod that drops and rebuilds anything. A drop keeps one integer per region
+(`RegionStateData.lastSimulatedYear`). So everything at risk is `RegionScratch`, `RegionScope`,
+`GeneratedRegion`, `GeneratedRegion.PendingFigure`, `SiteDraft` and `LoadedRegion` — 53 fields
+across the six, every one now listed with a verdict.
+
+**The test is not "does it sit on a region."** It is *is this a pure function of (world seed, region
+pos, persisted Skeleton, the datapack snapshot handed to the pass)?* That is what separates
+`simulatedTo` from `civilized` — both live on `GeneratedRegion`, one is the seed's and one is the
+player's — and it is the form of the question the seat needed.
+
+**The civ layer is clean, and the seat was its only instance.** Nothing in the region tier stores a
+`CivId`: `grep -rn CivId` over `sim/region` and `sim/skeleton` returns three javadoc mentions and one
+`Optional.empty()` stub. Every civ-layer fact runs from a **persisted party to a regenerable
+object** and never back — `Civilization.seat`, `Territory.Holding.regions`, `FigureDraft.homeSite`,
+`PopulationPoolData`'s keys, `Skeleton.extent`. Nine of `GeneratedRegion`'s fourteen components are
+already *persist separately with a reason*, and each of those reasons is written on the record.
+
+**The one live hit is a layer below the civ layer: `RegionScope.roster`.** `ScratchActorMint`
+promotes somebody — a beast roused out of the wilds, a hero recruited out of a village — and records
+the category and the year into the scope. `RegionScope` holds **six** accumulating stores — bonds,
+matches, bookings, expecting, library, roster — and `RegionScratch.freeze()` drains five of them and
+not the sixth: `GeneratedRegion` has no roster component, `RegionCommitter` holds no
+`ActorRosterData`, and the figures go in through `QuotaMint`, which writes the figure ledger and
+nothing else. The world-tier mint does the opposite — `LedgerActorMint` calls
+`roster.assign(id, category, year)`. **The two mints disagree about whether a promotion is a thing
+that happened.**
+
+**`ActorRosterData`'s javadoc states both halves of the problem and is wrong about the second.** It
+says the category "is not recomputable from the figure's other fields," which is the reason the store
+exists; then it says "**Nothing writes it yet.** No shipped system promotes anyone." That is false —
+`RegionFounding` runs every civilized region's pre-history at world creation and those passes promote
+actors — and it is false in exactly the shape this file already has a rule for: *a guard asserting an
+absence is green in the broken world it was meant to rule out.* The sentence was written when it was
+true and was never re-checked against the pass that made it false.
+
+**What it costs, and why a beast is the misleading case.** A hero recruited out of a village is a
+figure whose standing is gone: their race is a people's, their profession is `UNEXPLAINED`, and
+nothing else on the record says they were ever an actor. A beast's standing looks recoverable —
+their race is off the wild half of the table — and that recovery is precisely the re-derivation
+`ActorRosterData` forbids and that this file's own *re-derives which figures are beasts* rule names.
+**Checking the cheap case first would have closed this as harmless.**
+
+**Verdict: move to the referenceable party.** The party is the figure and the store is already built,
+already global, already resident, and already written by the other mint. The shape is the one the
+other five have — drain at `freeze()` into a `GeneratedRegion` component, install
+through `RegionCommitter` behind the same idempotence, since assigning a standing already held is a
+no-op. Not *derive*: the category is not a function of the draft, and the store says so in writing.
+Not *persist separately with a reason*: there is no reason to state, only a drain nobody wrote.
+
+**Not built here.** T0.1 is the sweep and the verdict; the drain, the commit-stage install and
+`ActorRosterCommitTest` are T0.3's, and they are not part of this commit. This entry reports what the
+sweep found and nothing about whether that work builds or passes — it was neither built nor run
+under this task.
+
+### Notes
+
+**Count the writers and count the drains.** The rule that found the roster is sharper than the one
+the seat produced: *a fact enters a regenerable object through a writer and leaves it through a
+drain, and a claim about where a field belongs is checkable only as an equality between those two
+lists.* Five of `RegionScope`'s six accumulating stores drain and one does not. No amount of reading
+what each field **means** separates them — all six carry a javadoc paragraph arguing they matter. Reading `freeze()` against the field declarations took one pass and separated them
+exactly.
+
+**A negative claim's coverage is part of the claim, so this sweep's is stated with it.** Fields were
+taken from record headers and from every `private` declaration in the six types — not from the design
+doc and not from a keyword search — and drains were checked by reading `RegionScratch.freeze()`
+against `RegionScope`'s accumulator list one by one. What the sweep does **not** cover: vanilla chunk
+data (baked loot placement, physical shelves), which is regenerable in a different sense and is
+Minecraft's to own.
+
+**Watch item — a regenerable object rebuilt against different inputs is not the object that was
+persisted.** `SiteDraft.population` draws its races from `RegionTables.races()`, which is the
+*datapack* snapshot resolved per submit, not the seed. A pack that adds or drops a people changes
+what a re-derived region founds; `RegionCommitter.install` skips an already-established site outright
+and never compares the race mix, so the pool keeps pack A's and the buffer holds pack B's. The fact
+**is** persisted, so this is not a T0.1 defect — it is the same rule's other edge, and it is recorded
+so the pack-reload pass has it rather than rediscovering it as a crash.
+
+**Watch item, already answered — `References.Subjects.unsaved()`.** The founding pass's subject pools
+die with the worker. Accepted with its recovery stated at the site: the world's authors read history
+from the top the first time they compose after the pass, which is one scan per author rather than one
+per work. **Derive, with a stated cost.** No action.
+
+---
+
 ## [Unreleased] — The history has an off-site copy
 
 `git@github.com:NamelessNATM/DwarfCraft.git`. All 39 commits of `main` pushed, tracking set to
@@ -4131,6 +4232,7 @@ and `int quality` against a record that carries `Judgement`.
 
 | Item | Note |
 |---|---|
+| Region-pass promotions are dropped (T0.1) | **A fact stored on a regenerable object, not persisted, and by its own store's admission not derivable.** `ScratchActorMint` records an actor's category and year into `RegionScope.roster`; `RegionScratch.freeze()` drains five of the scope's six accumulating stores and not that one, so `RegionFounding` promotes actors in every civilized region at world creation and `ActorRosterData` is empty afterwards. The world-tier `LedgerActorMint` writes the store, so the two mints disagree about whether a promotion happened. Verdict taken at T0.1: drain at `freeze()` into a `GeneratedRegion` component and install through `RegionCommitter` behind the same idempotence the other five get, and correct `ActorRosterData`'s "Nothing writes it yet", which is false and is why this survived. **Implementation is T0.3's and is not reported on here** |
 | Figures per site-year | **Measured and falsified.** 0.067 against a 0.5–19.2 band. Not a number to correct — nothing puts people back, so a site's founding headcount is its ceiling forever. Births are the fix; the constant is meaningless until then |
 | Zero bonds in 300 years | The actor step needs two civilized actors alive at once, and ramped hero floors plus beasts drain the pool. Floors were marked as tuning awaiting a running pass — there is one now |
 | The sizing menu shows a falsified estimate | Feasibility warns rather than blocks, which assumed the warning was roughly right. Decide whether to suppress it or re-derive — **this half stands**, and the heap cost under it is still the one `PROVISIONAL` constant left. ~~**Second instance, and it is the general form.**~~ ~~The menu also prints a civilization count from `REGIONS_PER_CIVILIZATION`, a system nothing has built, and that number reached this file as a founding measurement.~~ ~~That term is deleted at T2.1 rather than marked, which removes the instance and not the general form. The readout mixes promises about unbuilt systems with numbers read back from a run and marks neither, so any of its terms can be quoted as measured by someone reading in good faith. The fix is a marker separating the two, not a correction to any one term.~~ **The general form is closed at T2.3.** Every term in all three readouts carries a `Grounding` marker with a legend under it, lines reach a readout only through a helper that demands one, and a suite check fails on any line that could be quoted as a measurement. The feasibility line included: it now says on its face that it is modelled, which is why what is left of this row is a decision about the model and not about how it is read |
