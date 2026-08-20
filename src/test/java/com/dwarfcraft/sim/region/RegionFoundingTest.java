@@ -28,7 +28,6 @@ import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.seed.RegionSeeds;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
@@ -384,7 +383,7 @@ class RegionFoundingTest {
 			SiteId site = SiteId.of(region.id(), 0);
 
 			if (region.siteCount() == 0) {
-				region.addSite(new SiteDraft(site, CAPACITY, List.of(new Headcount(DWARF, HEADCOUNT))));
+				region.addSite(new SiteDraft(site, DWARF, HEADCOUNT));
 			}
 
 			// Addressed by year, not allocated: the same person whatever span wrote them down.

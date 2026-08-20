@@ -373,8 +373,7 @@ class EthicShiftTest {
 		private final EthicShiftLedger shifts = new EthicShiftLedger(claims);
 
 		private World() {
-			pools.establish(ORIGIN, 4096);
-			pools.credit(ORIGIN, DWARF, 4096);
+			pools.establish(ORIGIN, DWARF, 4096);
 			figures = new FigureLedger(figureData, new TombstoneLedgerData(),
 					new PooledRegionStorage(pools));
 		}

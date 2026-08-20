@@ -312,8 +312,7 @@ class GeneStorageTest {
 
 	private static PopulationPoolData pools() {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(ORIGIN, POPULATION);
-		pools.credit(ORIGIN, DWARF, POPULATION);
+		pools.establish(ORIGIN, DWARF, POPULATION);
 		return pools;
 	}
 

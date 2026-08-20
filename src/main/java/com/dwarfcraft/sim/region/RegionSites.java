@@ -1,6 +1,5 @@
 package com.dwarfcraft.sim.region;
 
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.sizing.CivDensity;
 import com.dwarfcraft.sim.sizing.SizingConstants;
@@ -8,7 +7,6 @@ import com.dwarfcraft.sim.skeleton.Skeleton;
 
 import net.minecraft.util.RandomSource;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -28,12 +26,13 @@ import java.util.Optional;
  * per civilized region — is settled by a draw rather than rounded, so half a site per region means
  * half of them have one, not that every one of them has none.
  *
- * <p><b>Capacity is §S3.6 stated once.</b> A settlement can employ as many people as it has
- * workstations, so {@link SizingConstants#WORKSTATIONS_PER_SITE} is the bound, and it is founded
- * full: the people are already there when history starts, and everything the pass records is a life
- * drawn out of that headcount. Nothing puts anybody back — statistical births do not exist yet —
- * so this number is also the hard ceiling on how many figures a site can ever produce, which is
- * exactly the bound §S3.6 promises and the first thing to revisit when growth lands.
+ * <p><b>The base is §S3.6 stated once.</b> A settlement can employ as many people as it has
+ * workstations, so {@link SizingConstants#WORKSTATIONS_PER_SITE} is what a site is founded to hold,
+ * and it is founded full: the people are already there when history starts, and everything the pass
+ * records is a life drawn out of that headcount. Nothing puts anybody back — statistical births do
+ * not exist yet — so this number is also the hard ceiling on how many figures a site can ever
+ * produce, which is exactly the bound §S3.6 promises and the first thing to revisit when growth
+ * lands.
  *
  * <p>Pure and thread-confined, like everything else a worker runs: a position, a seed, the immutable
  * Skeleton and the immutable {@link RegionTables} decide the whole result.
@@ -68,10 +67,10 @@ public final class RegionSites {
 				return;
 			}
 
-			int capacity = SizingConstants.WORKSTATIONS_PER_SITE;
-
-			region.addSite(new SiteDraft(region.nextSiteId(), capacity,
-					List.of(new Headcount(people.get().id(), capacity))));
+			// One number, and it is both the headcount and the base: a site is born full and the
+			// two halves of the pair are always equal at birth (§59.5).
+			region.addSite(new SiteDraft(region.nextSiteId(), people.get().id(),
+					SizingConstants.WORKSTATIONS_PER_SITE));
 		}
 	}
 

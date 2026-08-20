@@ -122,11 +122,11 @@ public final class BirthSweepStage implements Stage {
 		}
 
 		for (SiteId site : sites.members()) {
-			int wanted = quota.wantedAt(settlements.capacity(site),
+			int wanted = quota.wantedAt(settlements.base(site),
 					tracked.getOrDefault(site, 0));
 
 			if (wanted == 0) {
-				// Full, or over — a site that has accumulated its capacity in tracked people wants
+				// Full, or over — a site that has accumulated its base in tracked people wants
 				// nobody, which is the whole of §4.1's self-limiting half and needs no cooldown.
 				continue;
 			}

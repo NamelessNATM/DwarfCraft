@@ -28,7 +28,6 @@ import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionCommitter;
@@ -344,7 +343,7 @@ class CreationEventTest {
 	private GeneratedRegion regionHolding(FigureId figure) {
 		RegionScratch scratch = new RegionScratch(POS, REGION, true);
 
-		scratch.addSite(new SiteDraft(LIBRARY, 200, List.of(new Headcount(DWARF, 20))));
+		scratch.addSite(new SiteDraft(LIBRARY, DWARF, 20));
 		scratch.addFigure(LIBRARY, FigureDraft.living(figure, NAME, DWARF, 200, MASON,
 				Optional.of(LIBRARY), Genome.EMPTY));
 

@@ -25,7 +25,6 @@ import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
@@ -64,6 +63,7 @@ class RegionCommitterTest {
 	private static final RegionPos EAST = new RegionPos(1, 0);
 
 	private static final Identifier DWARF = id("dwarf");
+	private static final Identifier HUMAN = id("human");
 	private static final Identifier MASON = id("mason");
 
 	private static final Name NAME = new Name(id("dwarvish"), id("person"),
@@ -109,7 +109,7 @@ class RegionCommitterTest {
 		WrittenContent second = work(1, site);
 
 		CommitReport report = committer.commit(new GeneratedRegion(WEST, WEST.id(WORLD_SEED), true,
-				OptionalInt.empty(), List.of(new SiteDraft(site, VILLAGERS, List.of())), List.of(),
+				OptionalInt.empty(), List.of(new SiteDraft(site, DWARF, VILLAGERS)), List.of(),
 				List.of(first, second), List.of(), List.of(), List.of()));
 
 		assertEquals(2, report.worksRecorded());
@@ -127,7 +127,7 @@ class RegionCommitterTest {
 	void reCommittingARegionRecordsItsWorksOnceAndSaysSo() {
 		SiteId site = SiteId.of(WEST.id(WORLD_SEED), 0);
 		GeneratedRegion region = new GeneratedRegion(WEST, WEST.id(WORLD_SEED), true,
-				OptionalInt.empty(), List.of(new SiteDraft(site, VILLAGERS, List.of())), List.of(),
+				OptionalInt.empty(), List.of(new SiteDraft(site, DWARF, VILLAGERS)), List.of(),
 				List.of(work(0, site)), List.of(), List.of(), List.of());
 
 		assertEquals(1, committer.commit(region).worksRecorded());
@@ -263,13 +263,13 @@ class RegionCommitterTest {
 	void twoPassesThatDisagreeAboutASharedSiteAreRefused() {
 		SiteId border = SiteId.of(WEST.id(WORLD_SEED), 1);
 
-		committer.commit(region(WEST, List.of(new SiteDraft(border, 100, List.of())), List.of()));
+		committer.commit(region(WEST, List.of(new SiteDraft(border, DWARF, 100)), List.of()));
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class, () ->
-				committer.commit(region(EAST, List.of(new SiteDraft(border, 250, List.of())), List.of())));
+				committer.commit(region(EAST, List.of(new SiteDraft(border, DWARF, 250)), List.of())));
 
 		assertTrue(refused.getMessage().contains("disagree"), refused.getMessage());
-		assertEquals(100, pools.capacity(border), "the refused pass changed the established site");
+		assertEquals(100, pools.base(border), "the refused pass changed the established site");
 	}
 
 	@Test
@@ -280,7 +280,7 @@ class RegionCommitterTest {
 
 		IllegalStateException refused = assertThrows(IllegalStateException.class, () ->
 				committer.commit(region(WEST,
-						List.of(new SiteDraft(mine, 50, List.of(new Headcount(DWARF, 10)))),
+						List.of(new SiteDraft(mine, DWARF, 10)),
 						List.of(pending(elsewhere, figure)))));
 
 		assertTrue(refused.getMessage().contains(elsewhere.display()), refused.getMessage());
@@ -289,18 +289,28 @@ class RegionCommitterTest {
 		assertEquals(0, ledger.size());
 	}
 
+	/**
+	 * The two passes may disagree about a shared site's people as well as its size. A settlement is
+	 * one headcount with one race tag (§59.5), so "the same site, of a different people" is a
+	 * disagreement about the world in exactly the way a different base is.
+	 */
 	@Test
-	void aRegionHoldingMorePeopleThanItsSettlementsCanIsRefused() {
-		SiteId site = SiteId.of(WEST.id(WORLD_SEED), 0);
+	void twoPassesThatDisagreeAboutASharedSitesPeopleAreRefused() {
+		SiteId border = SiteId.of(WEST.id(WORLD_SEED), 1);
 
-		assertThrows(IllegalStateException.class, () -> committer.commit(region(WEST,
-				List.of(new SiteDraft(site, 5, List.of(new Headcount(DWARF, 9)))), List.of())));
-		assertEquals(0, pools.siteCount());
+		committer.commit(region(WEST, List.of(new SiteDraft(border, DWARF, 100)), List.of()));
+
+		IllegalStateException refused = assertThrows(IllegalStateException.class, () ->
+				committer.commit(region(EAST, List.of(new SiteDraft(border, HUMAN, 100)), List.of())));
+
+		assertTrue(refused.getMessage().contains("disagree"), refused.getMessage());
+		assertEquals(Optional.of(DWARF), pools.race(border),
+				"the refused pass changed the established site");
 	}
 
 	@Test
 	void aRegionNamingTheSameSiteTwiceIsRefused() {
-		SiteDraft site = new SiteDraft(SiteId.of(WEST.id(WORLD_SEED), 0), 10, List.of());
+		SiteDraft site = new SiteDraft(SiteId.of(WEST.id(WORLD_SEED), 0), DWARF, 10);
 
 		assertThrows(IllegalStateException.class,
 				() -> committer.commit(region(WEST, List.of(site, site), List.of())));
@@ -320,9 +330,9 @@ class RegionCommitterTest {
 					SKELETON.isCivilized(pos));
 			SiteId home = scratch.nextSiteId();
 
-			scratch.addSite(new SiteDraft(home, 200, List.of(new Headcount(DWARF, VILLAGERS))));
+			scratch.addSite(new SiteDraft(home, DWARF, VILLAGERS));
 			// The settlement on the border: the same record, produced independently by both passes.
-			scratch.addSite(new SiteDraft(border, 120, List.of(new Headcount(DWARF, VILLAGERS))));
+			scratch.addSite(new SiteDraft(border, DWARF, VILLAGERS));
 
 			for (int i = 0; i < WORKERS; i++) {
 				scratch.addFigure(home, FigureDraft.living(scratch.nextFigureId(), NAME, DWARF,
@@ -359,7 +369,7 @@ class RegionCommitterTest {
 		int total = 0;
 
 		for (SiteDraft site : region.sites()) {
-			total += site.occupancy();
+			total += site.population();
 		}
 
 		return total;
@@ -369,7 +379,7 @@ class RegionCommitterTest {
 		int total = 0;
 
 		for (PopulationPoolData.SitePool pool : pools.pools()) {
-			total += pools.occupancy(pool.site());
+			total += pools.population(pool.site());
 		}
 
 		return total;
@@ -379,8 +389,9 @@ class RegionCommitterTest {
 		List<String> sites = new ArrayList<>();
 
 		for (PopulationPoolData.SitePool pool : pools.pools()) {
-			sites.add(pool.site().display() + " cap=" + pool.capacity()
-					+ " here=" + pools.occupancy(pool.site()));
+			sites.add(pool.site().display() + " base=" + pool.base()
+					+ " here=" + pool.current()
+					+ " of " + pool.race().map(Object::toString).orElse("nobody"));
 		}
 
 		return new Snapshot(List.copyOf(sites), ledger.size());

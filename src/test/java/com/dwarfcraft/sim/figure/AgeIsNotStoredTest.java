@@ -82,8 +82,7 @@ class AgeIsNotStoredTest {
 	@Test
 	void noAgeReachesTheSave() {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(SiteId.of(REGION, 0), 10);
-		pools.credit(SiteId.of(REGION, 0), id("dwarf"), 10);
+		pools.establish(SiteId.of(REGION, 0), id("dwarf"), 10);
 
 		FigureLedgerData ledger = new FigureLedgerData();
 		TombstoneLedgerData tombstones = new TombstoneLedgerData();

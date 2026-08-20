@@ -29,7 +29,6 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
@@ -218,7 +217,7 @@ class NotabilityFilterTest {
 
 		CommitReport report = committer.commit(new GeneratedRegion(HOME, REGION, true,
 			OptionalInt.of(300),
-			List.of(new SiteDraft(SITE, 500, List.of(new Headcount(DWARF, VILLAGERS)))), generated));
+			List.of(new SiteDraft(SITE, DWARF, VILLAGERS)), generated));
 
 		assertEquals(2, report.figuresMinted());
 		assertEquals(100, report.figuresDropped());
@@ -226,13 +225,13 @@ class NotabilityFilterTest {
 
 		// §S7.6: the ninety-eight nobody recorded are still people. Only the two minted left the
 		// headcount (§S3.4), so the pool is short by exactly the figures that exist.
-		assertEquals(VILLAGERS - 2, pools.occupancy(SITE));
+		assertEquals(VILLAGERS - 2, pools.population(SITE));
 	}
 
 	@Test
 	void reCommittingTheSameRegionDropsTheSamePeople() {
 		GeneratedRegion region = new GeneratedRegion(HOME, REGION, true, OptionalInt.of(300),
-			List.of(new SiteDraft(SITE, 500, List.of(new Headcount(DWARF, VILLAGERS)))),
+			List.of(new SiteDraft(SITE, DWARF, VILLAGERS)),
 			List.of(pending(living(0)), pending(dead(1, DeedCounts.EMPTY))));
 
 		committer.commit(region);
@@ -242,7 +241,7 @@ class NotabilityFilterTest {
 		assertEquals(1, again.figuresAlreadyRecorded());
 		assertEquals(1, again.figuresDropped(), "the filter must not depend on what is already there");
 		assertEquals(1, ledger.size());
-		assertEquals(VILLAGERS - 1, pools.occupancy(SITE));
+		assertEquals(VILLAGERS - 1, pools.population(SITE));
 	}
 
 	private static FigureDraft living(int ordinal) {

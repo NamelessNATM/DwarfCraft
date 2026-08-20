@@ -18,11 +18,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
- * The statistical layer (§S3.1): bounded headcounts per site and race, with no identity and no
- * per-person storage.
+ * The statistical layer (§S3.1): one headcount per site, tagged with one race, with no identity and
+ * no per-person storage.
  *
  * <p>A pool is a site's population as an integer, not as people. Nobody in here has a name, a
  * lineage or a tick cost; they exist only as a number that a mint can draw one person out of
@@ -30,34 +31,91 @@ import java.util.Set;
  * than region-scoped: minting a figure must debit its origin site without loading that site's
  * region, and a debit that could trigger a region load would put a disk read on the mint path.
  *
- * <p><b>Bounded means bounded (§S3.6).</b> A site is established with a capacity and can never hold
- * more than that. {@link #credit} therefore returns how many were actually admitted rather than
- * asserting it took them all — a full settlement turning migrants away is a normal outcome of the
- * sim, not a caller error. Taking people out is the opposite: {@link #debit} of more than are there
- * is a defect in the caller's accounting and throws, because silently flooring at zero would break
- * the conservation §S3.4 depends on.
+ * <h2>One record per site, and it is unrepresentable to have two (§59.5)</h2>
+ *
+ * <p>DF writes <b>exactly one {@code entity_population} and one {@code world_site_inhabitant} per
+ * founded site — never one per race and never one per caste</b>, which is provable from its
+ * allocation census rather than argued from its design. The two records are one object here because
+ * DF moves them in lockstep: the founder cohort decrements {@code inhabitant.count} and
+ * {@code entity_population.counts[0]} on the same iteration, and a second counter that can only ever
+ * hold the same number is a second thing to keep in step.
+ *
+ * <p>So a pool carries <b>one</b> race tag and <b>one</b> current count, and {@link #establish} is
+ * the only door that writes them. The cardinality guard is therefore a property of the type: a
+ * caller cannot found a site holding two races by looping, because there is no loop to write.
+ *
+ * <h2>The pair is (current, base), and only current moves</h2>
+ *
+ * <p>DF stores {@code infrastructure_pop_level} and {@code base_infrastructure_pop_level} as a
+ * single 8-byte store on every creation arm — <b>always equal at birth, never set independently</b>
+ * — so {@link #establish} takes one number and writes both. The base is write-once: it is what the
+ * settlement was founded to hold, permanently true of it, and the number a birth quota and a founder
+ * cohort are both sized against ({@link Settlements}).
+ *
+ * <p><b>Divergence, stated: our base is also the bound (§S3.6).</b> DF's growth is market promotion
+ * writing {@code current = base + 100 × infrastructure[TOWN]}, which lets current exceed base and
+ * makes base a term rather than a ceiling. We do not have markets, so the two readings are
+ * indistinguishable today, and holding a separate capacity would ship a third number equal to the
+ * other two on every founding. When promotion lands it raises the <em>base</em> and current follows,
+ * which reaches the same states DF reaches and keeps "bounded means bounded" true meanwhile.
+ * <b>Promotion is then the one writer allowed to move a base</b>, and until it exists nothing moves
+ * one at all.
+ *
+ * <p>Taking people out is the asymmetric half: {@link #debit} of more than are there is a defect in
+ * the caller's accounting and throws, because silently flooring at zero would break the conservation
+ * §S3.4 depends on. {@link #credit} returns how many were actually admitted rather than asserting it
+ * took them all — a settlement back at its founding level turning migrants away is a normal outcome
+ * of the sim, not a caller error.
  *
  * <p>Race is an {@link Identifier} rather than an enum for the same reason profession is: a
  * datapack adds one without a code change, and nothing here reads what the race <em>is</em>.
  */
 public class PopulationPoolData extends SavedData {
-	public static final int DATA_VERSION = 1;
+	public static final int DATA_VERSION = 2;
 
 	/**
-	 * The largest capacity a site may be given. Not a design statement about settlement size — it
-	 * exists so that no sequence of legal credits can overflow an int, which would turn a headcount
-	 * bug into a negative population.
+	 * The largest population a site may be founded at. Not a design statement about settlement size
+	 * — it exists so that no sequence of legal credits can overflow an int, which would turn a
+	 * headcount bug into a negative population.
 	 */
-	public static final int MAX_CAPACITY = 1_000_000;
+	public static final int MAX_POPULATION = 1_000_000;
 
 	private static final Codec<List<SitePool>> POOLS_CODEC =
 			SitePool.CODEC.listOf().validate(PopulationPoolData::validate);
 
+	/**
+	 * Frozen (§S6.5). v1 stored a capacity and a <em>list</em> of per-race headcounts, which is the
+	 * shape §59.5 says a site never has; every world that wrote one founded its sites through
+	 * {@code RegionSites}, which has always written exactly one race. So the migration reads that one
+	 * race back out, maps the capacity onto the base, and refuses a file holding two — a save that
+	 * genuinely carried a two-race settlement would be a world this build cannot represent, and
+	 * quietly dropping one of them would delete a village's worth of people.
+	 *
+	 * <p>A drained pool is the one legal case with no race in the bytes at all: v1 dropped a race
+	 * entry when its count reached zero, so a settlement whose every resident had been named leaves
+	 * only its capacity behind. It migrates raceless, which is the true statement about it — see
+	 * {@link SitePool#race}.
+	 */
+	private static final Codec<List<SitePool>> POOLS_V1_CODEC =
+			RecordCodecBuilder.<SitePoolV1>create(instance -> instance.group(
+					SimIdCodecs.SITE.fieldOf("site").forGetter(SitePoolV1::site),
+					Codec.INT.fieldOf("capacity").forGetter(SitePoolV1::capacity),
+					HeadcountV1.CODEC.listOf().optionalFieldOf("races", List.of())
+							.forGetter(SitePoolV1::races))
+					.apply(instance, SitePoolV1::new))
+			.listOf()
+			.comapFlatMap(PopulationPoolData::migrateV1, PopulationPoolData::unmigratable);
+
 	private static final MapCodec<PopulationPoolData> V1 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			POOLS_V1_CODEC.optionalFieldOf("sites", List.of()).forGetter(PopulationPoolData::pools))
+			.apply(instance, PopulationPoolData::new));
+
+	private static final MapCodec<PopulationPoolData> V2 = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			POOLS_CODEC.optionalFieldOf("sites", List.of()).forGetter(PopulationPoolData::pools))
 			.apply(instance, PopulationPoolData::new));
 
-	public static final SaveFormat<PopulationPoolData> FORMAT = SaveFormat.writing(DATA_VERSION, V1).build();
+	public static final SaveFormat<PopulationPoolData> FORMAT =
+			SaveFormat.writing(DATA_VERSION, V2).alsoReading(1, V1).build();
 
 	public static final Codec<PopulationPoolData> CODEC = FORMAT.codec();
 
@@ -69,29 +127,29 @@ public class PopulationPoolData extends SavedData {
 
 	private PopulationPoolData(List<SitePool> pools) {
 		for (SitePool pool : pools) {
-			Pool loaded = new Pool(pool.capacity());
-
-			for (Headcount headcount : pool.races()) {
-				loaded.counts.put(headcount.race(), headcount.count());
-				loaded.occupancy += headcount.count();
-			}
-
-			sites.put(pool.site(), loaded);
+			sites.put(pool.site(), new Pool(pool.race().orElse(null), pool.base(), pool.current()));
 		}
 	}
 
 	/**
-	 * Registers {@code site} as able to hold {@code capacity} people, empty.
+	 * Founds {@code site} holding {@code population} people of {@code race}, and nobody else, ever.
 	 *
-	 * <p>Establishing a site twice throws rather than resetting it: a site is established once by
-	 * the generation pass that creates it, so a second call is either a duplicate commit or a lost
-	 * id, and both would silently discard a population.
+	 * <p>One call and one number: the current headcount and the base are written together because DF
+	 * writes them together, and a door that let a caller set them apart would be a door that can
+	 * found a settlement already below its own floor. A site is <b>born full</b> — the people are
+	 * already there when history starts, and everything the world records afterwards is a life drawn
+	 * out of that headcount.
+	 *
+	 * <p>Establishing a site twice throws rather than resetting it: a site is established once by the
+	 * generation pass that creates it, so a second call is either a duplicate commit or a lost id,
+	 * and both would silently discard a population.
 	 */
-	public void establish(SiteId site, int capacity) {
+	public void establish(SiteId site, Identifier race, int population) {
 		Objects.requireNonNull(site, "site");
-		checkCapacity(capacity);
+		Objects.requireNonNull(race, "race");
+		checkPopulation(population);
 
-		if (sites.putIfAbsent(site, new Pool(capacity)) != null) {
+		if (sites.putIfAbsent(site, new Pool(race, population, population)) != null) {
 			throw new IllegalStateException("site " + site.display() + " is already established");
 		}
 
@@ -103,44 +161,36 @@ public class PopulationPoolData extends SavedData {
 	}
 
 	/**
-	 * Re-bounds an established site — a settlement that built houses, or lost them.
-	 *
-	 * <p>Shrinking below the current occupancy is refused. The people would have to go somewhere,
-	 * and deciding where is a History question; dropping them here would lose headcount that §S3.4
-	 * promises is conserved.
-	 */
-	public void setCapacity(SiteId site, int capacity) {
-		checkCapacity(capacity);
-		Pool pool = require(site);
-
-		if (capacity < pool.occupancy) {
-			throw new IllegalArgumentException("site " + site.display() + " holds " + pool.occupancy
-					+ " and cannot be re-bounded to " + capacity + "; move them out first");
-		}
-
-		if (pool.capacity != capacity) {
-			pool.capacity = capacity;
-			setDirty();
-		}
-	}
-
-	/**
 	 * Adds up to {@code amount} people of {@code race} to {@code site} and returns how many were
-	 * admitted, which is less than {@code amount} exactly when the site ran out of room.
+	 * admitted, which is less than {@code amount} exactly when the settlement was already back at the
+	 * level it was founded to hold.
+	 *
+	 * <p>The race must be the site's own. A settlement whose residents were all drawn out of it holds
+	 * nobody and therefore no race, and the first arrival tags it again — that is the only way a
+	 * pool's race is ever written outside {@link #establish}, and it writes the tag the pool would
+	 * have had if anyone were left.
 	 */
 	public int credit(SiteId site, Identifier race, int amount) {
 		Objects.requireNonNull(race, "race");
 		checkAmount(amount);
 
 		Pool pool = require(site);
-		int admitted = Math.min(amount, pool.capacity - pool.occupancy);
+
+		if (pool.race != null && !pool.race.equals(race)) {
+			throw new IllegalArgumentException("site " + site.display() + " is a settlement of "
+					+ pool.race + " and cannot admit " + race + "; a site's population is one "
+					+ "headcount with one race tag (§59.5), so a second people arriving is a "
+					+ "migration this world does not model yet, not a second entry in a list");
+		}
+
+		int admitted = Math.min(amount, pool.base - pool.current);
 
 		if (admitted == 0) {
 			return 0;
 		}
 
-		pool.counts.merge(race, admitted, Integer::sum);
-		pool.occupancy += admitted;
+		pool.race = race;
+		pool.current += admitted;
 		setDirty();
 		return admitted;
 	}
@@ -149,16 +199,21 @@ public class PopulationPoolData extends SavedData {
 	 * Removes {@code amount} people of {@code race} from {@code site}: the debit half of a mint
 	 * (§S3.4), and equally the path for a statistical death or departure.
 	 *
-	 * <p>Throws if the site does not hold that many. There is no partial debit and no floor at zero
-	 * — a caller that thought it had people it did not has an accounting bug, and the point of this
-	 * class is that such a bug surfaces at the debit rather than as a headcount that drifts.
+	 * <p>Throws if the site does not hold that many, or holds a different people. There is no partial
+	 * debit and no floor at zero — a caller that thought it had people it did not has an accounting
+	 * bug, and the point of this class is that such a bug surfaces at the debit rather than as a
+	 * headcount that drifts.
+	 *
+	 * <p><b>The race tag survives the last resident.</b> A settlement drained to nobody is still a
+	 * settlement of whoever lived there, and dropping the tag at zero would make the site
+	 * un-creditable by the migration that refills it.
 	 */
 	public void debit(SiteId site, Identifier race, int amount) {
 		Objects.requireNonNull(race, "race");
 		checkAmount(amount);
 
 		Pool pool = require(site);
-		int held = pool.counts.getOrDefault(race, 0);
+		int held = pool.race != null && pool.race.equals(race) ? pool.current : 0;
 
 		if (held < amount) {
 			throw new IllegalArgumentException("site " + site.display() + " holds " + held + " of "
@@ -169,54 +224,39 @@ public class PopulationPoolData extends SavedData {
 			return;
 		}
 
-		if (held == amount) {
-			// Drop the entry rather than storing a zero: an absent race and a race with nobody left
-			// are the same fact, and keeping zeros would grow the save with every extinct race.
-			pool.counts.remove(race);
-		} else {
-			pool.counts.put(race, held - amount);
-		}
-
-		pool.occupancy -= amount;
+		pool.current -= amount;
 		setDirty();
 	}
 
-	/** How many of {@code race} live at {@code site}. Zero for a site nobody established. */
-	public int count(SiteId site, Identifier race) {
-		Objects.requireNonNull(race, "race");
+	/** Who lives at {@code site}. Absent for a site nobody established, and for a drained v1 pool. */
+	public Optional<Identifier> race(SiteId site) {
 		Pool pool = sites.get(Objects.requireNonNull(site, "site"));
-		return pool == null ? 0 : pool.counts.getOrDefault(race, 0);
+		return pool == null ? Optional.empty() : Optional.ofNullable(pool.race);
 	}
 
-	/** Everyone at {@code site}, all races. Zero for a site nobody established. */
-	public int occupancy(SiteId site) {
+	/** How many anonymous people live at {@code site} now. Zero for a site nobody established. */
+	public int population(SiteId site) {
 		Pool pool = sites.get(Objects.requireNonNull(site, "site"));
-		return pool == null ? 0 : pool.occupancy;
+		return pool == null ? 0 : pool.current;
 	}
 
-	/** The bound on {@code site}. Zero for a site nobody established, which is also its capacity. */
-	public int capacity(SiteId site) {
+	/**
+	 * How many {@code site} was founded to hold — the write-once half of the pair. Zero for a site
+	 * nobody established, which is also the population of one.
+	 */
+	public int base(SiteId site) {
 		Pool pool = sites.get(Objects.requireNonNull(site, "site"));
-		return pool == null ? 0 : pool.capacity;
+		return pool == null ? 0 : pool.base;
 	}
 
-	/** How many more people {@code site} can admit before {@link #credit} starts turning them away. */
-	public int headroom(SiteId site) {
+	/**
+	 * How many people have been drawn out of {@code site} and given names since it was founded — and
+	 * therefore also how many it can admit before {@link #credit} starts turning them away. One
+	 * number and one name: the room a settlement has is exactly the people it has lost.
+	 */
+	public int withdrawn(SiteId site) {
 		Pool pool = sites.get(Objects.requireNonNull(site, "site"));
-		return pool == null ? 0 : pool.capacity - pool.occupancy;
-	}
-
-	/** The races present at {@code site}, sorted. Races with nobody left are not present. */
-	public List<Identifier> races(SiteId site) {
-		Pool pool = sites.get(Objects.requireNonNull(site, "site"));
-
-		if (pool == null) {
-			return List.of();
-		}
-
-		List<Identifier> races = new ArrayList<>(pool.counts.keySet());
-		races.sort(null);
-		return List.copyOf(races);
+		return pool == null ? 0 : pool.base - pool.current;
 	}
 
 	/** Every established site. */
@@ -230,14 +270,8 @@ public class PopulationPoolData extends SavedData {
 
 		for (Map.Entry<SiteId, Pool> entry : sites.entrySet()) {
 			Pool pool = entry.getValue();
-			List<Headcount> races = new ArrayList<>(pool.counts.size());
-
-			for (Map.Entry<Identifier, Integer> count : pool.counts.entrySet()) {
-				races.add(new Headcount(count.getKey(), count.getValue()));
-			}
-
-			races.sort(Comparator.comparing(Headcount::race));
-			encoded.add(new SitePool(entry.getKey(), pool.capacity, races));
+			encoded.add(new SitePool(entry.getKey(), Optional.ofNullable(pool.race), pool.base,
+					pool.current));
 		}
 
 		encoded.sort(Comparator.comparing(pool -> pool.site().uuid()));
@@ -255,9 +289,10 @@ public class PopulationPoolData extends SavedData {
 		return pool;
 	}
 
-	private static void checkCapacity(int capacity) {
-		if (capacity < 0 || capacity > MAX_CAPACITY) {
-			throw new IllegalArgumentException("capacity " + capacity + " is outside 0.." + MAX_CAPACITY);
+	private static void checkPopulation(int population) {
+		if (population < 0 || population > MAX_POPULATION) {
+			throw new IllegalArgumentException("population " + population + " is outside 0.."
+					+ MAX_POPULATION);
 		}
 	}
 
@@ -269,9 +304,9 @@ public class PopulationPoolData extends SavedData {
 
 	/**
 	 * Everything a hand-edited or half-written save could get wrong, refused at load rather than
-	 * carried into the sim. A pool that is over capacity or holds a negative headcount would let
-	 * later debits run the world's population below zero, and which of two pools for one site wins
-	 * would depend on file order.
+	 * carried into the sim. A pool over its base or holding a negative headcount would let later
+	 * debits run the world's population below zero, and which of two pools for one site wins would
+	 * depend on file order.
 	 */
 	private static DataResult<List<SitePool>> validate(List<SitePool> pools) {
 		Set<SiteId> seenSites = new HashSet<>(pools.size());
@@ -281,73 +316,105 @@ public class PopulationPoolData extends SavedData {
 				return DataResult.error(() -> "duplicate population pool for site " + pool.site().display());
 			}
 
-			if (pool.capacity() < 0 || pool.capacity() > MAX_CAPACITY) {
-				return DataResult.error(() -> "site " + pool.site().display() + " has capacity "
-						+ pool.capacity() + ", outside 0.." + MAX_CAPACITY);
+			if (pool.base() < 0 || pool.base() > MAX_POPULATION) {
+				return DataResult.error(() -> "site " + pool.site().display() + " was founded to hold "
+						+ pool.base() + ", outside 0.." + MAX_POPULATION);
 			}
 
-			Set<Identifier> seenRaces = new HashSet<>(pool.races().size());
-			long occupancy = 0;
-
-			for (Headcount headcount : pool.races()) {
-				if (!seenRaces.add(headcount.race())) {
-					return DataResult.error(() -> "site " + pool.site().display()
-							+ " counts " + headcount.race() + " twice");
-				}
-
-				if (headcount.count() <= 0) {
-					return DataResult.error(() -> "site " + pool.site().display() + " holds "
-							+ headcount.count() + " of " + headcount.race()
-							+ "; a race with nobody left is written as no entry at all");
-				}
-
-				occupancy += headcount.count();
+			if (pool.current() < 0) {
+				return DataResult.error(() -> "site " + pool.site().display() + " holds "
+						+ pool.current() + " people");
 			}
 
-			if (occupancy > pool.capacity()) {
-				long held = occupancy;
-				return DataResult.error(() -> "site " + pool.site().display() + " holds " + held
-						+ " people in a pool bounded at " + pool.capacity());
+			if (pool.current() > pool.base()) {
+				return DataResult.error(() -> "site " + pool.site().display() + " holds "
+						+ pool.current() + " people in a settlement founded to hold " + pool.base()
+						+ "; nothing in this build grows a base (§S3.6)");
+			}
+
+			if (pool.race().isEmpty() && pool.current() > 0) {
+				return DataResult.error(() -> "site " + pool.site().display() + " holds "
+						+ pool.current() + " people of no race; a headcount is a scalar with a race "
+						+ "tag (§59.5) and only a settlement drained to nobody has no tag");
 			}
 		}
 
 		return DataResult.success(pools);
 	}
 
-	/** One site's stored pool. Occupancy is the sum of {@code races} and is never written (derived). */
-	public record SitePool(SiteId site, int capacity, List<Headcount> races) {
+	/** v1's list of per-race headcounts, read back as the one record §59.5 says a site has. */
+	private static DataResult<List<SitePool>> migrateV1(List<SitePoolV1> pools) {
+		List<SitePool> migrated = new ArrayList<>(pools.size());
+
+		for (SitePoolV1 pool : pools) {
+			if (pool.races().size() > 1) {
+				return DataResult.error(() -> "site " + pool.site().display() + " was saved holding "
+						+ pool.races().size() + " races. A site's population is one headcount with "
+						+ "one race tag (§59.5) and no pass in any build wrote a second, so this "
+						+ "file cannot be migrated without deleting one of them");
+			}
+
+			Optional<HeadcountV1> only = pool.races().stream().findFirst();
+			migrated.add(new SitePool(pool.site(), only.map(HeadcountV1::race), pool.capacity(),
+					only.map(HeadcountV1::count).orElse(0)));
+		}
+
+		return validate(migrated);
+	}
+
+	/**
+	 * The writer half a {@code comapFlatMap} demands and §S6.5 forbids using: exactly one codec
+	 * writes, and it is v2. Reached only by someone encoding through the frozen reader.
+	 */
+	private static List<SitePoolV1> unmigratable(List<SitePool> pools) {
+		throw new UnsupportedOperationException("v1 is a reader; this build writes v"
+				+ DATA_VERSION + " (§S6.5)");
+	}
+
+	/**
+	 * One site's stored pool: who lives there, how many it was founded to hold, and how many are
+	 * left.
+	 *
+	 * @param race absent only for a settlement whose every resident had already been drawn out of it
+	 *        when a v1 world was last saved — v1 dropped a race entry at zero, so those bytes carry
+	 *        no tag to recover. Nothing this build establishes is raceless.
+	 */
+	public record SitePool(SiteId site, Optional<Identifier> race, int base, int current) {
 		static final Codec<SitePool> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				SimIdCodecs.SITE.fieldOf("site").forGetter(SitePool::site),
-				Codec.INT.fieldOf("capacity").forGetter(SitePool::capacity),
-				Headcount.CODEC.listOf().optionalFieldOf("races", List.of()).forGetter(SitePool::races))
+				Identifier.CODEC.optionalFieldOf("race").forGetter(SitePool::race),
+				Codec.INT.fieldOf("base").forGetter(SitePool::base),
+				Codec.INT.fieldOf("current").forGetter(SitePool::current))
 				.apply(instance, SitePool::new));
 
 		public SitePool {
 			Objects.requireNonNull(site, "site");
-			races = List.copyOf(races);
-		}
-	}
-
-	/** How many of one race a site holds. */
-	public record Headcount(Identifier race, int count) {
-		static final Codec<Headcount> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				Identifier.CODEC.fieldOf("race").forGetter(Headcount::race),
-				Codec.INT.fieldOf("count").forGetter(Headcount::count))
-				.apply(instance, Headcount::new));
-
-		public Headcount {
 			Objects.requireNonNull(race, "race");
 		}
 	}
 
-	/** The live form: a mutable count map plus the running sum the bound is checked against. */
-	private static final class Pool {
-		private final Map<Identifier, Integer> counts = new HashMap<>();
-		private int capacity;
-		private int occupancy;
+	/** v1's stored pool. Frozen, and never adapted to track a refactor of {@link SitePool}. */
+	private record SitePoolV1(SiteId site, int capacity, List<HeadcountV1> races) {
+	}
 
-		private Pool(int capacity) {
-			this.capacity = capacity;
+	/** v1's per-race headcount. Frozen. */
+	private record HeadcountV1(Identifier race, int count) {
+		static final Codec<HeadcountV1> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Identifier.CODEC.fieldOf("race").forGetter(HeadcountV1::race),
+				Codec.INT.fieldOf("count").forGetter(HeadcountV1::count))
+				.apply(instance, HeadcountV1::new));
+	}
+
+	/** The live form: one race tag, the base it was founded at, and the count that moves. */
+	private static final class Pool {
+		private Identifier race;
+		private final int base;
+		private int current;
+
+		private Pool(Identifier race, int base, int current) {
+			this.race = race;
+			this.base = base;
+			this.current = current;
 		}
 	}
 }

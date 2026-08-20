@@ -19,7 +19,6 @@ import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.orientation.Attraction;
 import com.dwarfcraft.sim.orientation.Orientation;
 import com.dwarfcraft.sim.orientation.Orientations;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.quota.Quotas;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.race.ShippedRaces;
@@ -170,17 +169,11 @@ class FoundingCensusTest {
 
 		Map<SiteId, Integer> headcount = new LinkedHashMap<>();
 		Map<SiteId, Integer> drawn = new LinkedHashMap<>();
-		int capacity = 0;
 
 		for (SiteDraft site : founded.sites()) {
-			int held = 0;
-
-			for (Headcount race : site.population()) {
-				held += race.count();
-			}
-
-			headcount.put(site.id(), held);
-			capacity += site.capacity();
+			// One number, and it is both what the site holds and what it was founded to hold: a
+			// site is born full, and the pair is equal at birth (§59.5).
+			headcount.put(site.id(), site.population());
 		}
 
 		Map<Identifier, Integer> deaths = new LinkedHashMap<>();
@@ -387,7 +380,7 @@ class FoundingCensusTest {
 			}
 		}
 
-		return new Census(founded.sites().size(), capacity, sum(headcount.values()), remaining,
+		return new Census(founded.sites().size(), sum(headcount.values()), remaining,
 			founded.figures().size(), kept.size(), keptAlive, keptByLineageAlone,
 			keptCivilized, keptBeasts, keptByTrace,
 			living, livingBeasts, beastsEver, wildBorn,
@@ -426,7 +419,7 @@ class FoundingCensusTest {
 	}
 
 	/** One region's founding, counted. */
-	private record Census(int sites, int capacity, int foundedHeadcount, List<Integer> poolRemaining,
+	private record Census(int sites, int foundedHeadcount, List<Integer> poolRemaining,
 			int figures, int notable, int keptAlive, int keptByLineageAlone,
 			int keptCivilized, int keptBeasts,
 			Map<Identifier, Integer> keptByTrace,
@@ -442,7 +435,6 @@ class FoundingCensusTest {
 	private static void report(List<Census> censuses, int civilizedRegions, long millis)
 			throws IOException {
 		int sites = 0;
-		int capacity = 0;
 		int founded = 0;
 		int figures = 0;
 		int notable = 0;
@@ -505,7 +497,6 @@ class FoundingCensusTest {
 					generations.merge(depth, count, Integer::sum));
 
 			sites += census.sites();
-			capacity += census.capacity();
 			founded += census.foundedHeadcount();
 			figures += census.figures();
 			notable += census.notable();
@@ -556,7 +547,7 @@ class FoundingCensusTest {
 		out.append("  wall clock        ").append(millis).append(" ms\n");
 		out.append("  civilized regions ").append(civilizedRegions).append(" (")
 				.append(regionsWithSites).append(" hold a site)\n");
-		out.append("  sites             ").append(sites).append("  capacity ").append(capacity)
+		out.append("  sites             ").append(sites)
 				.append("  founded holding ").append(founded).append('\n');
 		out.append("  figures           ").append(figures).append("  living at ")
 				.append(FOUNDED_THROUGH).append(": ").append(living).append("  dead: ")

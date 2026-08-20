@@ -141,7 +141,7 @@ class SaveFormatTest {
 		assertEquals(List.of(1, 2, 3, 4, 5, 6), FigureLedgerData.FORMAT.readableVersions());
 		assertEquals(List.of(1), TombstoneLedgerData.FORMAT.readableVersions());
 		assertEquals(List.of(1), RegionSeedData.FORMAT.readableVersions());
-		assertEquals(List.of(1), PopulationPoolData.FORMAT.readableVersions());
+		assertEquals(List.of(1, 2), PopulationPoolData.FORMAT.readableVersions());
 
 		assertEquals(FigureLedgerData.DATA_VERSION, FigureLedgerData.FORMAT.writeVersion());
 		assertEquals(TombstoneLedgerData.DATA_VERSION, TombstoneLedgerData.FORMAT.writeVersion());

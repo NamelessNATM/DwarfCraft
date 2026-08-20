@@ -29,7 +29,6 @@ import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionCommitter;
@@ -233,7 +232,7 @@ class DeathDisplacesTest {
 		RandomSource random = RandomSource.create(WORLD_SEED);
 
 		scratch.addSite(hamlet());
-		scratch.addSite(new SiteDraft(ABBEY, 8, List.of(new Headcount(DWARF, 4))));
+		scratch.addSite(new SiteDraft(ABBEY, DWARF, 4));
 		scratch.addFigure(HAMLET, living(Optional.of(HAMLET)));
 
 		scratch.scope().library().compose(ELDER, 0, ABBEY, WROTE - 1, random);
@@ -337,7 +336,7 @@ class DeathDisplacesTest {
 
 	/** The village, with room for the one person these cases put in it. */
 	private static SiteDraft hamlet() {
-		return new SiteDraft(HAMLET, 8, List.of(new Headcount(DWARF, 4)));
+		return new SiteDraft(HAMLET, DWARF, 4);
 	}
 
 	private static FigureDraft living(Optional<SiteId> home) {

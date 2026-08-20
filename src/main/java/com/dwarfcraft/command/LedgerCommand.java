@@ -58,7 +58,7 @@ final class LedgerCommand {
 		PopulationPoolData pools = PopulationPoolStorage.get(server);
 		lines.add("Statistical layer (§S3.1)");
 		lines.add("  sites: " + pools.siteCount() + ", headcount: " + headcount(pools)
-				+ " across " + capacity(pools) + " of capacity");
+				+ " of " + founded(pools) + " founded");
 
 		lines.add("Skeleton (§S4.1)");
 		lines.add("  " + skeleton(server));
@@ -106,17 +106,18 @@ final class LedgerCommand {
 		int total = 0;
 
 		for (PopulationPoolData.SitePool pool : pools.pools()) {
-			total += pools.occupancy(pool.site());
+			total += pool.current();
 		}
 
 		return total;
 	}
 
-	private static int capacity(PopulationPoolData pools) {
+	/** What the world's settlements were founded to hold — the write-once half of the pair (§59.5). */
+	private static int founded(PopulationPoolData pools) {
 		int total = 0;
 
 		for (PopulationPoolData.SitePool pool : pools.pools()) {
-			total += pool.capacity();
+			total += pool.base();
 		}
 
 		return total;

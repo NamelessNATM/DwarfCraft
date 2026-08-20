@@ -225,8 +225,7 @@ class DeathYearIsDerivedTest {
 	/** A ledger of living dwarves, recorded through the one door that records anybody (§S3.2). */
 	private static FigureLedgerData ledgerOf(int people) {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(SITE, people);
-		pools.credit(SITE, DWARF, people);
+		pools.establish(SITE, DWARF, people);
 
 		FigureLedgerData ledger = new FigureLedgerData();
 		FigureLedger figures = new FigureLedger(ledger, new TombstoneLedgerData(),

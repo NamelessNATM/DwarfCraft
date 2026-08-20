@@ -220,6 +220,10 @@ class MintChokepointTest {
 	 * The accounting half: a thousand mints, and after every single one the two tiers still sum to
 	 * the population the world started with (§S3.4). A mint that forgot its debit, or took two,
 	 * shows up on the iteration it happened rather than as a drift someone notices later.
+	 *
+	 * <p>Sites of one people each, because that is the only settlement there is (§59.5): a site's
+	 * population is one headcount with one race tag, so "the debit landed in the pool the figure
+	 * named" is checked across sites rather than across races within one.
 	 */
 	@Test
 	void aThousandMintsConserveTheTotalPopulation() {
@@ -229,11 +233,7 @@ class MintChokepointTest {
 		for (int i = 0; i < SITES; i++) {
 			SiteId site = SiteId.of(REGION, i);
 			sites.add(site);
-			pools.establish(site, RACES.size() * PER_RACE);
-
-			for (Identifier race : RACES) {
-				assertEquals(PER_RACE, pools.credit(site, race, PER_RACE));
-			}
+			pools.establish(site, RACES.get(i % RACES.size()), PER_RACE);
 		}
 
 		FigureLedgerData data = new FigureLedgerData();
@@ -242,14 +242,17 @@ class MintChokepointTest {
 		ProfessionMint mint = new ProfessionMint(ledger);
 
 		long start = statisticalTotal(pools);
-		assertEquals((long) SITES * RACES.size() * PER_RACE, start);
+		assertEquals((long) SITES * PER_RACE, start);
 
 		Random random = new Random(SEED);
 		Map<Identifier, Integer> mintedByRace = new HashMap<>();
 
 		for (int ordinal = 0; ordinal < MINTS; ordinal++) {
-			SiteId origin = sites.get(random.nextInt(sites.size()));
-			Identifier race = RACES.get(random.nextInt(RACES.size()));
+			int index = random.nextInt(sites.size());
+			SiteId origin = sites.get(index);
+			// Whoever lives there. A figure of any other people cannot come out of this settlement,
+			// and the case that they cannot is asserted below.
+			Identifier race = RACES.get(index % RACES.size());
 
 			Figure minted = mint.professionTaken(origin, draft(ordinal, race));
 			mintedByRace.merge(race, 1, Integer::sum);
@@ -265,7 +268,8 @@ class MintChokepointTest {
 		// Conserved per race as well as in total: the debit landed in the pool the figure named,
 		// not merely in some pool.
 		for (Identifier race : RACES) {
-			assertEquals((long) SITES * PER_RACE - mintedByRace.get(race), totalOf(pools, race));
+			assertEquals((long) SITES / RACES.size() * PER_RACE - mintedByRace.get(race),
+					totalOf(pools, race));
 		}
 	}
 
@@ -274,8 +278,7 @@ class MintChokepointTest {
 	void reMintingTheSamePersonDebitsOnce() {
 		PopulationPoolData pools = new PopulationPoolData();
 		SiteId site = SiteId.of(REGION, 0);
-		pools.establish(site, 10);
-		pools.credit(site, DWARF, 10);
+		pools.establish(site, DWARF, 10);
 
 		FigureLedger ledger = new FigureLedger(new FigureLedgerData(), new TombstoneLedgerData(),
 				new PooledRegionStorage(pools));
@@ -285,7 +288,7 @@ class MintChokepointTest {
 		Figure twice = mint.professionTaken(site, draft(1, DWARF));
 
 		assertEquals(once, twice);
-		assertEquals(9, pools.count(site, DWARF));
+		assertEquals(9, pools.population(site));
 		assertEquals(10, statisticalTotal(pools) + ledger.size());
 	}
 
@@ -298,8 +301,7 @@ class MintChokepointTest {
 	void aSiteWithNobodyLeftMintsNobody() {
 		PopulationPoolData pools = new PopulationPoolData();
 		SiteId site = SiteId.of(REGION, 0);
-		pools.establish(site, 2);
-		pools.credit(site, DWARF, 2);
+		pools.establish(site, DWARF, 2);
 
 		FigureLedgerData data = new FigureLedgerData();
 		FigureLedger ledger = new FigureLedger(data, new TombstoneLedgerData(),
@@ -311,7 +313,7 @@ class MintChokepointTest {
 
 		assertThrows(IllegalArgumentException.class, () -> mint.professionTaken(site, draft(3, DWARF)));
 		assertEquals(2, ledger.size(), "a refused debit must not leave a figure behind");
-		assertEquals(0, pools.count(site, DWARF));
+		assertEquals(0, pools.population(site));
 		assertEquals(2, statisticalTotal(pools) + ledger.size());
 
 		// Nor may a race the site never held be drawn from it.
@@ -328,9 +330,7 @@ class MintChokepointTest {
 		long total = 0;
 
 		for (PopulationPoolData.SitePool pool : pools.pools()) {
-			for (PopulationPoolData.Headcount headcount : pool.races()) {
-				total += headcount.count();
-			}
+			total += pool.current();
 		}
 
 		return total;
@@ -340,7 +340,9 @@ class MintChokepointTest {
 		long total = 0;
 
 		for (PopulationPoolData.SitePool pool : pools.pools()) {
-			total += pools.count(pool.site(), race);
+			if (pool.race().equals(java.util.Optional.of(race))) {
+				total += pool.current();
+			}
 		}
 
 		return total;

@@ -28,7 +28,6 @@ import com.dwarfcraft.sim.legends.Legends;
 import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.name.ShippedNameTypes;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
@@ -92,16 +91,10 @@ class RegionContentTest {
 				+ "in it; nothing founded a settlement");
 
 		for (SiteDraft site : region.sites()) {
-			assertEquals(SizingConstants.WORKSTATIONS_PER_SITE, site.capacity(),
-					"a settlement is bounded by its job sites (§S3.6)");
-			assertTrue(site.occupancy() > 0, site.id().display() + " was founded empty");
-			assertTrue(site.occupancy() <= site.capacity(),
-					site.id().display() + " holds more people than it is bounded at");
-
-			for (Headcount headcount : site.population()) {
-				assertTrue(TABLES.races().get(headcount.race()).isPresent(),
-						headcount.race() + " is not a loaded people");
-			}
+			assertEquals(SizingConstants.WORKSTATIONS_PER_SITE, site.population(),
+					"a settlement is founded to hold its job sites, and is founded full (§S3.6)");
+			assertTrue(TABLES.races().get(site.race()).isPresent(),
+					site.race() + " is not a loaded people");
 		}
 	}
 
@@ -139,7 +132,7 @@ class RegionContentTest {
 		int founded = 0;
 
 		for (SiteDraft site : region.sites()) {
-			founded += site.occupancy();
+			founded += site.population();
 		}
 
 		int settled = 0;

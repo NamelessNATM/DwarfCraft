@@ -20,7 +20,6 @@ import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.work.CopyEvent;
 import com.dwarfcraft.sim.work.SiteShelf;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.work.WrittenContent;
 
@@ -209,9 +208,7 @@ public final class RegionScratch {
 		Map<Identifier, Integer> pool = unclaimed.computeIfAbsent(site.id(),
 				id -> new LinkedHashMap<>());
 
-		for (Headcount headcount : site.population()) {
-			pool.merge(headcount.race(), headcount.count(), Integer::sum);
-		}
+		pool.merge(site.race(), site.population(), Integer::sum);
 	}
 
 	/** The places this region has so far, for the work-list producers to build the site list from. */
@@ -234,13 +231,13 @@ public final class RegionScratch {
 	 * <p>A scan of a list a region holds a handful of. Sites are founded once, before history starts
 	 * (§S3.1), so this is the same short list all three hundred years.
 	 */
-	public int capacity(SiteId site) {
+	public int base(SiteId site) {
 		requireOwner();
 		Objects.requireNonNull(site, "site");
 
 		for (SiteDraft draft : sites) {
 			if (draft.id().equals(site)) {
-				return draft.capacity();
+				return draft.population();
 			}
 		}
 

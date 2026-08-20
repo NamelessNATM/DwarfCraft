@@ -261,10 +261,16 @@ another, and a monument is 0 on two arms and 100/15/5 on a third. **The value is
 property of which routine built the site; type is merely correlated.** Lair shrines
 survive the generalisation only because they have exactly one builder.
 
-**This is a rework of what we ship.** Our figures have no scalar behind them — a
-site's population *is* its figure list. DF never materialises a population; it
-materialises a **roster ceiling**, and that ceiling is why worldgen stays
-tractable.
+**This is a rework of what we ship.** ~~Our figures have no scalar behind them — a
+site's population *is* its figure list.~~ **Struck at F1.3: wrong about our own
+tree.** `PopulationPoolData` has been the scalar since §S3.1 and `RegionSites` has
+always founded one people per settlement. What was actually missing is the rest of
+this section — the **cardinality** (the layer stored a *list* of per-race
+headcounts, so a two-race founding was a loop anybody could write) and the **pair**
+(a capacity but no base, so "how many have been drawn out of this place" had no
+answer). Both landed in F1.3. DF never materialises a population; it materialises a
+**roster ceiling**, and that ceiling is why worldgen stays tractable — that half
+was right.
 
 ### 6. Offices — before the cohort, and charged against it
 
@@ -1184,7 +1190,9 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
   points directly at the adoption arm that is owed, rather than letting someone
   quietly reach the dispatch.
 - **One `entity_population` and one `world_site_inhabitant` per founded site.**
-  Assertable at the allocator.
+  Assertable at the allocator. *Landed in F1.3, as the type rather than as a test:
+  the establishing door takes one race beside one count, so there is no second
+  record a founding could write.*
 - **Founder roster is exactly 10 after founding, officeholder included.** Not a
   count of cohort members.
 - **A site with no maker renders.** `civ_id` is nullable by design — seven of DF's
@@ -1197,6 +1205,7 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
 - **Every headcount decrement is paired with a live named agent.** Assert the pair,
   not the decrement — an unpaired decrement produces spurious extinction that
   presents as a dissolution defect and will be debugged in the wrong system.
+  *Landed in F1.3.*
 - **`biome_support` is int32 and the two biome bool arrays are distinct types.**
   Confusing them should be a compile error, not a test.
 - **Civ placement reproducibility is checked by whole-run census comparison**, never

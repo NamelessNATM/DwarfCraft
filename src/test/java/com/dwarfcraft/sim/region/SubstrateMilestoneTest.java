@@ -26,7 +26,6 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
@@ -376,7 +375,7 @@ class SubstrateMilestoneTest {
 			int total = 0;
 
 			for (PopulationPoolData.SitePool pool : pools.pools()) {
-				total += pools.occupancy(pool.site());
+				total += pools.population(pool.site());
 			}
 
 			return total;
@@ -387,8 +386,9 @@ class SubstrateMilestoneTest {
 			List<String> lines = new ArrayList<>();
 
 			for (PopulationPoolData.SitePool pool : pools.pools()) {
-				lines.add("site " + pool.site().display() + " cap=" + pool.capacity()
-						+ " here=" + pools.occupancy(pool.site()));
+				lines.add("site " + pool.site().display() + " base=" + pool.base()
+						+ " here=" + pool.current()
+						+ " of " + pool.race().map(Object::toString).orElse("nobody"));
 			}
 
 			for (FigureId figure : recorded) {
@@ -439,7 +439,7 @@ class SubstrateMilestoneTest {
 			SiteId site = SiteId.of(region.id(), 0);
 
 			if (region.siteCount() == 0) {
-				region.addSite(new SiteDraft(site, CAPACITY, List.of(new Headcount(DWARF, VILLAGERS))));
+				region.addSite(new SiteDraft(site, DWARF, VILLAGERS));
 			}
 
 			for (int index = 0; index < COHORT; index++) {

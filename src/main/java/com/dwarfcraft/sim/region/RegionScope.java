@@ -276,7 +276,7 @@ public final class RegionScope implements WorkListScope {
 		// founded to hold. It does not reach for the world's population pool, which a worker has no
 		// business touching — and which would answer the same number for these sites anyway, since
 		// the pool is established from these drafts at commit.
-		return region::capacity;
+		return region::base;
 	}
 
 	@Override

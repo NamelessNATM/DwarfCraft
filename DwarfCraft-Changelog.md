@@ -160,6 +160,80 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A settlement is a number, and every name is withdrawn from it (F1.3)
+
+F1.3. **Population becomes a scalar with a race tag**, transcribing §59.5: exactly one
+`entity_population` and one `world_site_inhabitant` per founded site, **never one per race or
+caste**, and named figures are withdrawals that decrement it. This is a rework of the statistical
+layer rather than a new one — D3's point is that the anonymous layer and the population number are
+the same object.
+
+**Correction to the entry.** §59.5 says "our figures have no scalar behind them — a site's population
+*is* its figure list." That was wrong about this tree: `PopulationPoolData` has been the scalar since
+§S3.1, and `RegionSites` has always founded one people per settlement. What was genuinely missing is
+everything else in the finding — the **cardinality** (the layer stored a *list* of per-race
+headcounts, so a two-race founding was a loop anybody could write) and the **pair** (there was a
+capacity but no base, so "how many have been drawn out of this place" was unanswerable).
+
+### Changed
+
+- **`PopulationPoolData` — one headcount, one race tag, one pair.** A pool is now
+  `(race, base, current)`. `establish(site, race, population)` is the one door and writes all three
+  in one act, because DF writes `infrastructure_pop_level` and `base_infrastructure_pop_level` as a
+  **single 8-byte store on every creation arm — always equal at birth, never set independently**. The
+  two-step `establish` + `credit`-per-race is gone, and with it the shape that could found a
+  settlement of two peoples.
+- **`SiteDraft` — `(id, race, population)`.** The list of headcounts was where the figure-list shape
+  actually lived; a draft now carries the scalar and its tag. Still three components.
+- **`RegionCommitter` installs a site in one call.** The check that a settlement holds no more than
+  it was founded to hold is deleted rather than kept: the draft carries one number, so the two
+  cannot disagree. What replaces it is the *shared site* check, which now catches two passes
+  disagreeing about a site's **people** as well as its size.
+- **`capacity` → `base` throughout** — `Settlements.base`, `RegionScratch.base`, the birth quota's
+  input, `/dwarfcraft` output. `setCapacity` is deleted; it had no caller in the build.
+- **Save format v1 → v2.** v2 stores `{site, race, base, current}`. The frozen v1 reader maps the
+  capacity onto the base and reads the one race back out of the list. Two v1 shapes are worth naming:
+  a pool with **no** races is a settlement drained to nobody — v1 dropped a race entry at zero, so
+  those bytes carry no tag and it migrates raceless, which is the true statement about it. A pool
+  with **two** races is refused loudly, because no pass in any build wrote one and folding it would
+  delete a village's worth of people.
+
+### Added
+
+- **`APopulationIsAScalarWithARaceTagTest`** — the cardinality guard, written as the type rather than
+  as a convention: the stored record's four components, no collection among them, and an
+  `establish` whose signature has nowhere to put a second race. Plus the write-once half — the base
+  is `final` and nothing in the build re-bounds a settlement.
+- **`EveryWithdrawalIsANamedFigureTest`** — the pairing guard. **Asserted as a pair, never as a
+  decrement**: "the pool went down by one" is true of the defect as well as of the mechanism, and an
+  unpaired decrement is spurious extinction that presents as a dissolution bug and gets debugged in
+  the wrong system. Both free doors are asserted alongside — a birth and a beast take nobody — as is
+  §S7.6's case, where a pass keeps one of forty lives and the settlement is short exactly one.
+
+### Notes
+
+- **The base is also the bound, and that is a stated divergence.** DF's growth is market promotion
+  writing `current = base + 100 × infrastructure[TOWN]`, which lets current exceed base and makes the
+  base a term rather than a ceiling. We have no markets, so the two readings are indistinguishable
+  today, and shipping a separate capacity would be a third number equal to the other two on every
+  founding. When promotion lands it raises the **base** and current follows — same reachable states,
+  and §S3.6's "bounded means bounded" stays true meanwhile. **Promotion is then the only thing
+  allowed to move a base.**
+- **The race tag survives the last resident.** v1 dropped a race when its count hit zero, so a
+  drained settlement forgot who had lived there and could not be refilled by a migration that has to
+  name its people. The tag is now on the pool and is written once.
+- **A site is born full**, which is what makes the pair equal at birth and what `credit` is bounded
+  by: the room a settlement has is exactly the people it has lost, so `withdrawn` is one number with
+  one name rather than a `headroom` beside it.
+- **`SiteAllocator` still writes no population**, and that is unchanged by this entry (F2.1 said so
+  and gave the reason: the allocator's own baseline is overwritten by its caller in any case, §59.5).
+  The population step is the pool's establishing door, and the year-1 placement rework (D1) is what
+  will call both.
+- **Nothing here is the founder cohort.** `N = min(10 − |roster|, inhabitant.count / 2)` reads the
+  scalar this entry ships, and the roster-size guard is the cohort's to assert.
+
+---
+
 ## [Unreleased] — A site is what its founder built and what its ground allows (F2.1)
 
 F2.1. **The site record and its allocator**, transcribing §59.4's split: identity from the founder,

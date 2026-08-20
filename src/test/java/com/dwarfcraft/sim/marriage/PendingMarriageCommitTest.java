@@ -24,7 +24,6 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionCommitter;
@@ -96,7 +95,7 @@ class PendingMarriageCommitTest {
 	void matchesMadeByAPassSurviveTheFreezeAndTheCommit() {
 		RegionScratch scratch = new RegionScratch(HOME, REGION, true);
 		SiteId site = scratch.nextSiteId();
-		scratch.addSite(new SiteDraft(site, VILLAGERS, List.of(new Headcount(DWARF, VILLAGERS))));
+		scratch.addSite(new SiteDraft(site, DWARF, VILLAGERS));
 
 		FigureId one = scratch.nextFigureId();
 		FigureId other = scratch.nextFigureId();
@@ -203,7 +202,7 @@ class PendingMarriageCommitTest {
 		SiteId site = SiteId.of(REGION, 0);
 
 		return new GeneratedRegion(HOME, REGION, true, OptionalInt.of(300),
-				List.of(new SiteDraft(site, VILLAGERS, List.of(new Headcount(DWARF, VILLAGERS)))),
+				List.of(new SiteDraft(site, DWARF, VILLAGERS)),
 				List.of(), List.of(), List.of(), List.of(), List.of(), List.of(matches), List.of());
 	}
 

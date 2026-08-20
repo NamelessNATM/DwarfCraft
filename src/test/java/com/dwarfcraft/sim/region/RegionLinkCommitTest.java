@@ -28,7 +28,6 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.ContentLedgerData;
@@ -99,7 +98,7 @@ class RegionLinkCommitTest {
 	void bondsFormedByAPassSurviveTheFreezeAndTheCommit() {
 		RegionScratch scratch = new RegionScratch(HOME, REGION, true);
 		SiteId site = scratch.nextSiteId();
-		scratch.addSite(new SiteDraft(site, VILLAGERS, List.of(new Headcount(DWARF, VILLAGERS))));
+		scratch.addSite(new SiteDraft(site, DWARF, VILLAGERS));
 
 		FigureId mother = scratch.nextFigureId();
 		FigureId child = scratch.nextFigureId();
@@ -194,7 +193,7 @@ class RegionLinkCommitTest {
 	private GeneratedRegion regionWith(Relationship... bonds) {
 		SiteId site = SiteId.of(REGION, 0);
 		return new GeneratedRegion(HOME, REGION, true, java.util.OptionalInt.of(300),
-				List.of(new SiteDraft(site, VILLAGERS, List.of(new Headcount(DWARF, VILLAGERS)))),
+				List.of(new SiteDraft(site, DWARF, VILLAGERS)),
 				List.of(), List.of(), List.of(), List.of(), List.of(bonds));
 	}
 

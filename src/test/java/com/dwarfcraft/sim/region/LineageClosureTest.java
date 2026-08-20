@@ -30,7 +30,6 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
 import com.dwarfcraft.sim.work.CopyLedgerData;
@@ -195,7 +194,7 @@ class LineageClosureTest {
 
 		assertEquals(0, report.figuresMinted());
 		assertEquals(3, report.figuresDropped());
-		assertEquals(VILLAGERS, pools.occupancy(SITE), "dropping someone must not cost a headcount");
+		assertEquals(VILLAGERS, pools.population(SITE), "dropping someone must not cost a headcount");
 	}
 
 	/**
@@ -247,7 +246,7 @@ class LineageClosureTest {
 
 	private GeneratedRegion region(List<PendingFigure> figures) {
 		return new GeneratedRegion(HOME, REGION, true, OptionalInt.of(300),
-			List.of(new SiteDraft(SITE, 1000, List.of(new Headcount(DWARF, VILLAGERS)))), figures,
+			List.of(new SiteDraft(SITE, DWARF, VILLAGERS)), figures,
 			List.of(), List.of(), List.of(), descent.all());
 	}
 

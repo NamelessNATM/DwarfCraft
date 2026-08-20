@@ -32,7 +32,6 @@ import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.ContentLedgerData;
@@ -243,7 +242,7 @@ class ActorRosterCommitTest {
 	/** A region with one settlement in it, as a founding pass leaves one. */
 	private RegionScratch founding() {
 		RegionScratch scratch = new RegionScratch(HOME, REGION, true);
-		scratch.addSite(new SiteDraft(site(), VILLAGERS, List.of(new Headcount(DWARF, VILLAGERS))));
+		scratch.addSite(new SiteDraft(site(), DWARF, VILLAGERS));
 		return scratch;
 	}
 

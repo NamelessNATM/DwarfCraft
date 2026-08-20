@@ -31,7 +31,6 @@ import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.region.GeneratedRegion;
@@ -338,7 +337,7 @@ class OneCensusTest {
 	private RegionScratch village() {
 		RegionScratch scratch = new RegionScratch(POS, REGION, true, TABLES);
 
-		scratch.addSite(new SiteDraft(HAMLET, 8, List.of(new Headcount(DWARF, 4))));
+		scratch.addSite(new SiteDraft(HAMLET, DWARF, 4));
 		scratch.addFigure(HAMLET, draft(SCHOLAR, BORN));
 
 		return scratch;

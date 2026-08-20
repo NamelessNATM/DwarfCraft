@@ -31,7 +31,6 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.work.ContentLedger;
 import com.dwarfcraft.sim.work.CopyLedger;
@@ -562,15 +561,19 @@ class RegionByteCostTest {
 			SiteId site = scratch.nextSiteId();
 			int villagers = load.figuresPerSite() + STATISTICAL_SLACK;
 			sites.add(site);
-			scratch.addSite(new SiteDraft(site, villagers + STATISTICAL_SLACK,
-					List.of(new Headcount(DWARF, villagers - villagers / 4),
-							new Headcount(HUMAN, villagers / 4))));
+			// One people per settlement (§59.5). The races alternate across sites so the pool's
+			// bytes still carry more than one identifier in the world being measured.
+			scratch.addSite(new SiteDraft(site, s % 2 == 0 ? DWARF : HUMAN,
+					villagers + STATISTICAL_SLACK));
 		}
 
 		List<FigureId> committed = new ArrayList<>(load.figuresPerRegion());
 
 		for (int s = 0; s < load.sitesPerRegion(); s++) {
 			SiteId site = sites.get(s);
+			// Whoever this settlement is of: a figure is drawn out of its headcount, so a figure of
+			// another people could not be paid for here (§59.5).
+			Identifier people = s % 2 == 0 ? DWARF : HUMAN;
 
 			for (int f = 0; f < load.figuresPerSite(); f++) {
 				int i = s * load.figuresPerSite() + f;
@@ -598,7 +601,7 @@ class RegionByteCostTest {
 				}
 
 				scratch.addFigure(site, new FigureDraft(figureId, name(i),
-						i % 4 == 0 ? HUMAN : DWARF, birth,
+						people, birth,
 						alive ? OptionalInt.empty() : OptionalInt.of(birth + 40 + i % 30),
 						alive ? Optional.empty() : Optional.of(DeathCauses.OLD_AGE),
 						PROFESSIONS.get(i % PROFESSIONS.size()), Optional.of(site), Optional.empty(),

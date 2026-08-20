@@ -186,8 +186,9 @@ final class RegionCommand {
 		PopulationPoolData pools = PopulationPoolStorage.get(server);
 
 		for (SiteDraft site : region.content().sites()) {
-			lines.add("    " + site.id().display() + " — headcount "
-					+ pools.occupancy(site.id()) + "/" + pools.capacity(site.id()));
+			lines.add("    " + site.id().display() + " — " + site.race() + " headcount "
+					+ pools.population(site.id()) + "/" + pools.base(site.id())
+					+ ", withdrawn " + pools.withdrawn(site.id()));
 		}
 
 		return lines;

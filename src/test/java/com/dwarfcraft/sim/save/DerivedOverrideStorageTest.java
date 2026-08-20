@@ -251,8 +251,7 @@ class DerivedOverrideStorageTest {
 	 */
 	private static Map<String, String> populatedStores(Ethics ethics, Values values) {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(ORIGIN, FIGURES);
-		pools.credit(ORIGIN, DWARF, FIGURES);
+		pools.establish(ORIGIN, DWARF, FIGURES);
 
 		FigureLedgerData figures = new FigureLedgerData();
 		TombstoneLedgerData tombstones = new TombstoneLedgerData();

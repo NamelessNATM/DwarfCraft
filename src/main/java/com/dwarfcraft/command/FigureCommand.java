@@ -293,7 +293,7 @@ final class FigureCommand {
 
 	private static String headcount(MinecraftServer server, SiteId site) {
 		PopulationPoolData pools = PopulationPoolStorage.get(server);
-		return pools.occupancy(site) + "/" + pools.capacity(site);
+		return pools.population(site) + "/" + pools.base(site);
 	}
 
 	private static List<String> personality(FigureId id) {

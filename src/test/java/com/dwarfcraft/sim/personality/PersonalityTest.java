@@ -61,8 +61,7 @@ class PersonalityTest {
 	@Test
 	void theSameFigureYieldsTheSamePersonalityAcrossTwoIndependentLoads() {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(ORIGIN, FIGURES);
-		pools.credit(ORIGIN, DWARF, FIGURES);
+		pools.establish(ORIGIN, DWARF, FIGURES);
 
 		FigureLedgerData data = new FigureLedgerData();
 		FigureLedger ledger = new FigureLedger(data, new TombstoneLedgerData(),
@@ -103,8 +102,7 @@ class PersonalityTest {
 	@Test
 	void personalityAppearsNowhereInTheSaveFormat() {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(ORIGIN, 4);
-		pools.credit(ORIGIN, DWARF, 4);
+		pools.establish(ORIGIN, DWARF, 4);
 
 		FigureLedgerData data = new FigureLedgerData();
 		TombstoneLedgerData stubs = new TombstoneLedgerData();
@@ -242,8 +240,7 @@ class PersonalityTest {
 	@Test
 	void aStrippedFigureStillHasATemperament() {
 		PopulationPoolData pools = new PopulationPoolData();
-		pools.establish(ORIGIN, 1);
-		pools.credit(ORIGIN, DWARF, 1);
+		pools.establish(ORIGIN, DWARF, 1);
 
 		FigureLedger ledger = new FigureLedger(new FigureLedgerData(), new TombstoneLedgerData(),
 				new PooledRegionStorage(pools));

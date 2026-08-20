@@ -19,7 +19,6 @@ import com.dwarfcraft.sim.birth.PregnancyQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.population.PopulationPoolData;
-import com.dwarfcraft.sim.population.PopulationPoolData.Headcount;
 import com.dwarfcraft.sim.profession.ProfessionMint;
 import com.dwarfcraft.sim.quota.QuotaMint;
 import com.dwarfcraft.sim.work.ContentLedger;
@@ -267,18 +266,9 @@ public final class RegionCommitter {
 				continue;
 			}
 
-			population.establish(site.id(), site.capacity());
-
-			for (Headcount headcount : site.population()) {
-				int admitted = population.credit(site.id(), headcount.race(), headcount.count());
-
-				if (admitted != headcount.count()) {
-					throw new IllegalStateException("site " + site.id().display() + " in region "
-							+ region.pos() + " was generated holding " + headcount.count() + " "
-							+ headcount.race() + " but only had room for " + admitted);
-				}
-			}
-
+			// One call, because a founding is one act: the race, the headcount and the base the
+			// site is bounded by are written together and cannot disagree (§59.5).
+			population.establish(site.id(), site.race(), site.population());
 			tally.sitesEstablished++;
 		}
 
@@ -473,18 +463,17 @@ public final class RegionCommitter {
 						+ site.id().display() + " twice");
 			}
 
-			if (site.occupancy() > site.capacity()) {
-				throw new IllegalStateException("site " + site.id().display() + " in region "
-						+ region.pos() + " was generated holding " + site.occupancy()
-						+ " people in a settlement bounded at " + site.capacity());
-			}
-
+			// A settlement holding more than it was founded to hold is no longer expressible: the
+			// draft carries one number and the pool is established from it, so the two cannot
+			// disagree. What can still disagree is two passes about a shared site.
 			if (population.isEstablished(site.id())
-					&& population.capacity(site.id()) != site.capacity()) {
+					&& (population.base(site.id()) != site.population()
+							|| !population.race(site.id()).equals(Optional.of(site.race())))) {
 				throw new IllegalStateException("region " + region.pos() + " generated shared site "
-						+ site.id().display() + " with capacity " + site.capacity()
-						+ ", but it is already established with capacity "
-						+ population.capacity(site.id()) + "; the two passes disagree about the world");
+						+ site.id().display() + " as " + site.population() + " " + site.race()
+						+ ", but it is already established as " + population.base(site.id()) + " "
+						+ population.race(site.id()).map(Object::toString).orElse("nobody")
+						+ "; the two passes disagree about the world");
 			}
 		}
 
