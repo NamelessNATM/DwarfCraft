@@ -46,9 +46,10 @@ import java.util.Set;
  * the same seam here and guards the same absence, so this class is what a founding door calls with
  * the site it has just made in hand.
  *
- * <p><b>The seat is standing in for the site, and only for its position.</b> This build founds no
- * site a civilization owns (§S3.3.0a), and until the door that does lands (D1) the caller is
- * {@link com.dwarfcraft.sim.history.CivFounder}, stamping at the seat. A stamp needs a site as a
+ * <p><b>The caller is now stamping at a site, which is what D1 landed.</b> The seat stood in for it
+ * while the year-1 pass founded no site a civilization owned; the pass secures one first now, so
+ * {@link com.dwarfcraft.sim.history.CivFounder} reads the position off the {@code Site} record. The
+ * stamp itself did not move — the seat is where that site stands. A stamp needs a site as a
  * <b>position</b> and nothing else about it — which is why the substitution costs the mechanism
  * nothing, where a site government's would have dropped it (§S3.4.1). The seat is where that
  * civilization's year-1 site will stand, so the stamp does not move when the site record arrives:

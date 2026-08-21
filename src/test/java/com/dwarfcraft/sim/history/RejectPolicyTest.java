@@ -32,11 +32,11 @@ class RejectPolicyTest {
 	@Test
 	void aReasonLeftOutIsAnsweredAnyway() {
 		RejectPolicy partial = new RejectPolicy(
-				Map.of(RejectReason.NO_PLACEMENT_LOCATIONS, Response.IGNORE));
+				Map.of(RejectReason.NO_CONTROLLABLE_ENTITY, Response.IGNORE));
 
 		assertEquals(RejectReason.values().length, partial.responses().size(),
 				"a policy that does not answer for every reason has a reason with no answer");
-		assertEquals(Response.IGNORE, partial.response(RejectReason.NO_PLACEMENT_LOCATIONS));
+		assertEquals(Response.IGNORE, partial.response(RejectReason.NO_CONTROLLABLE_ENTITY));
 		assertEquals(Response.REJECT, partial.response(RejectReason.NO_ENTITY_DEFINITIONS));
 		assertEquals(RejectPolicy.DEFAULT, new RejectPolicy(Map.of()),
 				"the empty map is the shipped default and should be equal to it");
@@ -47,7 +47,6 @@ class RejectPolicyTest {
 		RejectPolicy policy = RejectPolicy.ignoring(RejectReason.NO_ENTITY_DEFINITIONS);
 
 		assertFalse(policy.rejects(RejectReason.NO_ENTITY_DEFINITIONS));
-		assertTrue(policy.rejects(RejectReason.NO_PLACEMENT_LOCATIONS));
 		assertTrue(policy.rejects(RejectReason.NO_CONTROLLABLE_ENTITY));
 		assertTrue(RejectPolicy.DEFAULT.rejects(RejectReason.NO_ENTITY_DEFINITIONS),
 				"with() mutated the policy it was called on");
@@ -61,13 +60,26 @@ class RejectPolicyTest {
 	/**
 	 * Which reasons another attempt could change the answer to. Reject means <em>regenerate</em>, so
 	 * this is what separates a re-roll from a loop that founds worlds until the session ends.
+	 *
+	 * <p><b>None of them, since F1.2, and that is the assertion.</b> The only re-rollable reason was
+	 * {@code NO_PLACEMENT_LOCATIONS}, and it was raisable only because our seat pool was exclusive;
+	 * DF crowds a region rather than excluding anybody, so the state it described no longer exists and
+	 * the reason was deleted with it ({@link CivSeats}). What is left is the packs' answer twice over,
+	 * identical on every attempt from the first to the ten-thousandth.
+	 *
+	 * <p>So the re-roll loop is built, handled and unreachable — {@link FoundingAttempts} refuses a
+	 * Reject on every reason there is. That is the same posture
+	 * {@link RejectReason#NO_CONTROLLABLE_ENTITY} has as a reason nothing raises, and this test is
+	 * what will notice when a seed-decided reason arrives to make it live again.
 	 */
 	@Test
-	void onlyTheTerrainReasonIsWorthAnotherAttempt() {
-		assertTrue(RejectReason.NO_PLACEMENT_LOCATIONS.rerollable(),
-				"sites are the seed's, so another attempt is a different answer");
+	void noReasonIsWorthAnotherAttemptAnyMore() {
+		for (RejectReason reason : RejectReason.values()) {
+			assertFalse(reason.rerollable(), reason + " is re-rollable, so a Reject on it re-rolls; "
+					+ "if that is deliberate, FoundingAttempts' unreachable-loop note is now wrong");
+		}
+
 		assertFalse(RejectReason.NO_ENTITY_DEFINITIONS.rerollable(),
 				"which templates and peoples ship is the packs' answer and is the same every attempt");
-		assertFalse(RejectReason.NO_CONTROLLABLE_ENTITY.rerollable());
 	}
 }

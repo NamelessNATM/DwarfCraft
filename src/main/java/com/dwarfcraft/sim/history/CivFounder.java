@@ -5,6 +5,8 @@ import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.history.PlacementPool.Placement;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.GovernmentId;
+import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.lexicon.Lexicon;
 import com.dwarfcraft.sim.lexicon.PaletteSet;
 import com.dwarfcraft.sim.name.Name;
@@ -12,11 +14,22 @@ import com.dwarfcraft.sim.name.NameComposer;
 import com.dwarfcraft.sim.name.NameGrammar;
 import com.dwarfcraft.sim.name.NameTypes;
 import com.dwarfcraft.sim.quota.ActorDrafts;
+import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.site.FoundingTile;
+import com.dwarfcraft.sim.site.GovernmentMint;
+import com.dwarfcraft.sim.site.Site;
+import com.dwarfcraft.sim.site.SiteAllocator;
+import com.dwarfcraft.sim.site.SiteGovernment;
+import com.dwarfcraft.sim.site.SiteLinkFlag;
+import com.dwarfcraft.sim.site.SiteLinkType;
+import com.dwarfcraft.sim.site.SiteLinks;
+import com.dwarfcraft.sim.site.SiteTypes;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
 import com.dwarfcraft.sim.territory.TerritoryStamp;
+import com.dwarfcraft.sim.value.Values;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -48,38 +61,69 @@ import java.util.Optional;
  * <li><b>A name</b>, composed in its people's tongue at {@link NameTypes#CIVILIZATION} — the class C
  *     row that has had no live consumer until now (§S10.17), because until now no civilization was
  *     created outside a test.
- * <li><b>A founding site</b>: a seat out of {@link CivSeats}, which is a civilized region rather than
- *     a settlement, for the reason that class gives. <b>The site government is not minted</b> — see
- *     below.
+ * <li><b>A founding site</b>: a region chosen by {@link CivSeats}, and then a {@link Site} allocated
+ *     on it — <b>secured before the civilization record exists</b>, which is what D1 is (§59.4).
  * <li><b>Territory</b>: the influence disc at {@link TerritoryStamp#RADIUS_REGIONS} and the
- *     ownership tile, both stamped at the seat and clipped to the civilized extent (§S3.4) — see
- *     below.
+ *     ownership tile, both stamped at the site's position and clipped to the civilized extent
+ *     (§S3.4).
  * <li><b>A ruler</b>, seated in the office the backwards scan chose (§S3.1) — see below.
  * </ol>
  *
- * <h2>Territory, and why a seat can carry these stamps when it cannot carry a site government</h2>
+ * <h2>The site is a precondition, not something the civilization does (D1)</h2>
  *
- * <p>§S3.4 stamps per founded site and this build founds none a civilization owns — the same absence
- * that puts §S3.5 out of reach. It does not put this out of reach, because the two need different
- * things from the site: a government takes it as an <em>object</em> to govern, and a stamp takes it
- * as a <em>position</em> to be centred on. A civilization has such a position from year 1 and it is
- * its seat, so the pair lands here in step 5's own place in the order, at a radius measured in
- * regions rather than ported from DF's world tiles. {@link TerritoryStamp} carries the argument, what
- * the substitution costs, and the measurement.
+ * <p><b>This is the reordering.</b> DF's year-1 loop gates on a per-civ "site secured" flag whose
+ * false branch is the function epilogue: the countdown decrement and the entity mint both sit
+ * <em>below</em> it, so the dial counts civilizations minted after a site was secured rather than
+ * sites founded. Sites used to be minted by region generation, which runs after the world tier's
+ * years — so no site existed during history at all, and the civilization was the thing that came
+ * first. Now the allocator runs above {@link Civilization#founded}, and there is no line here on
+ * which a civilization exists without one.
  *
- * <p><b>This is the caller §59.11 means, and it is temporary in one respect only.</b> The stamp is an
- * epilogue the founding door runs immediately after the site exists, never something the allocator
- * does; here the door has a seat and not yet a site record, so the position is read off the seat.
- * When the door that founds civ-owned sites lands (D1) the position is read off the {@code Site}
- * instead and nothing else on this line changes — the seat is where that site stands.
+ * <p><b>Scoped to this pass and not to the type.</b> {@link Civilization} has no site field, and it
+ * must not gain one: nomadic groups and outcast bands are born siteless by design, and a
+ * civilization that loses every site persists. What is unbuildable is a civilization minted <em>by
+ * this transaction</em> without one, which is a property of the code below rather than of the record.
  *
- * <h2>What is out of reach, and why it is not a line</h2>
+ * <h2>The block, in DF's order, and the order is the mechanism</h2>
  *
- * <p><b>The site government (§S3.5).</b> A separate entity derived from the civilization, which needs
- * an entity kind, a registry to mint it into, and the eight-field snapshot with its opt-in flag mask.
- * It is also conditional on the site type — the raws {@code default_site_type} path is governed and
- * the seventeen hardcoded ones are not — and {@link com.dwarfcraft.sim.race.CivTemplate#defaultSiteType}
- * is an id no table resolves yet.
+ * <p>Site, civilization, government, two links, territory — one straight-line block with no legal
+ * intermediate state (§59.11). Two orderings in it are load-bearing rather than stylistic:
+ *
+ * <ul>
+ * <li><b>The government's link is written before the civilization's</b>, and the capital stamp is a
+ *     <em>get</em> that ORs into the link the land-holder arm made. Exactly two link objects come out
+ *     of a founding whichever arm ran; three means the seat appended instead of looking up (§59.9).
+ * <li><b>The links are written before anything asks who holds the site.</b> Ownership is a predicate
+ *     over the link list (D12), so a reader that runs above them sees a settlement nobody holds —
+ *     which is what {@code CreatedSite} refuses at its own mint.
+ * </ul>
+ *
+ * <p><b>The site's own owner is its government and not the civilization that built it.</b> The civ's
+ * link carries the seat and the land-holding; the residence tie that makes an entity a site's holder
+ * belongs to the body that lives there, and {@link Site#maker()} is the only entity-facing scalar the
+ * settlement itself carries — provenance, permanently true, never rewritten on conquest (§59.10).
+ *
+ * <h2>The depth pair is stamped here, and it is the one fact that cannot be derived</h2>
+ *
+ * <p>The allocator writes what the ground says; every founding door overwrites it with what that door
+ * means, and the doors differ. Year-1 placement stamps {@code (0,1)} on a mountain hall and
+ * {@code (0,4)} on a dark fortress, so both hold land for their civilization, and leaves everything
+ * else at {@link Site.Depth#SURFACE}, which does not (§59.9). Since the pair is the door's rather
+ * than the terrain's, <em>is this a land-holding site</em> is not recomputable from the site's own
+ * ground — see {@link Site#stamped}.
+ *
+ * <h2>What the tile does not say yet</h2>
+ *
+ * <p><b>Every founding tile is handed in as non-mountainous, and that is an absence rather than a
+ * decision.</b> {@link FoundingTile} asks two questions and the second is terrain; there is no
+ * terrain query anywhere in this tree, and the tile selector that would answer it (§59.2, §59.3)
+ * needs the per-template biome arrays the authoring bill owes. So a dwarven hall founded in year 1 is
+ * a hall standing beside a mountain rather than one dug into it: it farms the surface and reaches
+ * nothing below. The moment the selector lands it is the one argument on this line that changes.
+ *
+ * <p><b>Site realisation is not here either.</b> Nothing places a block, and the site's population is
+ * region-tier and arrives with the region that holds it — the allocator is reason-agnostic and every
+ * caller-specific meaning is stamped after it returns (§59.4).
  *
  * <h2>The ruler</h2>
  *
@@ -125,22 +169,32 @@ public final class CivFounder implements CivPlacement.Founder {
 	 * What one completed civilization amounts to: the record, its first ruler, the reign that says so,
 	 * and the office they hold it from.
 	 *
-	 * <p>Five values rather than one because they land in five stores, and none of them lands anywhere
-	 * until the attempt is accepted. {@link CivPlacement.Founder} can only hand back the civilization,
-	 * so the rest are collected here and read off {@link #founded()} afterwards.
+	 * <p>Seven values rather than one because they land in seven stores, and none of them lands
+	 * anywhere until the attempt is accepted. {@link CivPlacement.Founder} can only hand back the
+	 * civilization, so the rest are collected here and read off {@link #founded()} afterwards.
 	 *
+	 * <p><b>The links are not among them.</b> A link object is filed in two indexes by one writer, so
+	 * there is no per-civilization slice of the book to carry: the attempt's whole {@link SiteLinks}
+	 * is read off {@link CivFounder#links()} and committed once.
+	 *
+	 * @param site what this civilization secured before it existed (D1) — depth already stamped by
+	 *        this door
+	 * @param government the body that lives at that site and therefore holds it (§S3.5, §59.10).
+	 *        Derived from the civilization and keeping no reference back to it
 	 * @param ruler still a draft: minting is a write, and nothing an attempt does may outlive a
 	 *        rejected attempt (§S3.2.4)
 	 * @param office the one seat of this civilization that is not vacant (§S3.2), and the reign's
 	 *        other half — the reign says they led it, this says which office they led it from
-	 * @param claim what this civilization holds and reaches (§S3.4). A pure function of the seat, the
-	 *        radius and the extent, so it is carried rather than recomputed at commit only to keep
-	 *        the mint the one place that says what a founding civilization gets
+	 * @param claim what this civilization holds and reaches (§S3.4). A pure function of the site's
+	 *        position, the radius and the extent, so it is carried rather than recomputed at commit
+	 *        only to keep the mint the one place that says what a founding civilization gets
 	 */
-	public record Founding(Civilization civilization, FigureDraft ruler, Reign reign,
-			Incumbency office, TerritoryStamp.Stamp claim) {
+	public record Founding(Civilization civilization, Site site, SiteGovernment government,
+			FigureDraft ruler, Reign reign, Incumbency office, TerritoryStamp.Stamp claim) {
 		public Founding {
 			Objects.requireNonNull(civilization, "civilization");
+			Objects.requireNonNull(site, "site");
+			Objects.requireNonNull(government, "government");
 			Objects.requireNonNull(ruler, "ruler");
 			Objects.requireNonNull(reign, "reign");
 			Objects.requireNonNull(office, "office");
@@ -158,19 +212,34 @@ public final class CivFounder implements CivPlacement.Founder {
 	private final int year;
 	private final CivSeats seats;
 	private final CivilizedExtent extent;
+	private final CivTemplates templates;
+	private final Values values;
 	private final Lexicon lexicon;
 	private final NameGrammar grammar;
 	private final RandomScope stream;
 
 	private final List<Founding> founded = new ArrayList<>();
 
+	/**
+	 * The attempt's link book. One writer for the whole founding rather than one per civilization,
+	 * because a link is filed in a per-entity and a per-site index and a book per civ could not hold
+	 * the site side of a settlement two civilizations came to be tied to.
+	 *
+	 * <p>Written nowhere until the attempt is accepted: this is the founder's own object and a
+	 * rejected attempt drops it whole, which is the same thing that makes the drafts above free.
+	 */
+	private final SiteLinks links = new SiteLinks();
+
 	private CivFounder(long worldSeed, int firstOrdinal, int year, CivSeats seats,
-			CivilizedExtent extent, Lexicon lexicon, NameGrammar grammar, RandomScope stream) {
+			CivilizedExtent extent, CivTemplates templates, Values values, Lexicon lexicon,
+			NameGrammar grammar, RandomScope stream) {
 		this.worldSeed = worldSeed;
 		this.firstOrdinal = firstOrdinal;
 		this.year = year;
 		this.seats = seats;
 		this.extent = extent;
+		this.templates = templates;
+		this.values = values;
 		this.lexicon = lexicon;
 		this.grammar = grammar;
 		this.stream = stream;
@@ -193,9 +262,12 @@ public final class CivFounder implements CivPlacement.Founder {
 	 * civilizations the world already has.
 	 */
 	public static CivFounder over(long worldSeed, int firstOrdinal, int year, CivSeats seats,
-			CivilizedExtent extent, Lexicon lexicon, NameGrammar grammar, RandomScope stream) {
+			CivilizedExtent extent, CivTemplates templates, Values values, Lexicon lexicon,
+			NameGrammar grammar, RandomScope stream) {
 		Objects.requireNonNull(seats, "seats");
 		Objects.requireNonNull(extent, "extent");
+		Objects.requireNonNull(templates, "templates");
+		Objects.requireNonNull(values, "values");
 		Objects.requireNonNull(lexicon, "lexicon");
 		Objects.requireNonNull(grammar, "grammar");
 		Objects.requireNonNull(stream, "stream");
@@ -205,7 +277,8 @@ public final class CivFounder implements CivPlacement.Founder {
 					+ "; the ordinal is a position in a derivation and counts from zero");
 		}
 
-		return new CivFounder(worldSeed, firstOrdinal, year, seats, extent, lexicon, grammar, stream);
+		return new CivFounder(worldSeed, firstOrdinal, year, seats, extent, templates, values,
+				lexicon, grammar, stream);
 	}
 
 	@Override
@@ -225,33 +298,106 @@ public final class CivFounder implements CivPlacement.Founder {
 			Name name = NameComposer.compose(lexicon, PaletteSet.UNRESTRICTED, people.language(),
 					NameTypes.CIVILIZATION, grammar, random);
 
-			// Step 4. The one step that can fail, and failing costs the drawn pair and nothing else:
-			// the countdown, the quota and the ordinal are all still where they were (§S3.2.3).
-			Optional<RegionPos> seat = seats.take();
+			// Step 4, and everything below the seat is D1's reordering: the site is secured first and
+			// the civilization is minted underneath it. The seat can no longer fail — crowding is a
+			// penalty rather than an exclusion — so a world always has somewhere to put this one.
+			RegionPos seat = seats.take(random);
 
-			if (seat.isEmpty()) {
-				return Optional.empty();
-			}
+			// A world-scale ordinal, for the reason the ruler's id is world-scale: the site exists
+			// before any region has been generated, and an id out of that region's own space would be
+			// handed out a second time by its generation pass.
+			SiteId siteId = SiteId.ofWorld(worldSeed, (long) firstOrdinal + ordinal);
+
+			// The tile, stated rather than selected. Non-mountainous on every founding until the tile
+			// selector lands — see the class note, which is where that costs something.
+			FoundingTile tile = new FoundingTile(seat, false);
+
+			// The maker is this civilization, and it is provenance: stamped once, never rewritten on
+			// conquest, and true of a site its builders lost centuries ago (§59.10).
+			Site allocated = SiteAllocator.allocate(siteId, placement.template(), people,
+					Optional.of(id), tile, year, lexicon, grammar, random);
+
+			// The caller's stamp, over the ground's answer, and this door's rather than any door's.
+			Site site = allocated.stampedDepth(yearOneDepth(allocated.type()));
 
 			Civilization civilization = Civilization.founded(id, placement.template().id(),
-					people.id(), name, seat.get(), year);
+					people.id(), name, seat, year);
+
+			// The government of the site, derived from the civilization that founded it and keeping
+			// no reference back to it (§S3.5.1). Its id is the site's, so a conquest that mints a
+			// second government of one site does not collide with this one.
+			SiteGovernment government = GovernmentMint.derive(GovernmentId.of(siteId, 0),
+					civilization, templates, values, site.type());
+
+			link(government.id(), civilization.id(), site);
 
 			// Step 5, and it is two stamps rather than one: the disc it influences and the region it
 			// holds (§59.11). Drawless and deterministic on purpose — both are a function of the
 			// position, the radius and the extent, so stamping here costs the founding no random
 			// numbers and cannot move what any civilization founded after this one gets (§S3.4).
-			TerritoryStamp.Stamp claim = TerritoryStamp.of(seat.get(), extent);
+			TerritoryStamp.Stamp claim = TerritoryStamp.of(site.position(), extent);
 
 			// Step 6, and it is unconditional: a civilization is never headless (§S3.1). Nothing on
 			// this line reads a population, a requirement or a claim — see the class note.
 			FigureDraft ruler = ruler(id, people, ordinal, random);
 			Identifier office = placement.template().lawMakingOffice();
 
-			founded.add(new Founding(civilization, ruler, Reign.acceded(id, ruler.id(), year),
+			founded.add(new Founding(civilization, site, government, ruler,
+					Reign.acceded(id, ruler.id(), year),
 					Incumbency.seated(id, office, ruler.id(), year), claim));
 
 			return Optional.of(civilization);
 		}
+	}
+
+	/**
+	 * §59.9's three calls into one writer, in DF's order, leaving exactly two link objects.
+	 *
+	 * <ol>
+	 * <li>the government's, unconditional, {@code residence} on an {@code all} tie — the pair that
+	 *     <em>is</em> the ownership predicate, so this call is what makes anything hold the site;
+	 * <li>the civilization's land-holding, gated on the depth pair this door stamped;
+	 * <li>the seat, which is a <b>get</b> where call 2 ran and the create where it did not.
+	 * </ol>
+	 *
+	 * <p><b>Neither the capital nor the land-holding is a residence</b>, so the civilization does not
+	 * own the settlement it built: it holds it through the body that lives there (§59.10). And no
+	 * civ-to-government link is written at all — the mint's parent is the civilization, and DF writes
+	 * none.
+	 */
+	private void link(GovernmentId government, CivId civ, Site site) {
+		links.tie(government, site.id(), SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+
+		if (site.depth().holdsLand()) {
+			links.tie(civ, site.id(), SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING,
+					SiteLinkFlag.CENTRAL_HOLDING_LAND);
+		}
+
+		links.tie(civ, site.id(), SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+	}
+
+	/**
+	 * The depth pair the year-1 door stamps over the allocator's, by site type (§59.9).
+	 *
+	 * <p>A mountain hall reaches one level down and a dark fortress four, and both therefore hold land
+	 * for the civilization that founded them; everything else stays on the surface and does not. The
+	 * table is this door's — expansion's door B stamps {@code (0,1)} on everything and its door A
+	 * stamps nothing — which is why it is written out here rather than shared with the allocator.
+	 *
+	 * <p><b>{@link SiteTypes#DARK_FORTRESS} is type 1 and not the type-8 fortress</b>, so it takes an
+	 * ordinary founding's depth and an ordinary government's full roster. The two names are the trap
+	 * that predicate exists for.
+	 */
+	private static Site.Depth yearOneDepth(Identifier type) {
+		if (SiteTypes.MOUNTAIN_HALL.equals(type)) {
+			return new Site.Depth(0, 1);
+		}
+
+		if (SiteTypes.DARK_FORTRESS.equals(type)) {
+			return new Site.Depth(0, 4);
+		}
+
+		return Site.Depth.SURFACE;
 	}
 
 	/**
@@ -334,7 +480,17 @@ public final class CivFounder implements CivPlacement.Founder {
 		return List.copyOf(founded);
 	}
 
-	/** How many seats the world has left. What §S3.2.4's re-rollable reason runs out of. */
+	/**
+	 * The attempt's link book: every tie this founding wrote, on both sides.
+	 *
+	 * <p>Read after {@link CivPlacement#place} returns and committed whole, for the reason
+	 * {@link Founding} carries no links — a link belongs to a pair rather than to a civilization.
+	 */
+	public SiteLinks links() {
+		return links;
+	}
+
+	/** Where the world's civilizations can be founded, and how crowded each of those places is. */
 	public CivSeats seats() {
 		return seats;
 	}

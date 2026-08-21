@@ -32,11 +32,13 @@ import java.util.List;
  * link is missing.</b> Both are silent — every read still returns something plausible — which is
  * why the count is the assertion.
  *
- * <p><b>Written against the writer rather than against a founding door, because there is no founding
- * door yet.</b> The year-1 placement rework is D1's and the site government is held (§S3.5), so what
- * this transcribes is the call sequence itself, with a second entity standing where the government
- * will be. When the door lands it makes these three calls and this guard moves to it; what cannot
- * change meanwhile is that the third call is a get.
+ * <p><b>Written against the writer, and it stays there now that the door exists.</b> This
+ * transcribes the call sequence itself, with a second entity standing where the government goes, so
+ * it fails on a change to {@link SiteLinks} rather than on a change to the founding. The same
+ * invariant is asserted at the real door in
+ * {@code TheYearOnePassSecuresASiteFirstTest.aFoundingWritesExactlyTwoLinksPerSite}, which is what
+ * notices if the door stops making these three calls; this is what notices if the third call stops
+ * being a get.
  */
 class AYear1FoundingWritesTwoLinksTest {
 	private static final RegionId REGION = RegionId.of(0xF0D_1E71L, 0, 0);
@@ -124,14 +126,14 @@ class AYear1FoundingWritesTwoLinksTest {
 	private static SiteLinks found(boolean landHolder) {
 		SiteLinks links = new SiteLinks();
 
-		links.stamp(GOVERNMENT, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(GOVERNMENT, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		if (landHolder) {
-			links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING,
+			links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING,
 					SiteLinkFlag.CENTRAL_HOLDING_LAND);
 		}
 
-		links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
 		return links;
 	}
 }

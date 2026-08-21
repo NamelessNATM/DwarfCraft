@@ -31,6 +31,7 @@ import com.dwarfcraft.sim.sizing.WorldShape;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
 
 import net.minecraft.util.RandomSource;
 
@@ -201,10 +202,11 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 	 * The shipped default, founded through {@link CivFounding#place} — the seam with no server in
 	 * reach — and stamped into a {@link Territory} exactly the way {@code CivFounding.commit} does.
 	 *
-	 * <p>The site list is the seats, because a seat is where that civilization's year-1 site stands
-	 * until the door that mints one lands (D1). That is the substitution {@link TerritoryStamp}
-	 * argues for, and it is stated here rather than hidden: what this test fixes is that the record
-	 * is a function of those positions, whatever produced them.
+	 * <p><b>The site list is now the sites.</b> It was the seats, standing in for the settlements the
+	 * year-1 pass did not yet found; F1.2 landed that door, so the positions are read off the
+	 * {@link com.dwarfcraft.sim.site.Site} records the founding secured. The substitution
+	 * {@link TerritoryStamp} argued for is spent, and what this test fixes is unchanged: the record is
+	 * a function of those positions, whatever produced them.
 	 */
 	private static World found() {
 		Skeleton skeleton = SkeletonGenerator.generate(SEED, WorldShape.DEFAULT.over(FOUNDED_THROUGH));
@@ -213,7 +215,7 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 		FoundingAttempts.Founded<CivFounding.Roster> world = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
 				FoundingAbort.never(), FoundingWatch.none(),
 				(stream, attempt) -> CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES,
-						TEMPLATES, extent, stream),
+						TEMPLATES, ShippedRegistries.values(), extent, stream),
 				FoundingAttempts.Years.none());
 
 		CivFounding.Roster roster = world.world();
@@ -224,7 +226,7 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 			CivId civ = founding.civilization().id();
 
 			stamped = stamped.with(civ, founding.claim());
-			sites.computeIfAbsent(civ, id -> new ArrayList<>()).add(founding.civilization().seat());
+			sites.computeIfAbsent(civ, id -> new ArrayList<>()).add(founding.site().position());
 		}
 
 		return new World(stamped, sites, roster.founded(), extent);

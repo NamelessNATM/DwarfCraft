@@ -59,7 +59,7 @@ class FoundingReadoutTest {
 	@Test
 	void aReRolledFoundingSaysWhichAttemptAndWhatTheDiscardsCost() {
 		List<String> lines = read(attempt(3, seconds(12),
-				Set.of(RejectReason.NO_PLACEMENT_LOCATIONS), TimeUnit.SECONDS.toNanos(41)));
+				Set.of(RejectReason.NO_ENTITY_DEFINITIONS), TimeUnit.SECONDS.toNanos(41)));
 
 		assertEquals(3, lines.size(), lines::toString);
 		assertTrue(lines.get(0).contains("4") && lines.get(0).contains("12s"),
@@ -76,9 +76,9 @@ class FoundingReadoutTest {
 	@Test
 	void whyTheLastOneWasThrownAwayIsOnScreen() {
 		List<String> lines = read(attempt(1, seconds(3),
-				Set.of(RejectReason.NO_PLACEMENT_LOCATIONS), seconds(9)));
+				Set.of(RejectReason.NO_ENTITY_DEFINITIONS), seconds(9)));
 
-		assertTrue(lines.getLast().contains("nowhere in this world could seat a civilization"),
+		assertTrue(lines.getLast().contains("no people and template a civilization could be founded from"),
 				() -> "the reason is missing or untranslated: " + lines);
 	}
 

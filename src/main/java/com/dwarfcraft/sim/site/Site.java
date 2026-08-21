@@ -86,6 +86,27 @@ public record Site(SiteId id, Identifier type, Name name, RegionPos position, Op
 			Farming.CODEC.fieldOf("farming").forGetter(Site::farming))
 			.apply(instance, Site::new));
 
+	/**
+	 * This site with {@code stamp} in place of the depth the allocator wrote — <b>the caller's stamp,
+	 * and the one thing about a site that its own ground does not decide</b> (§59.9).
+	 *
+	 * <p>DF's allocator writes the ground's answer and every founding door overwrites it, differently:
+	 * year-1 placement stamps {@code (0,1)} on a mountain hall and {@code (0,4)} on a dark fortress,
+	 * expansion's door B stamps {@code (0,1)} unconditionally, and its door A stamps nothing at all.
+	 * So <em>is this a land-holding site</em> is a fact about which door ran and is not recomputable
+	 * from the site's own terrain — the one thing in the founding path that has to be stored rather
+	 * than derived, and the reason this is a stamp rather than a query.
+	 *
+	 * <p>A wither and not a setter: the record stays finished-or-absent, and what a door publishes is
+	 * a whole site rather than one it has been mutating. Named apart from {@link SiteLinks#stamp}'s
+	 * verb on purpose — the link writer's single-door guard scans for {@code .stamped(}, and a site
+	 * and a link stamping under one name would make that scan unable to tell them apart.
+	 */
+	public Site stampedDepth(Depth stamp) {
+		Objects.requireNonNull(stamp, "depth");
+		return new Site(id, type, name, position, maker, foundedYear, stamp, farming);
+	}
+
 	public Site {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(type, "type");
@@ -117,6 +138,21 @@ public record Site(SiteId id, Identifier type, Name name, RegionPos position, Op
 				Codec.INT.fieldOf("min").forGetter(Depth::min),
 				Codec.INT.fieldOf("max").forGetter(Depth::max))
 				.apply(instance, Depth::new));
+
+		/**
+		 * Whether a site of this depth is land-holding for the civilization that founded it — DF's
+		 * {@code min_depth == 0 && max_depth > 0}, and the gate the year-1 door reads back off the
+		 * site it just stamped (§59.9).
+		 *
+		 * <p><b>Here rather than at the caller, because it is the pair's own predicate and there are
+		 * two doors that read it.</b> Written out at each of them it is a two-clause test that looks
+		 * like "is the depth set", and every reading that treated it as one got it backwards:
+		 * {@link #SURFACE} fails it and so does the allocator's own {@code (1,1)}. Only a site that
+		 * starts at the surface and reaches below it passes.
+		 */
+		public boolean holdsLand() {
+			return min == 0 && max > 0;
+		}
 
 		public Depth {
 			if (min < 0 || max < min) {

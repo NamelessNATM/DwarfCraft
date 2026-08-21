@@ -140,8 +140,13 @@ public record WorldSizing(WorldSize size, CivDensity density, int preHistoryYear
 	 *
 	 * <p>The one place the two are reconciled, so that no caller has to remember which of them it is
 	 * holding. It is the seed of {@code CivPlacement}'s countdown (T3.1): the founding asks for this
-	 * many civilizations and seats them one to a civilized region, so the menu's number and the
-	 * world's are the same number rather than two that agree by inspection.
+	 * many civilizations and seats every one of them, so the menu's number and the world's are the
+	 * same number rather than two that agree by inspection.
+	 *
+	 * <p><b>And it is honoured at every world size</b> (F1.2). It used to be one civilization per
+	 * civilized region, which meant a dial larger than the extent was refused at world creation; a
+	 * crowded region is now seated again at a quartered score rather than excluded, so there is no
+	 * sizing a player can ask for that the founding then falls short of.
 	 */
 	public int civilizationCount() {
 		return civilizations.orElseGet(() -> CivilizationCount.defaultFor(shape()));

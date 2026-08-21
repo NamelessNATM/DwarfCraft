@@ -34,6 +34,7 @@ import com.dwarfcraft.sim.work.CopyEvent;
 import com.dwarfcraft.sim.work.Library;
 import com.dwarfcraft.sim.work.Library.CompositionEvent;
 import com.dwarfcraft.sim.work.WrittenContent;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
 
 import net.minecraft.util.RandomSource;
 
@@ -177,8 +178,8 @@ class RulersWriteBooksTest {
 	private static List<CivFounder.Founding> place() {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
-			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES, extent(4),
-					stream).placement().founded();
+			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES,
+					ShippedRegistries.values(), extent(4), stream).placement().founded();
 		}
 	}
 

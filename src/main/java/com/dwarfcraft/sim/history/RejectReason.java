@@ -5,43 +5,47 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The three ways a founding can fail at world scale (§S3.2.4), each of which the player's
+ * The two ways a founding can fail at world scale (§S3.2.4), each of which the player's
  * {@link RejectPolicy} answers with Reject or Ignore.
  *
  * <h2>A reason is not an error</h2>
  *
- * <p>All three are legal outcomes of a legal world. A founding that raises one has finished
- * correctly and produced a world the player may not want — which is why the answer is a setting and
- * not a branch, and why nothing in here throws.
+ * <p>Both are legal outcomes of a legal world. A founding that raises one has finished correctly and
+ * produced a world the player may not want — which is why the answer is a setting and not a branch,
+ * and why nothing in here throws.
  *
- * <h2>Re-rolling can only fix what the seed decides</h2>
+ * <h2>Re-rolling can only fix what the seed decides, and nothing here is the seed's any more</h2>
  *
  * <p>{@link #rerollable} is the difference between a reason a different attempt might not raise and
  * a reason every attempt raises identically, and it exists because Reject means <em>regenerate</em>:
  * a Reject on a reason the seed does not decide is a loop that runs forever at the cost of a whole
  * founding per turn. {@link FoundingAttempts} reads it and refuses that loop out loud.
  *
- * <p>The split is not a judgement call. Terrain is a function of the seed, so a world with nowhere
- * to seat a civilization is this world's problem. The other two are functions of the loaded data
- * packs — which templates ship, which peoples they name — and are the same on every attempt from the
- * first to the ten-thousandth.
+ * <p><b>{@code NO_PLACEMENT_LOCATIONS} was the one re-rollable reason and it is deleted rather than
+ * kept.</b> It said <em>no site this world could seat a civilization at</em>, and it was raisable
+ * only because our seat pool dealt each civilized region to at most one civilization. That
+ * exclusivity was ours: DF quarters a crowded region's score instead of excluding anybody, so a world
+ * seats its dial however small it is ({@link CivSeats}). Replacing the hard exclusion with a soft
+ * penalty removed the state the reason described, and a reason kept alive past the mechanism it named
+ * is a toggle the player can set that decides nothing.
+ *
+ * <p>So <b>every remaining reason is the loaded packs' rather than the seed's</b> — which templates
+ * ship, which peoples they name — and is the same on every attempt from the first to the
+ * ten-thousandth. The re-roll machinery stays: {@link #rerollable} is what refuses a Reject that
+ * cannot converge, and it does that job by answering false for everything until a reason the seed
+ * decides exists again.
  */
 public enum RejectReason {
 	/**
-	 * Nowhere to put them: the placement loop gave up with the dial unspent and a pool that still
-	 * had pairs to deal (§S3.2.3's stall).
+	 * Nobody to put there: the pool refilled empty, so the founding gave up with the dial unspent
+	 * (§S3.2.3's stall).
 	 *
-	 * <p><b>The one reason a re-roll can fix</b>, because the sites a civilization can be founded at
-	 * are the seed's.
-	 */
-	NO_PLACEMENT_LOCATIONS("no site this world could seat a civilization at", true),
-
-	/**
-	 * Nobody to put there: no (template, people) pair exists at all, so the pool refills empty and
-	 * the first cycle is the barren one.
-	 *
-	 * <p>The loaded packs' answer, not the seed's — either no template ships a civilization block or
-	 * every one of them names peoples the registry does not have (T2.4b).
+	 * <p>The loaded packs' answer, not the seed's, and it covers both ways the pool can come back
+	 * empty. Either no template ships a civilization block or every one of them names peoples the
+	 * registry does not have (T2.4b) — or every template that could found one has spent its placement
+	 * quota, which is unreachable at the shipped value and reachable by turning it down
+	 * ({@link PlacementPool#QUOTA}). <b>Both are the same observation and neither is re-rollable</b>:
+	 * a different attempt draws from the same tables against the same quotas.
 	 */
 	NO_ENTITY_DEFINITIONS("no template/people pairing a civilization could be founded from", false),
 
@@ -99,20 +103,15 @@ public enum RejectReason {
 	 * <p><b>A founding that seated its dial raises nothing</b>, and that includes a dial of zero: a
 	 * world asked for no civilizations succeeded at having none, whatever the pool held.
 	 *
-	 * <p><b>The two reachable reasons are told apart by the pool and not by the loop</b>, because
-	 * from inside the loop they are the same observation — a cycle that placed nothing. The
-	 * difference is whether there was anything to place: a pool with no candidate pairs never had a
-	 * civilization to seat, and a pool with pairs it could not seat has terrain the world does not
-	 * have. Only the second is worth another attempt, which is exactly what {@link #rerollable}
-	 * carries.
+	 * <p><b>A stall now has one reading and the pool no longer has to be interrogated for it.</b> It
+	 * used to be two: a pool with no candidate pairs never had a civilization to seat, and a pool with
+	 * pairs it could not seat had terrain the world did not have. The second is gone with the
+	 * exclusive seat pool — placement cannot fail for want of a seat, so the only way a cycle founds
+	 * nothing is that the cycle was empty, and an empty cycle is the tables' doing whether they never
+	 * had a pairing or have spent every quota.
 	 *
-	 * <p><b>Quota exhaustion is not a third case here.</b> Every template spending its quota also
-	 * ends in a barren cycle, and it reads as {@link #NO_PLACEMENT_LOCATIONS} — which is unreachable
-	 * rather than wrong: the dial's ceiling is <em>derived</em> from the quota
-	 * ({@code CivilizationCount.MAX} = {@code QUOTA} × the shipped templates), so a world cannot ask
-	 * for more than the quotas can supply. A pack that ships a fourth template moves that ceiling and
-	 * this stays true; one that turns the quota down below the ceiling breaks the derivation, not
-	 * this reading of it.
+	 * <p>The pool stays a parameter rather than being dropped, because it is what the caller has to
+	 * report the cause with and because the next reason to land is likelier to read it than not.
 	 *
 	 * @param pool the pool the founding drew from, after it ran
 	 * @param report what the founding placed (§S3.2.3)
@@ -124,7 +123,7 @@ public enum RejectReason {
 		Set<RejectReason> raised = EnumSet.noneOf(RejectReason.class);
 
 		if (report.stalled()) {
-			raised.add(pool.candidates().isEmpty() ? NO_ENTITY_DEFINITIONS : NO_PLACEMENT_LOCATIONS);
+			raised.add(NO_ENTITY_DEFINITIONS);
 		}
 
 		// The third reason's slot, and it is reached only when something asks for a civilization the

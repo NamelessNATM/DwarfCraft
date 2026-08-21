@@ -51,11 +51,13 @@ import java.util.Objects;
  *
  * <p><b>No importance.</b> See {@link #IMPORTANCE}.
  *
- * <p><b>Nothing calls this yet</b>, for the reason the government mint has no caller: the year-1
- * placement pass founds no site a civilization owns, so there is no site to record the creation of
- * (D1, §S3.5). There is no ledger to mint into either — {@link com.dwarfcraft.sim.event.EventLog} is
- * a read seam and every shipped scope answers {@code none()} — so this returns the record and the
- * store that lands behind the seam is what will hold it.
+ * <p><b>Nothing calls this yet, and the reason narrowed to one.</b> There were two: no site a
+ * civilization owned, and nowhere to put the event. F1.2 landed the first — the year-1 pass secures a
+ * site, derives its government and writes the two links, which is this event's whole block minus the
+ * mint. What is still missing is the ledger: {@link com.dwarfcraft.sim.event.EventLog} is a read seam
+ * and every shipped scope answers {@code none()}, so a founding that minted here would build a record
+ * and drop it. This returns the record, and the store that lands behind the seam is what will hold
+ * it; the call site is the line under {@code CivFounder}'s links, where DF's is.
  */
 public final class CreatedSite {
 	/**

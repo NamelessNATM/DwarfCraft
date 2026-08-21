@@ -85,7 +85,14 @@ import com.dwarfcraft.sim.figure.LinkKind;
 import com.dwarfcraft.sim.figure.RelationLedger;
 import com.dwarfcraft.sim.figure.RelationLedgerData;
 import com.dwarfcraft.sim.figure.Relationship;
+import com.dwarfcraft.sim.id.GovernmentId;
+import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.site.Site;
+import com.dwarfcraft.sim.site.SiteData;
+import com.dwarfcraft.sim.site.SiteLinkFlag;
+import com.dwarfcraft.sim.site.SiteLinkType;
+import com.dwarfcraft.sim.site.SiteLinks;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
@@ -445,6 +452,26 @@ class DerivedOverrideStorageTest {
 				Set.of(new RegionPos(0, 0)), Set.of(new RegionPos(0, 0), new RegionPos(1, 0))));
 
 		stores.put("territory", encode(TerritoryData.CODEC, territory));
+
+		// And the settlement it founded, with the ties that say who holds it (§59.4, §59.9).
+		// Populated rather than encoded empty for the sharpest reason in this method: a site
+		// government's value block is the one inherited-rather-than-derived block in the tree, so
+		// this store is where a value block would land on disk if one ever did. It holds sites and
+		// links and no governments, and this scan is what says so.
+		SiteData sites = new SiteData();
+		SiteLinks links = new SiteLinks();
+		SiteId hold = SiteId.ofWorld(SEED, 0);
+		GovernmentId government = GovernmentId.of(hold, 0);
+
+		links.tie(government, hold, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(CivId.of(SEED, 0), hold, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING,
+				SiteLinkFlag.CENTRAL_HOLDING_LAND, SiteLinkFlag.CAPITAL);
+
+		sites.record(List.of(new Site(hold, id("mountain_hall"), NAME, new RegionPos(0, 0),
+				Optional.of(CivId.of(SEED, 0)), 1000, new Site.Depth(0, 1),
+				new Site.Farming(50, 0, 50, 0))), links.all());
+
+		stores.put("sites", encode(SiteData.CODEC, sites));
 
 		// The world's age (§A9). One int, and it is the one this test wants to see stay one int:
 		// the pre-history dial is exactly the sort of world-scale record a per-figure stance table

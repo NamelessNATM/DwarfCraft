@@ -448,12 +448,12 @@ Every founding civ, in order, all before year 1's first history stage:
 2. **Values**, rolled (1.1). — built, as a derivation and no stored block (1.2)
 3. **A name**, generated from the template's translation. — built, at the
    `civilization` name type, whose class C row had had no live consumer
-4. **A seat** — what is left of DF's founding site at the granularity the world
-   tier has (3.0a). — built. **The `SiteGovernment` of section 5 is not deferred
-   but out of reach**, and the seat is a divergence with its own argument (§8)
-5. **Territory**, stamped (section 4). — built (T3.3), **around the seat rather
-   than a founded site**, at a radius measured in regions. The substitution has
-   its own argument (4.1) and the radius its own measurement (4.2)
+4. **A founding site** — a region chosen by score, then a `Site` allocated on it,
+   **secured before the civilization record exists** (3.0a). — built (F1.2). The
+   `SiteGovernment` of section 5 is derived in the same block, and the two links
+   over it are written before anything asks who holds it
+5. **Territory**, stamped (section 4). — built (T3.3), around the site's position,
+   at a radius measured in regions. The radius has its own measurement (4.2)
 6. **A ruler**, seated in an office (section 3.1). — built. The backwards scan
    landed in T3.2 with the assignment store it was waiting for
 
@@ -461,61 +461,73 @@ Every founding civ, in order, all before year 1's first history stage:
 the loading screen and `/dwarfcraft pregen` — go through the second, so they
 cannot found different worlds.
 
-### 3.0a The founding site is a seat, and what that costs
+### 3.0a The founding site is a site, and it is secured first — **reworked (F1.2)**
 
-**A seat is a civilized region, not a settlement.** Settlements are region-tier
-objects and `RegionSites` founds them during `RegionFounding`, which runs *after*
-the world tier's years — so at the moment a civilization is minted, no `SiteId`
-exists to give it. What does exist is the Skeleton, and a seat is drawn from it:
-one civilization to a region, exclusive.
+**~~A seat is a civilized region, not a settlement.~~ Struck.** The year-1 pass
+now allocates a `Site` and mints the civilization underneath it. What the seat
+was — the granularity the world tier could name a place at while settlements were
+region-tier objects `RegionSites` founded *after* the world tier's years — is now
+the region the site stands in, and `Civilization.seat` is that region rather than
+a stand-in for a settlement.
 
-**The seat is a divergence and it now carries an argument (§8), which it did not
-when T3.1 built it.** It was an artifact of our tier split rather than a stated
-decision, and the text above still called it a founding site. It is not one: it
-is what survives of DF's founding site once the thing DF names — a site — cannot
-exist yet. The argument is bounded, and the bound is the useful half: it says a
-civilization holds no site *at year 1*, not that it never holds one.
+**This is D1, and D1 is a reordering rather than a new record.** DF gates year-1
+placement on a per-civ "site secured" flag whose false branch is the function
+epilogue: the countdown decrement and the entity factory call sit in one basic
+block *below* it. So the dial does not count sites founded — it counts
+**civilizations minted after a site was secured**. Our tree minted the civ first
+and had nothing to place it on, which is the natural order and the wrong one.
 
-**And the seat does not make its region the civilization's.** `RegionSites` draws
-each settlement's people from the global race table with no reference to who is
-seated there, so a dwarf civilization's seat region ordinarily holds elf and
-goblin settlements, and may hold no dwarf one. This is stated because it is the
-thing a reader will assume is already true: **nothing in this build makes a
-settlement descend from a civilization**, including the settlements standing in
-its own seat. It is the same gap §5 is blocked on, seen from the region tier, and
-it is what §2.1b means by a ratio rather than an occupancy.
+**Scoped to the pass, not to the type.** `Civilization` has no site field and must
+not gain one. A type-level "no entity without a site" reads as the stronger
+guarantee and blocks nomadic groups and outcast bands permanently — they are born
+siteless by design — as well as a civilization that has lost every site it held.
+What is unbuildable is a civilization coming out of *this* transaction siteless.
 
-**Exclusivity is ours, and it is what makes a founding able to fail.** DF seats a
-civilization at a site it selects for terrain and two civilizations do not share
-one. We have no site-type table and therefore no terrain predicate (5's
-`default_site_type` is an id nothing resolves), so what is left of that constraint
-is the half that survives the missing table. Without it nothing about placement
-could run out, and `NO_PLACEMENT_LOCATIONS` — the one re-rollable reason, and the
-reason the whole reject loop exists — would be unraisable by construction.
+**The block, and the order in it is load-bearing.** Site, civilization,
+government, two links, territory — one straight-line run with no legal
+intermediate state (§59.11). The government's residence link goes down before the
+civilization's, and the capital stamp is a *get* into the link the land-holder arm
+made, so a founding leaves exactly two link objects on either arm of the gate. The
+links go down before anything asks who holds the site, because ownership is a
+predicate over them.
 
-**Out of reach, not deferred: the site government (section 5).** T3.1 named the
-blocker as registry work — an entity kind, a registry to mint into, the
-eight-field snapshot with its opt-in flag mask. That work is real and it is not
-what binds. **A site government governs a site, and this build founds none that a
-civilization owns**, at year 1 or afterwards. Every piece of §5 is a function of
-that site: the mint is atomic with founding it, the governed/ungoverned split is
-a test on its type, and §5.1's snapshot is taken at the moment it is founded.
-Building the registry first would produce a mint with nothing to mint against,
-which is the shape §3.0a already refuses for the ruler's backwards scan. So §5
-leaves this entry's scope rather than sitting in it unstarted — see the Scope
-table.
+**The civilization does not own the settlement it built.** Its link carries the
+seat and, where the depth pair allows, the land-holding; the residence tie that
+makes an entity a site's holder belongs to the government. `Site.maker` is
+provenance — stamped once, never rewritten on conquest — and it is the only
+entity-facing scalar the settlement carries.
 
-**Built, and it did not need the site (T3.3): territory (section 4).** T3.1
-deferred the stamp on the same absence, and the absence is real — the stamping is
-per founded site and this build founds none. It does not bind, because a stamp
-needs a site as a *position* and not as an *object*: a seat is one, and §5's
-refusal of a substitute site turned on the second. So the claim is stamped around
-the seat, in regions, at a radius that has now been measured against our own
-ladder rather than ported from DF's 16 world tiles. What is deferred with it is
-narrower and each piece has its own reason (4.3): the influence index, which would
-be the ownership index copied; the founding event, which needs an event ledger
-this build does not have; and the yearly frontier pass, which has nothing to
-maintain while nothing grows a claim.
+**Two absences, stated rather than papered over.**
+
+- **Every founding tile is handed in as non-mountainous.** `FoundingTile` asks two
+  questions and the second is terrain; there is no terrain query anywhere in this
+  tree, and the tile selector that would answer it (§59.2, §59.3) needs the
+  per-template biome arrays the authoring bill owes. So a dwarven hall founded in
+  year 1 is a hall standing beside a mountain rather than one dug into it. It is
+  one argument on one line when the selector lands.
+- **Region-tier settlements are unchanged and still descend from nobody.**
+  `RegionSites` draws each settlement's people from the global race table with no
+  reference to who is seated there, so a dwarf civilization's seat region
+  ordinarily holds elf and goblin settlements. What F1.2 adds is the *civ's own*
+  site; it does not make the region's other settlements its.
+
+**Built with it: the site government (section 5).** T3.1 called it out of reach
+rather than deferred, because a site government governs a site and this build
+founded none a civilization owned. It founds one now, so the mint has something to
+mint against — `GovernmentMint` derives it from the civilization, its id comes off
+the *site* so conquest's second government does not collide with this one, and its
+roster is empty for a fortress seat and its people's otherwise.
+
+**And it is not persisted, which is the same rule as everything else here.** A
+year-1 government is recomputable: its id from the site's, its fortress arm from
+the site's type, and its template, people and inherited value block from the
+civilization `Site.maker` names. What goes on disk is its *id*, on the residence
+link — the half that cannot be recovered. Its value block is the sharper half of
+the argument: a civilization stores no values at all (1.2) and this project
+asserts that no derived block reaches a save, so persisting one would have put the
+first value block ever written to disk into the newest store in the tree. The
+ledger that will have to hold a government is conquest's, whose parent is not the
+site's maker.
 
 **Built, and it was the store that was missing (T3.2): which office the ruler
 holds (3.1).** T3.1 held the backwards scan back because there was nowhere to
@@ -537,32 +549,51 @@ a table's clothes. The shipped rosters were reordered to put their throne last �
 without it moving `monarch` up a line is a diff that looks like tidying and a
 world its hammerer rules.
 
-### 3.0b What wiring the re-roll to a real placement found
+### 3.0b Crowding replaced exclusivity, and took a rejection reason with it — **reworked (F1.2)**
 
-T2.6c's reject-and-re-roll had only ever run against a test founder. Against the
-real one it surfaces this:
+**~~A world can be too small for its dial, and no attempt can fix that.~~ Struck,
+along with the mechanism that made it true.** The seat pool dealt each civilized
+region to at most one civilization, so a world asked for more civilizations than
+it had regions fell short on every derived attempt — and `CivFounding` had to
+refuse such a world outright, before the first attempt, because the default Reject
+toggle would otherwise have re-rolled it behind a loading screen with no end.
 
-**A world can be too small for its dial, and no attempt can fix that.**
-`NO_PLACEMENT_LOCATIONS` is marked re-rollable because terrain is the seed's — but
-the civilized extent is a function of the seed *and the sizing*, and every derived
-attempt of one world gets the same extent. A world asked for more civilizations
-than it has civilized regions therefore raises it identically on attempt 0 and on
-attempt ten thousand, and on the default Reject toggle that is a loading screen
-with no end. It is reachable: the dial's ceiling is 300 and small/sparse has ~75
-civilized regions.
+**The exclusivity was ours and DF has none.** Nothing anywhere in DF compares a
+candidate against another civilization's sites; the single hard spacing rule is
+one *tile* already holding a site, and two civilizations may legally sit on
+adjacent world tiles. What spreads them out is the region score: `cap >>= 2` once
+per resident civilization — **one resident quarters a region's attractiveness, two
+sixteenth it** — which is cheaper than an exclusion radius and produces the same
+texture.
 
-`RejectReason.rerollable` cannot express it, because it is a property of the
-world's dials rather than of the reason. So `CivFounding` refuses it once, before
-the first attempt, naming the dials that can change. **It cannot be a menu-level
-cap**: the extent needs a seed and the seed box may be empty until creation.
+`CivSeats` is now that score. New best clears the candidate list, ties are kept,
+the tie-break is one uniform draw. **A soft penalty cannot run out**, so:
 
-**The consequence for the re-roll, stated plainly.** With no terrain predicate to
-select seats on, the only way a legal world raises the re-rollable reason is the
-capacity case, and the capacity case is refused rather than re-rolled. So the
-re-roll loop is wired, correct and tested, and **a shipped world does not reach
-it**. It becomes reachable the moment placement gains an eligibility test a
-different draw could pass — which is what a site-type table with terrain
-preferences would give it. Nothing was invented here to make it fire.
+- a world of one civilized region seats the whole dial in it, crowded and founded;
+- the dial-larger-than-the-world refusal is deleted, and the sizing menu can no
+  longer promise a count the founding falls short of;
+- `NO_PLACEMENT_LOCATIONS` is deleted rather than kept. It said *no site this world
+  could seat a civilization at*, and exclusivity was the only thing that made that
+  state reachable. A reason kept alive past the mechanism it named is a toggle the
+  player can set that decides nothing.
+
+**The base term is uniform, and that is a stated absence.** DF's base is
+`size − origsavagenum`, swapped for a boundary-tile count in mountains, plus the
+`+100000` override for a virgin good or evil region matching the founder. None of
+those inputs exists at our world tier — a region here is one tile with no area, no
+savagery, no boundary and no alignment — so the crowding shift is the whole of the
+scoring this build can honestly express. The biome and savagery terms land as
+extra terms in the same function when the authoring bill delivers them.
+
+**The consequence for the re-roll, stated plainly.** T3.1 already recorded that a
+shipped world does not reach the re-roll. It is now stronger than that: **every
+remaining reject reason is the loaded packs' rather than the seed's**, so a Reject
+is always refused and the loop runs exactly one attempt. The discard, the
+rejected-nanosecond accounting and the derived per-attempt stream are built,
+handled and unreachable — the same posture `NO_CONTROLLABLE_ENTITY` has as a reason
+nothing raises. None of it is deleted; it is what a seed-decided reason plugs into,
+and a site-type table with terrain preferences is still the thing that would give
+it one.
 
 ### 3.1 There is a ruler from day one, and it bypasses the position latch — **built (T3.1, T3.2)**
 
@@ -853,36 +884,30 @@ maintain.
 
 ---
 
-## 5. Site governments — **built (F2.6), less the door that calls the mint**
+## 5. Site governments — **built (F2.6 the mint, F1.2 the door)**
 
-**Built at F2.6, and the trigger below is what released it.** The entity kind, the mint and the
-conditional arms are in the tree; what is still absent is a founding door that calls them, so no
-world contains a government and the census below still reports its zero correctly. The paragraph
-that follows is the hold as it stood, kept because it is the argument against the substitute site
-and that argument has not expired — the mint takes a real site's type or it takes nothing.
+**The door landed at F1.2 and the substitute-site argument was never spent.** The
+mint takes a real site's type or it takes nothing, and it now takes a real one:
+the year-1 pass secures a `Site`, derives its government from the civilization,
+and stamps the residence link that makes that government the site's owner. Nothing
+was built against a proxy — a seat standing in for a site, or the nearest
+settlement in the seat's region — which is what the hold below was protecting, and
+the reason it was worth holding is exactly what shipped: a government is seated
+where a civilization actually founded something.
 
-**Read the rest of this section as research, not as work waiting to start.** Everything below
-is a mechanism attached to a civ-founded site, and there is no civ-founded site:
-year 1 has no site at all, and the settlements the region tier founds afterwards
-have no owner and no type (3.0a). What unblocks it is a pass that founds sites
-owned by civilizations — which is a record-level pass and does **not** require
-anything to be standing on the ground, so it is available earlier than "site
-realisation" elsewhere in this file implies. Nothing here should be built against
-a substitute site — a seat standing in for one, or the nearest settlement in the
-seat's region — for the reason holy relic minting rejected a substitute
-condition: any proxy available today drops the part that makes the mechanic worth
-having, which is that a government is seated where a civilization actually
-founded something.
+**What is still ungoverned, and it is most of the world.** The region tier's
+settlements — everything `RegionSites` founds — have no owner and no type, so the
+census ratio below is about one governed settlement per civilization against tens
+of thousands of ungoverned ones. That gap is the region tier's and closes with the
+pass that gives its settlements owners, not with this door.
 
-**Censused at T5.1, and the zero is in the record.** The founding census reports
-site governments minted and settlements ungoverned across the whole ladder: **0
-minted, all 35,724 settlements ungoverned**, at nine shapes and four seeds each.
-That is structural rather than a sample — `CivFounder.Founding` carries a
-civilization, a ruler, a reign, an office and a claim and no sixth thing — and it
-is reported rather than omitted because an absent column reads as a column nobody
-ran. The number to watch is the ratio: the day a governed site exists, the census
-says how many of a world's settlements have a government without anyone having to
-add a measurement for it.
+**Censused at T5.1 against a world with none, and the zero is now stale.** The
+founding census reported **0 minted, all 35,724 settlements ungoverned** at nine
+shapes and four seeds each, and it was structural rather than a sample —
+`CivFounder.Founding` carried a civilization, a ruler, a reign, an office and a
+claim and no sixth thing. It carries a site and a government now, so the minted
+column moves to one per civilization at the next regeneration. The number to watch
+is unchanged and is the ratio.
 
 A site government is a **separate entity derived from the civilization**, not a
 field on the site.
@@ -1241,8 +1266,10 @@ Each needs an untranslatability argument or gets reworked.
 
 | Divergence | Argument |
 |---|---|
-| **A seat instead of a founding site** | DF founds a civilization and its first site in one block at year 1, on a bounded map generated once and never evicted. Ours cannot, and the reason is not that regions are founded lazily — they are not, every civilized region is founded eagerly at world creation (§S7.1, and §S7.2 withdrew presence-driven density outright). It is that a region is the **unit of realisation and eviction** (§S1, §S4.2) and its generation runs on lockless parallel workers that may read only what was fixed before they started (§S4.1, §S4.5). Site-scale content therefore has to be region-owned, and the civilization roster has to be seed-time data fixed above it — so at year 1 there is nothing at site granularity to hand out. The seat is that constraint's residue: the finest thing the world tier can name, taken exclusively so placement can still run out (3.0a). **Sound, and deliberately bounded** — it argues a civilization holds no site *at year 1*, not that it never holds one. When a pass founds civ-owned sites this row becomes a statement about scheduling, and the seat becomes what it already reads as: where the civilization began. |
-| **A territory stamp around a seat, in regions** | The same constraint as the row above, one step downstream: there is nothing at site granularity at year 1 to centre a stamp on, and the finest thing the world tier can name is a region. What makes this translatable where the site government is not is *what the site is used for* — a government takes one as its object and a stamp takes one as a position, and a civilization has a position from year 1 (4.1). The radius is then a measurement rather than a port, because 16 world tiles and 16 regions are not the same distance, and it was taken against our own ladder (4.2). **Sound, and bounded the same way**: one stamp per civilization is what a world with one place per civilization has, and the other sixteen call sites arrive as more calls to the same stamp. |
+| ~~**A seat instead of a founding site**~~ | **Retired at F1.2 — the row became a statement about scheduling, exactly as it predicted.** The constraint behind it is real and unchanged: a region is the unit of realisation and eviction (§S1, §S4.2), its generation runs on lockless parallel workers reading only what was fixed before they started (§S4.1, §S4.5), so site-*scale content* is region-owned. What the row got wrong is that this made a site *record* unavailable at year 1. It does not — a `Site` is world-tier data with a `RegionPos`, and the year-1 pass allocates one before it mints the civilization. The seat survives as what it always read as: the region the civilization began in. |
+| **A settlement's ground is not read at founding** | What replaces the row above, and it is narrower. `FoundingTile` asks the position and whether the tile is mountainous; there is no terrain query anywhere in this tree, and DF's tile selector reads a heightmap sample and a river-presence query over a tile and its sixteen neighbours (§59.2, §59.3) against per-template biome arrays the authoring bill owes. So every year-1 tile is handed in as non-mountainous and a dwarven hall stands beside a mountain rather than inside one. **Not untranslatable** — a heightmap sample is a density-function query and translates fine — so this is a bill rather than an argument, and it is one line at one call site when the selector lands. |
+| **A territory stamp in regions** | ~~The same constraint as the row above.~~ The site half of this is spent: F1.2 gives the stamp a real site to centre on, and it reads the position off the `Site` rather than off the seat. What survives is the *unit*: the radius is a measurement rather than a port, because 16 world tiles and 16 regions are not the same distance, and it was taken against our own ladder (4.2). **Sound**: one stamp per civilization is what a world with one civ-founded site each has, and the other sixteen call sites arrive as more calls to the same stamp. |
+| **Crowding replaces exclusivity — and no reason is re-rollable** | Not a divergence; the *removal* of one, recorded so it is not re-derived. The seat pool used to be exclusive, which is ours and not DF's, and that exclusivity was the only thing making `NO_PLACEMENT_LOCATIONS` raisable. DF quarters a crowded region's score per resident instead (§59.1), so the reason was deleted with the mechanism it named. **Consequence, stated rather than discovered later:** every remaining reject reason is the loaded packs' rather than the seed's, so a Reject is always refused and the re-roll loop runs exactly one attempt. It is built, handled and unreachable — the posture `NO_CONTROLLABLE_ENTITY` already has — and it becomes live again the moment placement gains an eligibility test a different draw could pass. |
 | **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound — **but narrowed at T4.3, because it was false at the one scale it was being applied to.** A civ roster is founded once and capped by the dial, so our civilization count is bounded exactly as DF's is and never-free would have been fine for it; what §6.3 actually needs is only that a dissolved record stay resolvable and answer dead, which the closed span already does. The unbounded argument holds for figures and for the live-clock kinds (last row) and is kept there. |
 | **Cultural identity tier** | DF mints it in a finalizing phase *after all history*, from an entity immutable since mint — a terminal snapshot that exists because worldgen ends. Ours never ends, so there is no moment at which it could be taken. Genuinely untranslatable; the tier needs an explicit decision, not a port. Note that DF's "cultural drift" is representable in its schema and **never happens**. |
 | **Logging the Ignore short-fall** | Observability, not behaviour. Not a divergence at all — stated so a reader does not record one. |

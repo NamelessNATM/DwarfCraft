@@ -38,7 +38,7 @@ class NoFlagIsDroppedWithoutBeingArchivedTest {
 	@Test
 	void aClearedFlagIsReadableFromTheArchive() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE, SiteLinkFlag.CAPITAL);
+		links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE, SiteLinkFlag.CAPITAL);
 
 		EntitySiteLink lapsed = links.clear(CIV, HOLD, SiteLinkFlag.CAPITAL);
 
@@ -57,7 +57,7 @@ class NoFlagIsDroppedWithoutBeingArchivedTest {
 	@Test
 	void aRuinStillHasAnOwner() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE, SiteLinkFlag.CAPITAL);
+		links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE, SiteLinkFlag.CAPITAL);
 		links.clear(CIV, HOLD, SiteLinkFlag.CAPITAL);
 
 		assertEquals(1, links.size(), "clearing a flag removed the link");
@@ -71,7 +71,7 @@ class NoFlagIsDroppedWithoutBeingArchivedTest {
 	@Test
 	void clearingAFlagThatWasNeverSetArchivesNothing() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		EntitySiteLink untouched = links.clear(CIV, HOLD, SiteLinkFlag.CAPITAL);
 
@@ -87,10 +87,10 @@ class NoFlagIsDroppedWithoutBeingArchivedTest {
 	@Test
 	void aReclaimedFlagIsCurrentAndFormer() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
 		links.clear(CIV, HOLD, SiteLinkFlag.CAPITAL);
 
-		EntitySiteLink reclaimed = links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		EntitySiteLink reclaimed = links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
 
 		assertTrue(reclaimed.carries(SiteLinkFlag.CAPITAL));
 		assertTrue(reclaimed.archived().contains(SiteLinkFlag.CAPITAL),
@@ -111,7 +111,7 @@ class NoFlagIsDroppedWithoutBeingArchivedTest {
 	@Test
 	void theArchiveSurvivesASave() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE, SiteLinkFlag.CAPITAL);
+		links.tie(CIV, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE, SiteLinkFlag.CAPITAL);
 		EntitySiteLink lapsed = links.clear(CIV, HOLD, SiteLinkFlag.CAPITAL);
 
 		String written = EntitySiteLink.CODEC.encodeStart(JsonOps.INSTANCE, lapsed)

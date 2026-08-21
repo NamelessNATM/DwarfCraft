@@ -97,13 +97,18 @@ class AFreshSiteHasNoAffiliationTest {
 	}
 
 	/**
-	 * And no second door. The allocator is the only thing in the tree that builds a {@code Site},
-	 * which is what makes "the caller's single act is the registry write" true rather than
-	 * conventional — a second construction site would be one that skipped the terrain arm.
+	 * And no second door. The allocator is the only thing in the tree that <em>founds</em> a
+	 * {@code Site}, which is what makes "the caller's single act is the registry write" true rather
+	 * than conventional — a second founding site would be one that skipped the terrain arm.
+	 *
+	 * <p>{@code Site.java} is the record's own {@link Site#stampedDepth} wither and is not a second
+	 * door: it copies a site that already exists, taking every component off {@code this} but the one
+	 * the founding door is entitled to stamp (§59.9). It cannot make a site out of nothing, so it
+	 * cannot be the thing that skipped the terrain arm.
 	 */
 	@Test
 	void thereIsOneDoor() {
-		assertEquals(List.of("SiteAllocator.java"),
+		assertEquals(List.of("Site.java", "SiteAllocator.java"),
 				List.copyOf(SourceScan.filesMatching(Pattern.compile("new\\s+Site\\s*\\("))),
 				"something other than the allocator constructs a site");
 	}

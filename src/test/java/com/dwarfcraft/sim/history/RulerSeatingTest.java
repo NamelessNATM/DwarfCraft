@@ -22,6 +22,7 @@ import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -274,7 +275,8 @@ class RulerSeatingTest {
 	private static CivFounding.Roster place(int asked) {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
-			return CivFounding.place(SEED, 0, asked, TABLES, TEMPLATES, extent(4), stream).placement();
+			return CivFounding.place(SEED, 0, asked, TABLES, TEMPLATES, ShippedRegistries.values(),
+					extent(4), stream).placement();
 		}
 	}
 

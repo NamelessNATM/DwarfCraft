@@ -160,6 +160,123 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A civilization is founded on something, or it is not founded (F1.2)
+
+F1.2, D1. **The year-1 pass secures a site before it mints a civilization.** `CivFounder` now runs
+§59.11's whole block in DF's order — region score, site allocation, the depth stamp, the
+civilization record, its site government, the two links, the territory pair — and the settlements it
+founds are written to the save with the links that say who holds them.
+
+**This was larger than a reordering, which is what the task name is about.** Sites were minted during
+region founding, and region founding runs *after* the world tier's years — so no site existed during
+history at all, and the civilization was simply the thing that came first because nothing else could.
+DF gates its year-1 loop on a per-civ "site secured" flag whose false branch is the function epilogue:
+the countdown decrement and the entity factory call sit in one basic block *below* it. The dial does
+not count sites founded; it counts **civilizations minted after a site was secured**. Getting that
+order needed site creation moved into history, not moved up a few lines.
+
+**Scoped to the pass and not to the type.** `Civilization` has no site field and a test asserts it has
+none. A type-level "no entity without a site" reads as the stronger guarantee and blocks nomadic
+groups and outcast bands permanently — they are born siteless by design — as well as a civilization
+that has lost every site it ever held. The site belongs to the year-1 constructor.
+
+**The seat pool went with it, and took a rejection reason down.** Seats were drawn from an exclusive
+pool of civilized regions, one per civilization, and that exclusivity was ours rather than DF's:
+nothing anywhere in DF compares a candidate against another civilization's sites, two civilizations
+may sit on adjacent world tiles, and what spreads them out is `cap >>= 2` per resident — one resident
+quarters a region's attractiveness, two sixteenth it. `CivSeats` is now that score. **A soft penalty
+cannot run out**, so `NO_PLACEMENT_LOCATIONS` is deleted rather than preserved: it said *no site this
+world could seat a civilization at*, and exclusivity was the only thing that made that state
+reachable.
+
+### Added
+
+- **`SiteData` / `SiteStorage`** — the settlement book, hung off the overworld beside world history
+  and the territory record. Sites and links in one file because they are one transaction's output:
+  there is no legal save holding a settlement whose founding links are missing.
+- **`SiteId.ofWorld(seed, ordinal)`** — a world-scale id space, for the reason `FigureId.ofWorld` has
+  one. A year-1 site exists before any region is generated, and naming it out of a region's ordinal
+  space would hand out an id that region's own generation later hands out again.
+- **`SiteLinks.restored(links)`** — the load and merge door. Not a second minting door: it files
+  links that already exist into both indexes, and keys on the pair, so committing one founding twice
+  leaves one link object per pair.
+- **`Site.Depth.holdsLand()`** — DF's `min == 0 && max > 0`, in one place because two doors read it
+  and every reading that wrote it out inline got it backwards. `(0,0)` fails it and so does the
+  allocator's own `(1,1)`.
+- **`Site.stampedDepth(depth)`** — the caller's stamp, and the one fact in the founding path that is
+  stored rather than derived. Since the pair is the door's rather than the terrain's, *is this a
+  land-holding site* is not recomputable from the site's own ground.
+- **`TheYearOnePassSecuresASiteFirstTest`** — D1 at its outputs, the two-link invariant at the real
+  door, the per-type depth stamp against the land-holder gate it feeds, and the record scan that
+  keeps the constraint on the pass.
+- **`AFoundedSiteIsSavedWithItsOwnerTest`** — the settlements and their links through the shipped
+  reader, and the owner still *derivable* on the far side of a reload rather than stored.
+
+### Changed
+
+- **`CivSeats`** is a score over every civilized region rather than a pool dealt down. New best
+  clears the candidate list, ties are kept, the tie-break is one uniform draw — DF's selection loop.
+  **The base term is uniform**, because a region here is one world tile with no area, no savagery, no
+  boundary count and no alignment; the biome and savagery terms land as extra terms in the same
+  function when the authoring bill delivers them. `take` is total and returns no absence.
+- **`CivFounder.Founding`** carries the site and its government. **`CivFounding.Roster`** carries the
+  attempt's whole link book, because a link belongs to a pair rather than to a civilization.
+- **`SiteLinks.stamp` is now `SiteLinks.tie`.** `stamp` is the artifact ledger's belief writer and
+  `OneCensusTest` holds that name to one caller by scanning the source for it — the same reason
+  `TerritoryData.claim` is not called `stamp`. A second `stamp` in the tree does not break that guard
+  loudly; it makes it fail on a file with nothing to do with censuses.
+- **The territory stamp reads the site's position**, not the seat's. F2.7's substitution is spent and
+  the stamp did not move: the seat is where that site stands.
+
+### Removed
+
+- **`RejectReason.NO_PLACEMENT_LOCATIONS`**, its lang line, and `CivFounding.refuseWorldTooSmall` —
+  the refusal that existed only because a dial larger than the civilized extent used to fall short on
+  every derived attempt. A world of one civilized region now founds the whole dial in it.
+- **`FoundingRerollTest`**, and the multi-attempt tests in `FoundingAttemptsTest` and
+  `FoundingAbortTest`. See the note below.
+
+### Notes
+
+- **The re-roll loop is now unreachable, and nothing about it was deleted.** Every remaining reject
+  reason is the loaded packs' rather than the seed's, so a Reject is always refused and the loop runs
+  exactly one attempt. T3.1 already recorded that a shipped world did not reach the re-roll; this
+  makes it unreachable full stop, including from a test driving the loop with supplied placements.
+  The discard, the rejected-nanosecond accounting, the watch's `discarded` call and the derived
+  per-attempt stream stay — that machinery is what a seed-decided reason plugs into, and re-deriving
+  it from a doc is how the T2.6 arithmetic got written wrong the first time. **What was lost is
+  coverage, and it is named** in the class notes on `FoundingAttemptsTest` and `FoundingAbortTest`:
+  a discarded world being replaced by the next attempt, the discard/years charge split, one rejected
+  reason deciding beside an ignored one, the player stopping a re-roll part-way, and the loop
+  inventing no cap of its own. `RejectPolicyTest` asserts that no reason is re-rollable, which is what
+  will notice when one arrives to make them buildable again.
+- **Every founding tile is handed in as non-mountainous**, so a dwarven hall founded in year 1 stands
+  beside a mountain rather than inside one — it farms the surface and reaches nothing below.
+  `FoundingTile` asks two questions and the second is terrain; there is no terrain query anywhere in
+  this tree, and DF's tile selector reads a heightmap sample and a river-presence query against
+  per-template biome arrays the authoring bill owes. Not untranslatable — a heightmap sample is a
+  density-function query — so this is a bill, and one argument at one call site when the selector
+  lands.
+- **Site governments are minted and not persisted, which is the same rule as the seeds and the disc.**
+  A year-1 government is recomputable: its id from the site's, its fortress arm from the site's type,
+  and its template, people and inherited value block from the civilization `Site.maker` names. What
+  goes on disk is its *id*, on the residence link — the half that cannot be recovered. Its value block
+  is the sharper half: a civilization stores no values at all (§S3.1.2) and this project asserts that
+  no derived block reaches a save, so persisting one would have put the first value block ever written
+  to disk into the newest store in the tree. Conquest's government is the one that will have to be
+  stored, because its parent is not the site's maker.
+- **`CreatedSite` still has no caller, and the reason narrowed to one.** There were two — no site a
+  civilization owned, and no ledger. The first is gone; `EventLog` is still a read seam and every
+  shipped scope still answers `none()`, so a founding that minted here would build a record and drop
+  it. The call site is the line under the links, where DF's is.
+- **Region-tier settlements are untouched.** `RegionSites` still founds them from the global race
+  table with no reference to who is seated where, so a civilization's seat region ordinarily holds
+  settlements of other peoples. What F1.2 adds is the civilization's own site.
+- **No save migration.** `SiteData` is a new store at version 1 and an absent file reads as a world
+  with no settlements, which is what every world created before this build is.
+
+---
+
 ## [Unreleased] — What a founding records is who holds it, asked (F2.8)
 
 F2.8. **The created-site event**, transcribing §59.11's payload: minted inside the founding

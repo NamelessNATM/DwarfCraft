@@ -60,7 +60,7 @@ class ALinkIsOneObjectInTwoIndexesTest {
 	@Test
 	void oneStampFilesOneObjectInBothIndexes() {
 		SiteLinks links = new SiteLinks();
-		EntitySiteLink stamped = links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		EntitySiteLink stamped = links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		assertEquals(1, links.size());
 		assertEquals(List.of(stamped), links.of(FOUNDER), "the entity's index does not hold the link");
@@ -75,8 +75,8 @@ class ALinkIsOneObjectInTwoIndexesTest {
 	@Test
 	void aSecondCallForThePairIsAGet() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING);
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
 
 		assertEquals(1, links.size(), "the second stamp created a link instead of getting one");
 		assertEquals(1, links.of(FOUNDER).size(), "the entity's index grew a duplicate");
@@ -95,8 +95,8 @@ class ALinkIsOneObjectInTwoIndexesTest {
 	@Test
 	void bothIndexesSeeAReStamp() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
 
 		EntitySiteLink fromEntity = links.of(FOUNDER).getFirst();
 		EntitySiteLink fromSite = links.at(HOLD).getFirst();
@@ -111,8 +111,8 @@ class ALinkIsOneObjectInTwoIndexesTest {
 	void aSiteCarriesLinksFromMoreThanOneEntity() {
 		CivId rival = CivId.of(0x5175_E11FL, 1);
 		SiteLinks links = new SiteLinks();
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
-		links.stamp(rival, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(rival, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		assertEquals(2, links.at(HOLD).size());
 		assertEquals(List.of(FOUNDER, rival), links.holders(HOLD),
@@ -129,11 +129,11 @@ class ALinkIsOneObjectInTwoIndexesTest {
 
 		assertEquals(List.of(), links.holders(HOLD), "a site with no links has an owner");
 
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING);
 		assertEquals(List.of(), links.holders(HOLD),
 				"holding land at a site made its holder the site's owner; residence is the predicate");
 
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 		assertEquals(List.of(FOUNDER), links.holders(HOLD));
 	}
 
@@ -145,10 +145,10 @@ class ALinkIsOneObjectInTwoIndexesTest {
 	@Test
 	void aLinkIsNotRetyped() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		assertThrows(IllegalArgumentException.class,
-				() -> links.stamp(FOUNDER, HOLD, SiteLinkType.NONE));
+				() -> links.tie(FOUNDER, HOLD, SiteLinkType.NONE));
 	}
 
 	/**
@@ -197,7 +197,7 @@ class ALinkIsOneObjectInTwoIndexesTest {
 	@Test
 	void theBondIsTheIdentity() {
 		SiteLinks links = new SiteLinks();
-		EntitySiteLink first = links.stamp(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		EntitySiteLink first = links.tie(FOUNDER, HOLD, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		assertEquals(new EntitySiteLink.Bond(FOUNDER, HOLD), first.bond());
 		assertEquals(first, links.between(FOUNDER, HOLD).orElseThrow(),

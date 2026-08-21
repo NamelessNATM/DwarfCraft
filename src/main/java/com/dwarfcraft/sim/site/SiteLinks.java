@@ -60,6 +60,34 @@ public final class SiteLinks {
 	private final Map<SiteId, List<EntitySiteLink.Bond>> bySite = new LinkedHashMap<>();
 
 	/**
+	 * A book holding {@code filed}, in the order given — <b>the load door, and the merge door</b>.
+	 *
+	 * <p><b>Not a second minting door, which is the thing this class exists to prevent.</b> Nothing
+	 * here builds a link: it takes links that already exist and files each of them in both indexes,
+	 * which is exactly what {@link #stamp} does with the one it makes. The failure the single-writer
+	 * rule guards against is a link filed on one side of the world and not the other, and a link that
+	 * came through here is filed on both or on neither.
+	 *
+	 * <p>Later entries replace earlier ones for the same pair rather than being appended beside them,
+	 * so reading a save and then folding a founding's book into it is idempotent — the same founding
+	 * committed twice leaves one link object per pair, which is what {@code CivFounding}'s restartable
+	 * commit needs.
+	 */
+	public static SiteLinks restored(List<EntitySiteLink> filed) {
+		Objects.requireNonNull(filed, "links");
+
+		SiteLinks book = new SiteLinks();
+
+		for (EntitySiteLink link : filed) {
+			Objects.requireNonNull(link, "link");
+			book.link(link.entity(), link.site());
+			book.links.put(link.bond(), link);
+		}
+
+		return book;
+	}
+
+	/**
 	 * The link between {@code entity} and {@code site}, minted and filed in both indexes if this is
 	 * the first time the pair has been asked for, then given {@code type} and {@code flags}.
 	 *
@@ -67,9 +95,15 @@ public final class SiteLinks {
 	 * method serves the government mint, the land-holder arm and the seat. Stamping is additive —
 	 * flags already carried stay carried, and the only way one comes off is {@link #clear}.
 	 *
+	 * <p><b>Named for the thing rather than for §59.9's verb</b>, which would be {@code stamp}. That
+	 * name belongs to the artifact ledger's belief writer and {@code OneCensusTest} holds it to one
+	 * caller by scanning the source for it — the same reason {@code TerritoryData.claim} is not called
+	 * {@code stamp} either. A second {@code stamp} in the tree does not break that guard loudly; it
+	 * makes it fail on a file that has nothing to do with censuses.
+	 *
 	 * @throws IllegalArgumentException if the pair already has a link of a different type
 	 */
-	public EntitySiteLink stamp(EntityId entity, SiteId site, SiteLinkType type,
+	public EntitySiteLink tie(EntityId entity, SiteId site, SiteLinkType type,
 			SiteLinkFlag... flags) {
 		Objects.requireNonNull(type, "type");
 		Objects.requireNonNull(flags, "flags");

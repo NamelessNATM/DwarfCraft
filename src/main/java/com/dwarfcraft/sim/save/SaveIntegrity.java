@@ -16,6 +16,7 @@ import com.dwarfcraft.sim.marriage.MarriageQueueStorage;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
 import com.dwarfcraft.sim.region.RegionStateStorage;
 import com.dwarfcraft.sim.seed.RegionSeedStorage;
+import com.dwarfcraft.sim.site.SiteStorage;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
 import com.dwarfcraft.sim.territory.TerritoryStorage;
 import com.dwarfcraft.sim.race.VillagerRaceStorage;
@@ -97,6 +98,7 @@ public final class SaveIntegrity {
 		types.addAll(ActorRosterStorage.types());
 		types.addAll(WorldHistoryStorage.types());
 		types.addAll(TerritoryStorage.types());
+		types.addAll(SiteStorage.types());
 		types.addAll(WorldAgeStorage.types());
 		return List.copyOf(types);
 	}

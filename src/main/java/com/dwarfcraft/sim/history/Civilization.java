@@ -65,17 +65,21 @@ import java.util.Optional;
  * two records of one fact, which is the defect §S3.6.4 refuses to copy from DF — and it would answer
  * the year-300 question to a region catching up at year 40.
  *
- * <p><b>The seat is where it was founded, and it is not a site link</b> (§S3.3's fourth step). A
- * founding civilization takes one civilized region and no other civilization takes it (T3.1), which
- * is the whole of what the world tier can say about where a civilization <em>is</em>: settlements are
- * region-tier objects founded by {@code RegionSites} after this record exists, so there is no
- * {@link com.dwarfcraft.sim.id.SiteId} in year 1 for this to hold. It is stored rather than derived
- * because it depends on the terrain and on which seats the civilizations before it took, neither of
- * which is a function of {@link #id}.
+ * <p><b>The seat is the region it was founded in, and it is not a site link</b> (§S3.3's fourth
+ * step). It is stored rather than derived because it depends on which regions the civilizations
+ * before it settled, which is not a function of {@link #id}. <b>It is no longer exclusive</b>: two
+ * civilizations may be founded in one region, crowded rather than excluded (F1.2, {@link CivSeats}).
  *
- * <p><b>There are still no site or territory links</b> (§S3.4, §S3.5). Both are append-only stores
- * stamped per founded site, and no site is founded by a civilization yet; they arrive with site
- * realisation, as stores rather than as empty lists nothing appends to.
+ * <p><b>The settlement it founded is not here either, and that is D1's scoping.</b> The year-1 pass
+ * secures a {@link com.dwarfcraft.sim.site.Site} before it mints this record, so no civilization
+ * comes out of that pass siteless — but the site belongs to the transaction and not to the type. A
+ * field here would make a siteless civilization unrepresentable, which would block nomadic groups and
+ * outcast bands permanently and would be wrong about a civilization that has lost every site it held.
+ *
+ * <p><b>There are no site or territory links on the record</b> (§S3.4, §S3.5). Both are stores keyed
+ * elsewhere — the link book answers what this civilization holds and where it is seated, and the
+ * territory record what it claims and reaches — and a list here would be a second copy of an answer
+ * they already give.
  *
  * @param template the {@link CivTemplate} this civilization reads. An id rather than the block
  *        itself: the block is shared, and a resolved-at-use id is what keeps it shared.

@@ -95,7 +95,7 @@ class TheCreatedSiteEventDerivesItsOwnerTest {
 
 		SiteLinks afterConquest = founded();
 		afterConquest.clear(GOVERNMENT, Fixtures.SITE, SiteLinkFlag.RESIDENCE);
-		afterConquest.stamp(CONQUEROR, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		afterConquest.tie(CONQUEROR, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		assertEquals(List.of((EntityId) GOVERNMENT), holders(CreatedSite.of(RECORDED, hall, atFounding)));
 		assertEquals(List.of((EntityId) CONQUEROR), holders(CreatedSite.of(RECORDED, hall, afterConquest)),
@@ -115,7 +115,7 @@ class TheCreatedSiteEventDerivesItsOwnerTest {
 
 		SiteLinks afterConquest = founded();
 		afterConquest.clear(GOVERNMENT, Fixtures.SITE, SiteLinkFlag.RESIDENCE);
-		afterConquest.stamp(CONQUEROR, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		afterConquest.tie(CONQUEROR, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		CreatedSite.of(RECORDED, hall, afterConquest);
 
@@ -157,7 +157,7 @@ class TheCreatedSiteEventDerivesItsOwnerTest {
 	@Test
 	void aBuilderThatHoldsItsOwnSiteIsListedOnce() {
 		SiteLinks links = new SiteLinks();
-		links.stamp(BUILDER, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(BUILDER, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
 
 		assertEquals(List.of(BUILDER, Fixtures.SITE),
 				CreatedSite.of(RECORDED, hall(Optional.of(BUILDER)), links).related());
@@ -199,10 +199,10 @@ class TheCreatedSiteEventDerivesItsOwnerTest {
 	private static SiteLinks founded() {
 		SiteLinks links = new SiteLinks();
 
-		links.stamp(GOVERNMENT, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
-		links.stamp(BUILDER, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING,
+		links.tie(GOVERNMENT, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.RESIDENCE);
+		links.tie(BUILDER, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.LAND_FOR_HOLDING,
 				SiteLinkFlag.CENTRAL_HOLDING_LAND);
-		links.stamp(BUILDER, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		links.tie(BUILDER, Fixtures.SITE, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
 
 		return links;
 	}

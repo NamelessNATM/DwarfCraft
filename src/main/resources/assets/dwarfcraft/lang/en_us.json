@@ -99,7 +99,6 @@
   "dwarfcraft.founding.unfounded.message.failed": "The founding of '%s' failed: %s years of history were asked for, and the founding stopped partway with an error — this is a bug in DwarfCraft, not anything you did. Its records are dated against years that did not happen, so this world cannot be played. Delete it and create it again; if it keeps happening, logs/latest.log says what went wrong.",
   "dwarfcraft.founding.unfounded.message.unreadable": "The founding of '%s' never finished, so its records are dated against years that did not happen. A world in this state cannot be played. Delete it and create it again; logs/latest.log says why the founding stopped.",
 
-  "dwarfcraft.founding.reason.no_placement_locations": "nowhere in this world could seat a civilization",
   "dwarfcraft.founding.reason.no_entity_definitions": "no people and template a civilization could be founded from",
   "dwarfcraft.founding.reason.no_controllable_entity": "no civilization you could be part of"
 }

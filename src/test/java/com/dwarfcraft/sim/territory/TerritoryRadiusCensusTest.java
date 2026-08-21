@@ -22,6 +22,7 @@ import com.dwarfcraft.sim.sizing.WorldSize;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonGenerator;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -145,7 +146,7 @@ class TerritoryRadiusCensusTest {
 		try (RandomScope attempts = RandomScope.root(seed, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			CivFounding.Roster roster = CivFounding.place(seed, 0, asked, tables,
-					ShippedCivTemplates.load(), extent, stream).placement();
+					ShippedCivTemplates.load(), ShippedRegistries.values(), extent, stream).placement();
 
 			for (CivFounder.Founding founding : roster.founded()) {
 				seats.add(founding.civilization().seat());

@@ -31,6 +31,7 @@ import com.dwarfcraft.sim.skeleton.CivilizedExtent;
 import com.dwarfcraft.sim.stage.AnnualCycle;
 import com.dwarfcraft.sim.stage.StageMachine;
 import com.dwarfcraft.sim.worklist.WorkListScope;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
 
 import net.minecraft.resources.Identifier;
 
@@ -360,7 +361,7 @@ class RulersDieOfAgeTest {
 		try (RandomScope attempts = RandomScope.root(seed, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			List<CivFounder.Founding> founded = CivFounding.place(seed, 0, CivilizationCount.CAP,
-					TABLES, TEMPLATES, extent(4), stream).placement().founded();
+					TABLES, TEMPLATES, ShippedRegistries.values(), extent(4), stream).placement().founded();
 
 			assertFalse(founded.isEmpty(), "the founding seated nobody");
 			return founded;

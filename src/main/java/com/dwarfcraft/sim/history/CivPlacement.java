@@ -89,10 +89,16 @@ public final class CivPlacement {
 	/**
 	 * Mints one civilization from a drawn pair, or reports that it could not (§S3.3).
 	 *
-	 * <p>Returning {@link Optional#empty()} is the "place a civ" step failing — no site the pair could
-	 * be seated at, most of it — and it costs the pair that was drawn and nothing else. It is not an
-	 * error channel: a founder that has hit something wrong should throw, because a founding that
-	 * silently degrades is what §S3.2.4 exists to prevent.
+	 * <p>Returning {@link Optional#empty()} is the "place a civ" step failing, and it costs the pair
+	 * that was drawn and nothing else. It is not an error channel: a founder that has hit something
+	 * wrong should throw, because a founding that silently degrades is what §S3.2.4 exists to prevent.
+	 *
+	 * <p><b>The shipped founder no longer takes this arm</b> (F1.2). It used to be "no site the pair
+	 * could be seated at", which the exclusive seat pool made reachable; crowding is a penalty rather
+	 * than an exclusion now, so {@link CivFounder} always finds somewhere. The absence stays in the
+	 * signature because a mint that cannot fail is a property of today's steps rather than of this
+	 * interface — the tile selector and the reclaim filter both fail per candidate — and because a
+	 * loop that could not express a failed mint would have to be reopened to accept one.
 	 *
 	 * @param ordinal how many civilizations this founding has completed, which is this one's index if
 	 *        it completes. Dense and gap-free by construction — a failed mint does not advance it, so

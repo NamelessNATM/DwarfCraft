@@ -77,7 +77,12 @@ Three things here are mechanics and not tuning:
   mountain *edges*. Adopt.
 - **`cap >>= 2` per resident civ is the entire spreading mechanism.** One resident
   civ quarters a region's attractiveness; two sixteenths it. Cheaper than any
-  exclusion radius and produces the same texture.
+  exclusion radius and produces the same texture. *Adopted in F1.2, and it
+  replaced an exclusive seat pool that was ours rather than DF's — which took
+  `NO_PLACEMENT_LOCATIONS` with it, since a soft penalty cannot run out. The base
+  term is uniform on our side: no savagery, no area, no boundary count and no
+  alignment exists at the world tier, so the crowding shift is the whole score
+  until the authoring bill lands the biome arrays.*
 - **The `+100000` override self-exhausts.** Gated on the region having received
   nobody yet, so it seats one evil civ in a virgin evil region and then stops
   mattering. It is not a special case in the code and must not become one in ours.
@@ -976,6 +981,14 @@ Founder's language, **eager, at creation**, before pos and before id.
 **D1. Site before civ, on the year-1 placement path.** Rework Entry 58's founding
 order. No civilization is minted by *that pass* until a site is secured.
 
+*Landed in F1.2, and it was larger than a reordering.* Sites were minted during
+region founding, which runs after the world tier's years, so no site existed
+during history at all — the task moved site creation into history rather than
+merely ahead of the civ mint. `CivFounder` now runs the whole block: region score,
+`SiteAllocator`, the depth stamp, `Civilization.founded`, `GovernmentMint`, the
+two links, the territory pair. **The seat pool went with it** — see the guards
+below and §1.
+
 **Scope this deliberately.** It is a property of the year-1 placement transaction,
 **not a global invariant on entities.** Nomadic groups and outcast bands are born
 siteless by design (§14), and a civilization that loses every site persists. An
@@ -1209,7 +1222,10 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
 - **The depth pair is stamped by the caller, never by the allocator, and the two
   founding doors stamp differently.** Assert the values per door — the allocator's
   own value fails the gate that reads it, so a test that only checks "depth is set"
-  passes on the broken case.
+  passes on the broken case. *Landed in F1.2 for the year-1 door, per type:
+  `(0,1)` for a mountain hall, `(0,4)` for a dark fortress, `(0,0)` otherwise, and
+  the land-holder link asserted to agree with `Depth.holdsLand()` on each. The
+  expansion doors' arms land with expansion.*
 - **Every headcount decrement is paired with a live named agent.** Assert the pair,
   not the decrement — an unpaired decrement produces spurious extinction that
   presents as a dissolution defect and will be debugged in the wrong system.
@@ -1222,6 +1238,9 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
   the site is a parameter of the year-1 founding transaction, not of the entity
   type. ~~No civ record exists without a site.~~ Struck: siteless entities are
   normal, and a type-level constraint would block nomads and outcasts forever.
+  *Landed in F1.2 as both halves:* `TheYearOnePassSecuresASiteFirstTest` asserts
+  every civilization the pass produced stands on a site it built, **and** that
+  `Civilization` carries no `site` field for a later pass to require.
 - **A siteless civ is renderable and live.** Assert the roster query, the report,
   and the dissolution predicate all survive a civ whose every link is archived.
 - **The site allocator writes no entity-site link.** A freshly minted site has no
@@ -1251,7 +1270,10 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
   than repeating the literal.
 - **Exactly two link objects after a year-1 founding**, whether or not
   `HAS_LAND_HOLDER` is set. Three means the capital stamp created instead of
-  getting; one means the government link is missing.
+  getting; one means the government link is missing. *Landed in F2.5 against the
+  writer and in F1.2 against the real door; both are kept, because they fail on
+  different changes — the writer's on the get-or-create, the door's on the call
+  sequence.*
 - **One link writer, get-or-create.** No second minting door. A caller that
   constructs a link directly bypasses the sorted insert and the site-side index at
   once, and the failure is invisible from either side alone.

@@ -37,9 +37,21 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>Three halves now, tested apart: which reasons a finished placement raises (the bridge from
  * §S3.2.3's report), what the policy then does about them (the attempt loop), and that the years of
- * a rejected attempt never run at all (T2.6c). Nothing here mints — §S3.3's founder does not exist
- * yet — so the loop is driven by supplied placements, which is also the only way to test a reason
- * whose only source is deferred. {@link FoundingRerollTest} drives it over a real placement instead.
+ * a rejected attempt never run at all (T2.6c). The loop is driven by supplied placements, which is
+ * also the only way to test a reason whose only source is deferred.
+ *
+ * <h2>What F1.2 took out of reach, recorded rather than quietly dropped</h2>
+ *
+ * <p><b>The discard path is no longer reachable and the tests that drove it are gone.</b> Every
+ * remaining reason is the loaded packs' rather than the seed's ({@link RejectReason}), so a Reject
+ * is always refused and no run of this loop can reach a second attempt. What went with that:
+ * a discarded world being replaced by the next attempt, the rejected-nanosecond accounting, the
+ * charge split between a discard and the years it never ran, and one rejected reason re-rolling
+ * beside an ignored one.
+ *
+ * <p>None of that machinery was deleted — it is built, handled, and waiting for a seed-decided
+ * reason, the same posture {@link RejectReason#NO_CONTROLLABLE_ENTITY} has. These tests come back
+ * with the reason that reaches them, and {@code RejectPolicyTest} is what notices when one arrives.
  */
 class FoundingAttemptsTest {
 	private static final long SEED = 0xF0DDED;
@@ -61,20 +73,24 @@ class FoundingAttemptsTest {
 		assertEquals(Set.of(), RejectReason.raisedBy(pool, place(CivilizationCount.NONE, pool, true)));
 	}
 
-	/** Pairs to deal and nowhere to seat them: the terrain's answer, and the seed's to re-roll. */
+	/**
+	 * A stall has one reading now, whatever the pool held.
+	 *
+	 * <p>It used to have two: a pool with pairs left over meant the terrain could not seat them, and
+	 * an empty pool meant there was nobody to seat. The first is gone with the exclusive seat pool —
+	 * placement cannot fail for want of a seat — so a cycle that founds nothing is an empty cycle,
+	 * which is the tables' doing however it came about.
+	 */
 	@Test
-	void aStallWithPairsLeftIsNoPlacementLocations() {
+	void aStallReadsAsTheTablesAnswerEvenWithPairsLeft() {
 		PlacementPool pool = shipped();
 
 		assertFalse(pool.candidates().isEmpty(), "the premise: there were people to place");
-		assertEquals(Set.of(RejectReason.NO_PLACEMENT_LOCATIONS),
+		assertEquals(Set.of(RejectReason.NO_ENTITY_DEFINITIONS),
 				RejectReason.raisedBy(pool, place(9, pool, false)));
 	}
 
-	/**
-	 * The same stall from inside the loop, and a different reason — because the pool is what tells
-	 * "nowhere to put them" from "nobody to put there", and only the first is worth another attempt.
-	 */
+	/** And the same reading from the other end: a pack that ships no template to found anything. */
 	@Test
 	void aPoolWithNoPairsIsNoEntityDefinitions() {
 		PlacementPool pool = PlacementPool.of(ShippedRaces.load(), CivTemplates.of(Map.of()));
@@ -125,41 +141,6 @@ class FoundingAttemptsTest {
 		assertEquals(0L, founded.rejectedNanos(), "nothing was discarded, so nothing was wasted");
 	}
 
-	/** Reject means regenerate: the world is thrown away whole and the next derived attempt runs. */
-	@Test
-	void aRejectedWorldIsDiscardedAndTheNextAttemptRun() {
-		Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> attempt < 3
-						? new Placed<>("short " + attempt, Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-						: Placed.clean("world " + attempt), Years.none());
-
-		assertEquals("world 3", founded.world(), "a discarded world was kept");
-		assertEquals(3, founded.attemptIndex());
-		assertEquals(4, founded.attempts());
-		assertTrue(founded.ignored().isEmpty(), "a rejected reason was recorded as ignored");
-	}
-
-	/**
-	 * The measurement §S3.2.4 asks for rather than the assumption it warns against: what the
-	 * discarded placements cost is carried out of the loop, so what an unbounded re-roll is spending
-	 * is checkable against a number instead of believed.
-	 */
-	@Test
-	void whatTheDiscardedPlacementsCostIsCarriedOut() {
-		Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> {
-					// Enough work that a rejected attempt is not free, which is the point being made.
-					stream.random().nextInt();
-					return attempt < 2
-							? new Placed<>("short", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-							: Placed.clean("world");
-				}, Years.none());
-
-		assertTrue(founded.rejectedNanos() > 0, "two discarded placements cost nothing at all");
-		assertTrue(founded.acceptedNanos() > 0);
-		assertEquals(founded.acceptedNanos() + founded.rejectedNanos(), founded.totalNanos());
-	}
-
 	/**
 	 * Ignore falls short and keeps the world — and the shortfall comes out with it, because a
 	 * founding that quietly seats fewer civilizations than the readout promised is the failure this
@@ -182,19 +163,19 @@ class FoundingAttemptsTest {
 		}
 	}
 
-	/** One toggle at a time: an ignored reason does not carry the world past a rejected one. */
+	/**
+	 * One toggle at a time: an ignored reason does not carry the world past a rejected one — and with
+	 * every reason refusing rather than re-rolling, "past" is the refusal.
+	 */
 	@Test
-	void aRejectedReasonRerollsEvenBesideAnIgnoredOne() {
+	void aRejectedReasonStillDecidesBesideAnIgnoredOne() {
 		RejectPolicy policy = RejectPolicy.ignoring(RejectReason.NO_ENTITY_DEFINITIONS);
-		Founded<String> founded = FoundingAttempts.found(SEED, policy, (stream, attempt) ->
-				attempt == 0
-						? new Placed<>("short", EnumSet.of(RejectReason.NO_ENTITY_DEFINITIONS,
-								RejectReason.NO_PLACEMENT_LOCATIONS))
-						: new Placed<>("world", Set.of(RejectReason.NO_ENTITY_DEFINITIONS)),
-				Years.none());
 
-		assertEquals(1, founded.attemptIndex(), "the rejected reason did not re-roll");
-		assertEquals(EnumSet.of(RejectReason.NO_ENTITY_DEFINITIONS), founded.ignored());
+		assertThrows(IllegalStateException.class, () ->
+				FoundingAttempts.found(SEED, policy, (stream, attempt) ->
+						new Placed<>("short", EnumSet.of(RejectReason.NO_ENTITY_DEFINITIONS,
+								RejectReason.NO_CONTROLLABLE_ENTITY)),
+						Years.none()));
 	}
 
 	/**
@@ -230,22 +211,20 @@ class FoundingAttemptsTest {
 	 * to discard.
 	 */
 	@Test
-	void theYearsOfARejectedAttemptNeverRun() {
+	void theYearsRunOnceForTheAcceptedAttempt() {
 		List<String> yearsRunFor = new ArrayList<>();
 
 		Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> attempt < 3
-						? new Placed<>("short " + attempt, Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-						: Placed.clean("world " + attempt),
+				(stream, attempt) -> Placed.clean("world " + attempt),
 				(placement, attempt) -> {
 					yearsRunFor.add(placement);
 					return placement + ", aged";
 				});
 
-		assertEquals(List.of("world 3"), yearsRunFor,
-				"a discarded world ran its years; that is the founding T2.6 could not throw away");
-		assertEquals("world 3, aged", founded.world());
-		assertEquals(3, founded.attemptIndex());
+		assertEquals(List.of("world 0"), yearsRunFor, "the years ran for something other than the "
+				+ "world that was kept, or ran more than once");
+		assertEquals("world 0, aged", founded.world());
+		assertEquals(0, founded.attemptIndex());
 	}
 
 	/** And a refusal is reached at the verdict too, so a founding nobody can accept costs no years. */
@@ -273,9 +252,7 @@ class FoundingAttemptsTest {
 	@Test
 	void theYearsRunOutsideTheAttemptsStream() {
 		Founded<Boolean> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> attempt < 1
-						? new Placed<>(stream, Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-						: Placed.clean(stream),
+				(stream, attempt) -> Placed.clean(stream),
 				(stream, attempt) -> stream.isClosed());
 
 		assertTrue(founded.world(), "the years drew from the attempt's own stream, so an attempt index "
@@ -283,17 +260,15 @@ class FoundingAttemptsTest {
 	}
 
 	/**
-	 * §S3.2.4's arithmetic, corrected. T2.6 charged a rejected attempt with a whole founding because
-	 * the verdict came after one; what a discard costs now is the placement it threw away.
+	 * §S3.2.4's arithmetic, at the one attempt that is still reachable: the accepted attempt is
+	 * charged for its years, and nothing is charged as a discard because nothing was discarded.
 	 */
 	@Test
-	void aDiscardedAttemptIsNotChargedForYearsItDidNotRun() {
+	void theAcceptedAttemptIsChargedForItsYearsAndNothingElseIs() {
 		long years = TimeUnit.MILLISECONDS.toNanos(50);
 
 		Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> attempt < 3
-						? new Placed<>("short", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-						: Placed.clean("world"),
+				(stream, attempt) -> Placed.clean("world"),
 				(placement, attempt) -> {
 					long until = System.nanoTime() + years;
 
@@ -305,9 +280,8 @@ class FoundingAttemptsTest {
 				});
 
 		assertTrue(founded.acceptedNanos() >= years, "the kept attempt is charged for its years");
-		assertTrue(founded.rejectedNanos() < years, "three discarded placements cost more than a "
-				+ "founding's years, so they are being charged for years they never ran: "
-				+ founded.rejectedNanos() + "ns");
+		assertEquals(0L, founded.rejectedNanos(), "nothing was discarded, so nothing was wasted");
+		assertEquals(founded.acceptedNanos() + founded.rejectedNanos(), founded.totalNanos());
 	}
 
 	// --- the derivation ----------------------------------------------------------------------
@@ -324,16 +298,6 @@ class FoundingAttemptsTest {
 				+ "streams are not derived from the seed");
 	}
 
-	/** And attempt <em>N</em> is a different world from attempt <em>N-1</em>, or nothing re-rolls. */
-	@Test
-	void eachAttemptIsADifferentWorld() {
-		List<Integer> drawn = rolls(SEED);
-
-		assertEquals(4, drawn.size(), "the premise: four attempts were run");
-		assertEquals(4, Set.copyOf(drawn).size(), "two attempts of one seed drew the same numbers; a "
-				+ "re-roll that re-rolls nothing would reject the same world forever");
-	}
-
 	/** The attempt index lives in the provenance path, where anything downstream can see it. */
 	@Test
 	void theAttemptIsNamedInTheStreamPath() {
@@ -341,24 +305,19 @@ class FoundingAttemptsTest {
 
 		FoundingAttempts.found(SEED, RejectPolicy.DEFAULT, (stream, attempt) -> {
 			paths.add(stream.path());
-			return attempt < 1
-					? new Placed<>("short", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-					: Placed.clean("world");
+			return Placed.clean("world");
 		}, Years.none());
 
-		assertEquals(List.of(FoundingAttempts.ROOT_TAG + "/attempt:0",
-				FoundingAttempts.ROOT_TAG + "/attempt:1"), paths);
+		assertEquals(List.of(FoundingAttempts.ROOT_TAG + "/attempt:0"), paths);
 	}
 
-	/** The first draw of each of four attempts at {@code seed}. */
+	/** The first draw of the accepted attempt at {@code seed}. */
 	private static List<Integer> rolls(long seed) {
 		List<Integer> drawn = new ArrayList<>();
 
 		FoundingAttempts.found(seed, RejectPolicy.DEFAULT, (stream, attempt) -> {
 			drawn.add(stream.random().nextInt());
-			return attempt < 3
-					? new Placed<>("short", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS))
-					: Placed.clean("world");
+			return Placed.clean("world");
 		}, Years.none());
 
 		return drawn;

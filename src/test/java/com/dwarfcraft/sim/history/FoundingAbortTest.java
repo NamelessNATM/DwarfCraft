@@ -28,6 +28,19 @@ import java.util.Set;
  *
  * <p>What is deliberately not here is a test that some number of attempts is too many. There is no
  * such number, and asserting one would be the guess §S3.2.3 refused.
+ *
+ * <h2>What F1.2 took out of reach</h2>
+ *
+ * <p><b>A second attempt is no longer reachable, so the tests that needed one are gone.</b> Every
+ * reject reason is the loaded packs' rather than the seed's since the exclusive seat pool was
+ * replaced by a crowding penalty ({@link CivSeats}), so a Reject is refused rather than re-rolled and
+ * this loop runs exactly one attempt. What went with that: the player stopping a re-roll part-way,
+ * the abort being asked between attempts rather than inside one, and fifty discarded worlds proving
+ * the loop invents no cap of its own.
+ *
+ * <p>The abort itself is untouched and still tested at both of its remaining moments — before the
+ * first attempt, and at every year boundary inside the accepted one, which is where the minutes are.
+ * The rest comes back with a seed-decided reason; see {@link RejectReason}.
  */
 class FoundingAbortTest {
 	private static final long SEED = 0xAB0DED;
@@ -38,47 +51,6 @@ class FoundingAbortTest {
 	}
 
 	// --- the abort as a bound on the loop ----------------------------------------------------
-
-	/** The whole point: a re-roll nobody can stop is a hang, and this is the stopping. */
-	@Test
-	void aPlayerWhoStopsWaitingStopsTheReRoll() {
-		boolean[] stopped = {false};
-		List<Integer> attempted = new ArrayList<>();
-
-		FoundingAborted aborted = assertThrows(FoundingAborted.class, () ->
-				FoundingAttempts.found(SEED, RejectPolicy.DEFAULT, () -> stopped[0],
-						FoundingWatch.none(), (stream, attempt) -> {
-							attempted.add(attempt);
-							stopped[0] = attempt >= 2;
-							return barren();
-						}, Years.none()));
-
-		assertEquals(List.of(0, 1, 2), attempted, "the loop ran an attempt after being stopped");
-		assertEquals(3, aborted.attemptIndex(), "the abort does not name the attempt it stopped at");
-	}
-
-	/**
-	 * The abort is asked between attempts and never inside one. A placement is the unit that can be
-	 * thrown away whole, and since T2.6c it is also short — waiting out the one already running costs
-	 * a pool of pairs rather than a founding. The minutes are the years, and those are asked at every
-	 * year boundary instead ({@link #aFoundingIsAlsoStoppableAtAYearBoundary}).
-	 */
-	@Test
-	void theAbortIsAskedBetweenAttemptsAndNotInsideOne() {
-		boolean[] stopped = {false};
-		boolean[] ranToTheEnd = {false};
-
-		assertThrows(FoundingAborted.class, () ->
-				FoundingAttempts.found(SEED, RejectPolicy.DEFAULT, () -> stopped[0],
-						FoundingWatch.none(), (stream, attempt) -> {
-							// The player presses the button in the middle of attempt 0.
-							stopped[0] = true;
-							ranToTheEnd[0] = true;
-							return barren();
-						}, Years.none()));
-
-		assertTrue(ranToTheEnd[0], "an attempt already running was interrupted part-way");
-	}
 
 	/** Stopped before anything was founded at all, which is a legal moment to stop. */
 	@Test
@@ -96,28 +68,15 @@ class FoundingAbortTest {
 		assertEquals(0, aborted.attemptIndex());
 	}
 
-	/**
-	 * And with nobody watching there is still no cap — which is the half of T2.6 that was right and
-	 * has to stay right. Fifty discarded worlds is not a number the loop has an opinion about.
-	 */
-	@Test
-	void nothingIsCappedWhenNobodyIsWatching() {
-		FoundingAttempts.Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				FoundingAbort.never(), FoundingWatch.none(),
-				(stream, attempt) -> attempt < 50 ? barren() : Placed.clean("world"), Years.none());
-
-		assertEquals(50, founded.attemptIndex(), "the loop invented a bound of its own");
-	}
-
 	/** A founding nobody stopped ends the way it always did. */
 	@Test
 	void anUnstoppedFoundingIsUnchanged() {
 		FoundingAttempts.Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				FoundingAbort.never(), FoundingWatch.none(), (stream, attempt) ->
-						attempt < 2 ? barren() : Placed.clean("world " + attempt), Years.none());
+				FoundingAbort.never(), FoundingWatch.none(),
+				(stream, attempt) -> Placed.clean("world " + attempt), Years.none());
 
-		assertEquals("world 2", founded.world());
-		assertEquals(2, founded.attemptIndex());
+		assertEquals("world 0", founded.world());
+		assertEquals(0, founded.attemptIndex());
 	}
 
 	// --- the year boundary inside one attempt ------------------------------------------------
@@ -187,14 +146,14 @@ class FoundingAbortTest {
 
 		FoundingInProgress.begin();
 		watch.begun(0);
-		watch.discarded(0, Set.of(RejectReason.NO_PLACEMENT_LOCATIONS), 800L, 800L);
+		watch.discarded(0, Set.of(RejectReason.NO_ENTITY_DEFINITIONS), 800L, 800L);
 		watch.begun(1);
 
 		FoundingInProgress.Attempt current = FoundingInProgress.current();
 
 		assertEquals(1, current.index());
 		assertTrue(current.hasDiscarded());
-		assertEquals(EnumSet.of(RejectReason.NO_PLACEMENT_LOCATIONS), current.lastDiscarded());
+		assertEquals(EnumSet.of(RejectReason.NO_ENTITY_DEFINITIONS), current.lastDiscarded());
 		assertEquals(800L, current.rejectedNanos(), "what the discards cost was dropped on the way");
 	}
 
@@ -240,7 +199,11 @@ class FoundingAbortTest {
 
 	// --- the watch -----------------------------------------------------------------------------
 
-	/** Every attempt announces itself, whether it was kept or thrown away. */
+	/**
+	 * Every attempt announces itself. One of them, now — the discard half of this is asserted against
+	 * the watch directly in {@link #theReasonTheLastAttemptWasDiscardedIsCarriedIntoTheNext}, since no run of
+	 * the loop can reach a second attempt.
+	 */
 	@Test
 	void theWatchIsToldWhatEveryAttemptCost() {
 		List<String> said = new ArrayList<>();
@@ -262,20 +225,18 @@ class FoundingAbortTest {
 					long rejectedNanos) {
 				said.add("accepted " + attemptIndex);
 			}
-		}, (stream, attempt) -> attempt < 2 ? barren() : Placed.clean("world"), Years.none());
+		}, (stream, attempt) -> Placed.clean("world"), Years.none());
 
-		assertEquals(List.of("begun 0", "discarded 0 [NO_PLACEMENT_LOCATIONS]",
-				"begun 1", "discarded 1 [NO_PLACEMENT_LOCATIONS]",
-				"begun 2", "accepted 2"), said);
+		assertEquals(List.of("begun 0", "accepted 0"), said);
 	}
 
 	/** The short call is still the log and still nobody watching, which is what a test founds with. */
 	@Test
 	void theUnwatchedCallSignatureStillFoundsAndStillCannotBeStopped() {
 		FoundingAttempts.Founded<String> founded = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
-				(stream, attempt) -> attempt < 1 ? barren() : Placed.clean("world"), Years.none());
+				(stream, attempt) -> Placed.clean("world"), Years.none());
 
-		assertEquals(1, founded.attemptIndex());
+		assertEquals(0, founded.attemptIndex());
 	}
 
 	/**
@@ -295,8 +256,4 @@ class FoundingAbortTest {
 				"a data defect and a player leaving unwind the same way");
 	}
 
-	/** An attempt that stalled on the one reason another attempt might not raise. */
-	private static Placed<String> barren() {
-		return new Placed<>("barren", Set.of(RejectReason.NO_PLACEMENT_LOCATIONS));
-	}
 }

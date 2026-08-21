@@ -69,11 +69,21 @@ import java.util.concurrent.TimeUnit;
  *
  * <h2>A Reject on a reason the seed does not decide is refused</h2>
  *
- * <p>Two of the three reasons are functions of the loaded packs and not of the seed
- * ({@link RejectReason#rerollable}), so every derived attempt raises them identically and the loop
- * would spend the rest of the session placing worlds it will discard. That is not a re-roll, so it
- * throws instead — naming the reason, the toggle that would accept it, and the fact that the data is
- * what has to change. Failing loudly in dev is the house rule.
+ * <p>A reason that is a function of the loaded packs rather than of the seed
+ * ({@link RejectReason#rerollable}) is raised identically by every derived attempt, so re-rolling
+ * against it would spend the rest of the session placing worlds it will discard. That is not a
+ * re-roll, so it throws instead — naming the reason, the toggle that would accept it, and the fact
+ * that the data is what has to change. Failing loudly in dev is the house rule.
+ *
+ * <p><b>Since F1.2 that is every reason there is, so the loop below runs exactly one attempt.</b> The
+ * one seed-decided reason was "nowhere to seat a civilization", and it was raisable only because our
+ * seat pool was exclusive; DF quarters a crowded region's score rather than excluding anybody, so the
+ * state it described no longer exists and the reason went with it ({@link CivSeats}). Everything
+ * below the verdict — the discard, the rejected-nanosecond accounting, the watch's discarded call,
+ * the derived per-attempt stream — is built, handled, and unreachable, which is the same posture
+ * {@link RejectReason#NO_CONTROLLABLE_ENTITY} has as a reason nothing raises. <b>It is not deleted</b>:
+ * the machinery is what a seed-decided reason plugs into, and re-deriving it later from a doc is how
+ * the T2.6 arithmetic got written wrong the first time.
  *
  * <h2>The re-rollable reason is bounded by the player, and by nothing else</h2>
  *

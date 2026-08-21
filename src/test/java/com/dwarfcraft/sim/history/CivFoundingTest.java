@@ -32,9 +32,12 @@ import net.minecraft.resources.Identifier;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -90,14 +93,23 @@ class CivFoundingTest {
 			assertEquals(people.language(), civ.name().language());
 			assertFalse(civ.name().parts().isEmpty());
 
-			// 4. A founding site: a civilized region, and one no other civilization took.
+			// 4. A founding site: a real settlement, secured before the record above it existed, on a
+			// civilized region — and in a world with room, one no other civilization took.
 			assertTrue(extent(4).contains(civ.seat()), civ.seat() + " is outside the civilized world");
-			assertTrue(seats.add(civ.seat()), "two civilizations were seated at " + civ.seat());
+			assertTrue(seats.add(civ.seat()), "two civilizations were seated at " + civ.seat()
+					+ " in a world with room to spread; the crowding penalty is not being applied");
+			assertEquals(civ.seat(), founding.site().position(),
+					"the civilization's seat and its founding site are in different places");
+			assertEquals(Optional.of(civ.id()), founding.site().maker(),
+					"the site does not record the civilization that built it");
+			assertEquals(CivFounding.FOUNDING_YEAR, founding.site().foundedYear());
+			assertEquals(people.language(), founding.site().name().language(),
+					"a settlement is named in a tongue its founders do not speak");
 
 			// 5. Territory: the disc it reaches and the region it holds, both stamped at that seat
 			// and clipped to the civilized world (§S3.4, §59.11). At the seat rather than at a
 			// founded site, which is a substitution with an argument — see TerritoryStamp.
-			assertEquals(Set.of(civ.seat()), founding.claim().territory(),
+			assertEquals(Set.of(founding.site().position()), founding.claim().territory(),
 					civ.id().display() + " holds ground that is not where it was founded");
 			assertTrue(founding.claim().influence().contains(civ.seat()),
 					civ.id().display() + " does not reach the region it was founded in");
@@ -169,43 +181,53 @@ class CivFoundingTest {
 	}
 
 	/**
-	 * The mint's one failure, and the reason {@link RejectReason#NO_PLACEMENT_LOCATIONS} is raisable
-	 * at all: seats are exclusive, so a world with fewer civilized regions than the dial asks for runs
-	 * out of places to put a civilization and the loop's stall detector ends the founding (§S3.2.3).
+	 * <b>F1.2's rework, at its sharpest case.</b> A world of one civilized region is asked for the
+	 * whole dial and founds the whole dial — every civilization seated in that one region, crowded
+	 * and complete.
 	 *
-	 * <p>Reached through the seam rather than through {@link CivFounding#found}, which refuses this
-	 * world outright — see the test below for why.
+	 * <p>This used to be the mint's one failure and the whole reason
+	 * {@code RejectReason.NO_PLACEMENT_LOCATIONS} was raisable: seats were dealt one to a region, so
+	 * a world with fewer regions than the dial ran out and stalled — and {@link CivFounding} had to
+	 * refuse such a world outright, before the first attempt, because every derived attempt would
+	 * stall identically behind a loading screen with no end. Crowding is a penalty rather than an
+	 * exclusion, so there is nothing to run out of, nothing to stall on, and nothing to refuse.
 	 */
 	@Test
-	void aWorldWithNoSeatsLeftStallsAndRaisesTheRerollableReason() {
+	void aWorldOfOneRegionStillFoundsTheWholeDial() {
 		FoundingAttempts.Placed<CivFounding.Roster> placed = placement(CivilizationCount.CAP, extent(0));
+		CivFounding.Roster roster = placed.placement();
 
-		assertEquals(1, placed.placement().seats(), "a radius-zero world is the origin region alone");
-		assertEquals(1, placed.placement().size(), "one seat seats one civilization");
-		assertTrue(placed.placement().report().stalled());
-		assertEquals(Set.of(RejectReason.NO_PLACEMENT_LOCATIONS), placed.raised());
+		assertEquals(1, roster.seats(), "a radius-zero world is the origin region alone");
+		assertEquals(CivilizationCount.CAP, roster.size(),
+				"a world with one region to spread over founded fewer than it was asked for");
+		assertFalse(roster.report().stalled());
+		assertEquals(Set.of(), placed.raised(), "a crowded world is a state and not a reason");
+
+		for (CivFounder.Founding founding : roster.founded()) {
+			assertEquals(new RegionPos(0, 0), founding.site().position(),
+					"a civilization was founded outside the world's one region");
+		}
 	}
 
 	/**
-	 * <b>What wiring the loop found.</b> The re-roll is derived from {@code (worldSeed,
-	 * attemptIndex)} and the civilized extent is derived from the seed and the sizing — so a world
-	 * whose extent is smaller than its dial raises the re-rollable reason on attempt 0, attempt 1 and
-	 * attempt ten thousand, identically. On the default policy that is a loading screen with no end.
+	 * And the crowding is spread rather than stacked: with room to spare, no region takes a second
+	 * civilization while a region with none is still on the table.
 	 *
-	 * <p>{@link RejectReason#rerollable} cannot express it, because it is a property of this world's
-	 * dials rather than of the reason. So {@link CivFounding} refuses it once, before the first
-	 * attempt, and names the two dials that can change.
+	 * <p>That is what the quartering buys and it is why it is a score rather than an exclusion — an
+	 * empty region outranks a settled one at every dial, so the shape of a roomy world is unchanged
+	 * from the exclusive pool's, and only the world that used to fail behaves differently.
 	 */
 	@Test
-	void aDialLargerThanTheWorldIsRefusedRatherThanRerolledForever() {
-		IllegalStateException refused = assertThrows(IllegalStateException.class,
-				() -> CivFounding.refuseWorldTooSmall(CivilizationCount.CAP, extent(0)));
+	void aWorldWithRoomSpreadsBeforeItStacks() {
+		Map<RegionPos, Integer> residents = new HashMap<>();
 
-		assertTrue(refused.getMessage().contains("civilized regions"), refused.getMessage());
-		assertTrue(refused.getMessage().contains("dial"), refused.getMessage());
+		for (CivFounder.Founding founding : place(CivilizationCount.CAP, extent(4)).founded()) {
+			residents.merge(founding.site().position(), 1, Integer::sum);
+		}
 
-		// And the world that fits is not refused, at the boundary rather than somewhere inside it.
-		CivFounding.refuseWorldTooSmall(extent(0).size(), extent(0));
+		assertEquals(CivilizationCount.CAP, residents.size(),
+				"two civilizations shared a region in a world with " + extent(4).size()
+						+ " of them; the crowding penalty is not being applied");
 	}
 
 	/** The dial at its bottom: no civilizations, no seats drawn, and nothing raised. */
@@ -279,15 +301,16 @@ class CivFoundingTest {
 			CivilizedExtent extent) {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
-			return CivFounding.place(SEED, firstOrdinal, asked, TABLES, TEMPLATES, extent, stream);
+			return CivFounding.place(SEED, firstOrdinal, asked, TABLES, TEMPLATES,
+					ShippedRegistries.values(), extent, stream);
 		}
 	}
 
 	private static CivFounding.Roster placeUnder(String attempt) {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push(attempt)) {
-			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES, extent(4),
-					stream).placement();
+			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES,
+					ShippedRegistries.values(), extent(4), stream).placement();
 		}
 	}
 

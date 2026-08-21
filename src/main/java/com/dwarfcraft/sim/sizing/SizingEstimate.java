@@ -37,11 +37,11 @@ import java.util.Objects;
  * of a constant.
  *
  * <p><b>And it is honoured exactly</b> (T3.1). {@code CivFounding} seats this many civilizations at
- * year 1, one to a civilized region, and the census behind that task measured every shape on the
- * menu seating the whole dial. So it is a dial read back rather than a projection — which is what
- * separates it from the population and byte figures beside it, and why the readout marks it
- * differently. The one world it cannot be honoured in is one whose civilized extent is smaller than
- * the dial, and that world is refused at creation rather than founded short.
+ * year 1 and the census behind that task measured every shape on the menu seating the whole dial. So
+ * it is a dial read back rather than a projection — which is what separates it from the population
+ * and byte figures beside it, and why the readout marks it differently. <b>There is no longer a world
+ * it cannot be honoured in</b> (F1.2): seats were once exclusive and a dial larger than the civilized
+ * extent was refused at creation, and a crowded region is now seated again rather than skipped.
  *
  * <p><b>Region counts are expectations.</b> Whether a given frontier region is civilized is a draw
  * against {@link CivDensity#civilizedChance}; this sums that curve instead of sampling it, so a

@@ -38,6 +38,7 @@ import com.dwarfcraft.sim.territory.Frontier;
 import com.dwarfcraft.sim.territory.Territory;
 import com.dwarfcraft.sim.territory.TerritoryStamp;
 import com.dwarfcraft.sim.worklist.WorkListScope;
+import com.dwarfcraft.sim.ethics.ShippedRegistries;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -249,7 +250,7 @@ class CivilizationCountCensusTest {
 		FoundingAttempts.Founded<CivFounding.Roster> world = FoundingAttempts.found(seed,
 				RejectPolicy.DEFAULT, FoundingAbort.never(), FoundingWatch.none(),
 				(stream, attempt) -> CivFounding.place(seed, 0, asked, tables, TEMPLATES,
-						skeleton.extent(), stream),
+						ShippedRegistries.values(), skeleton.extent(), stream),
 				FoundingAttempts.Years.none());
 
 		CivFounding.Roster roster = world.world();
