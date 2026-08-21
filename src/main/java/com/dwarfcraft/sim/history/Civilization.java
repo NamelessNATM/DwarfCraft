@@ -4,6 +4,7 @@ import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.SimIdCodecs;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.save.SaveFormat;
 import com.dwarfcraft.sim.race.CivTemplate;
 import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.Race;
@@ -65,10 +66,19 @@ import java.util.Optional;
  * two records of one fact, which is the defect §S3.6.4 refuses to copy from DF — and it would answer
  * the year-300 question to a region catching up at year 40.
  *
- * <p><b>The seat is the region it was founded in, and it is not a site link</b> (§S3.3's fourth
- * step). It is stored rather than derived because it depends on which regions the civilizations
- * before it settled, which is not a function of {@link #id}. <b>It is no longer exclusive</b>: two
- * civilizations may be founded in one region, crowded rather than excluded (F1.2, {@link CivSeats}).
+ * <p><b>The seat is not here either, and it is a site link</b> (F1.1, D14). A civilization's capital
+ * is {@link com.dwarfcraft.sim.site.SiteLinkFlag#CAPITAL} on its link to a site, read with
+ * {@link com.dwarfcraft.sim.site.SiteLinks#seatOf} and moved with
+ * {@link com.dwarfcraft.sim.site.SiteLinks#seat}. It was a {@link RegionPos} on this record until
+ * F1.1, standing in for a site nothing persisted yet; now that sites are on disk, keeping it would
+ * be the second copy §S3.4 refuses everywhere else — and the copy that goes stale, because a
+ * civilization that moves its capital moves a bit and would not have moved this.
+ *
+ * <p><b>A seatless civilization is representable and that is the point.</b> The scalar had to hold a
+ * region for a nomadic group, an outcast band and a civilization whose capital was sacked; the bit
+ * is simply absent for all three, and {@code seatOf} answers empty rather than a coordinate somebody
+ * invented. Which region a civilization was <em>founded</em> in is a fact about its founding site,
+ * and the site record is where that fact lives (§59.4).
  *
  * <p><b>The settlement it founded is not here either, and that is D1's scoping.</b> The year-1 pass
  * secures a {@link com.dwarfcraft.sim.site.Site} before it mints this record, so no civilization
@@ -84,47 +94,73 @@ import java.util.Optional;
  * @param template the {@link CivTemplate} this civilization reads. An id rather than the block
  *        itself: the block is shared, and a resolved-at-use id is what keeps it shared.
  * @param race the people that founded it, whose tongue its members' names are composed in
- * @param seat the civilized region it was founded in, held for as long as the record stands — a
- *        civilization does not move, and if one ever does this becomes a span like the rest
  */
-public record Civilization(CivId id, Identifier template, Identifier race, Name name, RegionPos seat,
-		Span span) {
+public record Civilization(CivId id, Identifier template, Identifier race, Name name, Span span) {
 	public static final Codec<Civilization> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			SimIdCodecs.CIV.fieldOf("id").forGetter(Civilization::id),
 			Identifier.CODEC.fieldOf("template").forGetter(Civilization::template),
 			Identifier.CODEC.fieldOf("race").forGetter(Civilization::race),
 			Name.CODEC.fieldOf("name").forGetter(Civilization::name),
-			RegionPos.CODEC.fieldOf("seat").forGetter(Civilization::seat),
 			Span.CODEC.forGetter(Civilization::span))
 			.apply(instance, Civilization::new));
+
+	/**
+	 * Frozen (§S6.5): the layout {@link WorldHistoryData#DATA_VERSION} 1 wrote, which carried the
+	 * seat as a required {@link RegionPos}.
+	 *
+	 * <p><b>The region it reads is dropped, and nothing is lost by dropping it.</b> Every save that
+	 * has a civilization in it was written by a build whose founding pass already stamped
+	 * {@link com.dwarfcraft.sim.site.SiteLinkFlag#CAPITAL} onto the civ-to-site link and persisted
+	 * both the site and the link — so the seat this field held is on disk twice, and the copy that
+	 * survives is the one a capital move can actually change. Reading it into a field that no longer
+	 * exists is what a migration is; reading it into a link the file already contains would be
+	 * writing the same bit a second time.
+	 *
+	 * <p><b>Decode only</b>, which is {@link SaveFormat}'s one-writer rule made unmissable rather than
+	 * merely documented: the seat getter throws, so there is no way to reach this and produce bytes.
+	 * Never edited to track a refactor of this record either — if the record moves again, adapt it
+	 * with {@code xmap}, because the bytes it parses are already on disks.
+	 */
+	static final Codec<Civilization> V1_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			SimIdCodecs.CIV.fieldOf("id").forGetter(Civilization::id),
+			Identifier.CODEC.fieldOf("template").forGetter(Civilization::template),
+			Identifier.CODEC.fieldOf("race").forGetter(Civilization::race),
+			Name.CODEC.fieldOf("name").forGetter(Civilization::name),
+			RegionPos.CODEC.fieldOf("seat").forGetter(Civilization::noSeatToWrite),
+			Span.CODEC.forGetter(Civilization::span))
+			.apply(instance, (id, template, race, name, seat, span) ->
+					new Civilization(id, template, race, name, span)));
 
 	public Civilization {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(template, "template");
 		Objects.requireNonNull(race, "race");
 		Objects.requireNonNull(name, "name");
-		Objects.requireNonNull(seat, "seat");
 		Objects.requireNonNull(span, "span");
 	}
 
 	/**
 	 * A civilization of {@code template} founded by {@code race} in {@code year}, still standing.
 	 *
-	 * <p><b>{@code template} and {@code seat} are required fields on a persisted record and there is
-	 * no migration, because there is no save that can be missing them.</b> Until this build nothing
-	 * minted a civilization at all — {@link CivPlacement} was built with no founder to call — so every
-	 * {@link WorldHistory} written before it holds an empty civilization list, which parses under this
-	 * codec as it did under the last one. {@link WorldHistoryData#DATA_VERSION} therefore does not
-	 * move.
-	 *
-	 * <p><b>This is the last change that may reason that way.</b> {@link CivFounding} is now wired
-	 * into both founding paths, so the next world created writes civilizations to disk; from here on,
-	 * renaming or removing a field on this record is a migration and a load test against a save made
-	 * by this build.
+	 * <p><b>Where it is seated is not an argument, because it is not on this record</b> (F1.1). The
+	 * founding pass secures a site and stamps the capital bit on the link to it, which is one line
+	 * below this call and in a different store; a civilization is minted seatless and is seated by
+	 * {@link com.dwarfcraft.sim.site.SiteLinks#seat}.
 	 */
 	public static Civilization founded(CivId id, Identifier template, Identifier race, Name name,
-			RegionPos seat, int year) {
-		return new Civilization(id, template, race, name, seat, Span.opened(year));
+			int year) {
+		return new Civilization(id, template, race, name, Span.opened(year));
+	}
+
+	/**
+	 * The getter that makes {@link #V1_CODEC} a reader. There is no seat on this record to hand back,
+	 * and inventing one — an origin, an absence made total — would put a coordinate nobody chose into
+	 * a file. Exactly one layout writes (§S6.5), and it is {@link #CODEC}.
+	 */
+	private RegionPos noSeatToWrite() {
+		throw new UnsupportedOperationException(id.display() + " was asked to encode a version-1 seat. "
+				+ "That layout is a reader: the seat has been a link flag since F1.1 and the current "
+				+ "layout is the only one that writes (§S6.5)");
 	}
 
 	/** Whether it stood in {@code year}. */
@@ -134,7 +170,7 @@ public record Civilization(CivId id, Identifier template, Identifier race, Name 
 
 	/** This civilization, fallen in {@code year}. The record gains a date; nothing is deleted. */
 	public Civilization fallen(int year) {
-		return new Civilization(id, template, race, name, seat, span.ending(year));
+		return new Civilization(id, template, race, name, span.ending(year));
 	}
 
 	/**

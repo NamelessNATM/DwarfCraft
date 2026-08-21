@@ -94,24 +94,28 @@ class CivFoundingTest {
 			assertFalse(civ.name().parts().isEmpty());
 
 			// 4. A founding site: a real settlement, secured before the record above it existed, on a
-			// civilized region — and in a world with room, one no other civilization took.
-			assertTrue(extent(4).contains(civ.seat()), civ.seat() + " is outside the civilized world");
-			assertTrue(seats.add(civ.seat()), "two civilizations were seated at " + civ.seat()
+			// civilized region — and in a world with room, one no other civilization took. Where it
+			// stands is the site's position: the record itself has no seat field to disagree with it
+			// (F1.1), and where the civilization is seated is the capital bit below.
+			RegionPos where = founding.site().position();
+
+			assertTrue(extent(4).contains(where), where + " is outside the civilized world");
+			assertTrue(seats.add(where), "two civilizations were seated at " + where
 					+ " in a world with room to spread; the crowding penalty is not being applied");
-			assertEquals(civ.seat(), founding.site().position(),
-					"the civilization's seat and its founding site are in different places");
+			assertEquals(Optional.of(founding.site().id()), roster.links().seatOf(civ.id()),
+					civ.id().display() + " is not seated at the site it founded. The seat is the "
+							+ "capital bit on the civ-to-site link and there is no scalar (D14)");
 			assertEquals(Optional.of(civ.id()), founding.site().maker(),
 					"the site does not record the civilization that built it");
 			assertEquals(CivFounding.FOUNDING_YEAR, founding.site().foundedYear());
 			assertEquals(people.language(), founding.site().name().language(),
 					"a settlement is named in a tongue its founders do not speak");
 
-			// 5. Territory: the disc it reaches and the region it holds, both stamped at that seat
-			// and clipped to the civilized world (§S3.4, §59.11). At the seat rather than at a
-			// founded site, which is a substitution with an argument — see TerritoryStamp.
+			// 5. Territory: the disc it reaches and the region it holds, both stamped at that site
+			// and clipped to the civilized world (§S3.4, §59.11).
 			assertEquals(Set.of(founding.site().position()), founding.claim().territory(),
 					civ.id().display() + " holds ground that is not where it was founded");
-			assertTrue(founding.claim().influence().contains(civ.seat()),
+			assertTrue(founding.claim().influence().contains(where),
 					civ.id().display() + " does not reach the region it was founded in");
 			assertTrue(extent(4).civilized().containsAll(founding.claim().influence()),
 					civ.id().display() + " claims a region outside the civilized world");

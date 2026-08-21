@@ -75,9 +75,9 @@ class PrimaryEntityValuesTest {
 			List.of(new Name.Part(id("iron"), id("noun"))));
 
 	private static final Civilization FIRST = Civilization.founded(CivId.of(SEED, 0), MOUNTAIN,
-			DWARF, NAME, new RegionPos(0, 0), 1);
+			DWARF, NAME, 1);
 	private static final Civilization SECOND = Civilization.founded(CivId.of(SEED, 1), MOUNTAIN,
-			DWARF, NAME, new RegionPos(1, 0), 1);
+			DWARF, NAME, 1);
 
 	private static final WorldHistory HISTORY = WorldHistory.EMPTY.with(FIRST).with(SECOND);
 

@@ -56,7 +56,7 @@ class DeadIsAOneWayLatchTest {
 			List.of(new Name.Part(id("iron"), id("noun"))));
 
 	private static final Civilization STANDING = Civilization.founded(MOUNTAINHOME,
-			TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, new RegionPos(0, 0), FOUNDED);
+			TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, FOUNDED);
 
 	private static final WorldHistory FALLEN = WorldHistory.EMPTY.with(STANDING)
 			.with(STANDING.fallen(FALL));
@@ -98,7 +98,7 @@ class DeadIsAOneWayLatchTest {
 
 		assertThrows(IllegalStateException.class,
 			() -> FALLEN.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN,
-					TestRaces.DWARF, NAME, new RegionPos(0, 0), FOUNDED + 1).fallen(FALL)),
+					TestRaces.DWARF, NAME, FOUNDED + 1).fallen(FALL)),
 			"one civilization was given two founding years");
 	}
 

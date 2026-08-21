@@ -110,8 +110,7 @@ class CivilizationsDissolveTest {
 
 	/** A king and a hammerer, both on the roster of one standing civilization. */
 	private static final WorldHistory STANDING = WorldHistory.EMPTY
-			.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME,
-					new RegionPos(0, 0), 1))
+			.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 1))
 			.with(Reign.acceded(MOUNTAINHOME, KING, 1))
 			.with(Incumbency.seated(MOUNTAINHOME, THRONE, HAMMERER, 1));
 
@@ -178,7 +177,7 @@ class CivilizationsDissolveTest {
 	@Test
 	void aCivilizationThatNamesNobodyHasRunOut() {
 		WorldHistory nameless = WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME,
-				TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, new RegionPos(0, 0), 1));
+				TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 1));
 
 		assertEquals(List.of(), nameless.rosterOf(MOUNTAINHOME));
 		assertTrue(Dissolution.dissolves(MOUNTAINHOME, nameless, Liveness.unknown(), owns(0)),
@@ -448,8 +447,7 @@ class CivilizationsDissolveTest {
 		FigureId successor = FigureId.of(REGION, 2);
 
 		WorldHistory succeeded = WorldHistory.EMPTY
-				.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME,
-						new RegionPos(0, 0), 1))
+				.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 1))
 				.with(Reign.acceded(MOUNTAINHOME, successor, 20))
 				.with(Reign.acceded(MOUNTAINHOME, KING, 1).ended(20))
 				.with(Incumbency.seated(MOUNTAINHOME, THRONE, HAMMERER, 1));

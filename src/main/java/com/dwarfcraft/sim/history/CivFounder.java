@@ -320,8 +320,11 @@ public final class CivFounder implements CivPlacement.Founder {
 			// The caller's stamp, over the ground's answer, and this door's rather than any door's.
 			Site site = allocated.stampedDepth(yearOneDepth(allocated.type()));
 
+			// Seatless at the mint, and seated three lines down by the capital stamp. The region the
+			// seat pool dealt is above — it is where the site went, and the site is what the seat now
+			// points at (F1.1, D14).
 			Civilization civilization = Civilization.founded(id, placement.template().id(),
-					people.id(), name, seat, year);
+					people.id(), name, year);
 
 			// The government of the site, derived from the civilization that founded it and keeping
 			// no reference back to it (§S3.5.1). Its id is the site's, so a conquest that mints a
@@ -360,6 +363,12 @@ public final class CivFounder implements CivPlacement.Founder {
 	 * <li>the seat, which is a <b>get</b> where call 2 ran and the create where it did not.
 	 * </ol>
 	 *
+	 * <p><b>The seat goes through {@link SiteLinks#seat} rather than through a third {@code tie}</b>
+	 * (F1.1). It is the one door that sets the capital bit, so the clear-across-all it does first is
+	 * on the founding path too — here it clears nothing, because a civilization three lines old holds
+	 * no other link, and that is the point: there is no second way to become seated for a later
+	 * capital move to have to agree with.
+	 *
 	 * <p><b>Neither the capital nor the land-holding is a residence</b>, so the civilization does not
 	 * own the settlement it built: it holds it through the body that lives there (§59.10). And no
 	 * civ-to-government link is written at all — the mint's parent is the civilization, and DF writes
@@ -373,7 +382,7 @@ public final class CivFounder implements CivPlacement.Founder {
 					SiteLinkFlag.CENTRAL_HOLDING_LAND);
 		}
 
-		links.tie(civ, site.id(), SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+		links.seat(civ, site.id());
 	}
 
 	/**

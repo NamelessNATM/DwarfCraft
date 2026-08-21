@@ -15,6 +15,9 @@ import com.dwarfcraft.sim.name.EnglishRenderer;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.name.NativeRenderer;
 import com.dwarfcraft.sim.region.RegionStorage;
+import com.dwarfcraft.sim.site.Site;
+import com.dwarfcraft.sim.site.SiteData;
+import com.dwarfcraft.sim.site.SiteStorage;
 import com.dwarfcraft.sim.time.WorldAgeStorage;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -78,6 +81,7 @@ final class CivsCommand {
 		MinecraftServer server = source.getServer();
 		WorldHistory history = WorldHistoryStorage.history(server);
 		FigureLedger ledger = FigureLedgerStorage.ledger(server, REFUSES_TO_LOAD);
+		SiteData sites = SiteStorage.sites(server);
 
 		List<Civilization> standing = history.civilizationsIn(year);
 		List<String> lines = new ArrayList<>();
@@ -101,7 +105,7 @@ final class CivsCommand {
 			lines.addAll(nobodyStood(history, year));
 		} else {
 			for (Civilization civilization : standing) {
-				lines.addAll(civ(history, ledger, civilization, year));
+				lines.addAll(civ(history, ledger, sites, civilization, year));
 			}
 
 			lines.add("Any id above can be pasted into /dwarfcraft figure.");
@@ -160,18 +164,46 @@ final class CivsCommand {
 	}
 
 	/** One civilization: what it is, how long it stood, who ruled it, and which seats were filled. */
-	private static List<String> civ(WorldHistory history, FigureLedger ledger,
+	private static List<String> civ(WorldHistory history, FigureLedger ledger, SiteData sites,
 			Civilization civilization, int year) {
 		List<String> lines = new ArrayList<>();
 		lines.add("  " + renderNative(civilization.name()) + " ("
 				+ renderEnglish(civilization.name()) + ")");
 		lines.add("    id: " + civilization.id().display());
-		lines.add("    people: " + civilization.race() + ", template " + civilization.template()
-				+ ", seat region " + civilization.seat().x() + "," + civilization.seat().z());
+		lines.add("    people: " + civilization.race() + ", template " + civilization.template());
+		lines.add("    seat: " + seat(sites, civilization));
 		lines.add("    stood: " + stood(civilization.span(), "still standing", "fell"));
 		lines.add("    ruler: " + ruler(history, ledger, civilization, year));
 		lines.addAll(offices(history, ledger, civilization, year));
 		return lines;
+	}
+
+	/**
+	 * Where this civilization is seated, which is the site its link carries the capital bit to
+	 * (F1.1, D14).
+	 *
+	 * <p><b>Seatless is printed as an answer rather than as a blank</b>, because it is one: nothing
+	 * requires a civilization to hold a capital, and a line reading "seat: —" is indistinguishable to
+	 * the reader from a report that failed to look. §S3.6.2's legibility rule is the whole reason this
+	 * command exists, and a state a player can be affected by — a civilization with no capital — has
+	 * to say so in words.
+	 *
+	 * <p>The seat is not dated the way the rest of this report is, and that is a real limit stated
+	 * rather than hidden: a link's archive word says the bit was once held but not in which year, so
+	 * this answers where the capital is <em>now</em> even under a year argument. The date arrives when
+	 * a link gets one.
+	 */
+	private static String seat(SiteData sites, Civilization civilization) {
+		Optional<Site> seated = sites.links().seatOf(civilization.id()).flatMap(sites::site);
+
+		if (seated.isEmpty()) {
+			return "none — this civilization holds no capital. A founding gives one, so this is a "
+					+ "civilization that has lost its seat or never had one (D14)";
+		}
+
+		Site site = seated.get();
+		return renderNative(site.name()) + " (" + renderEnglish(site.name()) + "), "
+				+ site.type() + " at region " + site.position().x() + "," + site.position().z();
 	}
 
 	/**

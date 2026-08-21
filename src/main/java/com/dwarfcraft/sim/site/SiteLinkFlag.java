@@ -35,6 +35,10 @@ public enum SiteLinkFlag implements StringRepresentable {
 	 * The seat. A civilization's capital is this bit on its link to a site, and there is no scalar
 	 * seat on either end (D14) — moving a capital is one clear and one set, with no site record
 	 * touched and no territory recomputed.
+	 *
+	 * <p>Read with {@link SiteLinks#seatOf} and written with {@link SiteLinks#seat}, which is the
+	 * clear-then-set. At most one of an entity's links carries it, and that is asserted at the writer
+	 * rather than assumed: two capital bits read as correct from either link alone.
 	 */
 	CAPITAL("capital"),
 

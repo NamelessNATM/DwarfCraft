@@ -73,8 +73,8 @@ class AnnualValidationTest {
 
 	/** A world whose spans agree with each other: the control for everything corrupted below. */
 	private static final WorldHistory SOUND = WorldHistory.EMPTY
-			.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, new RegionPos(0, 0), 12))
-			.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, new RegionPos(1, 0), 20).fallen(120))
+			.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 12))
+			.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 20).fallen(120))
 			.with(new Reign(MOUNTAINHOME, figure(0), Span.of(40, 80)))
 			.with(new War(WAR, MOUNTAINHOME, THE_LOWLANDS, Span.of(60, 70)));
 
@@ -252,7 +252,7 @@ class AnnualValidationTest {
 	void theWorldsSpansMayRunAheadOfARegionCatchingUp() {
 		WorldHistory ahead = SOUND
 				.with(Civilization.founded(CivId.of(SEED, 2), TestRaces.MOUNTAIN, TestRaces.DWARF,
-						NAME, new RegionPos(2, 0), 250))
+						NAME, 250))
 				.with(Reign.acceded(CivId.of(SEED, 2), figure(2), 260));
 
 		assertDoesNotThrow(() -> runYear(scope(book(), new RelationBook(), ahead), 40));

@@ -78,12 +78,13 @@ class FoundedWorldSurvivesASaveTest {
 
 			assertEquals(civ, back);
 
-			// The three fields a founding fills that no earlier save could have carried: the template
-			// reference T2.4b added, the seat T3.1 seats, and the composed name.
+			// The two fields a founding fills that no earlier save could have carried: the template
+			// reference T2.4b added and the composed name. The seat was a third of them until F1.1
+			// moved it onto the link — where it survives a save is SiteData, and
+			// TheSeatIsALinkFlagTest is what asserts it does.
 			assertTrue(TEMPLATES.get(back.template()).isPresent(),
 					back.template() + " did not survive as a template this pack ships");
 			assertFalse(back.name().parts().isEmpty(), "a civilization came back nameless");
-			assertEquals(civ.seat(), back.seat());
 
 			assertEquals(founded.rulerOf(civ.id(), CivFounding.FOUNDING_YEAR).map(Reign::ruler),
 					loaded.rulerOf(civ.id(), CivFounding.FOUNDING_YEAR).map(Reign::ruler),

@@ -278,7 +278,7 @@ class ValueRollAtMintTest {
 
 	/** A civilization of {@code template}, founded by the elves — whose people is not a term here. */
 	private static Civilization civ(CivId id, Identifier template) {
-		return Civilization.founded(id, template, ELF, NAME, new RegionPos(0, 0), 1);
+		return Civilization.founded(id, template, ELF, NAME, 1);
 	}
 
 	private static Set<Integer> bandOf(int min, int max) {

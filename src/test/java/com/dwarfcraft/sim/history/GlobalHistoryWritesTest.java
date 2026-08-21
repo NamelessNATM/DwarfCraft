@@ -210,7 +210,7 @@ class GlobalHistoryWritesTest {
 	private static WorldHistoryData founded() {
 		WorldHistoryData data = new WorldHistoryData();
 		data.update(WorldHistory.EMPTY.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN,
-				TestRaces.DWARF, NAME, new RegionPos(0, 0), 0)));
+				TestRaces.DWARF, NAME, 0)));
 		data.setDirty(false);
 		return data;
 	}

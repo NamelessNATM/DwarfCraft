@@ -104,7 +104,7 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 		for (CivFounder.Founding founding : world.founded()) {
 			Site site = allocate(founding);
 
-			assertEquals(founding.civilization().seat(), site.position(),
+			assertEquals(founding.site().position(), site.position(),
 					"the allocator moved the site");
 			positions.computeIfAbsent(founding.civilization().id(), civ -> new ArrayList<>())
 					.add(site.position());
@@ -240,7 +240,7 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 		CivId civ = founding.civilization().id();
 		CivTemplate template = TEMPLATES.get(founding.civilization().template()).orElseThrow();
 		Race people = TABLES.races().get(founding.civilization().race()).orElseThrow();
-		RegionPos where = founding.civilization().seat();
+		RegionPos where = founding.site().position();
 
 		return SiteAllocator.allocate(SiteId.of(where.id(SEED), 0), template, people,
 				Optional.of(civ), new FoundingTile(where, false), CivFounding.FOUNDING_YEAR,

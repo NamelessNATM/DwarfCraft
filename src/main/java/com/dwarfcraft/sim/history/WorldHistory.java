@@ -81,6 +81,24 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars))
 			.apply(instance, WorldHistory::new));
 
+	/**
+	 * Frozen (§S6.5): the layout {@link WorldHistoryData#DATA_VERSION} 1 wrote. It differs from
+	 * {@link #CODEC} in one place — the civilizations, which carried a scalar seat — so it defers to
+	 * {@link Civilization#V1_CODEC} and is otherwise this codec transcribed.
+	 *
+	 * <p>Transcribed rather than shared. Three of the four lists are byte-identical to the current
+	 * ones today, and a reader that reached for {@link Reign#CODEC} to say so would silently follow
+	 * the next change to a reign into a file written before that change existed.
+	 */
+	static final Codec<WorldHistory> V1_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			Civilization.V1_CODEC.listOf().optionalFieldOf("civilizations", List.of())
+					.forGetter(WorldHistory::civilizations),
+			Reign.CODEC.listOf().optionalFieldOf("reigns", List.of()).forGetter(WorldHistory::reigns),
+			Incumbency.CODEC.listOf().optionalFieldOf("incumbencies", List.of())
+					.forGetter(WorldHistory::incumbencies),
+			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars))
+			.apply(instance, WorldHistory::new));
+
 	public WorldHistory {
 		civilizations = List.copyOf(civilizations);
 		reigns = List.copyOf(reigns);

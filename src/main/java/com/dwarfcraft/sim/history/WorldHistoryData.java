@@ -24,14 +24,31 @@ import java.util.Objects;
  * anything changing underneath.
  */
 public class WorldHistoryData extends SavedData {
-	public static final int DATA_VERSION = 1;
+	public static final int DATA_VERSION = 2;
 
+	/**
+	 * Frozen (§S6.5). Version 1's civilizations each carried a scalar {@code seat} region; F1.1 made
+	 * the seat a flag on the civ-to-site link, and {@link Civilization#V1_CODEC} is where the field
+	 * is read and dropped.
+	 *
+	 * <p><b>A version-1 world loses nothing by being read here.</b> The build that wrote it already
+	 * founded through the link book, so its capital bits and the sites they point at are in the
+	 * settlement save beside this one — the seat was on disk twice and only the redundant copy goes.
+	 * A world older still holds no civilizations at all and reads as the empty history it is.
+	 */
 	private static final MapCodec<WorldHistoryData> V1 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			WorldHistory.V1_CODEC.optionalFieldOf("history", WorldHistory.EMPTY)
+					.forGetter(WorldHistoryData::history))
+			.apply(instance, WorldHistoryData::new));
+
+	private static final MapCodec<WorldHistoryData> V2 = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			WorldHistory.CODEC.optionalFieldOf("history", WorldHistory.EMPTY)
 					.forGetter(WorldHistoryData::history))
 			.apply(instance, WorldHistoryData::new));
 
-	public static final SaveFormat<WorldHistoryData> FORMAT = SaveFormat.writing(DATA_VERSION, V1).build();
+	public static final SaveFormat<WorldHistoryData> FORMAT = SaveFormat.writing(DATA_VERSION, V2)
+			.alsoReading(1, V1)
+			.build();
 
 	public static final Codec<WorldHistoryData> CODEC = FORMAT.codec();
 

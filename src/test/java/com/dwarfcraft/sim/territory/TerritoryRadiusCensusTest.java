@@ -149,7 +149,7 @@ class TerritoryRadiusCensusTest {
 					ShippedCivTemplates.load(), ShippedRegistries.values(), extent, stream).placement();
 
 			for (CivFounder.Founding founding : roster.founded()) {
-				seats.add(founding.civilization().seat());
+				seats.add(founding.site().position());
 			}
 		}
 

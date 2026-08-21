@@ -142,10 +142,8 @@ class DeadGatesTheSimulationTest {
 	 * them.
 	 */
 	private static final WorldHistory WORLD = WorldHistory.EMPTY
-			.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME,
-					new RegionPos(0, 0), 12))
-			.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME,
-					new RegionPos(1, 0), 20).fallen(FALL))
+			.with(Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 12))
+			.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 20).fallen(FALL))
 			.with(Reign.acceded(MOUNTAINHOME, MOUNTAIN_KING, 12))
 			.with(Reign.acceded(THE_LOWLANDS, KING, 25))
 			.with(Incumbency.seated(THE_LOWLANDS, THRONE, HAMMERER, 25))
@@ -328,8 +326,7 @@ class DeadGatesTheSimulationTest {
 	@Test
 	void theYearDoesNotCloseOnAnOfficeThatOutlivesItsCivilization() {
 		WorldHistory officeOnly = WorldHistory.EMPTY
-				.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME,
-						new RegionPos(1, 0), 20).fallen(FALL))
+				.with(Civilization.founded(THE_LOWLANDS, TestRaces.MOUNTAIN, TestRaces.DWARF, NAME, 20).fallen(FALL))
 				.with(Incumbency.seated(THE_LOWLANDS, THRONE, HAMMERER, 25));
 
 		StageMachine machine = StageMachine.of(new ValidateStage(), new AdvanceYearStage());

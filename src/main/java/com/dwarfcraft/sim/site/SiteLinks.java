@@ -51,6 +51,18 @@ import java.util.Set;
  * <p>There is no {@code unlink} and there will not be one. A claim that lapsed is a link whose flags
  * moved into its archive word ({@link #clear}), which keeps <em>who once held this</em> answerable
  * forever and costs one word (§59.13). The read that wants only live ties is {@link #holders}.
+ *
+ * <h2>The seat is a bit here, and this class is what makes that safe (D14)</h2>
+ *
+ * <p>A civilization's capital is {@link SiteLinkFlag#CAPITAL} on its link to a site. Neither end
+ * carries a scalar: not the civilization, not the settlement. So the two things a scalar gave for
+ * free have to be bought back here, and both are — {@link #seatOf} is the read, single-valued
+ * because {@link #tie} refuses to stamp a second capital rather than because it picks a winner, and
+ * {@link #seat} is the only write, a clear across the whole list followed by one set.
+ *
+ * <p>What that buys is that moving a capital touches no site record and recomputes no territory: the
+ * seat was never copied anywhere for a move to have to chase. What it costs is the guard, and the
+ * guard is why the cost is one place rather than every caller's.
  */
 public final class SiteLinks {
 	private final Map<EntitySiteLink.Bond, EntitySiteLink> links = new LinkedHashMap<>();
@@ -84,6 +96,10 @@ public final class SiteLinks {
 			book.links.put(link.bond(), link);
 		}
 
+		for (EntityId entity : book.byEntity.keySet()) {
+			book.refuseASecondSeat(entity, null);
+		}
+
 		return book;
 	}
 
@@ -108,7 +124,13 @@ public final class SiteLinks {
 		Objects.requireNonNull(type, "type");
 		Objects.requireNonNull(flags, "flags");
 
-		EntitySiteLink stamped = link(entity, site).stamped(type, setOf(flags));
+		Set<SiteLinkFlag> stamping = setOf(flags);
+
+		if (stamping.contains(SiteLinkFlag.CAPITAL)) {
+			refuseASecondSeat(entity, site);
+		}
+
+		EntitySiteLink stamped = link(entity, site).stamped(type, stamping);
 		links.put(stamped.bond(), stamped);
 		return stamped;
 	}
@@ -140,6 +162,63 @@ public final class SiteLinks {
 		EntitySiteLink cleared = held.cleared(setOf(flags));
 		links.put(cleared.bond(), cleared);
 		return cleared;
+	}
+
+	/**
+	 * Moves {@code entity}'s seat to {@code site}: <b>one clear across every link it holds, then one
+	 * set</b> (D14). The door that exists so that nothing else has to know the seat is a bit.
+	 *
+	 * <p>There is no scalar seat on either end to rewrite — not on the civilization, not on the site
+	 * — so a capital move touches no site record and recomputes no territory. What it touches is two
+	 * link objects, and where the entity is already seated at {@code site} it touches one: the clear
+	 * takes the bit off and the set puts it back, which is why the archive word ends up carrying
+	 * {@link SiteLinkFlag#CAPITAL} on a move to where it already was. That is a true history — it was
+	 * the seat then and it is the seat now — and it is the same shape a seat regained gets.
+	 *
+	 * <p><b>The clear sweeps the whole list rather than the link the seat was last known to be on.</b>
+	 * A caller that cleared the one it remembered would leave a second capital bit behind wherever its
+	 * memory was stale, and the resulting two-seated entity reads as correct from either link alone.
+	 * Sweeping is what makes {@link #seatOf} single-valued rather than merely usually single-valued.
+	 *
+	 * <p>{@link SiteLinkType#ALL} because that is the tie a seat is: the founding path stamps the
+	 * capital onto an {@code all} link and this is the same bit on the same kind of tie. A move onto a
+	 * pair already linked as something else is refused by {@link EntitySiteLink#stamped}, loudly,
+	 * because a seat at a site the entity relates to some other way is a question nobody has answered.
+	 */
+	public EntitySiteLink seat(EntityId entity, SiteId site) {
+		Objects.requireNonNull(entity, "entity");
+		Objects.requireNonNull(site, "site");
+
+		for (SiteId seated : seats(entity)) {
+			clear(entity, seated, SiteLinkFlag.CAPITAL);
+		}
+
+		return tie(entity, site, SiteLinkType.ALL, SiteLinkFlag.CAPITAL);
+	}
+
+	/**
+	 * Where {@code entity} is seated now, or an absence.
+	 *
+	 * <p><b>Absence is an ordinary answer and every caller must read it as one.</b> A civilization
+	 * that has not been founded yet, a nomadic group that never had a capital, one whose seat was
+	 * sacked and whose link now carries the bit only in its archive word — all three are seatless, and
+	 * none of them is an error. That is the whole reason the seat is a bit rather than a field: a
+	 * scalar would have had to invent a value for each of them.
+	 *
+	 * <p>Derived at every ask over the entity's own link list, in the manner of {@link #holders}
+	 * (D12). Single-valued because {@link #tie} refuses the second bit, not because the read picks a
+	 * winner among several.
+	 */
+	public Optional<SiteId> seatOf(EntityId entity) {
+		Objects.requireNonNull(entity, "entity");
+
+		for (EntitySiteLink link : of(entity)) {
+			if (link.carries(SiteLinkFlag.CAPITAL)) {
+				return Optional.of(link.site());
+			}
+		}
+
+		return Optional.empty();
 	}
 
 	/** The link between the two, or an absence if the pair has never been linked. */
@@ -224,6 +303,52 @@ public final class SiteLinks {
 		}
 
 		return List.copyOf(resolved);
+	}
+
+	/**
+	 * The invariant behind {@link #seatOf}: <b>at most one of an entity's links carries the capital
+	 * bit</b> (D14). Checked before the stamp lands rather than after, so a refused seat leaves the
+	 * book exactly as it was.
+	 *
+	 * <p>Asserted at the writer instead of trusted at the callers, because the failure it catches is
+	 * the one a seat-as-flag design invites: a stamp that sets without clearing. Two capital links
+	 * read as correct from either one alone, {@link #seatOf} answers whichever was filed first, and
+	 * the wrong answer is stable across saves. {@link #seat} is the door that cannot do it; this is
+	 * why a caller reaching {@link #tie} directly cannot either.
+	 *
+	 * @param onto the site being stamped, or {@code null} when checking a book that has just been
+	 *     read — a seat already on {@code onto} is not a second seat, it is this one
+	 */
+	private void refuseASecondSeat(EntityId entity, SiteId onto) {
+		List<SiteId> seated = seats(entity);
+
+		if (seated.size() > 1) {
+			throw new IllegalStateException(entity.display() + " is seated at " + seated.size()
+					+ " sites at once, among them " + seated.get(0).display() + " and "
+					+ seated.get(1).display() + ". A capital is one bit on one link and there is no "
+					+ "scalar seat anywhere (D14); moving one is SiteLinks.seat, which clears across "
+					+ "every link before it sets");
+		}
+
+		if (onto != null && !seated.isEmpty() && !seated.getFirst().equals(onto)) {
+			throw new IllegalStateException(entity.display() + " is already seated at "
+					+ seated.getFirst().display() + " and cannot also be seated at " + onto.display()
+					+ ". Moving a capital is one clear plus one set (D14) — call SiteLinks.seat, "
+					+ "which does both in that order");
+		}
+	}
+
+	/** Every site {@code entity} currently carries the capital bit for. One, or none, or a bug. */
+	private List<SiteId> seats(EntityId entity) {
+		List<SiteId> seated = new ArrayList<>(1);
+
+		for (EntitySiteLink link : of(entity)) {
+			if (link.carries(SiteLinkFlag.CAPITAL)) {
+				seated.add(link.site());
+			}
+		}
+
+		return seated;
 	}
 
 	private static Set<SiteLinkFlag> setOf(SiteLinkFlag... flags) {

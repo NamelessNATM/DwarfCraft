@@ -160,6 +160,94 @@ pass, not something to improvise inside another version.
 
 ---
 
+## [Unreleased] — A capital is a bit on a link, and moving one is a clear and a set (F1.1)
+
+F1.1, D14. **The seat left the civilization record.** A capital is `SiteLinkFlag.CAPITAL` on the
+civ-to-site link and nowhere else: no scalar on the civilization, none on the settlement. Reading it
+is `SiteLinks.seatOf`, moving it is `SiteLinks.seat` — one clear across every link the entity holds,
+then one set.
+
+**It was blocked and the block cleared without this task doing anything.** Every clause of the
+done-condition quantified over a collection that did not exist: there was no link record and nothing
+persisted a site, so a seat had nothing to point at and a civilization's seat could only be a region.
+F2.5 built the link book and F1.2 put sites on disk, and the founding pass has been stamping the
+capital bit since. **What this closes is the redundancy that left behind** — the seat has been on
+disk twice for two tasks, once in a field and once in a bit.
+
+**The scalar is the copy that goes stale, which is why it goes rather than the bit.** A civilization
+that moves its capital moves a link flag; nothing would have moved the field, and every reader of the
+field would then be told where the capital was centuries ago. That is the second-answer shape §S3.4
+refuses everywhere else, and this was the last place in the tree it stood. It also could not express
+the states that matter: a nomadic group, an outcast band, and a civilization whose seat was sacked
+are all seatless, and a `RegionPos` field has to hold a coordinate for each of them.
+
+### Added
+
+- **`SiteLinks.seat(entity, site)`** — the only writer of the capital bit. **The clear sweeps the
+  whole link list rather than the link the caller remembers**: a stale memory would leave a second
+  capital behind, and a two-seated entity reads as correct from either link alone.
+- **`SiteLinks.seatOf(entity)`** — the read, derived over the entity's own links the way `holders` is
+  derived over a site's (D12). **Absence is an ordinary answer**, including for a sacked capital
+  whose link now carries the bit only in its archive word — two facts on one link, no invented
+  coordinate.
+- **The at-most-one-seat guard**, in `tie` *before* the stamp lands and over every entity in
+  `restored`. At the writer rather than at the callers, because the failure a seat-as-flag design
+  invites is a set without a clear, and the wrong answer that produces is stable across saves. A save
+  is the other way a two-seated book arrives, so the load door checks too.
+- **`Civilization.V1_CODEC`, `WorldHistory.V1_CODEC`** — frozen readers for the layout with the seat
+  field. **Decode only, structurally:** the seat getter throws, so §S6.5's one-writer rule is not
+  reachable to break rather than merely documented.
+- **`TheSeatIsALinkFlagTest`** — the move, the sweep against a forged two-seated book, the writer
+  guard leaving the book unchanged when it refuses, absence in all three of its shapes, and one seat
+  *per entity* — two civilizations seated at one site is a conquest or a shared hall and is not
+  refused.
+- **`AVersionOneSeatLoadsAsNoFieldTest`** — a hand-built version 1 file loading, the rewrite coming
+  back as version 2 without the field, and the frozen reader refusing to produce bytes.
+
+### Changed
+
+- **`Civilization` is identity, a template pointer and a span.** `founded` no longer takes a seat.
+  `CivRecordTest`'s field census carries the argument for why the seat left, so the record cannot
+  quietly regrow it — a field joining that list now needs an argument that survives the one the
+  seat's did not.
+- **`WorldHistoryData.DATA_VERSION` is 2**, reading 1. An old world upgrades by being played.
+- **`CivFounder`'s third link call is `seat` rather than a third `tie`.** It clears nothing there — a
+  civilization three lines old holds no other link — and that is the point: there is no second way to
+  become seated for a later capital move to have to agree with.
+- **`/dwarfcraft civs` prints the seat as a named settlement**, resolved through the link book, and
+  says *"none — this civilization holds no capital"* in words. A blank line is indistinguishable to
+  the reader from a report that failed to look (§S3.6.2).
+
+### Removed
+
+- **`Civilization.seat`**, the `seat` field on the persisted record, and every assertion that read
+  it. Where a founding stands is `Founding.site().position()`; where a civilization is seated is the
+  bit on its link.
+
+### Notes
+
+- **The migration loses nothing, and that is a fact about those saves rather than an assurance.**
+  Every build that ever wrote a civilization to disk founded through the link book, so its capital
+  bits and the sites they point at are in `SiteData` beside the history. The region a civilization
+  was *founded* in is still answerable — from the site record, which is where that fact belongs. A
+  world older than the mint holds no civilizations and reads as the empty history it is under either
+  reader.
+- **Re-seating where a civilization already sits leaves the bit in both words.** The clear archives
+  it and the set puts it back, so the archive says *this was the capital* and the flags say *it is*.
+  Both are true, and it is the same shape a seat regained after a sacking gets.
+- **`SiteData.links()` hands out the live book and a `seat` call on it does not mark the save
+  dirty.** The gap predates this task — `tie` and `clear` were public and reachable the same way, and
+  the store's contract is that stamping goes through `record` — and nothing reaches it yet, because
+  no runtime capital move exists. **F1.1 is what makes one plausible**, so the door that moves a
+  capital in a played world needs a dirty-marking path on `SiteData` before it lands. Named here
+  rather than fixed, because the fix is a change to how the settlement store is written and that is
+  its own decision.
+- **The seat is not dated the way the rest of `/dwarfcraft civs` is.** A link's archive word says the
+  bit was once held but not in which year, so the report answers where the capital is *now* even
+  under a year argument. Stated in the code rather than hidden; it closes when a link gets a span.
+
+---
+
 ## [Unreleased] — A civilization is founded on something, or it is not founded (F1.2)
 
 F1.2, D1. **The year-1 pass secures a site before it mints a civilization.** `CivFounder` now runs

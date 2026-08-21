@@ -432,7 +432,7 @@ class ThreeCenturiesTest {
 				public Chronicle history() {
 					return Chronicle.inMemory(WorldHistory.EMPTY.with(
 							Civilization.founded(MOUNTAINHOME, TestRaces.MOUNTAIN, TestRaces.DWARF,
-									title(RandomSource.create(SEED)), new RegionPos(0, 0), 0)));
+									title(RandomSource.create(SEED)), 0)));
 				}
 
 				@Override
