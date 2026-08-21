@@ -287,8 +287,8 @@ class CivPlacementTest {
 	private static CivTemplate naming(Identifier template, List<Identifier> races) {
 		CivTemplate shipped = ShippedCivTemplates.load().get(template).orElseThrow();
 
-		return new CivTemplate(shipped.id(), shipped.defaultSiteType(), shipped.ethics(),
-				shipped.values(), shipped.positions(), races, shipped.evil());
+		return new CivTemplate(shipped.id(), shipped.defaultSiteType(), shipped.siteShaping(),
+				shipped.ethics(), shipped.values(), shipped.positions(), races, shipped.evil());
 	}
 
 	private static CivTemplates tableOf(CivTemplate... templates) {

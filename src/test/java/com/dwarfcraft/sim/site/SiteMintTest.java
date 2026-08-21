@@ -26,6 +26,7 @@ import net.minecraft.util.RandomSource;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -123,9 +124,18 @@ class SiteMintTest {
 	 */
 	@Test
 	void theHeldCaveTypeIsRefusedRatherThanMinted() {
-		CivTemplate kobolds = new CivTemplate(id("kobold"), SiteTypes.CAVE, template("mountain").ethics(),
-				template("mountain").values(), template("mountain").positions(),
-				template("mountain").races());
+		CivTemplate mountain = template("mountain");
+
+		// It has to tolerate what it founds or the record refuses it first, and the refusal under
+		// test is the allocator's.
+		SiteShaping shaping = SiteShaping.of(mountain.siteShaping().support(),
+				List.copyOf(mountain.siteShaping().foundBiomes()),
+				List.copyOf(mountain.siteShaping().settleBiomes()),
+				List.copyOf(mountain.siteShaping().likedSites()), List.of(SiteTypes.CAVE),
+				mountain.siteShaping().farming());
+
+		CivTemplate kobolds = new CivTemplate(id("kobold"), SiteTypes.CAVE, shaping,
+				mountain.ethics(), mountain.values(), mountain.positions(), mountain.races());
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 				() -> allocate(kobolds, people("dwarf"), Optional.empty(), FLAT));

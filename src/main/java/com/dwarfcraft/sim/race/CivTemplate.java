@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.race;
 
 import com.dwarfcraft.sim.ethics.EthicBlock;
+import com.dwarfcraft.sim.site.SiteShaping;
 import com.dwarfcraft.sim.value.ValueDeclarations;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -52,6 +53,22 @@ import java.util.Set;
  * flag. A tier would be an original design decision standing in front of a mechanic that is already
  * data (§S3.7).
  *
+ * <h2>Every site-shaping list is here, and none of them is on a people (F1.4)</h2>
+ *
+ * <p>{@link #siteShaping} is where a civilization may be founded, what a biome is worth to it, which
+ * settlements it will take from somebody else, and which of a site's farming ladders its members
+ * will work. DF holds all of it on the entity raws and none of it on the creature, and the reason is
+ * the one T2.4b already learned here: <b>one template can be founded by several peoples</b>, so a
+ * biome list on a race would let two founders of one civilization disagree about where it may stand,
+ * with nothing able to resolve the disagreement.
+ *
+ * <p>The other half of that is enforced at the other loader: {@link RaceLoader}'s field whitelist
+ * refuses a race file that writes {@code start_biome} rather than ignoring it.
+ *
+ * <p><b>Empty and unspecified are opposite there and every field is therefore required</b> — see
+ * {@link SiteShaping}. A template that omits a list fails the reload; one that writes {@code []} has
+ * said "nowhere" on purpose.
+ *
  * <h2>Roster order is load-bearing</h2>
  *
  * <p><b>{@link #positions} is a list, is not sorted, and its order decides who rules.</b> A
@@ -75,6 +92,8 @@ import java.util.Set;
  *        indistinguishable from this one downstream (§S11.1)
  * @param defaultSiteType what a civilization of this template founds. Not checked against a
  *        registry: there is no site-type table yet, and the id is what site realisation will read.
+ * @param siteShaping where its settlements may stand, what they are worth, which it takes over and
+ *        what its ground may feed it with (F1.4)
  * @param ethics stance per trigger, raw-authored and dereferenced (§S3.1)
  * @param values a base and an optional band per value type (§S3.1.1)
  * @param positions the offices this template's civilizations have, in declaration order
@@ -82,11 +101,13 @@ import java.util.Set;
  * @param evil data with no consumer: what the held underworld-breach mechanic will read (§S3.7).
  *        Deliberately unread — do not add a consumer to justify the field.
  */
-public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock ethics,
-		ValueDeclarations values, List<Identifier> positions, List<Identifier> races, boolean evil) {
+public record CivTemplate(Identifier id, Identifier defaultSiteType, SiteShaping siteShaping,
+		EthicBlock ethics, ValueDeclarations values, List<Identifier> positions,
+		List<Identifier> races, boolean evil) {
 	public CivTemplate {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(defaultSiteType, "default_site_type");
+		Objects.requireNonNull(siteShaping, "site shaping");
 		Objects.requireNonNull(ethics, "ethics");
 		Objects.requireNonNull(values, "values");
 		positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
@@ -114,6 +135,17 @@ public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock 
 			throw new IllegalArgumentException("civ template " + id + " names no races; a template "
 					+ "is founded by the peoples it names (§S3.2.2), so one naming none contributes "
 					+ "no entry to the placement pool and is a block nothing can ever read");
+		}
+
+		if (!siteShaping.tolerates(defaultSiteType)) {
+			// The one cross-field statement a file can make that has no reading at all. Every other
+			// combination of these lists is a legal, if odd, people: founding nowhere, wanting
+			// nothing, farming nothing. A people that will not live in the settlement it builds is
+			// a founding that produces a site its own founders walk out of, and the symptom lands
+			// in migration rather than in the file that caused it.
+			throw new IllegalArgumentException("civ template " + id + " founds " + defaultSiteType
+					+ " and does not tolerate it; a people that will not live in what it builds has "
+					+ "no reading, and 'tolerates_site' is the list that has to name it");
 		}
 
 		requireDistinct(positions, "office", "a roster is offices, and one office is one seat");
@@ -147,9 +179,10 @@ public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock 
 	}
 
 	/** A template whose civilizations are not the evil kind: everything but the goblins. */
-	public CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock ethics,
-			ValueDeclarations values, List<Identifier> positions, List<Identifier> races) {
-		this(id, defaultSiteType, ethics, values, positions, races, false);
+	public CivTemplate(Identifier id, Identifier defaultSiteType, SiteShaping siteShaping,
+			EthicBlock ethics, ValueDeclarations values, List<Identifier> positions,
+			List<Identifier> races) {
+		this(id, defaultSiteType, siteShaping, ethics, values, positions, races, false);
 	}
 
 	/**
@@ -159,13 +192,14 @@ public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock 
 	public static Codec<CivTemplate> codec(Identifier id) {
 		return RecordCodecBuilder.create(instance -> instance.group(
 				Identifier.CODEC.fieldOf("default_site_type").forGetter(CivTemplate::defaultSiteType),
+				SiteShaping.CODEC.forGetter(CivTemplate::siteShaping),
 				EthicBlock.CODEC.fieldOf("ethics").forGetter(CivTemplate::ethics),
 				ValueDeclarations.CODEC.fieldOf("values").forGetter(CivTemplate::values),
 				Identifier.CODEC.listOf().fieldOf("positions").forGetter(CivTemplate::positions),
 				Identifier.CODEC.listOf().fieldOf("races").forGetter(CivTemplate::races),
 				Codec.BOOL.optionalFieldOf("evil", false).forGetter(CivTemplate::evil))
-				.apply(instance, (site, ethics, values, positions, races, evil) ->
-						new CivTemplate(id, site, ethics, values, positions, races, evil)));
+				.apply(instance, (site, shaping, ethics, values, positions, races, evil) ->
+						new CivTemplate(id, site, shaping, ethics, values, positions, races, evil)));
 	}
 
 	/**
@@ -187,6 +221,6 @@ public record CivTemplate(Identifier id, Identifier defaultSiteType, EthicBlock 
 	public String toString() {
 		return "CivTemplate[" + id + (evil ? ", evil" : "") + ", " + races.size() + " races, "
 				+ ethics.size() + " ethics, " + values.size() + " values, " + positions.size()
-				+ " offices]";
+				+ " offices, " + siteShaping + "]";
 	}
 }

@@ -1,5 +1,72 @@
 {
   "default_site_type": "dwarfcraft:dark_fortress",
+  "biome_support": {
+    "minecraft:dark_forest": 100,
+    "minecraft:pale_garden": 95,
+    "minecraft:badlands": 90,
+    "minecraft:eroded_badlands": 90,
+    "minecraft:swamp": 85,
+    "minecraft:wooded_badlands": 80,
+    "minecraft:desert": 75,
+    "minecraft:mangrove_swamp": 70,
+    "minecraft:windswept_savanna": 70,
+    "minecraft:savanna": 45,
+    "minecraft:savanna_plateau": 45,
+    "minecraft:windswept_hills": 40,
+    "minecraft:forest": 35,
+    "minecraft:stony_peaks": 35,
+    "minecraft:plains": 30,
+    "minecraft:taiga": 30,
+    "minecraft:snowy_plains": 25
+  },
+  "start_biome": [
+    "minecraft:dark_forest",
+    "minecraft:pale_garden",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    "minecraft:desert",
+    "minecraft:windswept_savanna"
+  ],
+  "settlement_biome": [
+    "minecraft:dark_forest",
+    "minecraft:pale_garden",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:badlands",
+    "minecraft:eroded_badlands",
+    "minecraft:wooded_badlands",
+    "minecraft:desert",
+    "minecraft:windswept_savanna",
+    "minecraft:plains",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:forest",
+    "minecraft:taiga",
+    "minecraft:snowy_plains",
+    "minecraft:windswept_hills",
+    "minecraft:stony_peaks"
+  ],
+  "likes_site": [
+    "dwarfcraft:dark_fortress",
+    "dwarfcraft:mountain_hall",
+    "dwarfcraft:forest_retreat",
+    "dwarfcraft:fortress"
+  ],
+  "tolerates_site": [
+    "dwarfcraft:dark_fortress",
+    "dwarfcraft:mountain_hall",
+    "dwarfcraft:forest_retreat",
+    "dwarfcraft:fortress"
+  ],
+  "farming": {
+    "indoor_farming": false,
+    "outdoor_farming": false,
+    "indoor_orchards": false,
+    "outdoor_orchards": false
+  },
   "evil": true,
   "races": [
     "dwarfcraft:goblin"

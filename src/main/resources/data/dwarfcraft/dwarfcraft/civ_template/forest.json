@@ -1,5 +1,66 @@
 {
   "default_site_type": "dwarfcraft:forest_retreat",
+  "biome_support": {
+    "minecraft:forest": 100,
+    "minecraft:flower_forest": 95,
+    "minecraft:old_growth_birch_forest": 95,
+    "minecraft:cherry_grove": 90,
+    "minecraft:birch_forest": 90,
+    "minecraft:old_growth_pine_taiga": 85,
+    "minecraft:old_growth_spruce_taiga": 85,
+    "minecraft:jungle": 80,
+    "minecraft:taiga": 75,
+    "minecraft:dark_forest": 70,
+    "minecraft:bamboo_jungle": 65,
+    "minecraft:sparse_jungle": 60,
+    "minecraft:mangrove_swamp": 50,
+    "minecraft:pale_garden": 40
+  },
+  "start_biome": [
+    "minecraft:forest",
+    "minecraft:flower_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:pale_garden",
+    "minecraft:taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:cherry_grove",
+    "minecraft:mangrove_swamp"
+  ],
+  "settlement_biome": [
+    "minecraft:forest",
+    "minecraft:flower_forest",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:pale_garden",
+    "minecraft:taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:cherry_grove",
+    "minecraft:mangrove_swamp"
+  ],
+  "likes_site": [
+    "dwarfcraft:forest_retreat"
+  ],
+  "tolerates_site": [
+    "dwarfcraft:forest_retreat",
+    "dwarfcraft:mountain_hall"
+  ],
+  "farming": {
+    "indoor_farming": false,
+    "outdoor_farming": true,
+    "indoor_orchards": false,
+    "outdoor_orchards": true
+  },
   "races": [
     "dwarfcraft:elf"
   ],

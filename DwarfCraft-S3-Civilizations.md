@@ -501,8 +501,8 @@ entity-facing scalar the settlement carries.
 
 - **Every founding tile is handed in as non-mountainous.** `FoundingTile` asks two
   questions and the second is terrain; there is no terrain query anywhere in this
-  tree, and the tile selector that would answer it (§59.2, §59.3) needs the
-  per-template biome arrays the authoring bill owes. So a dwarven hall founded in
+  tree, and the tile selector that would answer it (§59.2, §59.3) has its
+  per-template biome arrays now (F1.4) and still nothing to ask. So a dwarven hall founded in
   year 1 is a hall standing beside a mountain rather than one dug into it. It is
   one argument on one line when the selector lands.
 - **Region-tier settlements are unchanged and still descend from nobody.**
@@ -583,7 +583,8 @@ the tie-break is one uniform draw. **A soft penalty cannot run out**, so:
 those inputs exists at our world tier — a region here is one tile with no area, no
 savagery, no boundary and no alignment — so the crowding shift is the whole of the
 scoring this build can honestly express. The biome and savagery terms land as
-extra terms in the same function when the authoring bill delivers them.
+extra terms in the same function when there is something to ask — F1.4 authored
+the biome half, and a region is still one world tile with no biome to look up.
 
 **The consequence for the re-roll, stated plainly.** T3.1 already recorded that a
 shipped world does not reach the re-roll. It is now stronger than that: **every
@@ -1267,7 +1268,7 @@ Each needs an untranslatability argument or gets reworked.
 | Divergence | Argument |
 |---|---|
 | ~~**A seat instead of a founding site**~~ | **Retired at F1.2 — the row became a statement about scheduling, exactly as it predicted.** The constraint behind it is real and unchanged: a region is the unit of realisation and eviction (§S1, §S4.2), its generation runs on lockless parallel workers reading only what was fixed before they started (§S4.1, §S4.5), so site-*scale content* is region-owned. What the row got wrong is that this made a site *record* unavailable at year 1. It does not — a `Site` is world-tier data with a `RegionPos`, and the year-1 pass allocates one before it mints the civilization. The seat survives as what it always read as: the region the civilization began in. |
-| **A settlement's ground is not read at founding** | What replaces the row above, and it is narrower. `FoundingTile` asks the position and whether the tile is mountainous; there is no terrain query anywhere in this tree, and DF's tile selector reads a heightmap sample and a river-presence query over a tile and its sixteen neighbours (§59.2, §59.3) against per-template biome arrays the authoring bill owes. So every year-1 tile is handed in as non-mountainous and a dwarven hall stands beside a mountain rather than inside one. **Not untranslatable** — a heightmap sample is a density-function query and translates fine — so this is a bill rather than an argument, and it is one line at one call site when the selector lands. |
+| **A settlement's ground is not read at founding** | What replaces the row above, and it is narrower. `FoundingTile` asks the position and whether the tile is mountainous; there is no terrain query anywhere in this tree, and DF's tile selector reads a heightmap sample and a river-presence query over a tile and its sixteen neighbours (§59.2, §59.3) against per-template biome arrays, which F1.4 has since authored and which still have no terrain to be read against. So every year-1 tile is handed in as non-mountainous and a dwarven hall stands beside a mountain rather than inside one. **Not untranslatable** — a heightmap sample is a density-function query and translates fine — so this is a bill rather than an argument, and it is one line at one call site when the selector lands. |
 | **A territory stamp in regions** | ~~The same constraint as the row above.~~ The site half of this is spent: F1.2 gives the stamp a real site to centre on, and it reads the position off the `Site` rather than off the seat. What survives is the *unit*: the radius is a measurement rather than a port, because 16 world tiles and 16 regions are not the same distance, and it was taken against our own ladder (4.2). **Sound**: one stamp per civilization is what a world with one civ-founded site each has, and the other sixteen call sites arrive as more calls to the same stamp. |
 | **Crowding replaces exclusivity — and no reason is re-rollable** | Not a divergence; the *removal* of one, recorded so it is not re-derived. The seat pool used to be exclusive, which is ours and not DF's, and that exclusivity was the only thing making `NO_PLACEMENT_LOCATIONS` raisable. DF quarters a crowded region's score per resident instead (§59.1), so the reason was deleted with the mechanism it named. **Consequence, stated rather than discovered later:** every remaining reject reason is the loaded packs' rather than the seed's, so a Reject is always refused and the re-roll loop runs exactly one attempt. It is built, handled and unreachable — the posture `NO_CONTROLLABLE_ENTITY` already has — and it becomes live again the moment placement gains an eligibility test a different draw could pass. |
 | **Tombstone instead of never-free** | DF's worlds are bounded and end; a save does not. Unbounded retention is unbounded growth. Sound — **but narrowed at T4.3, because it was false at the one scale it was being applied to.** A civ roster is founded once and capped by the dial, so our civilization count is bounded exactly as DF's is and never-free would have been fine for it; what §6.3 actually needs is only that a dissolved record stay resolvable and answer dead, which the closed span already does. The unbounded argument holds for figures and for the live-clock kinds (last row) and is kept there. |

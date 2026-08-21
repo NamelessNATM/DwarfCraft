@@ -411,6 +411,21 @@ class CivTemplateTest {
 		return template.ethics().stance(id(trigger)).orElseThrow();
 	}
 
+	/**
+	 * The site-shaping half of a well-formed template (F1.4). Every field of it is required, so this
+	 * is part of what makes the fixtures above well-formed rather than an optional decoration — and
+	 * a case that wants one of them missing removes it from the string the way the race-list case
+	 * does.
+	 */
+	private static final String SHAPING =
+			"\"biome_support\": {\"minecraft:forest\": 100}, "
+					+ "\"start_biome\": [\"minecraft:forest\"], "
+					+ "\"settlement_biome\": [\"minecraft:forest\"], "
+					+ "\"likes_site\": [\"dwarfcraft:forest_retreat\"], "
+					+ "\"tolerates_site\": [\"dwarfcraft:forest_retreat\"], "
+					+ "\"farming\": {\"indoor_farming\": false, \"outdoor_farming\": true, "
+					+ "\"indoor_orchards\": false, \"outdoor_orchards\": true}, ";
+
 	/** A well-formed template with {@code positions} replaced. */
 	private static String template(String positions) {
 		return template(positions, null, null, null, null, null);
@@ -441,6 +456,7 @@ class CivTemplateTest {
 				: "\"dwarfcraft:theft\": \"dwarfcraft:acceptable\"";
 
 		return "{\"default_site_type\": \"dwarfcraft:forest_retreat\", "
+				+ SHAPING
 				+ "\"races\": " + (races == null ? "[\"dwarfcraft:elf\"]" : races) + ", "
 				+ "\"positions\": " + (positions == null ? "[\"dwarfcraft:archon\"]" : positions) + ", "
 				+ "\"ethics\": {" + ethics + "}, "

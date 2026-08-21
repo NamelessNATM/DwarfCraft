@@ -116,8 +116,9 @@ import java.util.Optional;
  *
  * <p><b>Every founding tile is handed in as non-mountainous, and that is an absence rather than a
  * decision.</b> {@link FoundingTile} asks two questions and the second is terrain; there is no
- * terrain query anywhere in this tree, and the tile selector that would answer it (§59.2, §59.3)
- * needs the per-template biome arrays the authoring bill owes. So a dwarven hall founded in year 1 is
+ * terrain query anywhere in this tree, and the tile selector that would answer it (§59.2, §59.3) has
+ * its per-template biome arrays now (F1.4) and still nothing to ask. So a dwarven hall founded in
+ * year 1 is
  * a hall standing beside a mountain rather than one dug into it: it farms the surface and reaches
  * nothing below. The moment the selector lands it is the one argument on this line that changes.
  *

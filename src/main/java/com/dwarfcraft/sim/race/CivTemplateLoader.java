@@ -49,9 +49,23 @@ public final class CivTemplateLoader extends SimplePreparableReloadListener<CivT
 	private static final FileToIdConverter TEMPLATES =
 			FileToIdConverter.json("dwarfcraft/civ_template");
 
-	/** What one template file may say (§S3.1). {@code evil} is the one with no consumer. */
+	/**
+	 * What one template file may say (§S3.1, F1.4). {@code evil} is the one with no consumer; the
+	 * five site-shaping fields have one reader between them today and it is the farming gate.
+	 */
 	private static final Set<String> FIELDS = Set.of("default_site_type", "ethics", "values",
-			"positions", "races", "evil");
+			"positions", "races", "evil", "biome_support", "start_biome", "settlement_biome",
+			"likes_site", "tolerates_site", "farming");
+
+	/**
+	 * What the farming block may say (F1.4). Checked here for the reason a lifespan's ends are: all
+	 * four are required, so a misspelled key is a codec failure rather than a silent default — but
+	 * the failure a codec reports is "missing indoor_farming", which names the field that is right
+	 * and not the one that is wrong. A pack author staring at a line that plainly says
+	 * {@code indoor_farmign} needs to be told about that line.
+	 */
+	private static final Set<String> FARMING_FIELDS = Set.of("indoor_farming", "outdoor_farming",
+			"indoor_orchards", "outdoor_orchards");
 
 	/**
 	 * What one value declaration may say (§S3.1.1). Checked here because the key is a value type a
@@ -147,6 +161,7 @@ public final class CivTemplateLoader extends SimplePreparableReloadListener<CivT
 		}
 
 		checkValueFields(file, json.get("values"));
+		checkFarmingFields(file, json.get("farming"));
 
 		try {
 			return CivTemplate.codec(id).parse(JsonOps.INSTANCE, json)
@@ -156,6 +171,22 @@ public final class CivTemplateLoader extends SimplePreparableReloadListener<CivT
 			// twice — fire inside the codec, which knows the lists but not the file they came from.
 			// Rethrown rather than swallowed: a pack author needs the filename most of all.
 			throw new IllegalStateException(file + ": " + refused.getMessage(), refused);
+		}
+	}
+
+	private static void checkFarmingFields(Identifier file, JsonElement declared) {
+		if (declared == null) {
+			return;
+		}
+
+		JsonObject farming = requireObject(file, declared, "'farming'",
+				"it is the four flags saying which of a site's ladders this people works");
+
+		for (String key : farming.keySet()) {
+			if (!FARMING_FIELDS.contains(key)) {
+				throw new IllegalStateException(file + " declares unknown field '" + key
+						+ "' on 'farming'; the block accepts " + FARMING_FIELDS);
+			}
 		}
 	}
 

@@ -81,8 +81,9 @@ Three things here are mechanics and not tuning:
   replaced an exclusive seat pool that was ours rather than DF's — which took
   `NO_PLACEMENT_LOCATIONS` with it, since a soft penalty cannot run out. The base
   term is uniform on our side: no savagery, no area, no boundary count and no
-  alignment exists at the world tier, so the crowding shift is the whole score
-  until the authoring bill lands the biome arrays.*
+  alignment exists at the world tier, so the crowding shift is the whole score.
+  F1.4 has since authored the biome arrays; the term still cannot be added,
+  because a region is one world tile and nothing can say what biome it is.*
 - **The `+100000` override self-exhausts.** Gated on the region having received
   nobody yet, so it seats one evil civ in a virgin evil region and then stops
   mattering. It is not a special case in the code and must not become one in ours.
@@ -1306,23 +1307,43 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
 
 ## Authoring bill — transcription and mapping, not design
 
-- **`biome_support`: 51 int32s per template.** Minecraft has more biomes than 51
-  and no `savagery`, `origsavagenum` or `finder_rank`. **First place in the site
-  work where DF's inputs genuinely do not exist on our side** — but the structure
-  does, so this is a mapping table plus an untranslatability argument for the four
-  missing scalars, not a redesign.
-- **`start_biome` / `settlement_biome` per template**, with the three-token lattice.
-- **`likes_site` / `tolerates_site`: 11 bools each per template.**
+- ~~**`biome_support`: 51 int32s per template.**~~ **Paid in F1.4.** A weight
+  table keyed by Minecraft biome id rather than 51 slots, crude values, its own
+  type so it can never be read as a filter. The four missing scalars — `savagery`,
+  `origsavagenum`, `finder_rank` and the world-size term — are still missing and
+  are still a mapping question rather than a redesign.
+- ~~**`start_biome` / `settlement_biome` per template**, with the three-token
+  lattice.~~ **Paid in F1.4.** Both arrays are authored and required; the lattice
+  is not, because we have no tokens — a file writes the two lists it means. The
+  dwarves are the one shipped people whose founding list is narrower than their
+  settling list, which is the distinction vanilla DF also uses exactly once.
+- ~~**`likes_site` / `tolerates_site`: 11 bools each per template.**~~ **Paid in
+  F1.4**, as lists of site type ids rather than bools, there being no site-type
+  table to index. A template must tolerate what it founds; nothing else is
+  cross-checked.
 - **Symbol selections per template** — ARTIFICE+EARTH, NATURE+FLOWERY, EVIL, and
-  the `CULL_SYMBOL` subtractions.
+  the `CULL_SYMBOL` subtractions. **Still owed.** It is a naming bill rather than a
+  site-shaping one, and F1.4 deliberately did not take it.
+
+**Also paid in F1.4, and it was not on this list:** DF's template flags 18/19 and
+51/52, which gate the site mint's farming and orchard ladders. F2.1 shipped the
+terrain arm without them and said why.
+
+**The finding the authoring pass produced, worth more than the values.** DF's
+biome and site arrays default all-zero and its tokens only ever set bits, so
+**empty and unspecified are opposite**: an entity mentioning none of them may
+found nowhere and will live nowhere. That is a real state and it is the one a
+forgotten line produces, so every field is required and `[]` is a deliberate
+"nowhere". `biome_support` is the exception and it is a *weight* — empty is
+neutral there — which is why the two sit in different types.
 
 ---
 
 ## Open questions
 
-**[OPEN] — the authoring bill's depth.** A crude biome mapping now, refined once a
-running world shows where civs actually land, or the full 51-value table up front.
-See the authoring bill section.
+**[RESOLVED in F1.4] — the authoring bill's depth.** The crude mapping, refined
+once a running world shows where civs actually land. Structure was what the entry
+could get right; a weight cannot be judged before a world uses it.
 
 
 

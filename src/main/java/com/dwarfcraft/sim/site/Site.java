@@ -168,10 +168,10 @@ public record Site(SiteId id, Identifier type, Name name, RegionPos position, Op
 	 * crops anyone has planted.
 	 *
 	 * <p>Written by the allocator from the tile and by nothing else here. <b>DF gates each ladder
-	 * behind a flag on the founder's template as well</b>, and those flags are not authored on our
-	 * side yet — they are the authoring bill's, alongside the biome arrays and the symbol
-	 * selections. Until they exist the terrain arm is the whole rule, and a gate that is always true
-	 * would be an invented one.
+	 * behind a flag on the founder's template as well</b>, and F1.4 authored them: what the tile
+	 * writes is what the ground allows, and {@link com.dwarfcraft.sim.site.SiteShaping.FarmingGates}
+	 * decides which of these four rungs the founder's people will actually work. A rung nobody works
+	 * is zero here rather than a refusal.
 	 */
 	public record Farming(int pasture, int meadow, int smallCrops, int orchard) {
 		/** What a site whose type says nothing about its ground carries. */

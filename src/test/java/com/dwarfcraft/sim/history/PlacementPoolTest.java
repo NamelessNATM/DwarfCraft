@@ -418,8 +418,8 @@ class PlacementPoolTest {
 	private static CivTemplate naming(Identifier template, List<Identifier> races) {
 		CivTemplate shipped = shipped(template);
 
-		return new CivTemplate(shipped.id(), shipped.defaultSiteType(), shipped.ethics(),
-				shipped.values(), shipped.positions(), races, shipped.evil());
+		return new CivTemplate(shipped.id(), shipped.defaultSiteType(), shipped.siteShaping(),
+				shipped.ethics(), shipped.values(), shipped.positions(), races, shipped.evil());
 	}
 
 	private static Races tableOf(Race... peoples) {
@@ -444,8 +444,9 @@ class PlacementPoolTest {
 
 	/** An equal template that is not the same object: the clone §S3.1 refuses to let exist. */
 	private static CivTemplate copyOf(CivTemplate template) {
-		return new CivTemplate(template.id(), template.defaultSiteType(), template.ethics(),
-				template.values(), template.positions(), template.races(), template.evil());
+		return new CivTemplate(template.id(), template.defaultSiteType(), template.siteShaping(),
+				template.ethics(), template.values(), template.positions(), template.races(),
+				template.evil());
 	}
 
 	private static Identifier id(String path) {

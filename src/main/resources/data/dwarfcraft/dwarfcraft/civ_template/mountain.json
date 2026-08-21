@@ -1,5 +1,80 @@
 {
   "default_site_type": "dwarfcraft:mountain_hall",
+  "biome_support": {
+    "minecraft:stony_peaks": 100,
+    "minecraft:windswept_hills": 95,
+    "minecraft:jagged_peaks": 90,
+    "minecraft:meadow": 85,
+    "minecraft:windswept_gravelly_hills": 85,
+    "minecraft:grove": 80,
+    "minecraft:frozen_peaks": 70,
+    "minecraft:snowy_slopes": 70,
+    "minecraft:windswept_forest": 60,
+    "minecraft:forest": 45,
+    "minecraft:taiga": 45,
+    "minecraft:old_growth_pine_taiga": 45,
+    "minecraft:old_growth_spruce_taiga": 45,
+    "minecraft:plains": 40,
+    "minecraft:sunflower_plains": 40,
+    "minecraft:birch_forest": 40,
+    "minecraft:cherry_grove": 35,
+    "minecraft:savanna": 30,
+    "minecraft:savanna_plateau": 30,
+    "minecraft:snowy_taiga": 30,
+    "minecraft:snowy_plains": 25,
+    "minecraft:windswept_savanna": 25,
+    "minecraft:dark_forest": 20
+  },
+  "start_biome": [
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_peaks",
+    "minecraft:stony_peaks",
+    "minecraft:snowy_slopes",
+    "minecraft:grove",
+    "minecraft:meadow",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills"
+  ],
+  "settlement_biome": [
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_peaks",
+    "minecraft:stony_peaks",
+    "minecraft:snowy_slopes",
+    "minecraft:grove",
+    "minecraft:meadow",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_gravelly_hills",
+    "minecraft:windswept_forest",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:snowy_plains",
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:taiga",
+    "minecraft:snowy_taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:savanna",
+    "minecraft:savanna_plateau",
+    "minecraft:windswept_savanna",
+    "minecraft:cherry_grove"
+  ],
+  "likes_site": [
+    "dwarfcraft:mountain_hall",
+    "dwarfcraft:fortress"
+  ],
+  "tolerates_site": [
+    "dwarfcraft:mountain_hall",
+    "dwarfcraft:fortress",
+    "dwarfcraft:forest_retreat"
+  ],
+  "farming": {
+    "indoor_farming": true,
+    "outdoor_farming": true,
+    "indoor_orchards": true,
+    "outdoor_orchards": false
+  },
   "races": [
     "dwarfcraft:dwarf"
   ],

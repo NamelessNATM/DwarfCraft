@@ -159,6 +159,101 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — Where a people may stand is written on the template, and blank means nowhere (F1.4)
+
+F1.4, F4.1. **The authoring bill's site-shaping half is authored**: the two biome arrays, the weight
+table, the two site-type lists and the farming flags, all on `CivTemplate` and none on `Race`. This
+is data plus the rules that give it meaning, not a relocation — the tree had none of it, and
+`CivSeats`, `SiteAllocator` and `Site.Farming` each carried a note saying which line was missing.
+
+**The finding that shaped every field: empty and unspecified are opposite.** DF's biome and site
+arrays are bool arrays defaulting all-zero and its raws tokens only ever set bits, so an entity that
+mentions none of them **may found nowhere and will live nowhere**. That is a real, sayable state —
+and it is the exact state a pack author reaches by forgetting a line. So none of the new fields has a
+codec default: writing `[]` says "nowhere" on purpose, and omitting it fails the reload.
+
+**The weight table is the one that does not work that way, and its adjacency to the filters is DF's
+own trap.** `biome_support` sits immediately beside `start_biome` in the entity struct and is read
+for the opposite purpose: it adds to a tile's score, the other two reject a tile outright. A weight
+read as a filter founds nothing; a filter read as a weight founds everywhere; both are silent. So
+the weights got a class of their own and the filters stayed lists of ids — the two cannot be passed
+for each other, which closes the trap in the type system rather than in a comment on a field.
+
+### Added
+
+- **`SiteShaping`** — the block: `biome_support`, `start_biome`, `settlement_biome`, `likes_site`,
+  `tolerates_site` and `farming`, flat in the file because DF's raws are flat tokens on the entity,
+  and one object in Java because that is our convenience rather than a fact about the data. A
+  `MapCodec`, so `CivTemplate`'s own codec inlines it without a wrapper key.
+- **`BiomeSupport`** — the weight table, in the `EthicBlock` / `ValueDeclarations` idiom: sorted ids,
+  unbounded map codec, absent means zero. A negative weight is refused; nothing in DF's scoring
+  subtracts, and a biome a people will not found in is said by leaving it out of the *filter*.
+- **`SiteShaping.FarmingGates`** — DF's template flags 18/19 and 51/52 as the indoor and outdoor
+  halves of a crop pair and an orchard pair, with `gate(ladder, depth)`. **This closes the half F2.1
+  left open**, and it left it open with the reason stated: the flags were not authored, and a gate
+  that is always true is an invented rule wearing a transcription's clothes.
+- **Site-shaping data on all three shipped templates.** The dwarves are the only people whose
+  founding list is narrower than their settling list — mountains to found in, forest and grassland
+  and savanna to expand into — which is vanilla DF's single use of the distinction and the whole
+  "dwarves come from the mountains but you meet them everywhere" texture.
+- **Three guards.** `EverySiteShapingListIsTheTemplatesTest` (the direction, from both ends),
+  `AnEmptyListIsNowhereAndAMissingOneIsARefusalTest` (the pair above, per field), and
+  `TheFarmingLadderIsTheGroundsOfferAndTheTemplatesAnswerTest` (both gate arms and the negative
+  case).
+
+### Changed
+
+- **`CivTemplate` carries `siteShaping` and refuses a template that will not live in what it
+  builds.** That is the one cross-field statement here with no reading at all: founding nowhere is a
+  people that never starts, wanting nothing is a people that never conquers, but a people whose
+  `tolerates_site` omits its own `default_site_type` founds a settlement its own founders walk out
+  of, and the symptom would land in migration rather than in the file that caused it.
+- **`SiteAllocator` gates the ladder it writes.** The tile arm is what the ground *allows*; the
+  template says which rungs its people will work. **Indoors or out is read off the depth the
+  allocator has just computed, never off the tile** — a second test against the ground could disagree
+  with the depth pair, and the pair is what everything downstream reads.
+- **`CivTemplateLoader`** accepts the six new fields and whitelists the farming block's keys. Checked
+  by name for the reason a lifespan's ends are: all four are required, so a misspelling is already a
+  codec failure — but the codec reports the field that is *missing*, which is the one the author is
+  looking straight at.
+
+### Notes
+
+- **Three of the six have no reader and the reader is named, not invented.** `start_biome`,
+  `settlement_biome` and `biome_support` are read by the tile selector and by `CivSeats`' biome term,
+  and neither exists because **there is no terrain query anywhere in this tree**. This is declared
+  data in `CivTemplate.evil`'s pattern: do not add a consumer to justify the fields, because a
+  scoring rule invented backwards from a table is terrain nobody generated. `likes_site` and
+  `tolerates_site` are conquest's and migration's, held the same way.
+- **The values are crude and are meant to be.** §59's open question was a full per-biome table up
+  front or a rough mapping refined against a running world; this is the second. What is being fixed
+  is the structure — a weight cannot be judged before a world uses it.
+- **Nothing was moved off `Race`, because nothing was there.** The done-condition is still asserted
+  from both ends: a component scan over the record, and a race file writing `start_biome` failing the
+  reload on `RaceLoader`'s whitelist. The reason is T2.4b's, and T2.4b is the reason to keep
+  checking — **one template can be founded by several peoples**, so a founding rule held by a people
+  is one two founders of a single civilization could disagree about.
+- **Biome ids are raw tokens, resolved nowhere.** The biome registry lives on a level and the
+  template loader is a reload listener, so a load-time check would be a guess about ordering — the
+  ethics-stance argument exactly. What catches a typo is a test over the *shipped* pack against
+  vanilla's biome constants, where both tables are in hand at once and a pack may still name a biome
+  only it ships.
+- **`likes_site` / `tolerates_site` name no cave**, asserted, for the reason no shipped template
+  founds one: the adoption arm is held.
+- **Every shipped ladder still comes out as it did**, because the dwarves work both grounds. The gate
+  is real all the same — the elves close the indoor pair and the goblins close all four — and it is
+  the closed cases the tests are written on.
+- **No save migration and no persisted state.** A template is datapack content; nothing here reaches
+  disk. A site's farming ladder is already persisted and its values are unchanged for the shipped
+  pack.
+
+### Measured
+
+`./gradlew build`: 1936 tests, 8 failed, all eight the pre-existing deliberate `fail(...)` markers
+(AR14 ×4, C1b ×2, C4c, and `PerSiteCopyingTest`'s spread) this file's numbering rule allows. The 22
+new tests pass.
+
+---
 
 ## [Unreleased] — A capital is a bit on a link, and moving one is a clear and a set (F1.1)
 

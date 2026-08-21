@@ -296,7 +296,7 @@ class RulerSeatingTest {
 	private static CivTemplate rosterOf(List<Identifier> positions) {
 		CivTemplate mountain = TEMPLATES.get(DwarfCraft.id("mountain")).orElseThrow();
 
-		return new CivTemplate(mountain.id(), mountain.defaultSiteType(), mountain.ethics(),
-				mountain.values(), positions, mountain.races(), mountain.evil());
+		return new CivTemplate(mountain.id(), mountain.defaultSiteType(), mountain.siteShaping(),
+				mountain.ethics(), mountain.values(), positions, mountain.races(), mountain.evil());
 	}
 }

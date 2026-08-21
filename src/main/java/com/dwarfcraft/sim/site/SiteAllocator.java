@@ -45,6 +45,14 @@ import java.util.Optional;
  * hand and the position in hand at exactly the moment it should not use either. See
  * {@code AFreshSiteHasNoAffiliationTest}.
  *
+ * <h2>The ladder is the ground's offer and the template's answer (F1.4)</h2>
+ *
+ * <p>What the tile arm below writes is what the ground <em>allows</em>. DF gates each rung behind a
+ * flag on the founder's template as well — flags 18/19 and 51/52 — and F2.1 shipped without them
+ * because they were not authored: a gate that is always true is an invented rule. They are authored
+ * now, on {@link SiteShaping#farming}, and the gate reads the depth this function has just computed
+ * rather than the tile, so "dug in" has one statement rather than two that could disagree.
+ *
  * <h2>Randomness</h2>
  *
  * <p>Exactly one draw, and it is the name's. The tile arm below is a branch and not a roll: the same
@@ -109,15 +117,20 @@ public final class SiteAllocator {
 				NameTypes.SITE, grammar, random);
 
 		Site.Depth depth = Site.Depth.SURFACE;
-		Site.Farming farming = Site.Farming.NONE;
+		Site.Farming ground = Site.Farming.NONE;
 
 		// The whole of the terrain arm, and it is inside one type. A hall is the only shipped site
 		// whose ground changes it, and a hall off a mountain is a different settlement from one dug
 		// into it: it farms the surface and reaches nothing below (§59.4).
 		if (SiteTypes.MOUNTAIN_HALL.equals(type)) {
 			depth = tile.mountain() ? ONE_LEVEL : Site.Depth.SURFACE;
-			farming = tile.mountain() ? DUG_IN : ON_THE_SURFACE;
+			ground = tile.mountain() ? DUG_IN : ON_THE_SURFACE;
 		}
+
+		// The ground offered it; the founder's people decide whether they work it. A rung nobody
+		// will work is zero rather than a refusal — a people that does not farm underground still
+		// founds its hall, and eats something this build does not model yet.
+		Site.Farming farming = template.siteShaping().farming().gate(ground, depth);
 
 		return new Site(id, type, name, tile.position(), maker, year, depth, farming);
 	}

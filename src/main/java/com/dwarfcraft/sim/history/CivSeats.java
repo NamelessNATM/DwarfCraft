@@ -42,8 +42,10 @@ import java.util.Objects;
  * <p>So every candidate starts at {@link #BASE_SCORE} and the crowding shift is the whole of the
  * scoring this build can honestly express. What that costs is that a first founding is a uniform
  * draw over the civilized world rather than a pull towards mountain edges; what it keeps is the
- * mechanism, so the biome and savagery terms land as extra terms in {@link #score} when the
- * authoring bill delivers them, with nothing here to unpick.
+ * mechanism, so the biome and savagery terms land as extra terms in {@link #score} when there is
+ * something to ask, with nothing here to unpick. <b>The biome half of that is now authored</b> —
+ * {@link com.dwarfcraft.sim.site.SiteShaping#support} is per template and per biome — and it is
+ * still unreadable here, because a region is one world tile and nothing can say what biome it is.
  *
  * <h2>New best clears the list, ties are kept, the tie-break is uniform</h2>
  *

@@ -292,8 +292,21 @@ class ValueRollAtMintTest {
 	}
 
 	/** A well-formed civ template, founded by the shipped elves, carrying {@code values} verbatim. */
+	/**
+	 * A well-formed template of the shape this test needs. The site-shaping half is required (F1.4)
+	 * and is not what is under test here; it is the smallest legal block, and "smallest" is one
+	 * biome rather than none, because an empty list is the restrictive answer rather than the
+	 * unopinionated one.
+	 */
 	private static String template(String values) {
 		return "{\"default_site_type\": \"dwarfcraft:forest_retreat\", "
+				+ "\"biome_support\": {\"minecraft:forest\": 100}, "
+				+ "\"start_biome\": [\"minecraft:forest\"], "
+				+ "\"settlement_biome\": [\"minecraft:forest\"], "
+				+ "\"likes_site\": [\"dwarfcraft:forest_retreat\"], "
+				+ "\"tolerates_site\": [\"dwarfcraft:forest_retreat\"], "
+				+ "\"farming\": {\"indoor_farming\": false, \"outdoor_farming\": true, "
+				+ "\"indoor_orchards\": false, \"outdoor_orchards\": true}, "
 				+ "\"races\": [\"dwarfcraft:elf\"], "
 				+ "\"positions\": [\"dwarfcraft:archon\"], "
 				+ "\"ethics\": {\"dwarfcraft:theft\": \"dwarfcraft:acceptable\"}, "
