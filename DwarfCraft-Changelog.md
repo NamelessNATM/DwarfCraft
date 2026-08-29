@@ -159,6 +159,56 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — What these four worlds were founded as, written down (F5.1)
+
+F5.1. **The placement census exists**, which is the baseline D2 owes. Placement draws every
+civilization out of one shared stream whose per-civilization prefix is terrain-dependent and
+unbounded, so a change anywhere under the tile selector moves what every later civilization draws.
+That is the bond-drift defect class exactly — **pairings move without counts moving** — and no test
+asserting totals can see it. Until now nothing checked it at all: the suite asserted that a founding
+seats its dial, names ten people each and puts them somewhere legal, all of which stay true through
+a founding that has silently rearranged itself.
+
+**Nothing here counts anything.** Four worlds are founded through the production path and compared
+entry by entry against a checked-in file: per world, an ordered list of `(template, race, site key,
+site type, site position, founder figure keys in mint order)` and nothing derived. A red census names
+the first civilization that moved, what it is now and what it was.
+
+**A red census is a finding, not a fixture to refresh.** The regeneration is behind
+`DWARFCRAFT_PLACEMENT_CENSUS=1` and never happens as a side effect of a build, because the thing
+that makes this a census rather than a golden file is that somebody writes down which mechanic
+moved. Regenerating it is a changelog line.
+
+### Added
+
+- **`PlacementCensus`** (test harness) — the record and its file, `placement.properties`. Loads,
+  writes, and refuses a malformed or absent record by name rather than by a parse error.
+- **`PlacementCensusTest`** — the comparison, on every build. Founds through
+  `FoundingAttempts.found` under `RejectPolicy.DEFAULT` over `CivFounding.place`, so a re-roll, a
+  shortfall or a changed reject policy all move the census. Four worlds rather than one:
+  `medium/normal`, `medium/sparse`, `small/normal` and `small/crowded`, the first at the seed every
+  other census in the tree founds at. Under five seconds — the skeleton is a few thousand hashes per
+  world and nothing founds a region's settlements, because a civilization is placed before year 1's
+  first history stage runs (§S3.3).
+
+### Notes
+
+- **The site position is in the census and the design's tuple did not name it.** The tuple names the
+  site key, which in DF is where a site is; ours is `SiteId.ofWorld(seed, ordinal)`, a pure function
+  of the world seed and a dense ordinal, so it is the same uuid whatever the founding does with it.
+  A census carrying only the key would be green through a change that moved every capital in the
+  world. The key is kept — it says which record — and the position is written beside it, which is
+  the field the granularity rule names first.
+- **What the census cannot see, stated rather than discovered later.** Its worlds are surveyed as
+  `RegionSurvey.UNSURVEYED` over `TestGround`, because a unit test has no chunk generator. So a
+  change to the survey or to real terrain moves nothing here, and the census is a function of this
+  repository rather than of a world generator — which is what a baseline has to be.
+- **The founder keys are derived too, and they are recorded anyway.** A roster of ten uuids that are
+  each a function of the civilization id and a cohort index says nothing on its own; what it says is
+  *how many came out and in which order*, and the mint order is the mechanism (§59.6 before §59.7).
+  A cohort that shrank, or an officeholder that stopped being charged against the ten, moves it.
+
+---
 ## [Unreleased] — A civilization that has lost everything is still something the world can talk about (F4.3)
 
 F4.3. **The three absences render as states.** A civilization with no capital, one tied to no

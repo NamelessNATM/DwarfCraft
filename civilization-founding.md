@@ -1222,6 +1222,16 @@ regenerate on sight, which is worse than having none.
 regeneration is a changelog line.** A red census is a finding until someone writes
 down which mechanic moved and why.
 
+*Landed in F5.1. The tuple is recorded as written, with one field added rather
+than substituted: the site's **position**. Our site key is
+`SiteId.ofWorld(seed, ordinal)` — a pure function of the world seed and a dense
+ordinal, so it is the same uuid whatever the founding does with it, and a census
+carrying only the key would be blind to exactly the drift D2 is about. Where a
+civilization was seated is the field this rule names first, so it sits beside the
+key rather than in place of it. What the census cannot see is bounded and stated:
+its worlds are surveyed as `UNSURVEYED` over a hand-written ground, because a unit
+test has no chunk generator, so a change to the survey itself moves nothing here.*
+
 **D3. Population is a scalar with a race tag; named figures are withdrawals.**
 Rework. The anonymous layer and the population number are the same object, which
 is what makes it cheap: we were going to build a population number anyway.
@@ -1464,7 +1474,9 @@ same rate. Rule and rate both correct, so the ceiling is not a throughput proble
 - **`biome_support` is int32 and the two biome bool arrays are distinct types.**
   Confusing them should be a compile error, not a test.
 - **Civ placement reproducibility is checked by whole-run census comparison**, never
-  by counts. See D2.
+  by counts. See D2. *Landed in F5.1 as `PlacementCensusTest` over four worlds,
+  compared entry by entry on every build against the checked-in
+  `placement.properties`.*
 - **The year-1 placement pass mints no civ without a site.** Scoped to that pass —
   the site is a parameter of the year-1 founding transaction, not of the entity
   type. ~~No civ record exists without a site.~~ Struck: siteless entities are
