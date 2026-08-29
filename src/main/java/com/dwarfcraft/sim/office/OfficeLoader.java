@@ -1,0 +1,172 @@
+package com.dwarfcraft.sim.office;
+
+import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.race.CivTemplateLoader;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.InactiveProfiler;
+import net.minecraft.util.profiling.ProfilerFiller;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Loads {@code data/<ns>/dwarfcraft/office/<name>.json} into {@link Offices} (§60, V0.1).
+ *
+ * <p><b>Malformed hard-fails the reload, naming the file and the token</b>, the discipline every
+ * loader in this tree keeps: an office that quietly failed to parse is a seat whose precedence and
+ * threshold both vanish, and a seat with no precedence is one the pass sorts wherever it happens to
+ * land.
+ *
+ * <p>Two things fail rather than default:
+ *
+ * <ul>
+ *   <li>a field the entry does not declare. {@code precedance} would leave the codec reporting a
+ *       missing {@code precedence}, which names the field that is right rather than the one that is
+ *       wrong;
+ *   <li><b>{@code appointer} in particular</b>, which is not in the accepted set and therefore
+ *       fails here — see §7.1 and {@code NoOfficeDeclaresAnAppointerTest}. The whitelist is the
+ *       mechanism; the scan is what keeps the whitelist from being widened by the same edit that
+ *       wanted the field.
+ * </ul>
+ *
+ * <p><b>Nothing here resolves an office against a roster, or a roster against this table.</b>
+ * Reload listeners have no ordering between them, so a cross-check would pass or fail by luck; the
+ * same seam {@link CivTemplateLoader} keeps with the races it names. What fails here is the token,
+ * and the reference fails at the dereference — {@link Offices#get}, where the table is in hand.
+ */
+public final class OfficeLoader extends SimplePreparableReloadListener<Offices> {
+	public static final Identifier LISTENER_ID = DwarfCraft.id("office");
+
+	private static final FileToIdConverter OFFICES = FileToIdConverter.json("dwarfcraft/office");
+
+	/**
+	 * What one office file may say. Both are required (see {@link Office#codec}), and the set is
+	 * deliberately short: an appointer, a superseding office and the three dead gates of §6.2 are
+	 * all absent by decision, and each is a field a copied DF raws line would try to write.
+	 */
+	private static final Set<String> FIELDS = Set.of("precedence", "population_threshold");
+
+	/**
+	 * Datapack content, not world state, so it hangs off the listener. Written on the reload thread
+	 * and read by simulation on the main thread; the reference swap is atomic and what it points at
+	 * is immutable.
+	 */
+	private volatile Offices offices;
+
+	OfficeLoader() {
+	}
+
+	/** Registers the loader and returns it. Call once, from mod init. */
+	public static OfficeLoader register() {
+		OfficeLoader loader = new OfficeLoader();
+		ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(LISTENER_ID, loader);
+		return loader;
+	}
+
+	/**
+	 * The offices from the most recent reload.
+	 *
+	 * @throws IllegalStateException before the first datapack load. An empty table here would turn a
+	 *         lifecycle bug into a world whose every roster entry dangles, which is a legal state a
+	 *         pack can author and must not be reachable by accident.
+	 */
+	public Offices offices() {
+		Offices loaded = offices;
+
+		if (loaded == null) {
+			throw new IllegalStateException("offices read before the first datapack reload");
+		}
+
+		return loaded;
+	}
+
+	/**
+	 * Runs both halves of a reload against {@code resources} on the calling thread. Package-private
+	 * so tests drive the exact prepare/apply pair the server runs rather than parsing the files down
+	 * a second path.
+	 */
+	Offices reloadFrom(ResourceManager resources) {
+		ProfilerFiller profiler = InactiveProfiler.INSTANCE;
+		apply(prepare(resources, profiler), resources, profiler);
+		return offices();
+	}
+
+	@Override
+	protected Offices prepare(ResourceManager resources, ProfilerFiller profiler) {
+		Map<Identifier, Office> loaded = new LinkedHashMap<>();
+
+		OFFICES.listMatchingResources(resources).forEach((file, resource) -> {
+			Identifier id = OFFICES.fileToId(file);
+			loaded.put(id, parse(file, resource, id));
+		});
+
+		return Offices.of(loaded);
+	}
+
+	@Override
+	protected void apply(Offices loaded, ResourceManager resources, ProfilerFiller profiler) {
+		offices = loaded;
+
+		if (loaded.isEmpty()) {
+			DwarfCraft.LOGGER.warn("No offices loaded from data/<ns>/dwarfcraft/office; every roster "
+					+ "entry in this world names an office that resolves to nothing");
+		} else {
+			DwarfCraft.LOGGER.info("Loaded {} offices", loaded.size());
+		}
+	}
+
+	@Override
+	public String getName() {
+		return LISTENER_ID.toString();
+	}
+
+	private static Office parse(Identifier file, Resource resource, Identifier id) {
+		JsonObject json = readObject(file, resource);
+
+		for (String key : json.keySet()) {
+			if (!FIELDS.contains(key)) {
+				throw new IllegalStateException(file + " declares unknown field '" + key
+						+ "'; an office accepts " + FIELDS);
+			}
+		}
+
+		try {
+			return Office.codec(id).parse(JsonOps.INSTANCE, json)
+					.getOrThrow(message -> new IllegalStateException(file + ": " + message));
+		} catch (IllegalArgumentException refused) {
+			// An office's own invariants fire inside the codec, which knows the numbers but not the
+			// file they came from. Rethrown rather than swallowed: a pack author needs the filename.
+			throw new IllegalStateException(file + ": " + refused.getMessage(), refused);
+		}
+	}
+
+	private static JsonObject readObject(Identifier file, Resource resource) {
+		try (BufferedReader reader = resource.openAsReader()) {
+			JsonElement json = JsonParser.parseReader(reader);
+
+			if (!json.isJsonObject()) {
+				throw new IllegalStateException(file + " is not a JSON object");
+			}
+
+			return json.getAsJsonObject();
+		} catch (IOException | JsonParseException e) {
+			throw new IllegalStateException("failed to read " + file, e);
+		}
+	}
+}

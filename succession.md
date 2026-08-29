@@ -1,0 +1,518 @@
+# Succession — design document (Entry 60)
+
+Living document. Takes the next changelog number on the day it ships.
+
+Task prefix: **V** (`sim.vacancy` is the package the pass already lives in).
+
+---
+
+## 0. What this entry is
+
+Entry 59 seats one ruler per civilization at year 1 and never replaces them. Every
+civilization dies of old age, all 72 in the five-hundred-year census are gone by year 241,
+and the world then stands empty for half its pre-history. The mechanism that fills a seat
+already exists — F3.2 built `Vacancy`, `Promotion`, `VacancyPass` and the fifth mint door —
+and **nothing hands it a vacancy**.
+
+This entry builds the driver: what ends a tenure, what a vacant seat *is*, when the fill
+runs, and in what order the arms are tried. It is a universal pass over every entity that
+holds offices, which is civilizations and site governments both, because that is what DF
+does and because F2.4 recorded the second call as owed.
+
+---
+
+## 1. Findings this is built on
+
+Three research returns against the executable. Verification status is carried per claim so a
+later pass can tell a traced read from an inference.
+
+### 1.1 The pass shape — verified
+
+A per-entity annual update calls one body. That body does four things in a fixed order:
+
+1. **Pass A — sort.** Copies the entity's declared offices into a local vector and
+   insertion-sorts it. **Writes nothing to game state.** The office list itself is never
+   reordered.
+2. **Pass B — materialise and scan.** Allocates a seat record for every declared office that
+   does not have one, stamps the entity as having received offices, sets the seat active
+   only if the office's requirements are met, skips superseded offices, and builds the
+   worklists every later tier consumes. **An office Pass B skips is invisible to the entire
+   cascade.**
+3. **Drain.** Walks the queued vacancies pushed at the moment each holder's tenure ended,
+   one declared-rule resolution per entry, then clears the queue.
+4. **Residue.** Walks every seat still vacant and runs the tier cascade over it.
+
+### 1.2 The declared-rule function is the exception path — verified
+
+The declared-rule function has exactly two arms, selected by one bit: an heir arm and a
+by-position arm. **There is no elected arm and no appointment arm in it.** The by-position
+arm requires the candidate to currently hold one of the office ids the position names, so an
+office declaring no by-position source **admits nobody through it at all**.
+
+24 of 30 vanilla offices declare neither succession token. For those the function returns
+having done nothing, and every worldgen fill is the residue cascade. **The cascade is the
+main road, not a fallback.**
+
+### 1.3 Seat ordering is least-senior first — verified, and it is counterintuitive
+
+The insertion sort is descending on precedence and the seat loop walks it forward. Precedence
+is a raws-declared int, lower is more senior, the monarch is 1. So **the monarch's seat is
+filled last** in any pass that has several vacancies.
+
+This corrects an earlier reading in this project's own notes, and the conclusion drawn from
+that reading — that senior-first ordering is what stops a fresh promotee taking a second seat
+— is dead. The promotee is excluded because the tier 2 pool builder rejects anyone holding
+**any** office. Two rules agreed under current data and only one of them is the rule.
+
+### 1.4 The residue cascade — verified, read in full
+
+Per seat, entry gates run first: the seat must be active; the throttle roll (§8.4); a landed-title
+detour if the office declares a landholder tier; then **if the office declares an appointer,
+tier 1, else tier 2**. The `else` is load-bearing (§7.1).
+
+- **Tier 1** is not a roster scan. The appointer is located, and the candidates come out of
+  **that officeholder's own revealed agreements**, filtered to promises of office where the
+  promise was made by them. It is "honour a promise you personally made". Cap 10, one uniform
+  draw, plus a precedence rule of its own.
+- **Tier 2** draws from the entity's living roster: alive, not a child or baby, not a ghost,
+  not cursed, no mercenary/slave/prisoner link to this entity, not a religious profession
+  unless the entity is a religion, and **holding no office at all**. Survivors are bucketed by
+  sex. A fast path is taken whenever the four class and creature lists are empty — which is
+  always in vanilla — and **the fast path never calls the eligibility predicate**. There is no
+  score and no ordering: every pick is `if n <= 1 take element 0, else uniform`. The winner is
+  erased from the pool, so nobody takes two seats in a pass.
+- **Tier 3** collects the entity's sites, picks one by **uniform draw with no retry** — a
+  drawn site whose group fails any test abandons the seat for this pass — takes the default
+  inhabitant group, decrements the site inhabitant count and then the group's population count
+  at **index 0, not indexed by race**, and mints a figure: race from the group's spec, caste
+  from the office, **sex read off the caste rather than rolled**, ordinary adult age band with
+  no seniority bonus, standard profession, civ id set, birth year stamped.
+- **Tier 4 does nothing.** Failure advances to the next seat. The seat is left vacant,
+  unparked and unflagged, and retried next pass. The contrast is deliberate: the live-play
+  router parks failures in candidate lists; the worldgen pass does not.
+
+### 1.5 The eligibility predicate — verified, with three gates dead in vanilla
+
+Gates that run: ghost bit, child/baby profession, prophet/pilgrim/monk profession unless the
+entity is a religion, member link (to the parent civilization when the office is hereditary),
+`CAN_LEARN` caste bit, active curse, precedence. Gates declared by nothing in vanilla and
+therefore not built: **sex requirement, creature list, class list.**
+
+The predicate's by-position argument is NULL in both the heir arm and both residue tiers.
+**Only the by-position arm passes it.**
+
+### 1.6 The heir arm — verified
+
+Generation 0 is the departing holder. Children are gathered through child links, deduplicated
+by a pass stamp. **The stamp is applied before the liveness test**, so a dead child is
+consumed and unreachable for the rest of the pass. Failed candidates contribute their own
+children to the next generation, and the loop exits the moment the candidate list is
+non-empty — **children, or grandchildren, never both**, and the descendants of the children
+who *qualified* are never examined.
+
+The pick is uniform, with one exception that matters: **a candidate set of exactly one is
+taken deterministically and consumes no draw at all.** Zero candidates falls through to the
+by-position arm, not back to the caller.
+
+### 1.7 Tenure ends eight ways, and six of them require nobody to die — verified
+
+There is exactly one vacate instruction and one install instruction.
+
+- **Install is unconditional.** It writes current holder and last holder together. Installing
+  onto an occupied seat silently overwrites the incumbent, and the previous holder is not
+  recoverable from the record afterwards.
+- **Vacate writes the current holder only.** The last-holder field keeps the departing figure,
+  which is what makes it meaningful and what supplies the departing-holder argument the heir
+  arm switches on.
+
+The reachable routes: death (two handlers), **the successor resigning every office they
+already hold, recursively**, live-play unit teardown (two sites, identity not pinned), the
+battle resolver, the per-civ and per-site steps, the beast stepper, the intrigue driver, the
+generic link-severance routine (leaving or being expelled from the entity), **entity
+dissolution**, and night-creature promotion. Two further routes write nothing at all: silent
+replacement, and supersession, where the seat keeps its holder and is simply never visited
+again.
+
+**Consequence for us, stated because it falsifies a shipped assumption:** a predicate that
+reads roster liveness sees none of the six no-death routes. Resignation-on-promotion,
+expulsion, dissolution, transformation, replacement and supersession all end tenures with
+every roster member alive.
+
+### 1.8 The event — verified
+
+One event type, carrying entity, figure, link type, office id, appointer and promise-to
+fields. It **opts in to prunability** through a real override, so the record of a succession
+dies with the successor. A figure minted out of a population count emits the same event and
+nothing else: **legends cannot distinguish a promotion from an invention.**
+
+Two side effects: taking office registers the figure as a plotter, and an office carrying the
+espionage responsibility mints an intrigue plot on the new holder.
+
+### 1.9 Carried as unverified
+
+- 7 of 20 drain callers were not mode-censused.
+- Entity position flag bit 29, which gates a call on the death path, is unnamed.
+- Whether any live-play path enqueues onto the succession vectors; on the evidence it does
+  not, but the live-side clearing was not chased.
+- The bit-6 (hereditary) census is windowed, not exhaustive: register-form read-modify-write
+  and wide stores were not covered.
+- One untyped `-1` write in the beast stepper, and the identity of the two unit-band vacate
+  callers.
+- The vacate census assumes an assignment-holding function touches either the vector or one
+  of eight helpers. A function handed a bare seat pointer touching neither would be missed.
+
+---
+
+## 2. Corrections to shipped work
+
+Edited in place in the changelog, strikethrough for the wrong claim, per the house rule.
+
+**2.1 F3.2: "a vacancy is not stored and this does not store one."** Falsified. A seat is a
+record that exists whether or not anyone sits in it, and vacancy is a value on it. Two states
+our model cannot currently tell apart — an office nobody has ever materialised a seat for, and
+a seat that exists and is empty — are distinct in DF and the distinction is load-bearing,
+because Pass B allocates only the residue and an office it skips is invisible to everything
+downstream.
+
+**2.2 F3.2: "roster order decides between qualifying candidates, and it is not a draw."**
+Falsified. Tier 2 spends a uniform draw, and roster order is inert precisely because the draw
+is uniform over the same multiset. Under the design authority rule this is a rework, not a
+standing divergence.
+
+**2.3 F3.2's candidate arm was not shallow and the apology comes out.** Alive, adult, holding
+no office is very nearly DF's tier 2 pool builder verbatim. What it is missing is the ghost
+bit, the curse check, the mercenary/slave/prisoner link exclusions and the religious-profession
+gate. Only the last has anything to read in this tree today.
+
+**2.4 The nine-gate list was going to be built as the centrepiece and that was wrong about
+where the centre is.** The fast path skips the predicate entirely, so in a real world the gate
+list runs on the heir arm and on tier 1, and nowhere else. Three of its gates are dead in
+vanilla.
+
+**2.5 The landholder appointed-to-hereditary transition does not exist.** The titles declare
+both tokens statically; which arm runs is decided at fill time by whether a departing holder
+exists. The behaviour is real and emergent. The census behind this is windowed.
+
+**2.6 The four precomputed candidate vectors have real readers.** The standing "no confirmed
+reader" doubt is wrong. They are live-play work-queues with dirty-marker flag bits; heir
+selection bypassing them is a worldgen/live-play split, not a dead field.
+
+**2.7 The succession event's appointer fields are not always -1.** Tier 1 passes real values.
+Ours will always be -1, and that is now a consequence of not building tier 1 rather than a
+copied constant.
+
+**2.8 Anything asking "is this seat vacant" must read the seat.** Not the roster, not
+liveness. §1.7.
+
+---
+
+## 3. The seat record (§60.1)
+
+A **seat** is a record per (entity, office, index), created by the pass and never by the
+roster copy.
+
+- `current` — the figure holding it, or empty.
+- `lastHolder` — the figure who held it most recently. **Written on install alongside
+  `current`, and retained when `current` is cleared.** This is the field the heir arm switches
+  on, and a model that discards it cannot tell a never-occupied seat from a vacated one.
+- `active` — §4.2.
+
+**The id is derived, not counted.** DF walks a per-entity counter; we derive from
+`(entityId, officeId, index)`, for the reason F3.2's promotion ordinal is derived: a stored
+counter is a migration and a derived id in year 200 is a function of the committed record
+alone. An office declaring several seats gets several indices.
+
+**Install refuses an occupied seat, and this is a deliberate divergence.** DF's install is
+unconditional and silently clobbers both holder fields. Every DF caller that reaches it on an
+occupied seat is on a path we do not build — live-play teardown, the battle resolver, the
+intrigue driver. So the behaviour is unreachable here, its only effect would be to lose a
+holder silently, and the house rule is to make it unbuildable rather than forbidden. The guard
+asserts the refusal **and** asserts that vacate-then-install is a path that works, because a
+guard asserting an absence has to assert the presence of what replaced it.
+
+`Incumbency` as shipped is typed on `CivId` and is a separate question from the seat. The task
+reconciles rather than assumes: if it carries a dated span it is tenure history and stays; if
+it is only "who holds this", the seat replaces it.
+
+---
+
+## 4. The pass (§60.2)
+
+Four steps, in DF's order, on one body handed a bare entity.
+
+### 4.1 Pass A — sort
+
+Copy the entity's declared offices, sort **descending by precedence**, walk forward. Least
+senior first. This is counterintuitive enough that a guard asserts the order against a
+fixture with three offices of known precedence, because the natural implementation sorts the
+other way and nothing else in the build would notice.
+
+### 4.2 Pass B — materialise, activate, scan
+
+Per declared office, in sorted order:
+
+- skip if superseded (§8.3);
+- count existing seats for this office; occupied ones are counted and dropped, vacant ones are
+  counted and **enqueued**; only the shortfall is allocated;
+- allocate the shortfall as seats with no holder;
+- stamp the entity as having received offices;
+- set the seat active **only if the office's requirements are met** — for us, the population
+  requirement only (§8.2).
+
+**Pass B is simultaneously the creator and the vacancy scanner, and that is not a
+simplification to tidy.** An office is a declaration until this runs. A vacant-but-active seat
+is a real object with an identity, which is what lets the same seat be retried year after year
+rather than re-invented.
+
+### 4.3 Drain
+
+Forward loop over the queue pushed at vacate time (§5). One declared-rule resolution per
+entry (§6). Resolve the departing holder; a figure the record can no longer produce degrades
+to empty rather than aborting. Clear the queue afterwards — it does not accumulate; the empty
+seat is what persists.
+
+### 4.4 Residue
+
+Every seat still vacant, in Pass A's order, through the cascade (§7).
+
+---
+
+## 5. What ends a tenure (§60.3)
+
+Three routes are built because their generating condition exists here. Five are held, each
+with a named trigger, and each is a row rather than a stub.
+
+**Built:**
+
+1. **Death.** The vacate is written synchronously in the death handler, walking the figure's
+   entity links for office links. The fill is not done here — it is enqueued.
+2. **Resignation on promotion.** A successor resigns every office they already hold, and this
+   recurses: the seats they vacate are refilled immediately, depth-first, across entities,
+   before the drain's next queue entry.
+3. **Entity dissolution.** Our civilizations dissolve; the tenures under them end.
+
+**Held with a trigger:** expulsion and voluntary departure (needs membership severance),
+battle deaths (needs war), night-creature transformation (needs the promotion), live-figure
+teardown (needs player-bound figures), the beast stepper.
+
+**The interregnum is stage ordering, not a rule, and is reproduced by placing the drain
+rather than by writing a delay.** Death enqueues; the fill happens at the head of that
+entity's step in the *following* year. A figure dying late in year N has their seat resolved
+early in year N+1. Filling at the death site is the obvious tidy-up and it deletes a year of
+vacancy that DF has.
+
+---
+
+## 6. The declared-rule arms (§60.4)
+
+Two arms, one bit.
+
+**Heir arm** — taken when a departing holder exists *and* the office declares hereditary
+succession.
+
+- Seed the frontier with the departing holder; stamp them.
+- Per figure, gather child links.
+- **Stamp before testing liveness**, so a dead child is consumed and cannot be revisited
+  through another path. This is the ordering, not an accident of ours, and it is asserted.
+- Run the full gate list (§6.2) with the by-position requirement waived.
+- Passing candidates accumulate; **failing candidates push their own children onto the next
+  generation**.
+- Exit the moment the candidate list is non-empty. Children or grandchildren, never both. The
+  descendants of qualifying children are never examined.
+- One candidate is taken deterministically **with no draw consumed**. More than one is a
+  uniform draw. Zero falls through to the by-position arm.
+
+**By-position arm** — taken when there is no departing holder, or the office is not
+hereditary. Requires the candidate to currently hold one of the offices the position names. We
+ship no office naming one, so **this arm admits nobody**, which is DF's behaviour for 24 of
+its 30 offices and not a gap. The arm is built anyway, because the fall-through from the heir
+arm lands in it and an arm that is absent rather than empty changes what happens when the heir
+search comes up dry.
+
+**No elected arm.** There is no election test anywhere in the worldgen function; elections are
+a live-play router concern. Not built, not stubbed, named here so a later pass does not read
+the absence as an oversight.
+
+### 6.2 The gate list
+
+Built: ghost (no counterpart — declared absent, see §9), child/baby, religious profession
+unless the entity is a religion, member link, curse (no counterpart — declared absent),
+precedence (§7.4).
+
+**Not built, because vanilla declares them nowhere:** sex requirement, creature list, class
+list. Declared absent with the census that establishes it, so "deliberately absent" and
+"forgotten" stay distinguishable.
+
+---
+
+## 7. The residue cascade (§60.5)
+
+### 7.1 Tier 1 is not built, and the entry gate is why the guard matters
+
+Tier 1 draws candidates from the appointer's own promises of office. We have no agreements, no
+intrigue perspectives and no promises, and there is no proxy: the mechanic is that the office
+goes to someone who was *owed* it, and every substitute available today drops exactly that.
+Same refusal as holy relic minting.
+
+The danger is the entry gate. **If an office declares an appointer, tier 1 runs and tier 2 is
+not reached.** An office declaring an appointer in a world with no agreements is permanently
+and silently unfillable. So:
+
+- no shipped office template declares an appointer;
+- **a source scan asserts that, and it is written before the templates**, so the day one
+  declares an appointer the build fails rather than a seat quietly staying empty forever;
+- the trigger that unholds this is an agreement or promise system.
+
+The landed-title detour is held on the same terms: it needs holdable-land links with no
+counterpart here.
+
+### 7.2 Tier 2 — the entity's roster
+
+Pool: alive, not a child, no office held, no mercenary/slave/prisoner link to this entity, not
+a religious profession unless the entity is a religion. Ghost and curse have no counterpart.
+
+The class and creature lists are empty, so **the fast path is the only path**, and the fast
+path does not call the eligibility predicate. Building the slow path would be building a
+branch nothing takes. Named absent with its re-arming condition: the day a template declares
+one of those four lists, the slow path is owed.
+
+Pick: uniform, `n <= 1` taken deterministically with no draw. Winner erased from the pool.
+
+### 7.3 Tier 3 — mint from the population
+
+Collect the entity's sites. **One uniform draw, no retry** — if the drawn site cannot pay, the
+seat is abandoned for this pass and retried next year. Not "try the next site": the absence of
+a retry is what makes a seat's fill a function of one draw rather than of site-list order.
+
+Debit: settlement headcount, then the population count. DF debits the count at index 0 rather
+than indexed by race; our population is a scalar with a race tag, so index 0 is the only count
+and we agree **arithmetically**. Recorded as agreement, not identity.
+
+Mint: race from the settlement's spec, adult band with no seniority bonus, sex derived from
+the id as everywhere else in this tree, birth year stamped, membership written. This is
+F3.2's promotion door, which already debits and already draws its age from the founder band.
+What changes is that the site is chosen **inside** the pass by a draw rather than resolved
+before it — a rework of F3.2's "the site is required rather than optional, resolved before the
+pass is asked".
+
+### 7.4 Precedence
+
+An int on the office template. Lower is more senior. Every shipped office declares one.
+
+Two uses: the sort order of §4.1, and a rejection — a candidate holding an office of
+precedence at or above the target is refused, so figures only move up.
+
+**And a trap worth writing down:** with least-senior-first ordering, the precedence rejection
+and the "holds no office" pool filter agree on every case our tree can currently produce.
+They are not the same rule. The guard asserts each against its own producer.
+
+### 7.5 Tier 4
+
+Advance to the next seat. No parking, no flag, no gate relaxation. The seat stays vacant and
+is retried next pass. Asserted as an outcome that writes nothing, because "nothing happened"
+and "the pass did not run" are the pair this project keeps having to tell apart.
+
+---
+
+## 8. Requirements, supersession and the throttle
+
+### 8.1 Nothing un-qualifies
+
+Once met, a requirement bit is never cleared. This was established exhaustively — set sites
+only, zero clear sites, in any encoding, while the neighbouring active bit does have clear
+sites. Sticky by design. A settlement shrinking never un-seats anyone.
+
+### 8.2 Population requirement — built
+
+We have settlement populations, so the input exists. Each office template declares a
+threshold; Pass B sets the seat active when the settlement crosses it, and never clears it.
+
+### 8.3 Supersession — the bit and the skip are built, the setter is held
+
+An office is retired when a *different* office's requirements come up: the superseded office
+is flagged, deactivated, and its holder formally demoted. The flag and Pass B's skip are
+built. **The setter is held with a trigger — a template declaring a superseding office** —
+because a ladder of offices where a town growing produces a baron is a data decision this
+entry should not improvise. Held work gets no fields it does not already need and no stubs.
+
+### 8.4 The throttle — declared absent
+
+The throttle reaches exactly one case: a site government of a market-less site, in worldgen,
+on an office not flagged chat-worthy. We have no markets, so the generating condition is
+absent and every pass is effectively forced. **Not built.** Building it would add a roll whose
+branch is fixed, and the roll is not taken when forced, so not building it consumes no
+randomness and diverges nowhere. Re-arming condition: markets.
+
+---
+
+## 9. Deliberate absences
+
+Each is declared so that absent-by-decision and absent-by-oversight stay distinguishable.
+
+| Absent | Why | Re-arms on |
+|---|---|---|
+| Tier 1 | No agreements or promises; no proxy preserves the mechanic | An agreement system |
+| Landed-title detour | No holdable-land links | Landholding |
+| Elected arm | Does not exist in the worldgen function at all | Live-play office routing |
+| Sex, creature-list, class-list gates | Zero vanilla declarations | A template declaring one |
+| Tier 2 slow path | The four lists are empty, so the fast path is the only path | The same |
+| Ghost gate, curse gate | No ghosts, no curses in this tree | Either system |
+| Throttle roll | No markets | Markets |
+| Supersession setter | No office ladder declared | A superseding office |
+| Espionage intrigue plot on install | No intrigue system | Intrigue |
+| Plotter registration on install | Same | Same |
+| Silent overwrite on install | Unreachable here; divergence argued in §3 | — |
+
+---
+
+## 10. Randomness discipline
+
+Three rules, all verified, all reproducible or the census in §11 goes red:
+
+1. **A single candidate consumes no draw.** Both in the heir arm and in the tiers.
+2. **Every multi-candidate pick is uniform over the pool**, never scored, never
+   first-eligible.
+3. **Tier 3's site is one draw with no retry.**
+
+The seat order of §4.1 is what decides which seat spends the first draw, so getting the sort
+direction wrong moves every draw in the pass without changing any count. That is the
+bond-drift class exactly, and §11 is what catches it.
+
+---
+
+## 11. What this entry owes at close
+
+- **A succession census**, in F5.1's shape: worlds founded through the production path, run
+  forward, compared entry by entry against a checked-in file of `(year, entity, office, seat
+  index, arm taken, incoming figure)` and nothing derived. Regeneration behind an environment
+  variable. A red census is a finding.
+- **The five-hundred-year measurement is revisited, not silently inverted.** It currently
+  *asserts* that every civilization dissolves and fails if one survives. That was correct
+  output for a world with no succession. Re-measure reign lengths, ages at seating, and how
+  many polities are alive at year 300 and 500.
+- **The headcount drain.** Tier 3 withdraws from settlements. Measure how much over 300 years,
+  per rung of the ladder, because this is the door that refills the marriage pool and the
+  births ceiling is measured broken.
+- **Arm shares.** How many seats are filled by heir, by tier 2, by tier 3, and how many stay
+  vacant. If the heir arm is under a few percent, that is a finding about our office templates
+  rather than about the mechanism.
+- **Draw-count parity.** A run where every civilization has exactly one candidate for every
+  seat must consume no randomness in this pass at all.
+
+---
+
+## 12. Open questions carried forward
+
+- The six unverified items in §1.9, restated verbatim rather than summarised.
+- Whether `Incumbency` survives §3's reconciliation or is replaced by the seat.
+- Which of our annual stages the per-civilization and per-government steps sit at, and whether
+  the drain at their head reproduces the one-year interregnum without a second mechanism.
+- ~~Whether office templates are per-race, per-civ-template or shared — this entry needs a
+  precedence value and a population threshold on each, and the table's shape is not decided
+  here.~~ **Answered by V0.1: shared, one table keyed by the id a roster names** (`dwarfcraft:office`,
+  loaded like every other registry in the tree). The data decided it rather than taste — the
+  diplomat is named by two rosters, and precedence is read from the id alone at fill time, so a
+  per-template copy would let two civilizations hold one office at two ranks with nothing able to
+  reconcile them. A roster naming an office no pack ships still dereferences to an absence rather
+  than failing the load (§S3.6.3); what stops that being silent is a test over the shipped data,
+  not a cross-check between two loaders that have no ordering between them.

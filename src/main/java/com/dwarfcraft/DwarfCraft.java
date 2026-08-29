@@ -27,6 +27,7 @@ import com.dwarfcraft.sim.language.gen.WorldLanguages;
 import com.dwarfcraft.sim.lexicon.LexiconLoader;
 import com.dwarfcraft.sim.name.GrammarLoader;
 import com.dwarfcraft.sim.name.NameGrammarLoader;
+import com.dwarfcraft.sim.office.OfficeLoader;
 import com.dwarfcraft.sim.race.CivTemplateLoader;
 import com.dwarfcraft.sim.race.RaceLoader;
 import com.dwarfcraft.sim.race.VillagerRaceLifecycle;
@@ -69,6 +70,7 @@ public class DwarfCraft implements ModInitializer {
 	private static ContentFormLoader contentForms;
 	private static RaceLoader races;
 	private static CivTemplateLoader civTemplates;
+	private static OfficeLoader offices;
 	private static CounterLoader counters;
 	private static EventShapeLoader eventShapes;
 
@@ -191,6 +193,11 @@ public class DwarfCraft implements ModInitializer {
 		// rather than a block inside one: a template names several peoples and a people can be named by
 		// several templates, so neither derives from the other (T2.4b).
 		civTemplates = CivTemplateLoader.register();
+
+		// What a roster's office ids resolve to: a precedence and a population threshold (§60, V0.1).
+		// Its own table rather than a block on the template, because one office is named by several
+		// rosters and precedence is read from the id alone (T2.4b, a third time).
+		offices = OfficeLoader.register();
 
 		// What societies sanction and what people care about (§E1). Two tables, one loader: the
 		// disjointness of their key spaces is checked between them, which needs both in one pass.
@@ -332,6 +339,15 @@ public class DwarfCraft implements ModInitializer {
 		}
 
 		return civTemplates;
+	}
+
+	/** The registered office loader. Throws before mod init runs, which is a wiring bug. */
+	public static OfficeLoader officeLoader() {
+		if (offices == null) {
+			throw new IllegalStateException("office loader requested before mod initialisation");
+		}
+
+		return offices;
 	}
 
 	/** The registered knowledge loader. Throws before mod init runs, which is a wiring bug. */

@@ -1,11 +1,14 @@
 package com.dwarfcraft.sim.office;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.harness.SourceScan;
 import com.dwarfcraft.sim.harness.TestPacks;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -80,6 +83,31 @@ class NoOfficeDeclaresAnAppointerTest {
 				"tier 1 of the residue cascade is deliberately absent (§9) and re-arms on an "
 						+ "agreement or promise system. A field or a call named for an appointer is "
 						+ "half of it, and half of it is the unfillable seat this guard exists for");
+	}
+
+	/**
+	 * The loader's half, driven as a datapack: the field whitelist is what turns the token into a
+	 * load failure, and this is what says the whitelist has not quietly grown the field.
+	 */
+	@Test
+	void aPackDeclaringAnAppointerFailsTheLoad(@TempDir Path pack) throws IOException {
+		Path file = pack.resolve("data/dwarfcraft/dwarfcraft/office/castellan.json");
+		Files.createDirectories(file.getParent());
+		Files.writeString(file, "{\"precedence\": 30, \"population_threshold\": 0, "
+				+ "\"appointer\": \"dwarfcraft:monarch\"}");
+
+		IllegalStateException thrown = assertThrows(IllegalStateException.class,
+				() -> ShippedOffices.load(List.of(pack)));
+
+		assertTrue(thrown.getMessage().contains("office/castellan.json"), thrown.getMessage());
+	}
+
+	/** And the data scan has to be looking at the templates, or it passes by looking nowhere. */
+	@Test
+	void theScanSeesEveryShippedOffice() {
+		assertEquals(ShippedOffices.load().size(), officeFiles().size(),
+				"the office files this guard scans are not the ones the loader reads; the scan is "
+						+ "reading " + OFFICES.toAbsolutePath());
 	}
 
 	private static List<Path> officeFiles() {
