@@ -22,8 +22,14 @@ package com.dwarfcraft.sim.id;
  * a figure can belong to one. Nothing about the figure record, the link record or any save written
  * before it existed had to move.
  *
+ * <p><b>A god is the third, and it is the one that shows the interface was not only about polities.</b>
+ * A founder is minted belonging to its civilization, to the government of the site it stands on, and
+ * to one of its people's gods, at three different strengths — three entries in one link list, of
+ * three kinds, and the slot had to be able to hold all of them before the cohort could be written
+ * (§59.7).
+ *
  * <p>Not every world-scale id is one of these. A {@link WarId} names something civilizations do
  * rather than something a person belongs to, and nobody's values resolve through a war.
  */
-public sealed interface EntityId extends SimId permits CivId, GovernmentId {
+public sealed interface EntityId extends SimId permits CivId, DeityId, GovernmentId {
 }

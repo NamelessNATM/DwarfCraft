@@ -31,7 +31,13 @@ public enum IdKind {
 	 * A site government (§S3.5). Named by the site it was minted for rather than by a region or by
 	 * the world — see {@link GovernmentId}.
 	 */
-	GOVERNMENT("GOV", (byte) 9);
+	GOVERNMENT("GOV", (byte) 9),
+
+	/**
+	 * A god (§59.7). Named by the civilization whose pantheon it belongs to and by its place in that
+	 * pantheon — see {@link DeityId}.
+	 */
+	DEITY("DEI", (byte) 10);
 
 	private final String prefix;
 	private final byte tag;

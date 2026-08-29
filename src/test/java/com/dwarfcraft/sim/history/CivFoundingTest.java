@@ -20,8 +20,18 @@ import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
+import com.dwarfcraft.sim.region.RegionAlignment;
+import com.dwarfcraft.sim.region.RegionCharacter;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TerrainClass;
+import com.dwarfcraft.sim.region.TestGround;
+import com.dwarfcraft.sim.region.TilePos;
+import com.dwarfcraft.sim.region.TileProbe;
+import com.dwarfcraft.sim.region.TileTerrain;
 import com.dwarfcraft.sim.region.RegionTables;
+import com.dwarfcraft.sim.site.Site;
+import com.dwarfcraft.sim.site.SiteTypes;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
 import com.dwarfcraft.sim.ethics.ShippedRegistries;
@@ -292,6 +302,53 @@ class CivFoundingTest {
 
 	// ---- fixtures ----
 
+	/**
+	 * The tile's reach into site shaping: a hall founded on highland is dug into it, and one founded
+	 * on gentle ground is not (F2.3).
+	 *
+	 * <p><b>The flag moved down a tier and this test moved with it.</b> F2.10 answered it from the
+	 * region's majority, so the contrast here was drawn between two surveys; F2.3 answers it from the
+	 * tile the selector actually chose, which is what the site stands on. So the two worlds below
+	 * differ in exactly one bit — whether the tile a dwarf may found on is highland — and in nothing
+	 * else, not even the biome, so that nothing but the bit can account for the difference.
+	 */
+	@Test
+	void aHallFoundedOnHighlandIsDugIntoItAndOneOnGentleGroundIsNot() {
+		CivilizedExtent extent = extent(4);
+
+		List<Site> gentle = placeOver(extent, dwarfCountry(false)).sites();
+		List<Site> highland = placeOver(extent, dwarfCountry(true)).sites();
+
+		// The depth is not the tell: year-1 founding stamps (0,1) on every mountain hall whatever its
+		// ground (§59.9), which is DF's own behaviour. What the ground decides is what the hall eats.
+		assertTrue(halls(gentle).stream().allMatch(site -> site.farming().smallCrops() == 0),
+				"a hall founded off a mountain is growing crops underground; it has no underground");
+
+		assertTrue(halls(highland).stream().allMatch(site -> site.farming().smallCrops() > 0),
+				"a hall dug into a mountain grows nothing below it, so the chosen tile's mountain "
+						+ "answer is not reaching site shaping");
+
+		assertNotEquals(halls(gentle).getFirst().farming(), halls(highland).getFirst().farming(),
+				"the same seed founded the same hall on gentle ground and on highland and got the "
+						+ "same settlement; terrain is not reaching site shaping at all");
+	}
+
+	/**
+	 * <b>And with the shipped data one of those two worlds is not generatable, which is the point of
+	 * the filter.</b> Every biome the mountain template may found in is highland, so a dwarven hall
+	 * founded at year 1 in a real world is always dug into a mountain — the founding list and the
+	 * mountain tag agree, and F2.3 is what makes them agree at the same tile. The gentle arm above is
+	 * a stated world, reachable by a datapack whose people founds a hall in the meadows.
+	 */
+	@Test
+	void everyHallTheShippedWorldFoundsStandsOnGroundItsFounderNamed() {
+		for (Site hall : halls(place(CivilizationCount.CAP, extent(4)).sites())) {
+			assertTrue(hall.farming().smallCrops() > 0,
+					"a hall founded over ground the mountain template named is not dug in; the "
+							+ "founding filter and the mountain tag have come apart");
+		}
+	}
+
 	private static CivFounding.Roster place(int asked, CivilizedExtent extent) {
 		return placement(asked, extent).placement();
 	}
@@ -306,7 +363,43 @@ class CivFoundingTest {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			return CivFounding.place(SEED, firstOrdinal, asked, TABLES, TEMPLATES,
-					ShippedRegistries.values(), extent, stream);
+					ShippedRegistries.values(), extent, RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream);
+		}
+	}
+
+	private static List<Site> halls(List<Site> sites) {
+		return sites.stream().filter(site -> SiteTypes.MOUNTAIN_HALL.equals(site.type())).toList();
+	}
+
+	/**
+	 * The same founding over a stated world: every tile a biome the dwarves may found in, and
+	 * {@code highland} deciding whether it is a mountain.
+	 *
+	 * <p>One biome everywhere rather than a mix, so the tile the selector settles on is decided by the
+	 * scan and not by which of several biomes happened to fall where — the two worlds differ in the
+	 * bit and in nothing else.
+	 */
+	private static TileProbe dwarfCountry(boolean highland) {
+		return new TileProbe() {
+			@Override
+			public TileTerrain surveyOf(TilePos tile) {
+				return new TileTerrain(TestGround.PEAKS,
+						new TerrainClass(true, highland, false, RegionAlignment.NORMAL));
+			}
+
+			@Override
+			public boolean buildable(TilePos tile) {
+				return true;
+			}
+		};
+	}
+
+	private static CivFounding.Roster placeOver(CivilizedExtent extent, TileProbe ground) {
+		try (RandomScope attempts = RandomScope.root(SEED, "founding");
+				RandomScope stream = attempts.push("attempt:0")) {
+			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES,
+					ShippedRegistries.values(), extent, RegionSurvey.UNSURVEYED, ground, stream)
+					.placement();
 		}
 	}
 
@@ -314,7 +407,7 @@ class CivFoundingTest {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push(attempt)) {
 			return CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES,
-					ShippedRegistries.values(), extent(4), stream).placement();
+					ShippedRegistries.values(), extent(4), RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement();
 		}
 	}
 

@@ -1,6 +1,7 @@
 package com.dwarfcraft.command;
 
 import com.dwarfcraft.DwarfCraft;
+import com.dwarfcraft.sim.deity.Pantheon;
 import com.dwarfcraft.sim.figure.Descent;
 import com.dwarfcraft.sim.figure.Figure;
 import com.dwarfcraft.sim.figure.FigureLedger;
@@ -9,9 +10,15 @@ import com.dwarfcraft.sim.figure.FigureView;
 import com.dwarfcraft.sim.figure.RelationLedgerStorage;
 import com.dwarfcraft.sim.figure.Relationship;
 import com.dwarfcraft.sim.figure.Tombstone;
+import com.dwarfcraft.sim.history.FigureEntityLink;
 import com.dwarfcraft.sim.history.Incumbency;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.history.WorldHistoryStorage;
+import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.DeityId;
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.GovernmentId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.EnglishRenderer;
 import com.dwarfcraft.sim.name.Grammar;
@@ -22,10 +29,12 @@ import com.dwarfcraft.sim.personality.Personalities;
 import com.dwarfcraft.sim.personality.Personality;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
+import com.dwarfcraft.sim.race.Race;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionStateData;
 import com.dwarfcraft.sim.region.RegionStateStorage;
 import com.dwarfcraft.sim.region.RegionStorage;
+import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
 import com.dwarfcraft.sim.time.WorldAgeStorage;
 import com.mojang.brigadier.Command;
@@ -183,6 +192,7 @@ final class FigureCommand {
 		// Outside the branch for the same reason descent is: an office is held between a figure and a
 		// civilization, so stripping the record does not vacate the seat (§S2.3, §S3.2).
 		lines.addAll(offices(server, figure.id(), year));
+		lines.addAll(bonds(server, figure));
 
 		// Outside the branch, because descent is not on either shape. It is a link, so a stripped
 		// figure keeps every one of their parents and children — losing a record is not losing a
@@ -239,6 +249,83 @@ final class FigureCommand {
 		}
 
 		return lines;
+	}
+
+	/**
+	 * What this person belongs to and what they worship: their figure-entity links (§59.7).
+	 *
+	 * <p><b>The one place a player can find out who somebody's god is</b>, and §S3.6.2's legibility
+	 * rule is the whole reason it is printed. A worship link is stored as an id and a strength and
+	 * the god behind it is derived, so nothing else in the game renders it — an unlisted deity link
+	 * would be simulated state that affects a figure and cannot be looked at.
+	 *
+	 * <p>Takes no year, for the reason {@code rosterOf} takes none: a membership is cumulative and
+	 * nothing in this build ends one.
+	 */
+	private static List<String> bonds(MinecraftServer server, FigureView figure) {
+		List<String> lines = new ArrayList<>();
+		WorldHistory history = WorldHistoryStorage.history(server);
+		List<FigureEntityLink> held = history.linksOf(figure.id());
+
+		// Which pantheon to look a god up in comes off this same list rather than off the figure's
+		// primary-entity slot: a tombstone has no slot, and the membership is the record that says
+		// whose gods these are anyway.
+		Optional<CivId> polity = Optional.empty();
+
+		for (FigureEntityLink link : held) {
+			if (link.entity() instanceof CivId civ) {
+				polity = Optional.of(civ);
+				break;
+			}
+		}
+
+		for (FigureEntityLink link : held) {
+			lines.add("  " + link.kind().getSerializedName() + ": "
+					+ entity(history, link.entity(), polity) + ", link strength " + link.strength());
+		}
+
+		if (lines.isEmpty()) {
+			lines.add("  member of: nothing. A figure minted by a region belongs to no entity until "
+					+ "something enrols them; a founding member always does (§59.7)");
+		}
+
+		return lines;
+	}
+
+	/**
+	 * One entity, named where it can be named. A civilization and a god both have names; a site
+	 * government has none by design (§S3.5.1), so its id is the whole answer and saying so is better
+	 * than printing a blank.
+	 */
+	private static String entity(WorldHistory history, EntityId entity, Optional<CivId> polity) {
+		return switch (entity) {
+			case CivId civ -> history.civilization(civ)
+					.map(found -> renderEnglish(found.name()) + " (" + civ.display() + ")")
+					.orElseGet(() -> civ.display() + " — no such civilization in this world's history");
+
+			case GovernmentId government -> government.display() + " — a site government, which "
+					+ "carries no name of its own (§S3.5.1)";
+
+			// Derived rather than stored, so the god is rebuilt from the civilization the worshipper
+			// belongs to. A worshipper who belongs to no civilization has no pantheon to look in,
+			// which is a state this build cannot produce and prints rather than throws.
+			case DeityId god -> polity
+					.flatMap(civ -> pantheonOf(history, civ).god(god))
+					.map(found -> renderEnglish(found.name()) + " (" + god.display() + ")")
+					.orElseGet(() -> god.display() + " — a god this worshipper's civilization does "
+							+ "not name; the pantheon is derived from the civilization (§59.7)");
+		};
+	}
+
+	private static Pantheon pantheonOf(WorldHistory history, CivId civ) {
+		RegionTables tables = RegionTables.current();
+		Identifier language = history.civilization(civ)
+				.flatMap(found -> tables.races().get(found.race()))
+				.map(Race::language)
+				.orElseThrow(() -> new IllegalStateException("civilization " + civ.display()
+						+ " has a worshipper and no people this build can name a god in"));
+
+		return Pantheon.of(civ, language, tables.requireLexicon(), tables.requireGrammar());
 	}
 
 	private static List<String> stubRecord(Tombstone stub) {

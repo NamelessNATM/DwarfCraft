@@ -19,6 +19,8 @@ import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
@@ -276,7 +278,7 @@ class RulerSeatingTest {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			return CivFounding.place(SEED, 0, asked, TABLES, TEMPLATES, ShippedRegistries.values(),
-					extent(4), stream).placement();
+					extent(4), RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement();
 		}
 	}
 

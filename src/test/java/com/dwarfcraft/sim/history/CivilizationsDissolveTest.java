@@ -14,21 +14,25 @@ import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.Liveness;
 import com.dwarfcraft.sim.figure.Tombstone;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
-import com.dwarfcraft.sim.harness.ForbiddenRegionStorage;
+import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
+import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.name.Name;
 import com.dwarfcraft.sim.name.ShippedNameTypes;
 import com.dwarfcraft.sim.population.CivPopulations;
+import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.quota.ActorDrafts;
 import com.dwarfcraft.sim.race.CivTemplates;
 import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
@@ -92,6 +96,7 @@ class CivilizationsDissolveTest {
 	private static final RegionId REGION = RegionId.of(SEED, 0, 0);
 
 	private static final CivId MOUNTAINHOME = CivId.of(SEED, 0);
+	private static final SiteId SEAT = SiteId.ofWorld(SEED, 0);
 	private static final FigureId KING = FigureId.of(REGION, 0);
 	private static final FigureId HAMMERER = FigureId.of(REGION, 1);
 
@@ -223,13 +228,21 @@ class CivilizationsDissolveTest {
 	void theWorldTierReadsItsDeadOutOfTheLedgerAndOutOfItsTombstones() {
 		FigureLedgerData records = new FigureLedgerData();
 		TombstoneLedgerData stubs = new TombstoneLedgerData();
-		FigureLedger ledger = new FigureLedger(records, stubs, ForbiddenRegionStorage.INSTANCE);
+
+		// A settlement for the two of them to have been withdrawn from. The founding door pays for
+		// its figures as of F2.9 (§S3.4), so a ledger wired to storage that refuses every debit is
+		// no longer a ledger this door can be exercised against.
+		PopulationPoolData pools = new PopulationPoolData();
+		pools.establish(SEAT, TestRaces.DWARF, 2);
+
+		FigureLedger ledger =
+				new FigureLedger(records, stubs, new PooledRegionStorage(pools));
 
 		FigureDraft living = draft(KING);
 		FigureDraft died = draft(HAMMERER).died(140, DeathCauses.OLD_AGE);
 
-		ledger.mint(CivFounded.of(living));
-		ledger.mint(CivFounded.of(died));
+		ledger.mint(CivFounded.of(living, SEAT));
+		ledger.mint(CivFounded.of(died, SEAT));
 
 		Liveness liveness = Liveness.of(ledger);
 
@@ -496,7 +509,7 @@ class CivilizationsDissolveTest {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			List<CivFounder.Founding> founded = CivFounding.place(SEED, 0, CivilizationCount.CAP,
-					TABLES, TEMPLATES, ShippedRegistries.values(), extent(4), stream).placement().founded();
+					TABLES, TEMPLATES, ShippedRegistries.values(), extent(4), RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement().founded();
 
 			assertFalse(founded.isEmpty(), "the founding seated nobody, so there is nothing to bury");
 			return founded;

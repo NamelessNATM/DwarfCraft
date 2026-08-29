@@ -132,6 +132,8 @@ public final class SiteAllocator {
 		// founds its hall, and eats something this build does not model yet.
 		Site.Farming farming = template.siteShaping().farming().gate(ground, depth);
 
-		return new Site(id, type, name, tile.position(), maker, year, depth, farming);
+		// The region rather than the tile: a site is recorded at the granularity the world tier names
+		// places, and the finer position the selector chose is a founding-time fact (see FoundingTile).
+		return new Site(id, type, name, tile.region(), maker, year, depth, farming);
 	}
 }

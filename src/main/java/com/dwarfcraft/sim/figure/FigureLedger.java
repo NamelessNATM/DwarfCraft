@@ -7,6 +7,7 @@ import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.profession.ProfessionTaken;
 import com.dwarfcraft.sim.quota.QuotaTopUp;
 import com.dwarfcraft.sim.region.RegionStorage;
+import com.dwarfcraft.sim.vacancy.Promotion;
 
 import net.minecraft.resources.Identifier;
 
@@ -171,11 +172,12 @@ public final class FigureLedger {
 	/**
 	 * The fourth door (§S3.3.1): a civilization was founded and it is never headless.
 	 *
-	 * <p>The same code and the same guarantees again. What differs is who pays, and the answer is
-	 * nobody for a reason that is structural rather than granted: this is called in year 1, before
-	 * {@code RegionFounding} has generated a single region, so there is no settlement whose headcount
-	 * could have held them and no pool a debit could be taken from. Like a birth, there is no site
-	 * argument here at all, which is what makes the absence unexpressible rather than merely undone.
+	 * <p>The same code and the same guarantees again, and since F2.9 the same payer as well. A
+	 * founding secures its site and seeds its headcount before it names anybody (D1, §59.5), so the
+	 * officeholder and the nine founders beside him are withdrawals from a pool that exists — see
+	 * {@link CivFounded}, whose site is required rather than optional. What used to be here was the
+	 * argument that nobody could pay because no site existed in year 1; D1 moved the site above the
+	 * civilization and that argument went with it.
 	 *
 	 * <p>Idempotent per person like the others, which is what lets a founding that was interrupted and
 	 * restarted mint the same rulers over the top of themselves — the ids are derived from the world
@@ -183,11 +185,34 @@ public final class FigureLedger {
 	 */
 	public Figure mint(CivFounded founding) {
 		Objects.requireNonNull(founding, "founding");
-		return record(Optional.empty(), founding.draft());
+		return record(Optional.of(founding.origin()), founding.draft());
 	}
 
 	/**
-	 * The fifth door, and the first that revises rather than creates (T4.1b): somebody the world
+	 * The fifth door (§59.6, D4): a seat fell empty, nobody already named could take it, and one of
+	 * the settlement's anonymous residents was given a name.
+	 *
+	 * <p>The same code and the same guarantees again, and the same payer as the fourth: a promotion
+	 * <em>is</em> a withdrawal, which is the whole of what D4 buys. The site is required rather than
+	 * optional for that reason — a promoted stranger comes out of a headcount by construction, and
+	 * there is no promotion that costs nobody the way a beast does.
+	 *
+	 * <p><b>This is the door that keeps the world supplied with strangers.</b> A founding cohort
+	 * injects ten unrelated people once; this one keeps doing it for as long as a settlement has
+	 * anonymous residents left, which is what stops the marriage pool closing over the founding
+	 * families by generation 3 (D4, D5).
+	 *
+	 * <p>Idempotent per person like the others. {@link Promotion} cannot be built outside
+	 * {@link com.dwarfcraft.sim.vacancy}, so the set of ways the world produces people is still small,
+	 * enumerated and enforced by the compiler rather than by discipline.
+	 */
+	public Figure mint(Promotion promotion) {
+		Objects.requireNonNull(promotion, "promotion");
+		return record(Optional.of(promotion.origin()), promotion.draft());
+	}
+
+	/**
+	 * The sixth door, and the first that revises rather than creates (T4.1b): somebody the world
 	 * already has a record of has died.
 	 *
 	 * <p><b>Why a door at all.</b> A region's people die as drafts and are installed already dead, so
@@ -216,10 +241,10 @@ public final class FigureLedger {
 	 *
 	 * <h2>It hands nothing back, and that is the chokepoint holding</h2>
 	 *
-	 * <p>{@link Figure} has no accessible constructor and the four mint doors are the only public
+	 * <p>{@link Figure} has no accessible constructor and the five mint doors are the only public
 	 * methods that produce one, which is what makes "there is no path that records without debiting"
 	 * a compiler-enforced statement rather than a reviewed one. A revision that returned the revised
-	 * record would be a fifth way to obtain a {@link Figure} and would quietly widen that. Callers
+	 * record would be a sixth way to obtain a {@link Figure} and would quietly widen that. Callers
 	 * that want to see the result resolve the id, like everybody else.
 	 *
 	 * @throws IllegalArgumentException if the world has no full record under this id, or if it holds

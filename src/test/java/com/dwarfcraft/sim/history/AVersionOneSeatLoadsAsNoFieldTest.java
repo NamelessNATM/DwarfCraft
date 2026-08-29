@@ -65,9 +65,9 @@ class AVersionOneSeatLoadsAsNoFieldTest {
 		assertTrue(back.stoodIn(40), "the span did not survive the layout change");
 	}
 
-	/** Playing the world upgrades it: the next save is version 2, and the seat is not in it. */
+	/** Playing the world upgrades it: the next save is the current version, and the seat is gone. */
 	@Test
-	void theNextSaveIsWrittenAsVersionTwoWithoutTheSeat() {
+	void theNextSaveIsWrittenAtTheCurrentVersionWithoutTheSeat() {
 		WorldHistoryData loaded = WorldHistoryData.CODEC.parse(NbtOps.INSTANCE, versionOne())
 				.getOrThrow();
 
@@ -94,10 +94,16 @@ class AVersionOneSeatLoadsAsNoFieldTest {
 				"the version 1 layout produced bytes, so two codecs can write a civilization");
 	}
 
-	/** Both readers are kept, because §S6.5 reads every format ever written. */
+	/**
+	 * Every reader is kept, because §S6.5 reads every format ever written.
+	 *
+	 * <p>Version 3 is F2.9's: the history gained a list of figure-entity links when the founder
+	 * cohort arrived, and version 2 reads back with an empty one — which is the true statement about
+	 * a world founded before civilizations had members.
+	 */
 	@Test
-	void bothVersionsAreStillReadable() {
-		assertEquals(List.of(1, 2), WorldHistoryData.FORMAT.readableVersions());
+	void everyVersionIsStillReadable() {
+		assertEquals(List.of(1, 2, 3), WorldHistoryData.FORMAT.readableVersions());
 	}
 
 	/** A version 1 file: one civilization, with the {@code seat} field version 2 does not write. */

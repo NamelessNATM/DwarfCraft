@@ -221,6 +221,36 @@ public final class SiteLinks {
 		return Optional.empty();
 	}
 
+	/**
+	 * Every site {@code entity} has ever been seated at, live or lapsed, in the order the links were
+	 * made — <b>the archive word's reader, and the query that makes seatlessness two states rather
+	 * than one</b> (§59.13).
+	 *
+	 * <p>{@link #seatOf} answers a civilization that never had a capital and one whose capital was
+	 * sacked with the same empty. They are different worlds and a report that could not tell them
+	 * apart would be printing a blank where a history is (§S3.6.2), so this is the other half: a
+	 * seatless entity that answers non-empty here <em>was</em> seated, and the years it was are
+	 * recoverable from nothing yet — the archive word says that a bit lapsed, never when.
+	 *
+	 * <p>Not single-valued, and that is not the same laxity {@link #seatOf} refuses. A capital that
+	 * moved three times leaves the bit archived on three links, all of them true; what at most one
+	 * link may carry is the <em>live</em> bit, and that invariant is asserted at the writer where it
+	 * belongs.
+	 */
+	public List<SiteId> everSeatedAt(EntityId entity) {
+		Objects.requireNonNull(entity, "entity");
+
+		List<SiteId> seated = new ArrayList<>(1);
+
+		for (EntitySiteLink link : of(entity)) {
+			if (link.everCarried(SiteLinkFlag.CAPITAL)) {
+				seated.add(link.site());
+			}
+		}
+
+		return List.copyOf(seated);
+	}
+
 	/** The link between the two, or an absence if the pair has never been linked. */
 	public Optional<EntitySiteLink> between(EntityId entity, SiteId site) {
 		return Optional.ofNullable(links.get(new EntitySiteLink.Bond(entity, site)));

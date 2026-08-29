@@ -74,30 +74,36 @@ class FoundingAttemptsTest {
 	}
 
 	/**
-	 * A stall has one reading now, whatever the pool held.
+	 * A stall has two readings and only one of them is this reason.
 	 *
-	 * <p>It used to have two: a pool with pairs left over meant the terrain could not seat them, and
-	 * an empty pool meant there was nobody to seat. The first is gone with the exclusive seat pool —
-	 * placement cannot fail for want of a seat — so a cycle that founds nothing is an empty cycle,
-	 * which is the tables' doing however it came about.
+	 * <p>F1.2 collapsed them into one — the exclusive seat pool went, so placement could not fail for
+	 * want of a seat and a barren cycle had to be an empty one. F1.4 reopened it from the other end: a
+	 * template declares the biomes its people found in, so a people this world has no ground for is
+	 * refused by every region it is offered. That is the world's doing and there is no other world to
+	 * go and get, so it raises nothing and the founding proceeds short (D19). The record of it is
+	 * {@link FoundingOutcome}, and this asserts only that the Reject default is not put in front of
+	 * a legal world it could not have fixed.
 	 */
 	@Test
-	void aStallReadsAsTheTablesAnswerEvenWithPairsLeft() {
+	void aStallForWantOfGroundIsNotThePacksAndRaisesNothing() {
 		PlacementPool pool = shipped();
+		CivPlacement.Report report = place(9, pool, false);
 
 		assertFalse(pool.candidates().isEmpty(), "the premise: there were people to place");
-		assertEquals(Set.of(RejectReason.NO_ENTITY_DEFINITIONS),
-				RejectReason.raisedBy(pool, place(9, pool, false)));
+		assertEquals(ShortfallCause.NOWHERE_TO_STAND, report.cause());
+		assertEquals(Set.of(), RejectReason.raisedBy(pool, report));
 	}
 
-	/** And the same reading from the other end: a pack that ships no template to found anything. */
+	/** The reading that is the packs': a pack that ships no template to found anything. */
 	@Test
 	void aPoolWithNoPairsIsNoEntityDefinitions() {
 		PlacementPool pool = PlacementPool.of(ShippedRaces.load(), CivTemplates.of(Map.of()));
+		CivPlacement.Report report = place(9, pool, false);
 
 		assertTrue(pool.candidates().isEmpty(), "the premise: a pack that ships no templates");
+		assertEquals(ShortfallCause.NO_CANDIDATE_PEOPLES, report.cause());
 		assertEquals(Set.of(RejectReason.NO_ENTITY_DEFINITIONS),
-				RejectReason.raisedBy(pool, place(9, pool, false)));
+				RejectReason.raisedBy(pool, report));
 	}
 
 	/**

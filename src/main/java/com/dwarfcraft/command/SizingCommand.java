@@ -1,6 +1,7 @@
 package com.dwarfcraft.command;
 
 import com.dwarfcraft.registry.ModRegistries;
+import com.dwarfcraft.sim.history.FoundingOutcomeStorage;
 import com.dwarfcraft.sim.sizing.Feasibility;
 import com.dwarfcraft.sim.sizing.Grounding;
 import com.dwarfcraft.sim.sizing.Hardware;
@@ -79,10 +80,19 @@ final class SizingCommand {
 		add(lines, used, Grounding.FROM_MODEL, "    the menu estimated "
 				+ estimate.civilizedRegions());
 
-		// Derived rather than recalled: the Skeleton stores the shape and not the request, because
-		// once civilizations are placed the roster is the record of how many there are. Nothing
-		// places them yet, so this is what this world's size implies and not what it holds.
+		// Derived rather than recalled: the Skeleton stores the shape and not the request, so this is
+		// what this world's size implies. What it actually got is the line under it, and the two are
+		// separated for the reason the extent and its estimate are — one is a dial and one is a
+		// result, and the changelog has already been misread once by a report that ran them together.
 		add(lines, used, Grounding.AS_SET, "  civilizations: " + estimate.civilizations());
+
+		// D11, and the whole of F4.2: a world that seated fewer civilizations than it was asked for
+		// says so here, with the reason, to whoever is looking at the numbers. A world founded before
+		// this record existed has none and this line is absent — which is a different statement from
+		// "it fell short by zero", and neither is worth inventing on the other's behalf.
+		FoundingOutcomeStorage.of(server).ifPresent(outcome ->
+				add(lines, used, Grounding.MEASURED, "    its founding seated "
+						+ outcome.describe()));
 
 		add(lines, used, Grounding.FROM_MODEL, "  sites: " + estimate.sites());
 		add(lines, used, Grounding.FROM_MEASURED_RATES, "  figures: " + estimate.describeFigures());

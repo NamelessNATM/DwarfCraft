@@ -24,7 +24,7 @@ import java.util.Objects;
  * anything changing underneath.
  */
 public class WorldHistoryData extends SavedData {
-	public static final int DATA_VERSION = 2;
+	public static final int DATA_VERSION = 3;
 
 	/**
 	 * Frozen (§S6.5). Version 1's civilizations each carried a scalar {@code seat} region; F1.1 made
@@ -41,12 +41,28 @@ public class WorldHistoryData extends SavedData {
 					.forGetter(WorldHistoryData::history))
 			.apply(instance, WorldHistoryData::new));
 
+	/**
+	 * Frozen (§S6.5). Version 2 held no figure-entity links, because nothing minted any: F2.9's
+	 * founder cohort is the first pass to put a person on an entity other than by seating them in an
+	 * office, and the link list arrived with it.
+	 *
+	 * <p><b>A version-2 world loses nothing and gains nothing.</b> Its civilizations each have one
+	 * named figure, who is on their roster through the reign and the incumbency that were always
+	 * there. An empty link list is the true statement about a world founded before the cohort
+	 * existed — see {@link WorldHistory#V2_CODEC}.
+	 */
 	private static final MapCodec<WorldHistoryData> V2 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+			WorldHistory.V2_CODEC.optionalFieldOf("history", WorldHistory.EMPTY)
+					.forGetter(WorldHistoryData::history))
+			.apply(instance, WorldHistoryData::new));
+
+	private static final MapCodec<WorldHistoryData> V3 = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			WorldHistory.CODEC.optionalFieldOf("history", WorldHistory.EMPTY)
 					.forGetter(WorldHistoryData::history))
 			.apply(instance, WorldHistoryData::new));
 
-	public static final SaveFormat<WorldHistoryData> FORMAT = SaveFormat.writing(DATA_VERSION, V2)
+	public static final SaveFormat<WorldHistoryData> FORMAT = SaveFormat.writing(DATA_VERSION, V3)
+			.alsoReading(2, V2)
 			.alsoReading(1, V1)
 			.build();
 
@@ -114,6 +130,11 @@ public class WorldHistoryData extends SavedData {
 			@Override
 			public void record(War war) {
 				update(history().with(war));
+			}
+
+			@Override
+			public void record(FigureEntityLink link) {
+				update(history().with(link));
 			}
 
 			@Override

@@ -17,6 +17,7 @@ import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.TilePos;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
@@ -48,9 +49,12 @@ class TheFarmingLadderIsTheGroundsOfferAndTheTemplatesAnswerTest {
 
 	private static final RegionPos WHERE = new RegionPos(3, -7);
 
-	private static final FoundingTile MOUNTAIN = new FoundingTile(WHERE, true);
+	/** One tile of it, stated rather than scored: the allocator takes a tile and not a region. */
+	private static final TilePos TILE = TilePos.in(WHERE, 5, 9);
 
-	private static final FoundingTile FLAT = new FoundingTile(WHERE, false);
+	private static final FoundingTile MOUNTAIN = new FoundingTile(TILE, true);
+
+	private static final FoundingTile FLAT = new FoundingTile(TILE, false);
 
 	/** The shipped dwarves work both, so F2.1's two arms are unchanged by the gate arriving. */
 	@Test

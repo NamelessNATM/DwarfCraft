@@ -35,9 +35,18 @@ class ApproachIsNotChunkLoadTest {
 			Pattern.MULTILINE);
 
 	/**
-	 * {@code ChunkPos} is a coordinate and is fine: {@link RegionPos} converts through it. Anything
-	 * else chunk-shaped in an import is a chunk-scoped hook, which the region tier does not have
-	 * (§S4.3 — history is not generated at chunk scope at all).
+	 * {@code ChunkPos} is a coordinate and is fine: {@link RegionPos} converts through it.
+	 *
+	 * <p>{@code ChunkGenerator} is the second admission and it is a narrower thing than it looks. It
+	 * is not an event and cannot be subscribed to; it is asked what it <em>would</em> put at a column
+	 * and it creates, loads and caches nothing when asked. The region survey (F2.10) needs exactly
+	 * that — the terrain of thousands of regions at world creation — and the alternative, generating
+	 * them to look at them, is the catch-up pass §S7.3 forbids rather than a heavier version of the
+	 * same thing. {@link #chunkGenerationIsOnlyEverQueriedFromTheSurveyProbe} is what keeps the
+	 * admission from widening.
+	 *
+	 * <p>Anything else chunk-shaped in an import is a chunk-scoped hook, which the region tier does
+	 * not have (§S4.3 — history is not generated at chunk scope at all).
 	 */
 	@Test
 	void nothingInTheModImportsAChunkHook() {
@@ -56,8 +65,30 @@ class ApproachIsNotChunkLoadTest {
 			}
 		}
 
-		assertEquals(Set.of("ChunkPos"), chunky,
+		assertEquals(Set.of("ChunkPos", "ChunkGenerator"), chunky,
 				"something in the mod hooks chunks; region generation triggers on approach (§S4.2)");
+	}
+
+	/**
+	 * The generator is admitted for one job, and this is the job.
+	 *
+	 * <p>Without this the previous test's second admission would be a standing licence to reach for
+	 * the generator anywhere, and the difference between querying it and driving it is not visible in
+	 * an import list. One file may hold it; that file is the survey's probe, which asks about columns
+	 * and never asks for a chunk.
+	 */
+	@Test
+	void chunkGenerationIsOnlyEverQueriedFromTheSurveyProbe() {
+		Set<String> holders = new TreeSet<>();
+
+		for (Path source : sources()) {
+			if (read(source).contains("ChunkGenerator")) {
+				holders.add(source.getFileName().toString());
+			}
+		}
+
+		assertEquals(Set.of("LevelRegionProbe.java"), holders,
+				"the chunk generator is reachable outside the region survey's probe (§S4.2, §S7.3)");
 	}
 
 	/** And the trigger that does exist hangs off a tick, reading where players are. */

@@ -11,6 +11,8 @@ import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.save.SaveFormat;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
@@ -132,7 +134,7 @@ class FoundedWorldSurvivesASaveTest {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			roster = CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES, TEMPLATES,
-					ShippedRegistries.values(), extent(4), stream).placement();
+					ShippedRegistries.values(), extent(4), RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement();
 		}
 
 		WorldHistory history = WorldHistory.EMPTY;

@@ -34,6 +34,8 @@ import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.harness.TestRaces;
 import com.dwarfcraft.sim.history.Civilization;
+import com.dwarfcraft.sim.history.FoundingOutcome;
+import com.dwarfcraft.sim.history.ShortfallCause;
 import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.history.WorldHistoryData;
 import com.dwarfcraft.sim.event.Event;
@@ -477,6 +479,12 @@ class DerivedOverrideStorageTest {
 		// the pre-history dial is exactly the sort of world-scale record a per-figure stance table
 		// would be attached to.
 		stores.put("world_age", encode(WorldAge.CODEC, new WorldAge(300)));
+
+		// What that founding was asked for and what it got (D11). Three scalars, and this scan is
+		// what keeps them three: a record of the world's own creation is exactly where a per-figure
+		// stance table would be hung if one ever escaped the derivation.
+		stores.put("founding_outcome", encode(FoundingOutcome.CODEC,
+				new FoundingOutcome(9, 7, ShortfallCause.NOWHERE_TO_STAND)));
 
 		// What each live villager is (§9.1). Populated rather than encoded empty, because a table
 		// keyed to a person and holding one id about them is the shape a stored stance would take

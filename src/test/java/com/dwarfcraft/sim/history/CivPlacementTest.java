@@ -55,6 +55,9 @@ class CivPlacementTest {
 		assertEquals(CivilizationCount.CAP, report.placed().size(), "the dial was not seated");
 		assertEquals(0, report.shortfall());
 		assertFalse(report.stalled());
+		assertEquals(ShortfallCause.SEATED_IN_FULL, report.cause(),
+				"a founding that seated its dial reported a reason for falling short of it");
+		assertEquals(0, report.unseated());
 		assertEquals(3, report.refills(), "nine civilizations out of a three-pair pool is three cycles");
 
 		assertEquals(List.of(3, 3, 3), List.of(pool.placedCount(template(pool, "mountain")),
@@ -93,6 +96,9 @@ class CivPlacementTest {
 		assertEquals(3, report.placed().size(), "a quota of one over three templates seats three");
 		assertEquals(CivilizationCount.CAP - 3, report.shortfall());
 		assertTrue(report.stalled());
+		assertEquals(ShortfallCause.NO_CANDIDATE_PEOPLES, report.cause(),
+				"a quota that ran out is nobody left to place, not ground nobody would stand on");
+		assertEquals(0, report.unseated(), "no mint was even offered a pair in the barren cycle");
 		assertEquals(2, report.refills(), "one cycle that placed three, and one that placed nothing");
 	}
 
@@ -114,6 +120,9 @@ class CivPlacementTest {
 
 		assertTrue(report.placed().isEmpty());
 		assertEquals(CivilizationCount.MAX, report.shortfall());
+		assertEquals(ShortfallCause.NOWHERE_TO_STAND, report.cause(),
+				"pairs were dealt and none could be seated; that is the world's doing, not the packs'");
+		assertEquals(3, report.unseated(), "three pairs were offered and none of them landed");
 		assertEquals(1, report.refills(), "one cycle placed nothing, and that ends it");
 		assertEquals(3, attempts.size(), "a dial of 300 tried three pairs; a stall is not an attempt "
 				+ "limit and it does not scale with the count either");
@@ -138,6 +147,8 @@ class CivPlacementTest {
 
 		assertTrue(report.placed().isEmpty());
 		assertEquals(5, report.shortfall());
+		assertEquals(ShortfallCause.NO_CANDIDATE_PEOPLES, report.cause());
+		assertEquals(0, report.unseated(), "nothing was drawn, so nothing failed to be seated");
 		assertEquals(1, report.refills(), "the empty refill is dealt once, then read as a stall");
 	}
 
@@ -153,6 +164,11 @@ class CivPlacementTest {
 		assertEquals(CivilizationCount.CAP, report.placed().size(),
 				"the countdown was decremented by a placement that did not happen");
 		assertFalse(report.stalled());
+
+		// The reason `unseated` is a count for the report and not the verdict: this founding failed
+		// mints all the way through and still seated every civilization it was asked for.
+		assertTrue(report.unseated() > 0, "the goblins were refused and nothing counted it");
+		assertEquals(ShortfallCause.SEATED_IN_FULL, report.cause());
 		assertEquals(0, pool.placedCount(template(pool, "evil")), "a refused mint tallied anyway");
 
 		assertTrue(report.placed().stream().noneMatch(civ -> civ.race().equals(GOBLIN)));
@@ -220,6 +236,9 @@ class CivPlacementTest {
 		assertEquals(1, report.placed().size(), "one quota seats one civilization, whatever the pool "
 				+ "still holds of the template that spent it");
 		assertEquals(1, report.shortfall());
+		assertEquals(ShortfallCause.NO_CANDIDATE_PEOPLES, report.cause(),
+				"a pair discarded for its template's quota is not a pair the world had nowhere to put");
+		assertEquals(0, report.unseated());
 		assertEquals(2, report.refills(), "the second pair was discarded, so its cycle placed nothing "
 				+ "beyond the first, and the refill after it is barren");
 	}
@@ -230,6 +249,45 @@ class CivPlacementTest {
 		assertEquals(order(SEED), order(SEED), "one seed founded two different worlds");
 		assertNotEquals(order(SEED), order(SEED + 1),
 				"two seeds founded the same world; the refill is not reading the stream");
+	}
+
+	/**
+	 * D11's whole point, from the case that is neither of the pure ones: a world that seats some
+	 * civilizations and then cannot seat another is short for a reason about the ground, and it says
+	 * so — even though the pool it stalled on still had pairs in it and an earlier cycle had placed
+	 * every one it drew.
+	 */
+	@Test
+	void aWorldThatSeatsSomeAndThenNoneBlamesTheGroundAndNotThePacks() {
+		PlacementPool pool = shipped();
+
+		// The founder seats the first three and refuses everything after them, which is a people
+		// whose founding biomes this world has none of (F1.4) seen from outside the founder.
+		CivPlacement.Report report = CivPlacement.place(CivilizationCount.CAP, pool,
+				RandomSource.create(SEED), (placement, ordinal) -> ordinal < 3
+						? Optional.of(civ(placement, ordinal))
+						: Optional.empty());
+
+		assertEquals(3, report.placed().size());
+		assertTrue(report.stalled());
+		assertEquals(ShortfallCause.NOWHERE_TO_STAND, report.cause());
+		assertFalse(pool.candidates().isEmpty(),
+				"the premise: the packs still had people to offer, so this was never their failure");
+	}
+
+	/**
+	 * The count and the reason are one statement. A report that could carry a cause disagreeing with
+	 * its own arithmetic would be the second answer §S3.6.4 keeps refusing, and it is refused where
+	 * the record is built rather than wherever it is next read.
+	 */
+	@Test
+	void aReportMayNotDisagreeWithItsOwnCause() {
+		assertThrows(IllegalArgumentException.class, () -> new CivPlacement.Report(List.of(), 3, 1, 0,
+				ShortfallCause.SEATED_IN_FULL), "three short and nothing to explain it");
+
+		assertThrows(IllegalArgumentException.class, () -> new CivPlacement.Report(
+				List.of(civ()), 1, 1, 0, ShortfallCause.NOWHERE_TO_STAND),
+				"a full founding with a reason for falling short of nothing");
 	}
 
 	@Test
@@ -276,6 +334,13 @@ class CivPlacementTest {
 	private static Civilization civ(Placement placement, int ordinal) {
 		return Civilization.founded(CivId.of(SEED, ordinal), placement.template().id(),
 				placement.people().id(), new Name(placement.people().language(), id("civilization"),
+						List.of(new Name.Part(id("iron"), id("noun")))), 1);
+	}
+
+	/** One civilization, for the cases that need a list of the right length and nothing else. */
+	private static Civilization civ() {
+		return Civilization.founded(CivId.of(SEED, 0), id("mountain"), DWARF,
+				new Name(id("dwarvish"), id("civilization"),
 						List.of(new Name.Part(id("iron"), id("noun")))), 1);
 	}
 

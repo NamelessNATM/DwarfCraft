@@ -68,9 +68,9 @@ import java.util.Set;
  * list rather than a save version: there is no old value to salvage and no sentinel to invent.
  */
 public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
-		List<Incumbency> incumbencies, List<War> wars) {
+		List<Incumbency> incumbencies, List<War> wars, List<FigureEntityLink> links) {
 	public static final WorldHistory EMPTY =
-			new WorldHistory(List.of(), List.of(), List.of(), List.of());
+			new WorldHistory(List.of(), List.of(), List.of(), List.of(), List.of());
 
 	public static final Codec<WorldHistory> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Civilization.CODEC.listOf().optionalFieldOf("civilizations", List.of())
@@ -78,8 +78,30 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 			Reign.CODEC.listOf().optionalFieldOf("reigns", List.of()).forGetter(WorldHistory::reigns),
 			Incumbency.CODEC.listOf().optionalFieldOf("incumbencies", List.of())
 					.forGetter(WorldHistory::incumbencies),
-			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars))
+			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars),
+			FigureEntityLink.CODEC.listOf().optionalFieldOf("links", List.of())
+					.forGetter(WorldHistory::links))
 			.apply(instance, WorldHistory::new));
+
+	/**
+	 * Frozen (§S6.5): the layout {@link WorldHistoryData#DATA_VERSION} 2 wrote — everything the
+	 * current codec holds except the figure-entity links, which F2.9 added along with the founder
+	 * cohort that is the only thing minting them.
+	 *
+	 * <p><b>A version-2 world reads back with an empty link list, and that is the truth about it.</b>
+	 * Its civilizations were founded before the cohort existed, so each of them genuinely has one
+	 * named figure and no members — the roster it produces is the roster that build wrote, and
+	 * nothing has to be invented to fill a list that was never short of anything.
+	 */
+	static final Codec<WorldHistory> V2_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			Civilization.CODEC.listOf().optionalFieldOf("civilizations", List.of())
+					.forGetter(WorldHistory::civilizations),
+			Reign.CODEC.listOf().optionalFieldOf("reigns", List.of()).forGetter(WorldHistory::reigns),
+			Incumbency.CODEC.listOf().optionalFieldOf("incumbencies", List.of())
+					.forGetter(WorldHistory::incumbencies),
+			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars))
+			.apply(instance, (civilizations, reigns, incumbencies, wars) ->
+					new WorldHistory(civilizations, reigns, incumbencies, wars, List.of())));
 
 	/**
 	 * Frozen (§S6.5): the layout {@link WorldHistoryData#DATA_VERSION} 1 wrote. It differs from
@@ -97,13 +119,15 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 			Incumbency.CODEC.listOf().optionalFieldOf("incumbencies", List.of())
 					.forGetter(WorldHistory::incumbencies),
 			War.CODEC.listOf().optionalFieldOf("wars", List.of()).forGetter(WorldHistory::wars))
-			.apply(instance, WorldHistory::new));
+			.apply(instance, (civilizations, reigns, incumbencies, wars) ->
+					new WorldHistory(civilizations, reigns, incumbencies, wars, List.of())));
 
 	public WorldHistory {
 		civilizations = List.copyOf(civilizations);
 		reigns = List.copyOf(reigns);
 		incumbencies = List.copyOf(incumbencies);
 		wars = List.copyOf(wars);
+		links = List.copyOf(links);
 		rejectOverlappingReigns(reigns);
 		rejectContestedOffices(incumbencies);
 	}
@@ -284,12 +308,19 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 	 * answer, not a sweep of everybody in the world asking whose primary entity this is. That sweep is
 	 * the shape §A7 rules out, and a worker holding one region could not run it anyway.
 	 *
-	 * <p><b>Today it is also complete</b>, which is a coincidence of what exists rather than a design:
-	 * the one figure whose {@code primaryEntity} names a civilization is the ruler it was founded with
-	 * (T3.1), and he is the reign's ruler and the throne's holder. A pass that enrols members will
-	 * make the two sets differ, which is where this decision has to be re-taken;
-	 * {@code CivilizationsDissolveTest} asserts they agree so that the day they stop, the commit that
-	 * did it says so.
+	 * <p><b>Membership is the third source, and adding it is what F2.9 predicted would happen.</b>
+	 * This used to be rulers and office-holders alone, which was the whole roster only for as long as
+	 * the one named figure of a civilization <em>was</em> its ruler. The founder cohort mints nine
+	 * more people who hold no office and lead nothing (§59.7); a roster that could not see them would
+	 * have dissolved a civilization with nine living citizens in it the year its king died, and the
+	 * universal ageing pass that walks {@link #everyRosterFigure} would never have aged one of them.
+	 * They are on it through their {@link EntityLinkKind#MEMBER} link, which is the record DF puts
+	 * them on an entity's figure list with.
+	 *
+	 * <p><b>Only {@link EntityLinkKind#MEMBER} rosters</b>, and the kind is read rather than assumed.
+	 * A worship link is on the same list at its own strength and names a god rather than a polity, so
+	 * it can never match a {@link CivId} — but a reader that ignored the kind would be one bug away
+	 * from keeping a civilization alive on the strength of who worships its gods.
 	 */
 	public List<FigureId> rosterOf(CivId civ) {
 		Objects.requireNonNull(civ, "civ");
@@ -315,6 +346,16 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 
 		for (Incumbency tenure : tenures) {
 			roster.add(tenure.holder());
+		}
+
+		// Members last and in write order: the founding seats its officeholder before it mints the
+		// cohort (§59.6 before §59.7), so the two loops above have already added him under his office
+		// and the set drops the duplicate. That is what makes the officeholder charged against the
+		// ten rather than an eleventh.
+		for (FigureEntityLink link : links) {
+			if (link.kind().rosters() && link.entity().equals(civ)) {
+				roster.add(link.figure());
+			}
 		}
 
 		return List.copyOf(roster);
@@ -386,7 +427,7 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(civilization);
-		return new WorldHistory(merged, reigns, incumbencies, wars);
+		return new WorldHistory(merged, reigns, incumbencies, wars, links);
 	}
 
 	/**
@@ -435,7 +476,7 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(reign);
-		return new WorldHistory(civilizations, merged, incumbencies, wars);
+		return new WorldHistory(civilizations, merged, incumbencies, wars, links);
 	}
 
 	/**
@@ -461,7 +502,7 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(incumbency);
-		return new WorldHistory(civilizations, reigns, merged, wars);
+		return new WorldHistory(civilizations, reigns, merged, wars, links);
 	}
 
 	/** This history with {@code war} in it, replacing any record under the same id. */
@@ -476,7 +517,55 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		}
 
 		merged.add(war);
-		return new WorldHistory(civilizations, reigns, incumbencies, merged);
+		return new WorldHistory(civilizations, reigns, incumbencies, merged, links);
+	}
+
+	/**
+	 * This history with {@code link} in it, replacing the same figure's link of the same kind to the
+	 * same entity.
+	 *
+	 * <p>Keyed by the tie rather than by the tie plus its strength, which is what makes re-recording
+	 * a link an <em>update</em> to what the figure is to that entity instead of a second, disagreeing
+	 * answer. A figure worships one god at one strength; two worship links to one god at two
+	 * strengths is not a devouter worshipper, it is a lost write.
+	 *
+	 * <p><b>A figure may hold several links to several entities, and that is not the same thing.</b>
+	 * The founder cohort mints three per person — the civilization, the site's government and a god
+	 * — and all three coexist because they differ in the key. What cannot coexist is two of one.
+	 */
+	public WorldHistory with(FigureEntityLink link) {
+		Objects.requireNonNull(link, "link");
+		List<FigureEntityLink> merged = new ArrayList<>(links.size() + 1);
+
+		for (FigureEntityLink existing : links) {
+			if (!existing.isTie(link.figure(), link.entity(), link.kind())) {
+				merged.add(existing);
+			}
+		}
+
+		merged.add(link);
+		return new WorldHistory(civilizations, reigns, incumbencies, wars, merged);
+	}
+
+	/**
+	 * Every entity {@code figure} is tied to, in write order: its civilization, the government of the
+	 * site it was founded at, and the god it worships (§59.7).
+	 *
+	 * <p>The read side of {@link #rosterOf} turned around. It exists because "who does this person
+	 * worship" has no other answer — a {@code DEITY} link is the only record of it anywhere, and
+	 * the pantheon it points into is derived rather than stored.
+	 */
+	public List<FigureEntityLink> linksOf(FigureId figure) {
+		Objects.requireNonNull(figure, "figure");
+		List<FigureEntityLink> held = new ArrayList<>();
+
+		for (FigureEntityLink link : links) {
+			if (link.figure().equals(figure)) {
+				held.add(link);
+			}
+		}
+
+		return List.copyOf(held);
 	}
 
 	/** The war under {@code id}, whenever it ran. For closing one; queries go by year. */

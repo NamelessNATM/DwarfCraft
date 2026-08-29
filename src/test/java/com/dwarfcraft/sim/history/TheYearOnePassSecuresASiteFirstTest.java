@@ -17,6 +17,8 @@ import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.site.EntitySiteLink;
 import com.dwarfcraft.sim.site.Site;
@@ -227,7 +229,7 @@ class TheYearOnePassSecuresASiteFirstTest {
 		try (RandomScope attempts = RandomScope.root(SEED, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			return CivFounding.place(SEED, 0, asked, TABLES, TEMPLATES, ShippedRegistries.values(),
-					extent, stream).placement();
+					extent, RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement();
 		}
 	}
 

@@ -22,6 +22,7 @@ import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.profession.ProfessionMint;
 import com.dwarfcraft.sim.profession.ProfessionTaken;
 import com.dwarfcraft.sim.quota.QuotaTopUp;
+import com.dwarfcraft.sim.vacancy.Promotion;
 
 import net.minecraft.resources.Identifier;
 
@@ -86,8 +87,9 @@ class MintChokepointTest {
 
 	/**
 	 * The other half: of everything the ledger exposes, every method that hands back a figure is
-	 * called {@code mint}. Four of them now (§A6.4, §7.1, §S3.3.1), distinguished by which door's
-	 * token they take — a producer under any other name is a fifth way in that skipped the review.
+	 * called {@code mint}. Five of them now (§A6.4, §7.1, §S3.3.1, §59.6), distinguished by which
+	 * door's token they take — a producer under any other name is a sixth way in that skipped the
+	 * review.
 	 */
 	@Test
 	void theLedgersOnlyProducerIsTheMint() {
@@ -99,16 +101,16 @@ class MintChokepointTest {
 			}
 		}
 
-		assertEquals(List.of("mint", "mint", "mint", "mint"), producers);
+		assertEquals(List.of("mint", "mint", "mint", "mint", "mint"), producers);
 	}
 
 	/**
-	 * <b>And the fifth door does not join them</b> (T4.1b). {@link FigureLedger#record(Death)} is the
+	 * <b>And the sixth door does not join them</b> (T4.1b). {@link FigureLedger#record(Death)} is the
 	 * ledger's first writer that revises a record rather than creating one, and it hands nothing
-	 * back: a revision that returned the revised record would be a fifth way to obtain a
+	 * back: a revision that returned the revised record would be a sixth way to obtain a
 	 * {@link Figure}, and the assertion above would have had to be relaxed to allow it.
 	 *
-	 * <p>Its argument is a capability like the four mint tokens, and for the same reason — dying is
+	 * <p>Its argument is a capability like the five mint tokens, and for the same reason — dying is
 	 * something the universal pass says about somebody, not something any caller may assert.
 	 */
 	@Test
@@ -138,8 +140,8 @@ class MintChokepointTest {
 	 * outside {@code com.dwarfcraft.sim.profession}, which is where every encounter, trade, combat
 	 * and proximity path in the mod also sits — so if a {@link ProfessionTaken} were obtainable
 	 * here, it would be obtainable from all of them, and a trigger would stop being what mints. The
-	 * mint is not merely the only producer; it is the only producer that only its four named doors
-	 * can call (§A6.4, §7.1, §S3.3.1).
+	 * mint is not merely the only producer; it is the only producer that only its five named doors
+	 * can call (§A6.4, §7.1, §S3.3.1, §59.6).
 	 */
 	@Test
 	void theMintCannotBeCalledFromOutsideTheTrigger() {
@@ -195,8 +197,21 @@ class MintChokepointTest {
 							+ "reachable without founding a civilization (§S3.3.1)");
 		}
 
-		// And there is no fifth way in: the mint takes those four tokens and nothing else (§A6.4,
-		// §7.1, §S3.3.1).
+		assertEquals(0, Promotion.class.getConstructors().length,
+				"Promotion has a public constructor; anything can now claim a seat fell vacant and "
+						+ "mint a stranger out of a settlement's headcount");
+
+		for (Method method : Promotion.class.getDeclaredMethods()) {
+			boolean isFactory = Modifier.isStatic(method.getModifiers())
+					&& Promotion.class.isAssignableFrom(method.getReturnType());
+
+			assertTrue(!isFactory || !Modifier.isPublic(method.getModifiers()),
+					() -> "Promotion." + method.getName() + " is a public factory; the mint is "
+							+ "reachable without a vacancy to fill (§59.6)");
+		}
+
+		// And there is no sixth way in: the mint takes those five tokens and nothing else (§A6.4,
+		// §7.1, §S3.3.1, §59.6).
 		List<Class<?>> accepted = new ArrayList<>();
 
 		for (Method method : FigureLedger.class.getDeclaredMethods()) {
@@ -210,10 +225,11 @@ class MintChokepointTest {
 
 		accepted.sort(java.util.Comparator.comparing(Class::getSimpleName));
 
-		assertEquals(List.of(Birth.class, CivFounded.class, ProfessionTaken.class, QuotaTopUp.class),
+		assertEquals(List.of(Birth.class, CivFounded.class, ProfessionTaken.class, Promotion.class,
+						QuotaTopUp.class),
 				accepted,
-				"FigureLedger.mint accepts something other than the four named doors (§A6.4, §7.1, "
-						+ "§S3.3.1)");
+				"FigureLedger.mint accepts something other than the five named doors (§A6.4, §7.1, "
+						+ "§S3.3.1, §59.6)");
 	}
 
 	/**

@@ -159,6 +159,805 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A civilization that has lost everything is still something the world can talk about (F4.3)
+
+F4.3. **The three absences render as states.** A civilization with no capital, one tied to no
+settlement, and a settlement whose builder was never written down are all ordinary — the design
+entry says so of each of them, in three different places — and none of the three had a reader that
+could say which one it was looking at. `/dwarfcraft civs` printed one line about the seat and
+nothing at all about the ties, so a civilization whose every link had lapsed was rendered exactly
+like one founded seatless a moment ago, and `Site.maker`'s "absent is legal and normal" was carried
+by no output anywhere.
+
+**A blank is what a reader that failed to look also prints, and that is the whole argument.** §S3.6.2
+forbids a simulated state a player can be affected by that nothing in the game can express; a report
+that prints nothing for a lost seat is not expressing landlessness, it is failing to distinguish it
+from a bug in the report. So each absence says which absence it is, in words, with the section that
+makes it legal.
+
+**The archive word finally has a reader.** F2.5 bought *who once held this* for a word per link and
+nothing outside the test suite has asked since. The seat line and the new sites block are what it
+was bought for: a seat that lapsed reads as lapsed, a tie that means nothing now says what it used
+to mean, and a civilization tied to nothing says that no tie was ever made — which is a different
+world and now looks like one.
+
+### Added
+
+- **`SiteLinks.everSeatedAt`** — every site an entity has ever carried the capital bit for, live or
+  lapsed. The sibling `seatOf` has needed since F1.1: one empty answer covered both "never had a
+  capital" and "capital sacked", and a report cannot narrate a state it cannot ask about. Not
+  single-valued, and that is not the laxity `seatOf` refuses — a capital that moved three times
+  leaves the bit archived on three links and all three are true; what at most one link may carry is
+  the *live* bit, still asserted at the writer.
+- **The `sites:` block on `/dwarfcraft civs`** — every link the civilization holds, live and lapsed,
+  each with what it means now, what it used to mean, and who built the settlement. Deliberately not
+  ownership: at year 1 the holder of a site is its government rather than the civilization that
+  founded it (§S3.5), so a block printed off `holders` would name the wrong entity on every line.
+- **`ASitelessCivIsRenderableTest`** — the design entry's own guard, which asked for the roster
+  query, the report and the dissolution predicate to be asserted together against a civilization
+  whose every link is archived. Also the two seatless states apart, the two siteless states apart, a
+  maker-less settlement, and a maker no history has a record of.
+
+### Changed
+
+- **`CivsCommand.report` takes stores and renderers instead of a `CommandSourceStack`.** The states
+  this entry is about are the ones no world reaches on purpose, and a report exercisable only by
+  founding a world and waiting for one is a report nothing checks. The two renderers move into a
+  `Naming` record handed in, so the report reaches no static loader — which is what made the test
+  above possible at all, the loaders throwing before mod initialisation.
+
+### Notes
+
+- **Nothing here dates anything.** A link's archive word says a bit lapsed and not in which year, so
+  "the seat lapsed" is as much as this can say under any year argument, and the report says so rather
+  than implying a date it does not have. The date arrives when a link gets one.
+- **A seat that lapsed and a seat that moved are the same shape to this report**, because they are
+  the same shape on the link: `SiteLinks.seat` is a clear across every link then one set, so a
+  relocation archives the bit on the site it left. A civilization seated now prints its seat and its
+  former ones are visible in the sites block; one seated nowhere prints every site it ever was.
+
+---
+## [Unreleased] — A seat nobody can fill is filled by somebody nobody has met (F3.2)
+
+F3.2. **The vacancy pass may withdraw from the anonymous layer**, transcribing §59.6's terminal
+fallback and closing D4. When an office falls empty and nobody the world has already named can take
+it, one of the settlement's ninety anonymous residents is given a name and takes it — and the
+headcount goes down by one in the same call.
+
+**This is the piece with no counterpart in our tree, and it is the one that still works at year
+200.** F2.9's ten strangers are a near-complete marriage graph in year 1 and a single closed lineage
+by generation 3, at which point a correct incest filter — ours is already exactly DF's — rejects
+every pair in the settlement. The gate is working and the pool is empty. What refills it is a layer
+the founding barely touched: the eighty or ninety who were never named. Without this door the
+cohort's size is a one-off injection and the marriage pool closes over the founding families whatever
+that size was.
+
+**Nothing calls it yet, and the scope of that is stated rather than left to be discovered.** Which
+seats are vacant in a year, and what ends the tenure that made one vacant, is the succession pass's
+question; this is the door it will use. The pass is driven by an explicit `Vacancy` handed in
+from outside, which is why nothing in the annual cycle changed with this entry.
+
+### Added
+
+- **`com.dwarfcraft.sim.vacancy`: `Vacancy`, `Promotion`, `VacancyPass`.** A vacancy is not stored
+  and this does not store one — an office with no incumbent is the *absence* of an `Incumbency`
+  (§S3.2), so a vacancy is a question asked for the length of one call. It carries the **site**,
+  which DF's pass does not have to: DF reaches the anonymous population through the entity's own
+  site list, and our pool is keyed by site (§59.5), so which settlement a seat is filled out of is
+  resolved before the pass is asked rather than inside it.
+- **`FigureLedger.mint(Promotion)`, the fifth mint door.** The same code and the same guarantees as
+  the other four — the debit, the idempotence, the refusal to re-mint someone stripped — and the
+  same payer as the fourth. **A promotion *is* a withdrawal**, which is the whole of what D4 buys,
+  so the site is required rather than optional: there is no promotion that costs nobody the way a
+  beast does. `Promotion` cannot be built outside its package, so the set of ways the world produces
+  people is still small, named and enforced by the compiler.
+- **`Headcounts`**, the third read surface over the statistical layer. `Settlements` answers what a
+  settlement was founded to hold and `CivPopulations` what a civilization owns; a promotion needs to
+  know whether anybody is left at one place *now*. **Not a second method on `Settlements`**, and the
+  reason is which tier can answer: a region buffer holds its own site drafts and has no record of
+  who has been drawn out of them since, because a withdrawal is a mint and mints are the world's
+  (§S3.4). The answer it would have to give — zero — is indistinguishable from a drained settlement,
+  which is the one case a promotion must refuse to run on.
+- **`AdultBand`**, which is `CivFounder`'s founder-age draw with one caller added rather than
+  copied. A stranger promoted in year 200 is an adult of their people on the same terms a founder is,
+  and two definitions of that would drift into two kinds of person.
+- **`AVacancyPromotesFromTheHeadcountTest`** (6 assertions). The pair is asserted **as a pair**, for
+  F1.3's reason: "the pool went down by one" is true of the defect as well as of the mechanism, and
+  an unpaired decrement is D16's spurious extinction, which presents as a dissolution bug in a
+  system that has nothing to do with this one. The world it runs in is a real founding fifty years
+  on, with its cohort buried and its ruler alive in the one office the founding filled — which is
+  the ordinary state that makes the fallback the only reachable arm.
+
+### Changed
+
+- **`FigureId.ofCivilization` names promoted figures too, and its ordinal is the roster's size.** The
+  founding cohort numbers `0..k` and every promotion continues that sequence, which cannot hand an
+  ordinal out twice because a roster is cumulative and keeps its dead (§S3.6.1). **No counter is
+  stored**, which is what lets a promotion in year 200 be derived from the committed record alone —
+  and the failure it avoids is silent, since the mint is idempotent per person and a repeated ordinal
+  would hand the second vacancy the first stranger while charging the settlement once.
+- **`FigureEntityLink.WORSHIP_STRENGTHS`** moved off `CivFounder`, where it was private. A stranger
+  promoted centuries later must be indistinguishable from a founder in what they believe and how
+  strongly — the draw is per figure in both, which is what keeps a settlement's faith heterogeneous
+  rather than a number the founding decided once.
+- **`MintChokepointTest` and `MintCallSiteTest` count five doors.** Both are the review a new way of
+  producing people is supposed to get, including the package-membership list: `sim.vacancy` is the
+  smallest of the five and the most likely to grow, because succession, deposition and the claim
+  work-list will all want to live in it, and every file added beside `Promotion` can mint a person
+  whatever it was added for.
+
+### Notes
+
+- **The candidate arm is ours and it is deliberately shallow:** alive, adult, and holding no office
+  in the year being run. DF scores candidates against a position's own requirements — standing,
+  land, kinship, the site the office is exercised at — and we have none of those to read. What makes
+  the fallback reachable anyway is that a civilization's named population is small and its offices
+  are not: a polity that has buried its founders and seated the survivors has nobody left to qualify.
+  **One office each is the load-bearing half** — without it a polity of ten with three seats would
+  seat the same person three times and never name a stranger.
+- **Roster order decides between qualifying candidates, and it is not a draw.** The roster is rebuilt
+  in a defined order from the stored record, so two runs of the same year seat the same person; a
+  draw would be a random number spent on a choice nothing in the design distinguishes.
+- **A seat that stays vacant is the third outcome and writes nothing at all.** A drained settlement
+  with no candidates fills nothing — no incumbency, no figure, no debit. The headcount is asked
+  *before* the mint, which is `ActorDrafts`' ruling: answering with a draft the site cannot pay for
+  pushes an ordinary outcome of the sim into the mint, where it arrives as a thrown debit and reads
+  as an accounting defect.
+- **A promoted figure gets one membership where a founder gets two**, and the difference is not an
+  omission: a founding creates two entities and enrols its people in both, while a promotion creates
+  none and writes the one tie it has. The membership is what puts them on the roster, which F2.9
+  found is not decoration — an officeholder visible only through their incumbency vanishes from the
+  world the day that tenure ends.
+- **No save format moved.** A promotion writes an `Incumbency`, a `FigureEntityLink` and a `Figure`,
+  and all three already persist; there is no new record and no migration.
+- **The base is still the bound.** §59.5 reserves moving a base to market promotion, and this is not
+  that promotion — this one moves `current` only, in the one direction a withdrawal moves it.
+
+---
+## [Unreleased] — A settlement is founded by ten strangers standing on a hundred (F2.9)
+
+F2.9. **Population, offices, cohort — in that order**, transcribing §59.5, §59.6 and §59.7. A
+year-1 founding now seeds its settlement's headcount, fills its one office out of that headcount,
+and mints nine more people beside the officeholder. **What comes out is a roster of ten**, not a
+cohort of ten: DF's `10 − |roster|` subtracts a list the vacancy pass has already pushed onto, and
+an implementation that mints the cohort first and seats a ruler afterwards produces eleven while
+every test written as `cohort.size() == 10` passes on it.
+
+**The finding this is built around is that the roster was reigns and incumbencies.** Nine founders
+hold no office and lead nothing, so before this entry they would have been minted, committed, and
+invisible — to `WorldHistory.rosterOf`, to `Dissolution`, and to the ageing pass that walks
+`everyRosterFigure`. A civilization would have fallen the year its king died with nine living
+citizens standing in it. So the entry's real work is the **figure-entity link**, and the cohort is
+what needed it.
+
+### Added
+
+- **`FigureEntityLink` and `EntityLinkKind`** — what one figure is to one entity, and how strongly.
+  The other half of the pair `EntitySiteLink` started: that ties an entity to a place, this ties a
+  person to an entity. Two kinds, because two are written — `MEMBER` puts somebody on a roster,
+  `DEITY` never does, and the roster query reads the kind rather than assuming it. No span: a
+  membership at year 1 has no end anybody has written, and nothing in the build ends one.
+- **`WorldHistory.rosterOf` reads memberships**, as its third source after reigns and incumbencies.
+  Members are unioned last and in write order, so the officeholder — already added under his own
+  office — is deduplicated rather than counted twice. That is what makes him *charged against* the
+  ten.
+- **`com.dwarfcraft.sim.deity`: `Deity` and `Pantheon`.** Two fields per god and no more; DF's
+  spheres, domain, sex, shape and pantheon graph have no reader here and a field for each would be
+  five fields nothing writes. **Derived from the `CivId` and stored nowhere**, rooted at its own
+  stream rather than at the founding's, so a reader five hundred years later rebuilds the same gods
+  from an id alone — which is what "derived" has to mean if it is not to be "recomputed only where
+  it was first computed".
+- **`DeityId`, the third `EntityId`.** Named by the civilization and an ordinal, the shape
+  `GovernmentId` takes over a site. Adding it stopped `CivEntityValues` compiling, which is exactly
+  what that sealed switch is for; its arm answers empty and says why — a god has no value block, in a
+  store or by derivation.
+- **`FigureId.ofCivilization`** — a third id space. The ruler is the world's n-th world-scale figure;
+  the nine beside him are not the world's n-th anything, and numbering them out of the world's space
+  would interleave two counters that both start at the civilization ordinal.
+- **`AFoundingNamesTenOfItsOwnPeopleTest`** (8 assertions) and
+  **`APantheonIsRebuiltFromItsCivilizationTest`** (3). Each of the first four fails on a different
+  implementation of the same feature: an eleven-person civilization, a paired cohort, a folded `min`,
+  a cohort with no memberships.
+- **`FoundingCommit`**, a test-side mirror of `CivFounding.commit`. Three tests were already carrying
+  their own copy of that loop, each with a comment saying which stores it had left out; the part that
+  is easy to get wrong is the order, and a test free to get it right by luck is testing a commit the
+  production path does not perform.
+
+### Changed
+
+- **`CivFounder` runs three steps where it ran one.** `yearOnePopulation` draws the 90–110 family —
+  **a property of the door and not of the site type**, which is §59.5's correction to DF's own
+  structure dump (a camp is 20 on one arm and 100 on another). Then the ruler, now a withdrawal.
+  Then `cohortSize(rosterSize, available)`.
+- **`CivFounded` carries its site, and the fourth mint door debits.** ~~Nobody pays, because year 1
+  has no settlement.~~ **Struck.** D1 moved the site above the civilization and F2.9 seeds its
+  headcount above the ruler, so at the moment the door is called there *is* a settlement holding a
+  hundred people. A door that recorded a figure for free would be the unpaired decrement's mirror
+  image — a named agent with no headcount behind him.
+- **The founding ruler now lives somewhere.** His home site was empty, which was true of a ruler
+  nobody paid for and is false of one drawn out of a settlement's population.
+- **Save format `world_history` v2 → v3.** v3 adds the link list. The frozen v2 reader returns an
+  empty one, which is the true statement about a world founded before civilizations had members —
+  its one named figure per civilization is on the roster through the reign and the incumbency that
+  were always there.
+- **`/dwarfcraft civs` prints a roster line and `/dwarfcraft figure` prints its subject's
+  memberships and god.** §S3.6.2's legibility rule, and not decoration: a worship link is an id and a
+  strength with a derived god behind it, so nothing else in the game renders one. The living count is
+  the dissolution predicate said out loud — both come off `rosterOf`, so the report cannot disagree
+  with the rule.
+- **`RulersDieOfAgeTest` and `RulersWriteBooksTest` assert different things now, and both said in
+  advance that they would.** A civilization no longer falls with its king — it falls with the last of
+  its founders, which is §S3.6.1's predicate finally being able to differ from "the king is dead".
+  And the world tier's authors are no longer all kings: it holds nine commoners per king, so its
+  literature is ordinary by default rather than royal by accident of who existed. The old test's own
+  failure message asked for exactly this.
+
+### Notes
+
+- **The `min` is load-bearing and is tested where it binds, which is not here.** On this door
+  `available` is 89–109, so the right-hand term is 44–54 and the nine always wins — which is exactly
+  the shape that tempts an implementation to write the nine and delete the arithmetic. It binds on
+  six of DF's nineteen creation arms: a lair shrine founded at five allows **two** founders, a
+  monument founded at zero allows **none**. So `cohortSize` is package-private and driven directly at
+  populations this door cannot produce, with a source scan beside it — because the arithmetic passes
+  on an implementation that computes the right answer from two hardcoded numbers.
+- **Family structure at founding is none, and it is structural.** DF's 60 KB placement function
+  contains exactly one relationship call and it is the worship one: zero `MOTHER`/`FATHER`/`SPOUSE`/
+  `CHILD` writers and no pairing step between draws. A founding that paired its founders would hand
+  the marriage system a settlement whose candidate pool was already spent. The absence is enforced by
+  having nothing to enforce it with — `FigureDraft` carries no descent, and the cohort touches no
+  relation ledger.
+- **Caste and sex are rolled by not being rolled.** Sex is derived from the figure's id and stored
+  nowhere, so ten ids are ten independent draws already; a roll here would be a second answer to a
+  question the id answers. Caste has no counterpart in this tree.
+- **Two memberships and DF allows up to three, and that is not a missing link.** A year-1 founding
+  has exactly two entities to belong to — the polity and the body that lives at its site. DF's loop
+  writes what it has and stops at three; the third slot fills the day a founding creates a third
+  entity.
+- **The pantheon's size band and its grammar are ours, and are stated as ours.** DF mints one god per
+  sphere its raws declare; we ship no spheres, so nothing a template says could produce the count.
+  5–15 is chosen so a ten-figure cohort neither converges on one god nor scatters one worshipper per
+  god — the interesting state, a settlement with a majority faith and a minority one, only exists
+  between those. Gods are named through the person grammar because authoring a name type and a word
+  palette for a two-field record is a bigger claim than reusing one.
+- **The officeholder gets no deity link, and the asymmetry is DF's.** §59.7's one relationship call
+  is inside the cohort loop; the vacancy pass that mints him runs above it. Asserted rather than left
+  to chance, because "give everybody a god" is the obvious tidy-up and it is wrong.
+- **The vacancy pass is still one pass short.** Our year-1 path runs the terminal fallback and
+  nothing else, which is correct at year 1 — there is nobody to promote. The universal pass over both
+  the civilization *and* the site government, with its promotion arms, is not built: a government's
+  roster is copied by `GovernmentMint` and left vacant.
+
+---
+## [Unreleased] — A founding places one civilization and comes back (F2.4)
+
+F2.4. **The gate, and the resumable pass.** §15's D18 is the entry's most directly adoptable
+finding and the one we need for a reason DF does not have: **we cannot block the server thread.**
+DF's civ placement has no internal loop — a whole-function branch census found zero backward edges
+to either the budget test or the phase ladder — and every call places at most one civ and returns to
+a driver that calls it again microseconds later. The unspent budget that looked like truncation is
+the *resume cursor*. Our founding has to be spent a slice at a time on the command path regardless
+(`PreGeneration`, against a sixty-second watchdog), so the shape is free and the loop was the thing
+foreclosing it: **a loop's only yield point is between two of its own iterations, and the state that
+would have to survive the yield is its locals.**
+
+**One field is the progress counter, the resume cursor and the completion condition.** `left` is what
+the founding still has to place, and it is also the whole of where the founding is. A step that
+placed nothing leaves it untouched, so the next step retries the same civilization — *retry* and
+*resume* are one code path rather than two that can disagree, which is the property D18 says has to
+be built with the rest or not at all.
+
+**Re-entry skips a finished phase by reading that phase's own evidence.** `phase()` is derived from
+the countdown and the pool, never stored: a cycle already dealt leaves a non-empty pool and is not
+dealt twice; a spent countdown is completed rather than re-run. A stored phase flag would be a second
+answer to where the founding is, and §S3.6.4 keeps refusing those.
+
+**Giving up is a positive act.** `abandon()` sets the countdown to zero and stamps the cause, and it
+does *not* end anything — the next step falls through into the completion, which is the only exit the
+machine has and is reachable only at a countdown of zero. That is DF's skip-reject exit copied
+exactly, and what it buys is that a founding that gave up and a founding that seated its whole dial
+are **the same ending with different arithmetic behind it**. A shortfall cannot be produced by
+falling off the end of anything.
+
+### Added
+
+- **`PlacementPass`** — §S3.2.3's placement as the state machine. `step()` deals a cycle, discards a
+  spent pair, mints one civilization, or ends the founding — one of the four, and then returns. No
+  backward edge in it. The stall detector, the two quota mechanisms and the decrement rule moved here
+  with the placement they describe.
+- **`PlacementPass.RETRIES_PER_CIV`** — §15's fifty, and building it settled what kind of rule it is:
+  **a cost bound, not the termination rule.** The stall detector already ends every founding, so
+  nothing was spinning; what it does not bound is how expensive the ending is, because a cycle is as
+  long as the pool and the pool is as long as the loaded packs make it. Fifty failed mints against one
+  slot cuts short a founding that would have ended one cycle later having called the mint however many
+  more times the packs allowed. Unreachable at the shipped three pairs, like the placement quota.
+- **`PlacementPass.Phase`** — where the next step picks the founding up, for a driver reporting
+  progress. Derived, four values, and `COMPLETING` is the one worth naming: it is what an abandoned
+  founding looks like between the zeroing and the ending.
+- **`PlacementPassTest`** — the machine's own properties, which `CivPlacementTest` cannot see through
+  the driver: no step places two civilizations, a failed step leaves the cursor and the ordinal where
+  they were, the step after a deal does not deal again, the zeroing does not end the founding and the
+  next step does, a founding ends only at a spent countdown, and the fiftieth failed mint proceeds
+  short while a placement that lands hands the next slot the whole fifty back.
+
+### Changed
+
+- **`CivPlacement.place` is a driver over the machine and says so.** Its body is
+  `while (pass.step()) {}`. Every existing caller and all thirteen of `CivPlacementTest`'s cases are
+  untouched, which is the point: the founding a world gets is the one it got, and what changed is
+  where the loop is allowed to be. A caller that has to give the thread back writes its own.
+- **`PlacementPool`'s references to the countdown and the erase-and-retest** now name `PlacementPass`,
+  which is where they went.
+
+### Notes
+
+- **Nothing here is persisted and nothing here may be.** The trigger decides whether a founding is
+  running (T0.2), and a founding is finished exactly when the world has an age — the cursor's
+  completion condition and the trigger's idempotence key are the same fact. A saved cursor would be a
+  second opinion about that one question, and a save carrying one would restore a founding nobody
+  started. `PlacementPass` has no codec, no `dataVersion` and no store.
+- **The slicing is not wired yet, and that is the whole of what F2.4 left.** Both callers still drain
+  the pass in one call, because slicing placement across ticks means slicing the *attempt* around it
+  — `FoundingAttempts` re-rolls a whole placement and commits on the far side of the verdict — and
+  that is a change to the verdict's shape rather than to the placement's. What F2.4 buys is that the
+  change is now a new driver rather than a rewrite of the placement.
+- **The retry bound gives up on the founding, not the civilization.** Skipping a slot and carrying on
+  would put a gap in the ordinals, and an ordinal is what a `CivId` is derived from — a gap is an id
+  nothing holds.
+
+---
+## [Unreleased] — A world that comes up short says so, and says which world it is (F4.2)
+
+F4.2. **The shortfall report.** D11 says a world that seats fewer civilizations than the dial asked
+for writes down what it cost — requested, placed, and why the rest were not — because DF's own
+handling of that case is the defect the entry keeps naming: no reason stamped, no counter
+incremented, no line logged, *the only trace a counter that never went up*. Every input to that
+sentence is gone by the time anybody can ask. The dial is a game rule a player or an operator can
+turn at any time; the cause was a reading of a pool and a terrain that existed for the length of one
+placement. So it is written down at the founding, to the save, and read back by two commands.
+
+**The reason had two readings and the code had one, and the one it had was wrong.** F1.2 collapsed
+the stall to a single sentence — the exclusive seat pool went, placement could no longer fail for
+want of a seat, so a barren cycle had to be an empty one and that is always the loaded packs'
+doing. F1.4 reopened it from the other end: a template declares the biomes its people found in, and
+a people this world has no ground for is refused by every region it is offered. Two different worlds
+with two different fixes, and a report that said "no template/people pairing" about a world full of
+templates would send a player to edit a datapack about their terrain.
+
+**A world short of ground was not proceeding short — it was crashing world creation.** Following the
+old single reading, such a founding raised `NO_ENTITY_DEFINITIONS`; the shipped policy Rejects every
+reason, the reason is not re-rollable, and `FoundingAttempts` throws rather than re-roll forever
+against something a new attempt cannot change. So the arm the F1.4 notes described as "proceeds
+short" terminated a world creation with an `IllegalStateException` and told the player to go and
+change their packs. **The terrain reading now raises nothing at all**, which is D19 taken literally:
+there is no other world to go and get — the terrain is Minecraft's and the seed is the player's — so
+putting the Reject default in front of a legal world refuses it on behalf of a toggle that could not
+have fixed it. The packs reading still raises the reason and still refuses out loud, because that one
+*is* answerable by changing what is loaded.
+
+### Added
+
+- **`ShortfallCause`** — the two readings, named. `NO_CANDIDATE_PEOPLES` is the packs' (nothing left
+  to draw, whether none ever existed or every quota is spent — §S3.2.3 argues those are one
+  observation) and `NOWHERE_TO_STAND` is the world's. Stored by name, so a third reason inserted
+  later cannot silently re-label worlds already on disk.
+- **`FoundingOutcome`** — three scalars and its own save format: asked, placed, cause. The count and
+  the reason are refused at construction if they disagree, because a shortfall record whose whole
+  value is being the only surviving answer is the worst place in the tree for a second one.
+- **`FoundingOutcomeStorage`** — the `founding_outcome` file, hung off the overworld beside the
+  world's age, which is the record it is the other half of. Refuses implicit creation, like the age
+  and the Skeleton; unlike them, **absent is a legal answer** and the read hands back an `Optional`.
+  A world founded by an older build has no record, which is a different statement from "it fell short
+  by zero", and neither is worth inventing on the other's behalf.
+- **`CivPlacement.Report.unseated`** — how many drawn pairs the founder could seat nowhere. A number
+  for the report and not for the verdict: a founding that seats its whole dial can still have failed
+  mints on the way, so this is neither the shortfall nor the cause.
+- **`AWorldShortOfCivilizationsSaysWhyTest`** — the shipped founding over a world of nothing but
+  plains: nobody is seated, the cause is the ground, and the world is kept. Plus
+  `FoundingOutcomeTest` for the record and its format.
+
+### Changed
+
+- **`CivPlacement.Report` carries a cause**, stated by the loop at the instant it reads the stall and
+  derived by nobody afterwards. It is the one thing in that record that could not be recomputed —
+  the counts are visible from outside, *why* is visible only from inside.
+- **`RejectReason.raisedBy` reads the cause rather than `stalled()`**, which is the whole of the
+  behaviour change above.
+- **`CivFounding.commit` writes the record before its empty guard.** A world that seated nothing is
+  the loudest thing that method could have to say and is exactly the case the early return swallowed.
+- **`/dwarfcraft sizing` gains a measured line under the `civilizations:` dial** — what the founding
+  actually seated, and the reason when they differ. The dial is `as set` and the founding is
+  `measured`, kept on two lines for the reason the extent and its estimate are: the changelog has
+  already been misread once by a report that ran a projection and a result together.
+- **`/dwarfcraft civs` names the founding when it fell short.** "9 standing of 9 ever recorded" is
+  indistinguishable between a world that asked for nine and a world that asked for twelve, and
+  nothing else in the game could tell a player which one they were in.
+
+### Notes
+
+- **Nothing recomputes the count of civilizations from this record, and nothing should.** `placed` is
+  a fact about the founding, not a census: a world that later gains a civilization (§S3.7's held
+  underworld breach) or loses one does not rewrite it. `/dwarfcraft civs` is the census.
+- **The packs reading still throws at world creation**, and that is deliberate — it is a data problem
+  with a message naming the fix, and failing loudly in dev is the house rule. It also means the cause
+  a real save carries is `NOWHERE_TO_STAND` or nothing, until somebody sets that toggle to Ignore.
+
+---
+## [Unreleased] — A tile is worth what is around it, and the four refusals are priced (F2.3)
+
+F2.3, F4.1. **Tile selection.** F2.10 gave region selection terrain to score and left the tier below
+it empty: a civilization was seated in a region and then stood on the whole of it, its mountain flag
+answered by the region's majority, its founder's own biome tables — authored in F1.4 — read by
+nothing. `TileSelector` is DF's tile scan: every tile of the chosen region pre-scored as the **3×3
+neighbourhood sum** of `biome_support[biome]`, then four hard rejects cheapest-first, then the tile
+the site stands on.
+
+**One tile grid, because DF has one.** DF measures a region's size as a count of world tiles and then
+founds on one of those tiles, so the two are the same unit. `TilePos` is that unit and
+`RegionSurveyor`'s constants are now *defined from* it rather than repeating it. Two grids free to
+drift would let a region be scored on ground the selector never looks at, and the disagreement is
+invisible from either side.
+
+**A tile is worth what is around it, not what is on it** — which is what stops a civilization being
+founded on the single meadow in a desert. A rim tile's 3×3 does not fit inside its region, so the
+pre-score walks a one-tile apron outside it, exactly as F2.10's survey does and for the same reason:
+without it the edge of every region would score two thirds of its interior for being an edge, and
+every civilization in the world would be pushed toward the middle of its region by where we drew the
+grid. **The apron is weighed and never chosen.**
+
+**Cheapest-first is a mechanic and it is observable rather than asserted.** The pre-score is a bulk
+pass and the four rejects are the scan: `has_site` is a set lookup, `start_biome` reads ground already
+in hand, the running best is an integer compare, and DF's fourth — the selector materialising the
+tile's mid-map — is the only one that touches the world. So a region full of ground its founder
+refuses costs **zero** reads of the expensive tier, and a region of uniform ground costs exactly one:
+the bound is the number of times the best improves, not the tile count. Ours rejects an *equal* score
+as well as a lower one, which DF's wording does not; that is what keeps a long tie from paying the
+expensive reject once per tile, and it makes the tie-break first-in-scan-order rather than last. Both
+are deterministic, and **the scan draws no random numbers** — the seat is still the only draw in a
+founding (§59.1).
+
+**DF's adjacency trap, sprung on purpose and closed.** `biome_support` and `start_biome` sit next to
+each other in the raws and are read for opposite purposes. Here the weight is consulted for the whole
+neighbourhood *including tiles the founder could not itself stand on* — a people is pulled toward
+country it likes even when the tile it takes is only beside it — and the filter for the candidate
+alone and absolutely. Three tests state it from three sides, because a weight read as a filter founds
+nowhere, a filter read as a weight founds everywhere, and neither says anything when it happens.
+
+**The erasure has a producer at last, and it found a hole.** A region whose every tile fails a reject
+is refused, which erases it and sends the civilization somewhere else — so `CivFounder`'s retry loop,
+built in F1.2 and never once entered, runs. The hole: `CivSeats.erase` refuses to remove the last
+region in the world, on the argument that a founding which has rejected everywhere has a defect in
+whatever is rejecting. **A people whose founding biome does not occur anywhere in the world is exactly
+that caller and is not a defect** — it is a legal world — so the founder stops erasing at one
+remaining region and proceeds short (D19) instead of throwing.
+
+**What is not built, so a later pass does not read it as an oversight.** The river, temperature,
+salinity and evilness bands have no per-tile producer, and `finder_rank` and the world-size term are
+the authoring bill's. None is faked: a term invented to fill one of those slots is a scoring rule
+derived backwards from whatever the world could answer. Savagery is still the shipped tag rather than
+DF's 0–100 band, which zeroes the base term outright — the half of the rule that carries the mechanic.
+River presence is now a named hold with its trigger: the entry records that DF's selector *reads* two
+river sentinels and not what it does with the answer, and implementing it means choosing whether a
+river attracts or repels.
+
+### Added
+
+- **`TileSelector`** — the scan. Pre-score, apron, four rejects in DF's order, `has_site` for the
+  attempt, and the one door that builds a `FoundingTile`. Returns nothing when a region has no ground
+  its founder will take, which is the refusal §59.15's retry was waiting for.
+- **`TilePos`** — the one definition of the tile grid, two chunks on a side, 16 to a region edge.
+  World-wide coordinates rather than region-local, which is what lets the apron be ordinary
+  arithmetic instead of a special case.
+- **`TileProbe` / `TileTerrain`** — two methods, because there are two prices, and the ordering the
+  scan depends on would be invisible behind one. `TileTerrain` *composes* `TerrainClass` rather than
+  widening it: the region survey still counts four terms and cannot reach a biome id, because a biome
+  id is the key the *founder's* tables are read with and a region is the same region whoever is
+  looking at it.
+- **`CivSeats.release`** — the resident a refused seating recorded, given back. `erase` already drops
+  it with the region; this is the same sentence for the one region that cannot be erased, and without
+  it the next civilization is quoted a crowded score for a founding that never landed.
+- **`TileSelectionTest`** — 13 cases over stated worlds, no generator anywhere. The ones worth naming
+  are the lone rich tile losing to the middle of a mediocre patch, the two rejects that cost nothing,
+  and the region whose one foundable tile founds once and then refuses.
+- **`TestGround`** — the fixture the other founding tests needed once the founding filter became real:
+  a world holding a quarter of each shipped template's founding country, plus a quarter nobody founds
+  in so the filter is not trivially satisfied.
+
+### Changed
+
+- **`FoundingTile.position` is a `TilePos`.** `Site.position` stays a `RegionPos` — the world tier
+  names places by region and every reader of a site is keyed that way — so **there is no save format
+  change and no migration**. The finer position is a founding-time fact, and it is not decorative: it
+  answers the mountain flag and it spaces two civilizations apart inside one crowded region.
+- **`FoundingTile.mountain` is the chosen tile's answer**, not its region's majority. F2.10 read it at
+  region granularity because the position *was* a region; a hall on the one meadow in a range was dug
+  into rock and one on the one peak in a plain was not.
+- **`CivFounding.place` takes a `TileProbe`**, required for the reason the survey is: a founding path
+  that could reach the selector without a world would be back to the hardcoded terrain F2.10 removed.
+  Two parameters rather than one, because they are read at different tiers — the survey is a finished
+  measurement of every civilized region, the probe is a live query inside the one region a
+  civilization was seated in.
+- **`LevelRegionProbe` implements both probes.** One class, because the expensive half is the same
+  expensive half: the survey and the selector run the same noise column and differ only in whether
+  they are told the biome's id. Two classes would have paid for it twice.
+- **`RegionSurveyor`'s tile constants are defined from `TilePos`**, not repeated from it.
+
+### Removed
+
+- **`CivSeats.characterOf`.** F2.10 added it so a caller handed a seat would read the ground off the
+  same survey the seat was chosen from rather than a second reference that could disagree. Its one
+  caller was `CivFounder`'s mountain answer, and that question is the tile's now — so it is a public
+  method nothing reads, which is the shape this tree keeps deleting.
+
+### Notes
+
+- **A dwarven hall founded at year 1 is now always dug into a mountain**, and that is the data
+  agreeing with itself rather than a special case: every biome the mountain template may found in is
+  in the mod's `mountainous` tag. The allocator's surface arm stays reachable — by a datapack whose
+  people founds a hall in the meadows — and is still tested at the allocator, where the tile is stated
+  rather than scored.
+- **A people can now fail to be founded for a reason about the world.** If a founding biome does not
+  occur in a world's civilized extent, that civilization proceeds short. It is DF's behaviour and it
+  is the point of `start_biome` being a filter, but it is the first time terrain can cost a world a
+  civilization, and the shortfall is reported rather than silent.
+- **No persistence.** The selector is the attempt's, like the link book; a rejected attempt drops
+  every tile it marked. Nothing points at a tile afterwards, so §S6.1 does not make it state.
+
+### Measured
+
+`./gradlew build`: 1985 tests, 8 failed — the same eight pre-existing deliberate `fail(...)` markers
+as before this work, verified against a stashed tree. The 14 new tests pass, and two existing ones
+changed meaning rather than breaking: the allocator's source scan follows `tile.position()` to
+`tile.region()`, and `CivFoundingTest`'s mountain contrast is now drawn between two *tile* probes
+differing in one bit rather than between two surveys.
+
+**Cost, argued rather than measured, and it is the same soft spot F2.10 left.** The cheap tier is one
+noise column per tile of a region and its apron — 324 — per founding attempt per civilization. The
+expensive tier is 16 columns per improvement of the running best, worst case 256 improvements. Against
+F2.10's survey of 256 × ~1,400 columns for a large world, a founding of twenty civilizations is a
+fraction of it. Nobody has read either number off real hardware yet.
+
+---
+
+## [Unreleased] — The world is asked what it looks like, and two of the four answers are ours (F2.10)
+
+F2.10. **Region selection reads terrain.** F2.2 built DF's whole score and handed it a
+`RegionSurvey` in which every region was `UNSURVEYED`, so three of the four terms were present and
+unreachable: the mountain arm, the alignment override and the base term's spread had never executed
+in a generated world, and neither had `SiteAllocator`'s terrain branch one layer down. `RegionSurveyor` is the producer. `CivFounding.place` now *requires* a survey
+rather than writing `UNSURVEYED` into its own body, so there is no founding path that reaches region
+selection without having looked at the world — a caller with no terrain has to say so by name, and
+only the tests do.
+
+**DF counts tiles; our regions are all the same size, so the square is subdivided.** This is the
+translation the entry turns on. A DF region is an irregular blob and its size is the count of its
+world tiles, which is why `size − origsavagenum` spreads at all. A region of ours is a fixed
+512-block square, so transcribing `size` literally yields one constant for the whole world and a term
+that ranks nothing. What survives the fixed grid is not how big a region is but **how much of it can
+be lived in**, which does differ — a region three quarters ocean is a small place. So each region is
+cut into 16×16 survey tiles and DF's arithmetic runs over our geometry. That is a different act from
+copying DF's numbers across, and it is the only one of the two that produces a spread.
+
+**Two of the four inputs are measured and two are declared, and the entry is careful about which.**
+Habitable area and relief are things Minecraft says about itself. **Savagery and region alignment
+have no counterpart anywhere in Minecraft's generator** — there is no per-position hostility field
+and no good or evil country — so they ship as biome tags (`dwarfcraft:savage`, `evil_land`,
+`good_land`) that a datapack can disagree with. A tag is the honest home for a judgment: it is
+visibly the mod's opinion rather than an arithmetic dressed up as a reading. What survives of DF's
+savagery is the two properties the score depends on — it varies across the map, and it is subtracted
+outright rather than weighted. What does not survive is the continuity, which is why nothing here
+reproduces DF's `savagery >= 66` band; that needs a per-tile producer and belongs to §59.2.
+
+**The mountain rim needed an apron.** Boundary tiles are mountain tiles touching something that is
+not mountain, so an edge tile cannot be judged without looking past the region. Sampling only a
+region's own tiles would score a range that runs to the region edge as the interior of a massif —
+zero — even when it ends in plains one region over. A one-tile apron is sampled outside and read for
+adjacency only; it never counts toward area, savagery or alignment, because those are facts about the
+region and the apron is not in it.
+
+**The height lookup is the whole cost and it is not optional.** The cheap classification is to sample
+the biome at a fixed height, and it fails in exactly the place that matters: vanilla keys surface
+biomes to a climate depth near zero, so a sample at sea level under a jagged peak is two hundred
+blocks underground and comes back a cave biome. **The shortcut classifies mountains as caves**, and
+the mountain arm is the term the survey exists to make live. So the surface is found first with
+`ChunkGenerator.getBaseHeight` and the biome read there. Nothing is loaded or generated — the
+generator is asked what it *would* put at a column, which is not §S7.3's forbidden catch-up pass.
+
+**Deliberately not built, so a later pass does not read these as oversights.** The alignment *pool
+split* stays out and now has a stronger argument than F2.2's: DF can split into `evil_regions` safely
+because its generator makes evil regions on purpose, and ours names them with a tag over Minecraft
+biomes that may not occur inside a given world's extent. A hard split hands an evil template an empty
+pool in some worlds — the goblins unfoundable for a reason nothing to do with the goblins, which is
+the failure F1.2 deleted. A split needs the pool *guaranteed* non-empty, not usually non-empty. The
+`+100000` override does the same job without the assumption. `RegionAlignment.GOOD` stays reachable
+from a region and from no template, because no shipped template declares DF's good flags — one line
+in a JSON file. And the **erasure's producer is still the tile selector (F2.3)**: F2.10 gave it
+terrain to refuse on and did not build it.
+
+### Added
+
+- **`RegionSurveyor`** — the producer. Walks each region's grid, counts habitable tiles, savage
+  tiles, mountain rim and savage rim, decides the mountain type on a strict majority and the
+  alignment on a quarter-share with ties going to normal. Pure arithmetic with no Minecraft type in
+  reach, so it is driven by a hand-written grid in tests rather than by a world.
+- **`RegionProbe` / `TerrainClass`** — the one question the survey may ask the world, and the four
+  terms it may be answered in. A fifth scoring term cannot appear without a field appearing here
+  first, which is the same seam `RegionCharacter` draws one layer up. `TerrainClass` refuses a water
+  column that claims to be mountainous, savage or aligned: every term below land is counted *out of*
+  the habitable area, so such a column would be counted into an area it is not part of.
+- **`LevelRegionProbe`** — the entire Minecraft half. Surface height, biome there, tag checks. Takes
+  a second sample deep underground and **keeps only its alignment**, because the deep dark is a cave
+  biome invisible to a surface sample and is the one place Minecraft itself builds that reads as evil
+  country; what is beneath a place does not make it habitable or highland, but it is where §S3.7 puts
+  evil.
+- **`ModBiomeTags`** and five shipped tag files — `uninhabitable`, `mountainous`, `savage`,
+  `evil_land`, `good_land`. `mountainous` is vanilla's `is_mountain` *and* `is_hill`: vanilla splits
+  the highland band for reasons about biome placement rather than relief, and the mod's own mountain
+  template already treats windswept hills as founding country, so the narrower tag would have region
+  selection and site shaping disagree about where the mountains are.
+- **`RegionSurveyorTest`** — 14 cases. The two worth naming are the massif interior scoring zero and
+  the apron making its rim reappear, which is the mountain arm's entire point stated twice from
+  opposite sides.
+- **`/dwarfcraft region` prints terrain** — habitable tiles, savage count, which arm is in force and
+  what the other arm *would* have said, alignment, and the region's worth before crowding. Re-surveyed
+  on the spot rather than stored, and the line says outright that savagery and alignment are
+  DwarfCraft's tags rather than Minecraft's terrain, because a readout that presented all four in one
+  voice would make a judgment look like a measurement.
+
+### Changed
+
+- **`CivFounding.place` takes a `RegionSurvey`.** The parameter is the deliverable: an absence that
+  was a constant inside the method is now something a caller must supply.
+- **`RegionCharacter.UNSURVEYED_SIZE` is 256, from 4096.** It answers to a third constraint now, which
+  outranks the two it already had: it is the size the survey actually produces for a full region, and
+  a stand-in on a different scale from the measurements it stands in for is not standing in for them.
+  Costs two of the six resident depths under the crowding shift; four is more than any shipped density
+  puts in one region, and `RegionSurveyor` holds a static check that the two constants cannot drift.
+- **`FoundingTile.mountain` comes off the survey**, where F1.2 hardcoded it false. This is the
+  marker that had been inert since F1.2: `SiteAllocator`'s terrain arm is one branch inside one site
+  type, and with the flag always false **every dwarven hall in every world was a hall standing beside
+  a mountain rather than one dug into it** — surface farming, nothing below. A hall founded in the
+  mountains now gets DF's `PASTURE = SMALL_CROPS = 50` instead of `PASTURE 70, MEADOW 10`, which is
+  the spec's own pair. Read at region granularity because `FoundingTile.position` *is* a `RegionPos`:
+  asking the region is asking the tile, not approximating it. What the tile selector will add is a
+  finer position inside the region, not the flag.
+- **`CivSeats.characterOf`** — so a caller that has just been handed a seat reads the same survey the
+  seat was chosen from, rather than holding a second reference that could disagree with it.
+- **`ApproachIsNotChunkLoadTest` admits `ChunkGenerator`**, and gains a second test pinning it to
+  `LevelRegionProbe` alone. The generator is not an event and cannot be subscribed to; the difference
+  between querying it and driving it is invisible in an import list, so the admission is bounded by a
+  file name rather than left as a standing licence.
+
+### Notes
+
+- **No persistence, deliberately.** The survey is a pure function of the generator and the shipped
+  tags, consumed once at founding, and no record points at it afterwards — so §S6.1's referenceability
+  rule does not make it persistent state, by the same argument that keeps a year-1 site government
+  recomputed. No save format, no `dataVersion`, no migration.
+- **Draws no random numbers.** The survey runs before the founding's stream is touched. A
+  terrain-shaped prefix in front of everything a world draws would make the survey part of the seed
+  rather than a reading of it.
+- **The resolution is a budget, not a measurement**, and this is the entry's one soft spot. Cost is
+  one noise column per survey tile per civilized region — 256 × ~1,400 at the largest world the menu
+  offers. Measuring a chunk generator means standing up a world, which this machine will not do inside
+  a test, so `CivFounding` logs the elapsed survey time instead and `RegionSurveyor.TILE_CHUNKS` is the
+  dial, with cost moving as its square. **Someone should read that log line on a real large world
+  before this is called done.**
+
+### Measured
+
+`./gradlew build`: 1971 tests, 8 failed, all eight the pre-existing deliberate `fail(...)` markers
+(AR14 ×4, C1b ×2, C4c, and `PerSiteCopyingTest`'s spread) this file's numbering rule allows —
+verified against a stashed tree to be the same eight as before this work. The 17 new tests pass: 15
+in `RegionSurveyorTest`, one pinning the chunk generator to the survey's probe, and one founding the
+same seed over flat ground and over mountains and asserting the two worlds differ.
+
+**Depth is not what the mountain flag changes, and the test says so.** Year-1 founding stamps `(0,1)`
+on every mountain hall whatever its ground (§59.9) — DF's own behaviour, and a test that asserted on
+depth would have passed against a flag that never arrived. What the ground decides is what the hall
+eats.
+
+---
+
+## [Unreleased] — A region is worth its edge, its quiet and how few already live there (F2.2)
+
+F2.2. **Region selection is DF's whole score rather than its third line.** `CivSeats` computed
+`base >> 2` per resident and nothing else; it now computes the base term, swaps it for the boundary
+arm on mountains, shifts it per resident and adds the virgin good/evil override, in DF's order. The
+tie-break and the crowding shift were already right (F1.2) and are unchanged — what F2.2 adds is the
+three terms around them and the erasure that makes a retry pick somewhere else.
+
+**The terrain arrives as a value, which is the seam F2.1 drew one layer down.** There is still no
+terrain query anywhere in this tree, so the scoring is handed a `RegionSurvey` and every region in it
+is `RegionCharacter.UNSURVEYED`. The mechanism is the half that cannot be recovered afterwards; a
+spread invented from a seed digest would be terrain nobody generated, and the absence is now a named
+constant at one call site rather than a paragraph on `CivSeats` explaining why four terms are
+missing.
+
+**A mountain region is measured by its edge, not its bulk.** DF computes `size − origsavagenum` for
+every region and then *overwrites* it with `totalboundnum − savageboundnum` where the region type is
+mountains. The interior of a massif is worth nothing to anybody and its rim is worth all of it, which
+is the whole of why dwarves come from the places where the mountains stop.
+
+**The override self-exhausts, and that is why it is not a special case.** `+100000` is gated on the
+region having taken nobody yet, so it seats one evil civilization in a virgin evil waste and then
+never fires there again. No flag is cleared and nothing is bookkept: the counter the gate reads is
+the counter the shift reads, so the two terms cannot disagree about how crowded a place is.
+
+### Added
+
+- **`RegionCharacter`** — DF's four counts, the mountain type and the alignment, as one immutable
+  value with `attractiveness()` on it. The two subtractions are validated rather than clamped: a
+  region worth a negative amount would rank below a region quartered into the ground, which reads as
+  a sentence and is not a score.
+- **`RegionAlignment`** — good, evil or neither, with `matches` asserting *agreement and alignment*.
+  Two normals agree and earn nothing, because DF's gate is on the region being aligned before it is
+  on the two matching.
+- **`RegionSurvey`** — the per-region characters, total: an unmeasured region is unsurveyed rather
+  than absent, because a candidate that could not be scored would have to be dropped, and an
+  exclusion is what F1.2 established this mechanism does not have.
+- **`CivSeats.erase`** — a losing region leaves the pool for good, taking its resident count with it.
+  §59.15's retry is erasure plus an RNG advance, and re-scoring alone would return the same answer
+  and spin on one place.
+- **`RegionSelectionTest`** — 18 cases, all against a *surveyed* world, which no running world is.
+  That is the point of testing here rather than through a founding: a suite that could only see the
+  flat world would stay green against a class that dropped every arm but the shift.
+
+### Changed
+
+- **`CivSeats.score` takes the founder's alignment**, and `take` with it. It is read by exactly one
+  term — the override — so alignment is a bonus on a match and never a filter on this path.
+- **`CivFounder` secures a seat in a bounded loop** rather than in one call: score, take, try the
+  ground, and on a failure erase the region and go round again, fifty times. Exhausting it returns no
+  civilization, which the placement loop already reads as a stall and reports as a shortfall (D19's
+  proceed-short).
+- **The unsurveyed base is 4096, down from `1 << 20`.** The old number was chosen when the shift was
+  the only term there was and nothing else had a scale to be wrong against. `+100000` is an override
+  in the literal sense — a matching virgin region outranks every ordinary region in the world however
+  large — and that only holds while ordinary regions score on DF's own scale of hundreds to a few
+  thousand tiles. 4096 is `4^6`, so six residents can still be told apart before a region reaches zero
+  and ties with every other overrun region, which is DF's depth too and for the same reason.
+- **`CivTemplate.evil` has a consumer**, and it is DF's own rather than one invented to justify the
+  field: entity flag bits 21/30 are what region selection matches a founder against. The note saying
+  the field is deliberately unread is struck; the held underworld-breach reader is still owed and is
+  still the second one.
+
+### Notes
+
+- **The candidate pool is not split by alignment, deliberately.** DF chooses between
+  `normal_regions`, `good_regions` and `evil_regions` by the founder's flags before it scores
+  anything. Transcribing that line into a world where every region is normal would hand an evil
+  template an empty pool and make the goblins unfoundable — a world broken by copying a rule whose
+  input does not exist. It lands with the survey, which is the same trigger the override waits on.
+- **`has_site` must not be applied at this layer, and the reason is worth writing down.** DF's one
+  hard spacing rule rejects a tile that already holds a site, at single-tile granularity. Our site
+  positions are region-granular because there is no tile grid under them yet, so applying it here
+  would deal each region to at most one civilization and rebuild, exactly, the exclusive seat pool
+  F1.2 deleted. It is a tile rule and it waits for tiles.
+- **Nothing produces a failure for the erasure to consume.** The tile selector is what refuses a
+  region and it does not exist, so the securing loop returns on its first pass in every world this
+  build can generate. The loop is here rather than deferred because the erasure, the retry and the
+  scoring are one mechanism, and a selector landing into a straight-line call would have to
+  reconstruct it from the entry.
+- **`RegionAlignment.GOOD` has a producer on neither side, and the two absences are different.** No
+  region carries an alignment until something surveys the world; on the template side nothing shipped
+  declares good-aligned animals or plants, because `evil` is the only alignment flag a file can
+  write. The rule is written whole so that authoring the flag is all the second one costs.
+- **`capacity()` is not reduced by an erasure.** It is how much room the world had to spread over
+  before it started stacking, which is what the founding log reports it as; an erasure is a fact
+  about one attempt and would make that line disagree with itself between two attempts of one world.
+- **No save migration and no persisted state.** A survey is built for a founding and dropped with it;
+  nothing here reaches disk, and no world generated by the previous build changes — every region was
+  worth `1 << 20` and every region is now worth 4096, which is the same flat world.
+
+### Measured
+
+`./gradlew build`: 1954 tests, 8 failed, all eight the pre-existing deliberate `fail(...)` markers
+(AR14 ×4, C1b ×2, C4c, and `PerSiteCopyingTest`'s spread) this file's numbering rule allows. The 18
+new tests pass.
+
+---
+
 ## [Unreleased] — Where a people may stand is written on the template, and blank means nowhere (F1.4)
 
 F1.4, F4.1. **The authoring bill's site-shaping half is authored**: the two biome arrays, the weight

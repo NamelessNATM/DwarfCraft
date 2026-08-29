@@ -33,6 +33,32 @@ public record FigureId(UUID uuid) implements SimId {
 		return new FigureId(SimIds.deriveWorld(IdKind.FIGURE, worldSeed, ordinal));
 	}
 
+	/**
+	 * The id of the {@code ordinal}-th person {@code civ} has named (§59.7, §59.6).
+	 *
+	 * <p><b>A third space, and it needs one for {@link #ofWorld}'s reason turned around.</b> The
+	 * founding ruler is the world's n-th world-scale figure and is numbered by the world; the nine
+	 * people minted beside him are not the world's n-th anything, and numbering them out of the
+	 * world's space would mean interleaving two counters that both start at the civilization ordinal
+	 * and handing the same id out twice. The tuple that names a founder is the civilization plus
+	 * their place in its founding cohort, which is the shape {@link GovernmentId} takes over a site.
+	 *
+	 * <p>The preimage is a {@link CivId} rather than a {@link RegionId}, and the kind tag is the same,
+	 * so this cannot collide with a region's figures either: two different parents hash to two
+	 * different spaces.
+	 *
+	 * <p><b>The sequence continues past the founding, and the ordinal is the roster's size</b>
+	 * (§59.6): a stranger promoted out of the settlement's anonymous population is named by the
+	 * civilization and their place in its named population, which is the same tuple a founder has.
+	 * That cannot hand an ordinal out twice, because a roster is cumulative and keeps its dead
+	 * ({@link com.dwarfcraft.sim.history.WorldHistory#rosterOf}) — and it needs no counter stored
+	 * anywhere, which is what lets a promotion in year 200 be derived from the committed record
+	 * alone.
+	 */
+	public static FigureId ofCivilization(CivId civ, long ordinal) {
+		return new FigureId(SimIds.derive(IdKind.FIGURE, civ, ordinal));
+	}
+
 	/** Reconstructs an id from persisted or transmitted bytes. Does not verify derivation. */
 	public static FigureId fromUuid(UUID uuid) {
 		return new FigureId(uuid);

@@ -192,15 +192,17 @@ class AbandonedFoundingWritesNothingTest {
 	}
 
 	/**
-	 * What the fixture above cannot reach, named so it cannot grow quietly. Two stores refuse to be
-	 * default-constructed on purpose — an implicitly created Skeleton or world age is the bug those
-	 * refusals exist to catch — so nothing here can make them resident, and they are carried by
-	 * {@code withholdOnAbandon} looping over {@link SaveIntegrity#types()} uniformly rather than by
-	 * an assertion. A third name appearing here is a store that has quietly left the fixture's reach.
+	 * What the fixture above cannot reach, named so it cannot grow quietly. Three stores refuse to be
+	 * default-constructed on purpose — an implicitly created Skeleton, world age or founding record is
+	 * the bug those refusals exist to catch — so nothing here can make them resident, and they are
+	 * carried by {@code withholdOnAbandon} looping over {@link SaveIntegrity#types()} uniformly rather
+	 * than by an assertion. A fourth name appearing here is a store that has quietly left the
+	 * fixture's reach.
 	 */
 	@Test
-	void theOnlyStoresTheFixtureCannotDirtyAreTheTwoThatRefuseImplicitCreation(@TempDir Path level) {
-		assertEquals(Set.of("skeleton", "world_age"), dirtyEveryStore(storageIn(level)));
+	void theOnlyStoresTheFixtureCannotDirtyAreTheThreeThatRefuseImplicitCreation(@TempDir Path level) {
+		assertEquals(Set.of("founding_outcome", "skeleton", "world_age"),
+				dirtyEveryStore(storageIn(level)));
 	}
 
 	// --- the verdict ---------------------------------------------------------------------------

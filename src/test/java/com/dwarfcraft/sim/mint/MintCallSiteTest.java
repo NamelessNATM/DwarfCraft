@@ -34,6 +34,7 @@ class MintCallSiteTest {
 	private static final Path TRIGGER = MAIN.resolve("com/dwarfcraft/sim/profession");
 	private static final Path QUOTA = MAIN.resolve("com/dwarfcraft/sim/quota");
 	private static final Path BIRTH = MAIN.resolve("com/dwarfcraft/sim/birth");
+	private static final Path VACANCY = MAIN.resolve("com/dwarfcraft/sim/vacancy");
 
 	/**
 	 * <b>Three doors, named (§A6.4, §7.1).</b> The mint takes a token, each token is built in exactly
@@ -51,9 +52,14 @@ class MintCallSiteTest {
 	 * <p>The fourth is a civilization's founding ruler (§S3.3.1). They took no workstation, filled no
 	 * regional floor and were not born to anybody the world has a record of; they exist because a
 	 * civilization was founded and is never headless.
+	 *
+	 * <p>The fifth is a stranger promoted out of a settlement's anonymous population because a seat
+	 * fell empty and nobody already named could take it (§59.6, D4). None of the four above fits: no
+	 * role was claimed, no floor was short, nobody was born, and the civilization was founded
+	 * centuries earlier.
 	 */
 	@Test
-	void theMintsArgumentsAreBuiltOnlyByTheFourDoors() {
+	void theMintsArgumentsAreBuiltOnlyByTheFiveDoors() {
 		assertEquals(
 				Set.of("ProfessionMint.java"),
 				filesMatching(Pattern.compile("ProfessionTaken\\.of\\(")),
@@ -80,6 +86,12 @@ class MintCallSiteTest {
 				filesMatching(Pattern.compile("CivFounded\\.of\\(")),
 				"something other than §S3.3's mint can claim a civilization was founded and mint a "
 						+ "ruler on it (§S3.3.1)");
+
+		assertEquals(
+				Set.of("VacancyPass.java"),
+				filesMatching(Pattern.compile("Promotion\\.of\\(")),
+				"something other than the vacancy pass can claim a seat fell empty and mint a "
+						+ "stranger out of a settlement's headcount (§59.6)");
 	}
 
 	/**
@@ -92,7 +104,7 @@ class MintCallSiteTest {
 	 * <p>The birth door debits nothing either (§7.1) and is not pinned here, because there is
 	 * nothing to pin: it takes no site, so the free mint is the only mint it can express and a
 	 * paying one is not a call somebody could write. What guards it is
-	 * {@link #thereAreExactlyFourDoorsIntoTheMint} — and the single {@code debitPopulation} call
+	 * {@link #thereAreExactlyFiveDoorsIntoTheMint} — and the single {@code debitPopulation} call
 	 * below, which is what makes both free doors free by the same line of code rather than by two
 	 * that can drift.
 	 */
@@ -113,13 +125,13 @@ class MintCallSiteTest {
 	}
 
 	/**
-	 * And the doors themselves are four. This is the test that fails when a fifth appears: a new
+	 * And the doors themselves are five. This is the test that fails when a sixth appears: a new
 	 * capability type accepted by the mint has to be added here, which is the review that a new way
-	 * for the world to produce people deserves. T3.1 added the fourth and this is where it was
-	 * reviewed.
+	 * for the world to produce people deserves. T3.1 added the fourth and F3.2 the fifth, and this
+	 * is where both were reviewed.
 	 */
 	@Test
-	void thereAreExactlyFourDoorsIntoTheMint() {
+	void thereAreExactlyFiveDoorsIntoTheMint() {
 		String ledger = read(MAIN.resolve("com/dwarfcraft/sim/figure/FigureLedger.java"));
 		List<String> accepted = Pattern.compile("public Figure mint\\((\\w+) ").matcher(ledger)
 				.results()
@@ -127,9 +139,10 @@ class MintCallSiteTest {
 				.sorted()
 				.toList();
 
-		assertEquals(List.of("Birth", "CivFounded", "ProfessionTaken", "QuotaTopUp"), accepted,
-				"the mint accepts a token that is not one of the four named doors (§A6.4, §7.1, "
-						+ "§S3.3.1)");
+		assertEquals(List.of("Birth", "CivFounded", "ProfessionTaken", "Promotion", "QuotaTopUp"),
+				accepted,
+				"the mint accepts a token that is not one of the five named doors (§A6.4, §7.1, "
+						+ "§S3.3.1, §59.6)");
 	}
 
 	/** Each door is called from the places that own its trigger, and from nowhere else. */
@@ -236,6 +249,20 @@ class MintCallSiteTest {
 						"PregnancyQueue.java", "PregnancyQueueData.java",
 						"PregnancyQueueStorage.java"),
 				names(BIRTH));
+	}
+
+	/**
+	 * The same review for the fifth door's package (§59.6). It is the smallest of the five and the
+	 * one most likely to grow, because a vacancy pass is where succession, deposition and the claim
+	 * work-list will all want to live — and every file added beside {@link
+	 * com.dwarfcraft.sim.vacancy.Promotion} can mint a person out of a settlement whatever it was
+	 * added for.
+	 */
+	@Test
+	void onlyTheVacancyDoorLivesInTheVacancyPackage() {
+		assertEquals(
+				Set.of("Promotion.java", "Vacancy.java", "VacancyPass.java"),
+				names(VACANCY));
 	}
 
 	/** Every {@code .java} under {@code src/main/java} whose text matches, by file name. */

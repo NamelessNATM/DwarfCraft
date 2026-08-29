@@ -28,6 +28,8 @@ import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionScratch;
 import com.dwarfcraft.sim.region.RegionSites;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.seed.RegionSeeds;
 import com.dwarfcraft.sim.skeleton.Skeleton;
@@ -250,7 +252,7 @@ class CivilizationCountCensusTest {
 		FoundingAttempts.Founded<CivFounding.Roster> world = FoundingAttempts.found(seed,
 				RejectPolicy.DEFAULT, FoundingAbort.never(), FoundingWatch.none(),
 				(stream, attempt) -> CivFounding.place(seed, 0, asked, tables, TEMPLATES,
-						ShippedRegistries.values(), skeleton.extent(), stream),
+						ShippedRegistries.values(), skeleton.extent(), RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream),
 				FoundingAttempts.Years.none());
 
 		CivFounding.Roster roster = world.world();

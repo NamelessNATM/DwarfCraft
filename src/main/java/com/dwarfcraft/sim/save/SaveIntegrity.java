@@ -7,6 +7,7 @@ import com.dwarfcraft.sim.artifact.ArtifactLedgerStorage;
 import com.dwarfcraft.sim.claim.ClaimLedgerStorage;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
 import com.dwarfcraft.sim.figure.RelationLedgerStorage;
+import com.dwarfcraft.sim.history.FoundingOutcomeStorage;
 import com.dwarfcraft.sim.history.WorldHistoryStorage;
 import com.dwarfcraft.sim.journal.JournalStorage;
 import com.dwarfcraft.sim.knowledge.KnowledgePoolStorage;
@@ -97,6 +98,7 @@ public final class SaveIntegrity {
 		types.addAll(ClaimLedgerStorage.types());
 		types.addAll(ActorRosterStorage.types());
 		types.addAll(WorldHistoryStorage.types());
+		types.addAll(FoundingOutcomeStorage.types());
 		types.addAll(TerritoryStorage.types());
 		types.addAll(SiteStorage.types());
 		types.addAll(WorldAgeStorage.types());

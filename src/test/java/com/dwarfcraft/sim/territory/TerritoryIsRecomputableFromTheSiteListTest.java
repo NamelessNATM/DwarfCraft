@@ -22,6 +22,9 @@ import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.region.RegionNeighbourhood;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.TilePos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.site.FoundingTile;
 import com.dwarfcraft.sim.site.Site;
@@ -215,7 +218,7 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 		FoundingAttempts.Founded<CivFounding.Roster> world = FoundingAttempts.found(SEED, RejectPolicy.DEFAULT,
 				FoundingAbort.never(), FoundingWatch.none(),
 				(stream, attempt) -> CivFounding.place(SEED, 0, CivilizationCount.CAP, TABLES,
-						TEMPLATES, ShippedRegistries.values(), extent, stream),
+						TEMPLATES, ShippedRegistries.values(), extent, RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream),
 				FoundingAttempts.Years.none());
 
 		CivFounding.Roster roster = world.world();
@@ -243,7 +246,8 @@ class TerritoryIsRecomputableFromTheSiteListTest {
 		RegionPos where = founding.site().position();
 
 		return SiteAllocator.allocate(SiteId.of(where.id(SEED), 0), template, people,
-				Optional.of(civ), new FoundingTile(where, false), CivFounding.FOUNDING_YEAR,
+				Optional.of(civ), new FoundingTile(TilePos.in(where, 0, 0), false),
+				CivFounding.FOUNDING_YEAR,
 				TABLES.requireLexicon(), TABLES.requireGrammar(), RandomSource.create(SEED));
 	}
 }

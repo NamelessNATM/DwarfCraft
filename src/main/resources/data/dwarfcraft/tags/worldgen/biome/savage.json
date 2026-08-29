@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:is_jungle",
+    "#minecraft:is_badlands",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:pale_garden",
+    "minecraft:ice_spikes",
+    "minecraft:desert",
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_peaks",
+    "minecraft:windswept_savanna"
+  ]
+}

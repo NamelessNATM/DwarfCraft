@@ -9,12 +9,15 @@ import com.dwarfcraft.sim.name.NativeRenderer;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
 import com.dwarfcraft.sim.region.CatchUpSpan;
+import com.dwarfcraft.sim.region.LevelRegionProbe;
 import com.dwarfcraft.sim.region.LoadedRegion;
 import com.dwarfcraft.sim.region.RegionDriver;
 import com.dwarfcraft.sim.region.RegionPipeline;
+import com.dwarfcraft.sim.region.RegionCharacter;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionStateData;
 import com.dwarfcraft.sim.region.RegionStateStorage;
+import com.dwarfcraft.sim.region.RegionSurveyor;
 import com.dwarfcraft.sim.region.SiteDraft;
 import com.dwarfcraft.sim.seed.RegionSeedData;
 import com.dwarfcraft.sim.seed.RegionSeedStorage;
@@ -70,6 +73,7 @@ final class RegionCommand {
 				+ ", z " + pos.minChunkZ() + ".." + pos.maxChunkZ());
 		lines.add("  id: " + pos.id(level.getSeed()).display());
 		lines.add("  civilized: " + civilized(server, pos));
+		lines.addAll(terrain(level, pos));
 		lines.add("  held by: " + holders(server, pos));
 		lines.add("  within reach of: " + influencers(server, pos));
 		lines.add("  seed: " + seed(level, pos));
@@ -89,6 +93,54 @@ final class RegionCommand {
 
 		DwarfCraftCommand.send(source, lines);
 		return Command.SINGLE_SUCCESS;
+	}
+
+	/**
+	 * What the ground here is worth to a civilization looking for somewhere to be founded (§59.1).
+	 *
+	 * <p><b>Re-surveyed on the spot rather than read back, because nothing stores it.</b> The survey
+	 * is a pure function of the generator and the shipped biome tags, it is consumed once at founding
+	 * and no record points at it afterwards, so §S6.1's referenceability rule does not make it
+	 * persistent state — the same argument that keeps a year-1 site government recomputed. One region
+	 * is {@link RegionSurveyor#TILES_PER_REGION} samples, which is a command's worth of work rather
+	 * than a world's.
+	 *
+	 * <p>Printed because region selection is a thing the player is affected by and cannot otherwise
+	 * see: it decides where every civilization in the world was founded, and without this the only
+	 * evidence of it is where they ended up.
+	 *
+	 * <p><b>Two of these four numbers are the mod's opinion and the line says so.</b> Habitable area
+	 * and relief are read off Minecraft; savagery and alignment are biome tags DwarfCraft ships,
+	 * because DF's fields for them have no counterpart in Minecraft's generator. A readout that
+	 * presented all four in the same voice would make a judgment look like a measurement.
+	 */
+	private static List<String> terrain(ServerLevel level, RegionPos pos) {
+		RegionCharacter character = RegionSurveyor.surveyOne(pos, LevelRegionProbe.over(level));
+
+		List<String> lines = new ArrayList<>();
+
+		lines.add("  habitable: " + character.size() + " of " + RegionSurveyor.TILES_PER_REGION
+				+ " survey tiles, " + character.savageTiles() + " of them savage");
+
+		// The arm that is not in force is still worth printing: the whole of the mountain rule is
+		// that a range is scored by its rim and not its bulk, and a reader who sees only the number
+		// in force cannot tell that the other arm exists, let alone that it was close.
+		lines.add(character.mountains()
+				? "  relief: mountains — scored by its rim: " + character.boundaryTiles()
+						+ " tiles, " + character.savageBoundaryTiles() + " of them savage"
+				: "  relief: not mountains — scored by its area; its rim would be "
+						+ character.boundaryTiles() + " tiles");
+
+		lines.add("  alignment: " + character.alignment().name().toLowerCase(java.util.Locale.ROOT)
+				+ (character.alignment().aligned()
+						? " — a matching founder takes DF's override here while nobody has settled it"
+						: ""));
+
+		lines.add("  worth to a founding: " + character.attractiveness()
+				+ " before crowding (savagery and alignment are DwarfCraft's biome tags, not "
+				+ "Minecraft's terrain)");
+
+		return lines;
 	}
 
 	/**

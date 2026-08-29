@@ -14,6 +14,8 @@ import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.sizing.CivDensity;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
@@ -146,7 +148,7 @@ class TerritoryRadiusCensusTest {
 		try (RandomScope attempts = RandomScope.root(seed, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			CivFounding.Roster roster = CivFounding.place(seed, 0, asked, tables,
-					ShippedCivTemplates.load(), ShippedRegistries.values(), extent, stream).placement();
+					ShippedCivTemplates.load(), ShippedRegistries.values(), extent, RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement();
 
 			for (CivFounder.Founding founding : roster.founded()) {
 				seats.add(founding.site().position());

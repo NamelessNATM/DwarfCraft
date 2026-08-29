@@ -42,7 +42,7 @@ class AFreshSiteHasNoAffiliationTest {
 
 	/** What the allocator does write. Asserted so the absences below cannot pass on an empty file. */
 	private static final List<String> WRITES =
-			List.of("defaultSiteType", "NameComposer", "tile.position()", "tile.mountain()");
+			List.of("defaultSiteType", "NameComposer", "tile.region()", "tile.mountain()");
 
 	/**
 	 * The stampings the caller owns. {@code TerritoryStamp} is the influence disc and the territory

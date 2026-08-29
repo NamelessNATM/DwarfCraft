@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * The fact that somebody died, and the argument {@link FigureLedger#record} accepts (T4.1b).
  *
- * <p><b>The ledger's fifth door, and the first one that is not a mint.</b> The four mint doors
+ * <p><b>The ledger's sixth door, and the first one that is not a mint.</b> The five mint doors
  * ({@link com.dwarfcraft.sim.profession.ProfessionTaken}, {@link com.dwarfcraft.sim.quota.QuotaTopUp},
  * {@link com.dwarfcraft.sim.birth.Birth}, {@link com.dwarfcraft.sim.history.CivFounded}) each turn a
  * draft into a record. This one revises a record that already exists, which until now nothing
@@ -18,14 +18,14 @@ import java.util.Objects;
  * through a draft — he is minted at founding and stays a record — so without this there is no
  * expressible way for a king to die.
  *
- * <p><b>No public constructor and no public factory,</b> in the pattern the four mint doors
+ * <p><b>No public constructor and no public factory,</b> in the pattern the five mint doors
  * established. {@link LedgerBook} is the only thing that can build one, which keeps §A7.1's claim
  * true in both directions: {@link FigureBook#recordDeath} is the only writer of a death anywhere in
  * the simulation, and this is where the world tier's copy of it lands.
  *
  * <p><b>A class and not a record</b>, for the reason {@link com.dwarfcraft.sim.history.CivFounded}
  * is one: a record's canonical constructor is public, and a token anybody can build is not a
- * capability. The shape here is the shape all four mint doors have.
+ * capability. The shape here is the shape all five mint doors have.
  */
 public final class Death {
 	private final FigureId figure;

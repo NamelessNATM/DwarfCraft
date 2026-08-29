@@ -72,8 +72,8 @@ public final class SimIdCodecs {
 			id -> id instanceof EntityId entity
 					? DataResult.success(entity)
 					: DataResult.error(() -> id.display() + " is not an entity anyone can be affiliated "
-							+ "with; the primary-entity slot holds " + IdKind.CIV + " or "
-							+ IdKind.GOVERNMENT + " and nothing else this build knows about"),
+							+ "with; an entity is a " + IdKind.CIV + ", a " + IdKind.GOVERNMENT
+							+ " or a " + IdKind.DEITY + " and nothing else this build knows about"),
 			entity -> DataResult.success(entity));
 
 	private SimIdCodecs() {

@@ -46,6 +46,12 @@ public interface Chronicle {
 	void record(War war);
 
 	/**
+	 * Records {@code link}, replacing the same figure's link of the same kind to the same entity —
+	 * the same shape as a reign, and for the same reason (§59.7).
+	 */
+	void record(FigureEntityLink link);
+
+	/**
 	 * A scope with no world-scale state: it reads empty and refuses to be written to.
 	 *
 	 * <p>It throws rather than discarding, because a dropped reign is not a smaller version of the
@@ -94,6 +100,11 @@ public interface Chronicle {
 			}
 
 			@Override
+			public void record(FigureEntityLink link) {
+				history = history.with(link);
+			}
+
+			@Override
 			public String toString() {
 				return "Chronicle[in memory, " + history.civilizations().size() + " civilizations, "
 						+ history.reigns().size() + " reigns, " + history.wars().size() + " wars]";
@@ -129,6 +140,12 @@ public interface Chronicle {
 		@Override
 		public void record(War war) {
 			throw refuse("war " + war.id().display());
+		}
+
+		@Override
+		public void record(FigureEntityLink link) {
+			throw refuse(link.figure().display() + " " + link.kind().getSerializedName() + " of "
+					+ link.entity().display());
 		}
 
 		private static UnsupportedOperationException refuse(String what) {

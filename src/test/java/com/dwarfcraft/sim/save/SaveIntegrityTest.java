@@ -126,7 +126,7 @@ class SaveIntegrityTest {
 				"RegionSeedStorage.java", "RegionStateStorage.java", "SkeletonStorage.java",
 				"ContentLedgerStorage.java", "CopyLedgerStorage.java", "ClaimLedgerStorage.java",
 				"ActorRosterStorage.java",
-				"WorldHistoryStorage.java", "WorldAgeStorage.java",
+				"WorldHistoryStorage.java", "WorldAgeStorage.java", "FoundingOutcomeStorage.java",
 				"ArtifactLedgerStorage.java",
 				"ReadershipStorage.java", "KnowledgePoolStorage.java", "SubjectPoolStorage.java",
 				"JournalStorage.java",

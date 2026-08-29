@@ -98,8 +98,13 @@ import java.util.Set;
  * @param values a base and an optional band per value type (§S3.1.1)
  * @param positions the offices this template's civilizations have, in declaration order
  * @param races the peoples a civilization of this template can be founded by, as ids
- * @param evil data with no consumer: what the held underworld-breach mechanic will read (§S3.7).
- *        Deliberately unread — do not add a consumer to justify the field.
+ * @param evil DF's entity flag bits 21/30: whether this people's animals and plants are
+ *        evil-aligned. <b>Read by region selection</b> — a founder of an evil template takes DF's
+ *        {@code +100000} override in a virgin evil region and nothing else reads it on that path
+ *        (§59.1, F2.2). The held underworld-breach mechanic is still the second reader and is still
+ *        owed (§S3.7). <b>There is no good flag</b>, which is DF's bits 31/32 and an authoring line
+ *        rather than a mechanism: {@link com.dwarfcraft.sim.region.RegionAlignment} carries the case
+ *        so that writing the flag is all it would cost.
  */
 public record CivTemplate(Identifier id, Identifier defaultSiteType, SiteShaping siteShaping,
 		EthicBlock ethics, ValueDeclarations values, List<Identifier> positions,

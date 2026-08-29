@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.history;
 
 import com.dwarfcraft.sim.id.CivId;
+import com.dwarfcraft.sim.id.DeityId;
 import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.GovernmentId;
 import com.dwarfcraft.sim.race.CivTemplates;
@@ -53,6 +54,14 @@ public record CivEntityValues(WorldHistory history, Values values, CivTemplates 
 			// the class note. The block is on SiteGovernment; what is missing is the ledger holding
 			// one, which lands with the founding door that mints them.
 			case GovernmentId _ -> Optional.empty();
+
+			// Empty because a god has no values, which is a different absence from the one above and
+			// is why it gets its own arm rather than sharing that one. A Deity is an id and a name;
+			// there is no block to find, in a store or by derivation, and a pantheon that grew one
+			// would be inventing what a people believes out of a hash. Nothing reaches this arm
+			// either — the primary-entity slot is written by CivFounder and it writes a civilization,
+			// while a worshipper's tie to a god is a link and never an affiliation (§59.7).
+			case DeityId _ -> Optional.empty();
 		};
 	}
 }

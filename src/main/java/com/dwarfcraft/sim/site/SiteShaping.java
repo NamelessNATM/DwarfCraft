@@ -54,10 +54,11 @@ import java.util.Set;
  * <p><b>{@link #foundBiomes}, {@link #settleBiomes} and {@link #support} have one reader between
  * them and it is not built: the tile selector.</b> Their trigger is named rather than invented —
  * §59.2's weight-then-filter scan and {@code CivSeats}' biome term both read exactly these three,
- * and there is no terrain query anywhere in this tree for either of them to ask. This is declared
- * data in the pattern of {@link com.dwarfcraft.sim.race.CivTemplate#evil}: <b>do not add a consumer
- * to justify the fields</b>, because a scoring rule invented backwards from a table is terrain
- * nobody generated.
+ * and there is no terrain query anywhere in this tree for either of them to ask. <b>Do not add a
+ * consumer to justify the fields</b>, because a scoring rule invented backwards from a table is
+ * terrain nobody generated. F2.2 is what that looks like done the other way round: it built DF's
+ * region score whole and handed the terrain in as a value, so the rule landed without anything
+ * having to invent what the world looks like.
  *
  * <p><b>{@link #likedSites} and {@link #toleratedSites} are held on conquest and migration</b>, for
  * the same reason. What a civilization takes over is conquest's question and where its members will

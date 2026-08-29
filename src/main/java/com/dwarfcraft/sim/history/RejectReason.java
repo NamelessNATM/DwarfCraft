@@ -103,15 +103,27 @@ public enum RejectReason {
 	 * <p><b>A founding that seated its dial raises nothing</b>, and that includes a dial of zero: a
 	 * world asked for no civilizations succeeded at having none, whatever the pool held.
 	 *
-	 * <p><b>A stall now has one reading and the pool no longer has to be interrogated for it.</b> It
-	 * used to be two: a pool with no candidate pairs never had a civilization to seat, and a pool with
-	 * pairs it could not seat had terrain the world did not have. The second is gone with the
-	 * exclusive seat pool — placement cannot fail for want of a seat, so the only way a cycle founds
-	 * nothing is that the cycle was empty, and an empty cycle is the tables' doing whether they never
-	 * had a pairing or have spent every quota.
+	 * <p><b>A stall has two readings again, and only one of them is a reason.</b> It used to be two —
+	 * a pool with no candidate pairs never had a civilization to seat, and a pool with pairs it could
+	 * not seat had terrain the world did not have — and F1.2 retired the second along with the
+	 * exclusive seat pool. F1.4 brought it back from the other end: a template declares the biomes its
+	 * people will found in, and a people whose founding biomes do not occur anywhere in the civilized
+	 * extent is refused by every region it is offered. So {@link CivPlacement.Report#cause} is what is
+	 * read here rather than {@code stalled()}, and the two arms part company:
 	 *
-	 * <p>The pool stays a parameter rather than being dropped, because it is what the caller has to
-	 * report the cause with and because the next reason to land is likelier to read it than not.
+	 * <ul>
+	 * <li>{@link ShortfallCause#NO_CANDIDATE_PEOPLES} is the packs' doing — no pairing was left to
+	 * draw, whether none ever existed or every quota is spent — and that is this reason.
+	 * <li>{@link ShortfallCause#NOWHERE_TO_STAND} is the world's, and it raises <b>nothing</b>. It is
+	 * neither the packs' nor re-rollable in any sense we can act on: our seed is the player's and our
+	 * terrain is Minecraft's, so there is no other world to go and get (D19). Raising a reason for it
+	 * would put the shipped Reject default in front of a legal world and refuse it out loud, on
+	 * behalf of a toggle that could not fix it. The world proceeds short and says so — which is what
+	 * {@link FoundingOutcome} is for.
+	 * </ul>
+	 *
+	 * <p>The pool stays a parameter rather than being dropped, because the next reason to land is
+	 * likelier to read it than not.
 	 *
 	 * @param pool the pool the founding drew from, after it ran
 	 * @param report what the founding placed (§S3.2.3)
@@ -122,7 +134,7 @@ public enum RejectReason {
 
 		Set<RejectReason> raised = EnumSet.noneOf(RejectReason.class);
 
-		if (report.stalled()) {
+		if (report.cause() == ShortfallCause.NO_CANDIDATE_PEOPLES) {
 			raised.add(NO_ENTITY_DEFINITIONS);
 		}
 

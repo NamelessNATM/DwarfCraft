@@ -48,6 +48,7 @@ public final class SimIds {
 			case WAR -> WarId.fromUuid(uuid);
 			case ARTIFACT -> ArtifactId.fromUuid(uuid);
 			case GOVERNMENT -> GovernmentId.fromUuid(uuid);
+			case DEITY -> DeityId.fromUuid(uuid);
 		};
 	}
 

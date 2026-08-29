@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.dwarfcraft.sim.actor.ActorRoster;
 import com.dwarfcraft.sim.figure.DeathCauses;
 import com.dwarfcraft.sim.figure.FigureBook;
+import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.FigureView;
@@ -25,6 +26,8 @@ import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.RegionSurvey;
+import com.dwarfcraft.sim.region.TestGround;
 import com.dwarfcraft.sim.region.RegionTables;
 import com.dwarfcraft.sim.sizing.CivilizationCount;
 import com.dwarfcraft.sim.skeleton.CivilizedExtent;
@@ -133,28 +136,53 @@ class RulersDieOfAgeTest {
 
 	/**
 	 * <b>The first civilization this simulation dissolved with nobody's help.</b> A real founding, the
-	 * shipped machine, and a king who dies of old age in a year the pass decided — no test-written
-	 * death record, which is the one prerequisite T4.1 had to supply by hand.
+	 * shipped machine, and a whole founder roster that dies of old age in years the pass decided — no
+	 * test-written death record, which is the one prerequisite T4.1 had to supply by hand.
+	 *
+	 * <p><b>The king's death is no longer the fall, and F2.9 is why.</b> This used to assert that a
+	 * civilization fell the year after its king died, which was right when a civilization's roster
+	 * was one man. A founding now names ten (§59.7), so the king dies with nine citizens standing and
+	 * the polity outlives him by however long the longest-lived of them lasts. That is §S3.6.1
+	 * working rather than a weaker assertion: <em>dissolve iff no roster figure is alive</em> was
+	 * always the predicate, and this is the first world in which the two readings differ.
 	 */
 	@Test
-	void aKingDiesOfOldAgeAndHisCivilizationFallsWithHim() {
+	void aCivilizationFallsWithTheLastOfItsFoundersAndNotWithItsKing() {
 		World world = run(SEED, PRE_HISTORY_YEARS);
 
-		FigureId king = world.founded.getFirst().ruler().id();
-		CivId civ = world.founded.getFirst().civilization().id();
+		CivFounder.Founding first = world.founded.getFirst();
+		FigureId king = first.ruler().id();
+		CivId civ = first.civilization().id();
 
-		FigureView record = world.ledger.resolve(king).orElseThrow();
+		FigureView royal = world.ledger.resolve(king).orElseThrow();
 
-		assertTrue(record.isDead(), "the king outlived a five-hundred-year world; nothing aged him");
+		assertTrue(royal.isDead(), "the king outlived a five-hundred-year world; nothing aged him");
 		assertEquals(DeathCauses.OLD_AGE, cause(world.ledger, king),
 			"the king died of something no stage in this build writes");
 
-		int death = record.deathYear().getAsInt();
-		Civilization fallen = world.chronicle.state().civilization(civ).orElseThrow();
+		int lastDeath = Integer.MIN_VALUE;
 
-		assertEquals(death + 1, fallen.span().until().orElseThrow(
-				() -> new AssertionError("the king died in " + death + " and his civilization never "
-						+ "fell; the roster is one man and the predicate was asked every year")),
+		for (FigureDraft member : first.roster()) {
+			FigureView record = world.ledger.resolve(member.id()).orElseThrow(
+					() -> new AssertionError("figure " + member.id().display() + " is on the founding "
+							+ "roster and not in the ledger; the cohort was minted without being "
+							+ "committed"));
+
+			assertTrue(record.isDead(), () -> "founder " + member.id().display() + " outlived a "
+					+ "five-hundred-year world; the ageing pass steps the roster and not the throne");
+
+			lastDeath = Math.max(lastDeath, record.deathYear().getAsInt());
+		}
+
+		assertTrue(lastDeath > royal.deathYear().getAsInt() - 1,
+			"nobody outlived the king, so this seed cannot tell the two readings of §S3.6.1 apart");
+
+		Civilization fallen = world.chronicle.state().civilization(civ).orElseThrow();
+		int last = lastDeath;
+
+		assertEquals(last + 1, fallen.span().until().orElseThrow(
+				() -> new AssertionError("the last of the founders died in " + last + " and the "
+						+ "civilization never fell; the predicate was asked every year")),
 			"the fall is dated to the wrong year; a span ends exclusively, so a civilization that "
 					+ "stood through the year its last member died falls in the year after");
 	}
@@ -323,18 +351,9 @@ class RulersDieOfAgeTest {
 	/** Founds a world from {@code seed}, commits it to a ledger and a chronicle, and runs {@code years}. */
 	private static World run(long seed, int years) {
 		List<CivFounder.Founding> founded = found(seed);
-		FigureLedger ledger = new FigureLedger(new FigureLedgerData(), new TombstoneLedgerData(),
-				ForbiddenRegionStorage.INSTANCE);
-		Chronicle chronicle = Chronicle.inMemory(WorldHistory.EMPTY);
-
-		for (CivFounder.Founding founding : founded) {
-			// The real commit, minus the two stores that need a server: the ruler through the fourth
-			// door, and the spans the world tier reads him back out of.
-			ledger.mint(founding.minting());
-			chronicle.record(founding.civilization());
-			chronicle.record(founding.reign());
-			chronicle.record(founding.office());
-		}
+		FoundingCommit commit = FoundingCommit.of(founded);
+		FigureLedger ledger = commit.ledger();
+		Chronicle chronicle = commit.chronicle();
 
 		FigureBook book = new LedgerBook(() -> chronicle.state().everyRosterFigure(), ledger);
 		World world = new World(founded, ledger, chronicle, book);
@@ -361,7 +380,7 @@ class RulersDieOfAgeTest {
 		try (RandomScope attempts = RandomScope.root(seed, "founding");
 				RandomScope stream = attempts.push("attempt:0")) {
 			List<CivFounder.Founding> founded = CivFounding.place(seed, 0, CivilizationCount.CAP,
-					TABLES, TEMPLATES, ShippedRegistries.values(), extent(4), stream).placement().founded();
+					TABLES, TEMPLATES, ShippedRegistries.values(), extent(4), RegionSurvey.UNSURVEYED, TestGround.EVERYWHERE, stream).placement().founded();
 
 			assertFalse(founded.isEmpty(), "the founding seated nobody");
 			return founded;

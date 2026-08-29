@@ -148,6 +148,12 @@ class DatedWorldStateTest {
 					|| method.getName().equals("reigns")
 					|| method.getName().equals("incumbencies")
 					|| method.getName().equals("wars")
+					// The link list and the read of one figure's slice of it, on rosterOf's terms:
+					// a membership is what puts somebody on a roster, so it is cumulative and keeps
+					// its dead for the same reason. A DEITY link has no year in it either — nothing
+					// in the build ends one, and a founder worships until they die (§59.7).
+					|| method.getName().equals("links")
+					|| method.getName().equals("linksOf")
 					|| method.getName().equals("equals")
 					|| method.getName().equals("hashCode")
 					|| method.getName().equals("toString");

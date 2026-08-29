@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.site;
 
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.TilePos;
 
 import java.util.Objects;
 
@@ -18,18 +19,38 @@ import java.util.Objects;
  * reads a heightmap sample and a river-presence query and stops there (§59.3). A field added here
  * for a rule that is really a selection rule is how that boundary erodes.
  *
- * <p><b>Who produces one is the tile selector's business, not this record's.</b> Until the selector
- * lands, callers state the tile they mean. A tile that was never scored is still a legal tile to
- * found on — the score is how a candidate is chosen, never what makes it valid.
+ * <p><b>{@link TileSelector} produces one, and as of F2.3 nothing else does.</b> A record built by
+ * hand is a tile somebody stated rather than scored, which tests do and no founding path does. A
+ * tile that was never scored is still a legal tile to found on — the score is how a candidate is
+ * chosen, never what makes it valid.
  *
- * @param position where the site stands, at the granularity the world tier names places:
- *        {@link RegionPos} is our world tile, the same unit a civilization's seat is in
- * @param mountain whether this tile is mountainous. Read by exactly one branch of the allocator and
- *        by nothing else — it is what turns a mountain hall into a hall dug into a mountain rather
- *        than one standing beside it (§59.4, §59.9)
+ * <h2>A tile, and a region the save records instead</h2>
+ *
+ * <p><b>This is finer than what a site stores, and the gap is deliberate.</b> {@link
+ * com.dwarfcraft.sim.site.Site#position()} is a {@link RegionPos} — the world tier names places by
+ * region and every reader of a site, from territory to region generation, is keyed that way. The
+ * selector picks a tile inside the region and the site goes down at {@link #region()}, so the finer
+ * position is a founding-time fact rather than a persisted one.
+ *
+ * <p>It is not therefore decorative. It decides {@link #mountain} — which is now the chosen tile's
+ * own answer instead of its region's majority, so a hall on the one meadow in a range is no longer
+ * dug into rock — and it is what {@code has_site} spaces two civilizations apart inside one crowded
+ * region. What a persisted tile position would buy is site realisation, which is where a settlement
+ * needs a block to stand on, and that is the pass that should pay for the save migration.
+ *
+ * @param position which tile the site stands on, in the one grid the region survey also counts
+ *        (§59.2)
+ * @param mountain whether <em>this tile</em> is mountainous. Read by exactly one branch of the
+ *        allocator and by nothing else — it is what turns a mountain hall into a hall dug into a
+ *        mountain rather than one standing beside it (§59.4, §59.9)
  */
-public record FoundingTile(RegionPos position, boolean mountain) {
+public record FoundingTile(TilePos position, boolean mountain) {
 	public FoundingTile {
 		Objects.requireNonNull(position, "position");
+	}
+
+	/** The region this tile is in: where the site is recorded, and what region selection chose. */
+	public RegionPos region() {
+		return position.region();
 	}
 }

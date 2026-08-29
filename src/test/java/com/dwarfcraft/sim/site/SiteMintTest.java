@@ -19,6 +19,7 @@ import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.race.ShippedCivTemplates;
 import com.dwarfcraft.sim.race.ShippedRaces;
 import com.dwarfcraft.sim.region.RegionPos;
+import com.dwarfcraft.sim.region.TilePos;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
@@ -50,9 +51,12 @@ class SiteMintTest {
 
 	private static final RegionPos WHERE = new RegionPos(3, -7);
 
-	private static final FoundingTile MOUNTAIN = new FoundingTile(WHERE, true);
+	/** One tile of it, stated rather than scored: the allocator takes a tile and not a region. */
+	private static final TilePos TILE = TilePos.in(WHERE, 5, 9);
 
-	private static final FoundingTile FLAT = new FoundingTile(WHERE, false);
+	private static final FoundingTile MOUNTAIN = new FoundingTile(TILE, true);
+
+	private static final FoundingTile FLAT = new FoundingTile(TILE, false);
 
 	/**
 	 * The identity half. Two peoples founding on one tile disagree about what they built, so the
