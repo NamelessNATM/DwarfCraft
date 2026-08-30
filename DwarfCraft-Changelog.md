@@ -159,6 +159,73 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — An office is a declaration until the pass runs, and only the shortfall is built (V1.2)
+
+V1.2. **Pass B exists, and it is the door every later tier comes through.** Succession's second step
+(succession.md §4.2) turns an entity's declared offices into seat records, activates the ones whose
+population requirement is met, skips the ones a ladder has retired, and hands the drain and the
+residue the only worklist they get. An office Pass B skips is invisible to the entire cascade — not
+filtered later, absent at the door.
+
+**Creator and scanner in one, deliberately.** Which of an office's seats already exist is what
+decides both how many to allocate and which to enqueue, so splitting the two would put them on
+either side of a question neither could answer. Existing seats are counted: an occupied one counted
+and dropped, a vacant one counted and enqueued, and only the difference allocated. The second year's
+pass therefore allocates nothing, which is what makes the same seat retryable in year 41 that was
+vacant in year 40 rather than a fresh record being invented annually.
+
+**The two absences this entry has to keep apart.** A seat whose threshold is unmet and an office
+that was superseded are both "no tier sees it", and they are not the same nothing: the first is a
+record with an identity that is retried every year until its settlement grows, the second was never
+materialised at all. A pass that produced no record in either case would still satisfy three of the
+four done-criteria and would lose a seat's history the first time a town crossed a threshold.
+
+### Added
+
+- **`SeatScan`** (`sim.office`) — Pass B, as a pure function of `(entity, Pass A's order, the
+  entity's existing seats, a headcount, the offices retired for it)`. Returns the seats the entity
+  has after the pass, the vacant-and-active ones as a worklist in Pass A's order, and whether the
+  entity received any offices at all. Writes nothing and reads no world state, so the step that
+  drives it decides when a year happens.
+- **`PassBMaterialisesOnlyTheShortfallTest`** — the four done-criteria and the pairs that keep them
+  honest: a second pass allocates nothing, a held seat is never re-offered, a vacated seat is
+  enqueued as the *same* record so the heir arm still has its departing holder, the seat that waited
+  is the seat that activates, and the shipped mountain roster materialises five seats queued
+  diplomat to throne.
+
+### Notes
+
+- **The shortfall is allocated at the indices nothing occupies, not at `count`.** A seat's id is
+  derived from `(entity, office, index)` (§60.1), so allocating a taken index is not a duplicate
+  record — it is one id naming two, and no later pass could say which one it filled. Two seats
+  arriving at one index, or another entity's seat arriving in the count, are both refused where they
+  are readable rather than at the fill that would pick one of them.
+- **How many seats an office demands is one, because nothing declares otherwise.** No shipped
+  template carries a count. Re-arms on one that does, at which point the demand becomes a read off
+  `Office` and the loop is unchanged. Recorded in §4.2.
+- **The active gate sits at the enqueue rather than at each tier's entry.** DF asks it per seat as
+  the cascade opens; asking it once as the worklist is built is the same question with one asker,
+  and it makes "a seat no tier visits" a property of the queue instead of a check three tiers have
+  to keep agreeing on. No draw rides on it either way — an inactive seat is refused before the
+  cascade spends anything (§1.4). Activation is set and never cleared (§8.1): a settlement that
+  empties out un-seats nobody, and the test walks a town up past a threshold and back down again.
+- **Supersession is flagged per (entity, office) and not per seat, and §8.3 now says so.** The seat
+  is the obvious place for the bit and it is the wrong one: the skip's strongest case is an office
+  retired before anybody materialised a seat for it, and a seat-carried flag cannot write that case
+  down. A skipped office produces no seat, no queue entry, and no stamp when it is the whole roster.
+  The setter stays held on a template declaring a superseding office; the skip is built regardless,
+  because the skip is what a later tier's invisibility is made of.
+- **Nothing here deletes a seat.** Seats of offices the pass did not visit — retired, dropped from a
+  roster, or named by no pack — are carried through untouched, because a pass that dropped what it
+  did not recognise would lose who last held an office a template stopped declaring.
+- **The parameter is `supersededOffices` and the name is doing work.** A bare `superseded` is the
+  word `EditionsAreAQueryTest`'s build-wide scan owns for one written work replacing another, and it
+  went red on the first run. Renaming past a guard is the move this project treats as the opposite
+  of compliance, so the fix is the one that is true rather than the one that is quiet: this is a set
+  of offices, the identifier says which subject it belongs to, and the reason is written into the
+  javadoc where the next reader of either file will find it.
+
+---
 ## [Unreleased] — What these four worlds were founded as, written down (F5.1)
 
 F5.1. **The placement census exists**, which is the baseline D2 owes. Placement draws every

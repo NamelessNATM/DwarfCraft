@@ -272,6 +272,13 @@ Per declared office, in sorted order:
 - set the seat active **only if the office's requirements are met** — for us, the population
   requirement only (§8.2).
 
+**How many seats an office demands is one, and it is one because nothing declares otherwise.**
+No shipped office template carries a seat count, so every office is a single seat at index 0 and
+the shortfall is the difference against that. The allocation is written against the indices
+nothing occupies rather than against a count, because a seat's id is derived from its index
+(§3) — allocating a taken index is not a duplicate record, it is one id naming two. Re-arms on
+a template declaring a count.
+
 **Pass B is simultaneously the creator and the vacancy scanner, and that is not a
 simplification to tidy.** An office is a declaration until this runs. A vacant-but-active seat
 is a real object with an identity, which is what lets the same seat be retried year after year
@@ -447,6 +454,13 @@ is flagged, deactivated, and its holder formally demoted. The flag and Pass B's 
 built. **The setter is held with a trigger — a template declaring a superseding office** —
 because a ladder of offices where a town growing produces a baron is a data decision this
 entry should not improvise. Held work gets no fields it does not already need and no stubs.
+
+**The flag is per (entity, office) and not per seat, settled by V1.2.** A seat is the obvious
+place for it and it is the wrong one: the skip's strongest case is an office superseded before
+anybody ever materialised a seat for it, and on a seat-carried flag that case cannot be
+written down at all. So Pass B is handed the entity's retired office ids and skips them
+before it counts anything — no seat, no queue entry, and no stamp when they are the whole
+roster.
 
 ### 8.4 The throttle — declared absent
 
