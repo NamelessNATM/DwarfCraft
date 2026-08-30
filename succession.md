@@ -230,6 +230,19 @@ holder silently, and the house rule is to make it unbuildable rather than forbid
 asserts the refusal **and** asserts that vacate-then-install is a path that works, because a
 guard asserting an absence has to assert the presence of what replaced it.
 
+**Unbuildable, as shipped by V0.3, means the seat's state is its type.** A vacant seat and a
+held seat are two records under one sealed interface; `install` is declared on the vacant one and
+nowhere else, and `vacate` on the held one, so neither mistake is a call that fails — each is a
+call that does not exist, and `held.vacate().install(successor)` is the only sequence the
+language will accept. Two things fall out that V0.2 had to write guards for. The fourth state —
+a holder who is not also the last holder — has nowhere to live, because the held record carries
+one figure and reads it out as both; and vacating a seat nobody holds is unwritable on the same
+terms as the overwrite. What remains a thrown refusal is the read off disk, which is the one
+input no writer of ours produced. The guard is a reflective one — that no install is reachable
+from a held seat, through its own type, the interface, or a third state, the sealing being what
+makes that list closed — because the thing being asserted is that a line of source does not
+compile, and a test cannot contain that line.
+
 `Incumbency` as shipped is typed on `CivId` and is a separate question from the seat. The task
 reconciles rather than assumes: if it carries a dated span it is tenure history and stays; if
 it is only "who holds this", the seat replaces it.
@@ -461,7 +474,7 @@ Each is declared so that absent-by-decision and absent-by-oversight stay disting
 | Supersession setter | No office ladder declared | A superseding office |
 | Espionage intrigue plot on install | No intrigue system | Intrigue |
 | Plotter registration on install | Same | Same |
-| Silent overwrite on install | Unreachable here; divergence argued in §3 | — |
+| Silent overwrite on install | Unreachable here; divergence argued in §3, unbuildable since V0.3 | — |
 
 ---
 
@@ -504,7 +517,16 @@ bond-drift class exactly, and §11 is what catches it.
 ## 12. Open questions carried forward
 
 - The six unverified items in §1.9, restated verbatim rather than summarised.
-- Whether `Incumbency` survives §3's reconciliation or is replaced by the seat.
+- ~~Whether `Incumbency` survives §3's reconciliation or is replaced by the seat.~~ **Answered
+  by V0.2: it survives, because it is dated and the seat is not.** The seat carries the current
+  holder and the last holder — two figures, no years, overwritten in place at every succession —
+  and that is what the pass reads and writes. `Incumbency` carries a holder and the `Span` they
+  held the office over, appended and never rewritten, which is what answers a year-40 query while
+  global history sits at 300 (§A8.1). Neither can produce the other: a seat keeps exactly one
+  predecessor, and in a ledger of tenures "nobody holds this" and "no seat was ever materialised
+  here" are the same absence, which is the distinction §2.1 says is load-bearing. The overlap is
+  one fact, current occupancy, stated in both on purpose and written from one place, the way
+  `Reign` and `Incumbency` already are at the founding.
 - Which of our annual stages the per-civilization and per-government steps sit at, and whether
   the drain at their head reproduces the one-year interregnum without a second mechanism.
 - ~~Whether office templates are per-race, per-civ-template or shared — this entry needs a

@@ -15,10 +15,28 @@ import java.util.Objects;
  *
  * <p>This is the position <em>assignment</em> §S3.2 said the derived-entity copy never carries: the
  * roster on {@link com.dwarfcraft.sim.race.CivTemplate} says which offices a civilization has, and
- * this says which of them is filled. Every seat but the one §S3.1 seats at founding starts vacant,
- * and a vacancy is the absence of a record rather than a record holding nobody — an office with no
+ * this says who held one of them and when.
+ *
+ * <h2>What survived succession.md §3's reconciliation, and why it is this half</h2>
+ *
+ * <p>~~A vacancy is the absence of a record rather than a record holding nobody: an office with no
  * incumbent is not a fact that needs storing, and storing it would put one row per office per
- * civilization on an always-resident structure to say nothing.
+ * civilization on an always-resident structure to say nothing.~~ Falsified (§2.1). The empty seat is
+ * a record and is now {@link com.dwarfcraft.sim.office.Seat}, which carries the current holder, the
+ * last holder and whether the seat is active.
+ *
+ * <p><b>This record is not replaced by it, because the two answer different questions and only one
+ * of them is dated.</b> A seat answers <em>who holds this now and who held it last</em> — two
+ * figures, no years, overwritten in place at every succession. This is the tenure: a holder and the
+ * span they held it over, appended and never rewritten, which is what makes a year-40 query
+ * answerable while global history sits at 300 (§A8.1). A seat cannot answer it — it keeps exactly
+ * one predecessor — and a ledger of tenures cannot answer the seat's, because "nobody holds this"
+ * and "no seat was ever materialised here" are the same absence in it. The overlap is one
+ * sentence-long fact, current occupancy, and it is stated twice on purpose: the seat is what the
+ * pass reads and writes, and the tenure is what history reads.
+ *
+ * <p>The pair is written together where they coincide, the way {@link Reign} and this one already
+ * are: an install writes the seat and appends the tenure, and a vacate closes the tenure's span.
  *
  * <h2>Why this is not the reign said twice</h2>
  *

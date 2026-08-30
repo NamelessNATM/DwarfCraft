@@ -11,11 +11,17 @@ import java.util.Objects;
  * One office of one civilization that nobody holds, and the settlement its people come from
  * (§59.6).
  *
- * <p><b>A vacancy is not a stored record and this is not one either.</b> An office with no incumbent
- * is the <em>absence</em> of an {@link com.dwarfcraft.sim.history.Incumbency}
- * — storing one row per empty seat per civilization would put a permanently resident structure in
- * the world to say nothing. So this is what a caller hands {@link VacancyPass} for the length of one
- * call: a question about a seat, in a year, asked of a place.
+ * <p><b>This is not the seat, and the reason it is not has changed.</b> ~~A vacancy is not a stored
+ * record and this is not one either: an office with no incumbent is the absence of an
+ * {@link com.dwarfcraft.sim.history.Incumbency}, and storing one row per empty seat per civilization
+ * would put a permanently resident structure in the world to say nothing.~~ Falsified by
+ * succession.md §2.1 — the empty seat <em>is</em> stored, as a {@link com.dwarfcraft.sim.office.Seat}
+ * carrying who held it last, because the two states that model collapsed (an office never
+ * materialised, and a seat somebody left) are distinct and drive different arms of the fill.
+ *
+ * <p>What this remains is the <em>question</em>, which is a different thing from the seat and lives
+ * for the length of one call: which seat, in which year, asked of which place. The seat says a
+ * holder is missing; this is a caller asking for one.
  *
  * <p><b>The site is the half DF's pass does not carry and ours has to.</b> DF reaches the anonymous
  * population through the entity's own site list; ours resolves which settlement a polity's seat is

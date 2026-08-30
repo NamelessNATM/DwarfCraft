@@ -10,6 +10,7 @@ import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
+import com.dwarfcraft.sim.office.Seat;
 import com.dwarfcraft.sim.work.CopyEvent;
 import com.dwarfcraft.sim.work.WorkCarrier;
 import com.dwarfcraft.sim.work.WrittenContent;
@@ -170,10 +171,23 @@ class ProvenanceIsAQueryTest {
 	}
 
 	/**
-	 * <b>Nor does anything anywhere else.</b> The records above are where such a field belongs, so a
-	 * whole-tree scan is what catches it arriving somewhere it does not: an index of origins in a
-	 * ledger's data class, or a departure site cached on a pass, is the same stored second answer one
-	 * level down.
+	 * <b>Nor does anything anywhere else, and exactly one file is allowed to look as though it does.</b>
+	 * The records above are where such a field belongs, so a whole-tree scan is what catches it
+	 * arriving somewhere it does not: an index of origins in a ledger's data class, or a departure
+	 * site cached on a pass, is the same stored second answer one level down.
+	 *
+	 * <p><b>{@link Seat#lastHolder()} is the allowance, and it is a second sense of the word rather
+	 * than a second answer.</b> The pattern reads {@code holder} as "who was carrying the object",
+	 * because a previous carrier is where a thing has been under another name. A seat's last holder is
+	 * a person who sat in an office (succession.md §60.1) — the field the heir search starts from, on
+	 * a record that names no place at all and cannot: nothing in it is a site.
+	 *
+	 * <p>The allowance is a named file rather than a loosened pattern, and it is pinned by
+	 * {@link #theOfficeSeatsLastHolderIsAPersonAndNotAPlace} so that the exemption covers the field it
+	 * was granted for and not the file it happens to live in. Renaming the field past the grep was the
+	 * available alternative and is the move this project treats as the opposite of compliance: the
+	 * guard is guarding a concept, so a design that legitimately uses the word rewrites the guard and
+	 * says so.
 	 *
 	 * <p>Comments and string literals are stripped first ({@link SourceScan}), so the prose in {@link
 	 * Whereabouts} and {@link Displacement} explaining that there is no origin field does not read as
@@ -181,11 +195,41 @@ class ProvenanceIsAQueryTest {
 	 */
 	@Test
 	void noFieldAnywhereInTheBuildRemembersWhereAThingWas() {
-		assertEquals(Set.of(), SourceScan.filesMatching(PLACE_IT_HAS_BEEN),
+		assertEquals(Set.of("Seat.java"), SourceScan.filesMatching(PLACE_IT_HAS_BEEN),
 			"something stores a place an object has been (§2.4); the slot holds the current location "
 					+ "and the trail is ArtifactLedger.historyOf folded over the displacement log — a "
 					+ "field beside the slot is a second answer every later writer has to remember to "
 					+ "clear");
+	}
+
+	/**
+	 * <b>The allowance above, exercised.</b> A file-level exemption is only as narrow as what it is
+	 * checked against: without this, any location field added to the seat record would ride in under a
+	 * permission granted for a different one, and dropping {@code lastHolder} entirely would leave the
+	 * exemption standing over nothing.
+	 */
+	@Test
+	void theOfficeSeatsLastHolderIsAPersonAndNotAPlace() {
+		assertEquals(List.of("entity", "office", "index", "lastHolder", "active"),
+				componentNames(Seat.Vacant.class),
+			"the vacant seat changed shape; the file is exempted from the scan above by name, so "
+					+ "every field on either state has to arrive at these lists rather than beside "
+					+ "them");
+		assertEquals(List.of("entity", "office", "index", "holder", "active"),
+				componentNames(Seat.Held.class),
+			"the held seat changed shape; the same exemption covers it, and it is the state a place "
+					+ "an office-holder came from would be cheapest to add to");
+		assertEquals(List.of(Seat.Vacant.class, Seat.Held.class),
+				List.of(Seat.class.getPermittedSubclasses()),
+			"a seat state exists that neither list above enumerates");
+
+		assertEquals("java.util.Optional<com.dwarfcraft.sim.id.FigureId>",
+				Stream.of(Seat.Vacant.class.getRecordComponents())
+						.filter(component -> component.getName().equals("lastHolder"))
+						.map(component -> component.getGenericType().getTypeName())
+						.findFirst().orElseThrow(),
+			"the seat's last holder stopped being a figure; the exemption is for who sat in an office, "
+					+ "and a site here would be the location history the scan exists to catch");
 	}
 
 	/**

@@ -10,7 +10,7 @@ import java.util.UUID;
  * <p>Accept {@code SimId} only where the code genuinely does not care which kind it holds (logging,
  * generic index keys). Everywhere else name the concrete type.
  */
-public sealed interface SimId permits RegionId, FigureId, SiteId, WorkId, EventId, EntityId, WarId, ArtifactId {
+public sealed interface SimId permits RegionId, FigureId, SiteId, WorkId, EventId, EntityId, WarId, ArtifactId, SeatId {
 	/** The underlying value. Two ids of different kinds never share a uuid. */
 	UUID uuid();
 

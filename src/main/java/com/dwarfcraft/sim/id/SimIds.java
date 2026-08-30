@@ -49,6 +49,7 @@ public final class SimIds {
 			case ARTIFACT -> ArtifactId.fromUuid(uuid);
 			case GOVERNMENT -> GovernmentId.fromUuid(uuid);
 			case DEITY -> DeityId.fromUuid(uuid);
+			case SEAT -> SeatId.fromUuid(uuid);
 		};
 	}
 
@@ -77,6 +78,48 @@ public final class SimIds {
 				.put(kind.tag())
 				.putLong(owner.getMostSignificantBits())
 				.putLong(owner.getLeastSignificantBits())
+				.putLong(ordinal)
+				.array());
+	}
+
+	/**
+	 * Derives the id of the {@code ordinal}-th record of {@code kind} that {@code parent} holds under
+	 * the name {@code qualifier}.
+	 *
+	 * <p><b>The qualifier is for the one thing a counter cannot name: a record whose identity comes
+	 * partly out of a datapack.</b> A seat is one of an office of an entity (§60.1), and the office is
+	 * an {@link net.minecraft.resources.Identifier} a roster declared — so no ordinal space over the
+	 * parent alone can name it without a table saying which number the office was given, which is the
+	 * stored counter this derivation exists to avoid.
+	 *
+	 * <p>The bytes are unambiguous without a length prefix because the qualifier is the only
+	 * variable-width field and it sits between two fixed ones: sixteen bytes of parent uuid before
+	 * it, eight bytes of ordinal after. Two different (parent, qualifier, ordinal) triples therefore
+	 * cannot lay down the same buffer.
+	 */
+	static UUID derive(IdKind kind, SimId parent, String qualifier, long ordinal) {
+		if (parent == null) {
+			throw new IllegalArgumentException("a parent id is required to derive a " + kind);
+		}
+
+		if (qualifier == null || qualifier.isEmpty()) {
+			throw new IllegalArgumentException("a " + kind + " is named by its parent and by a "
+					+ "qualifier; an empty one would derive the id of the parent's ordinal space "
+					+ "instead");
+		}
+
+		if (ordinal < 0) {
+			throw new IllegalArgumentException("local ordinal must be non-negative, got " + ordinal);
+		}
+
+		UUID owner = parent.uuid();
+		byte[] name = qualifier.getBytes(StandardCharsets.UTF_8);
+		return hash(ByteBuffer.allocate(SCHEME_BYTES.length + 1 + 8 + 8 + name.length + 8)
+				.put(SCHEME_BYTES)
+				.put(kind.tag())
+				.putLong(owner.getMostSignificantBits())
+				.putLong(owner.getLeastSignificantBits())
+				.put(name)
 				.putLong(ordinal)
 				.array());
 	}

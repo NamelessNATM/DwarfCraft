@@ -37,7 +37,13 @@ public enum IdKind {
 	 * A god (§59.7). Named by the civilization whose pantheon it belongs to and by its place in that
 	 * pantheon — see {@link DeityId}.
 	 */
-	DEITY("DEI", (byte) 10);
+	DEITY("DEI", (byte) 10),
+
+	/**
+	 * One seat of one office of one entity (§60.1). Named by that triple rather than by an ordinal —
+	 * see {@link SeatId}, the one kind whose tuple carries a data-declared id.
+	 */
+	SEAT("SEA", (byte) 11);
 
 	private final String prefix;
 	private final byte tag;

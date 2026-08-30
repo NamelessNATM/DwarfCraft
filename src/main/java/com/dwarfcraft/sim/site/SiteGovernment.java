@@ -63,10 +63,15 @@ import java.util.Optional;
  * scheme is later re-versioned and its parent re-draws, which is what a one-shot copy means.
  *
  * @param positions the offices this government has, in the roster's declaration order — <b>and never
- *        who holds them</b>. Every seat starts vacant, a vacancy is the absence of an
- *        {@link com.dwarfcraft.sim.history.Incumbency} rather than a record holding nobody, and the
- *        universal vacancy pass fills them immediately afterwards (§3.2, §59.6). Empty for a
- *        fortress seat, which inherits no offices at all
+ *        who holds them</b>. Every seat starts vacant, and the universal vacancy pass fills them
+ *        immediately afterwards (§3.2, §59.6). Empty for a fortress seat, which inherits no offices
+ *        at all.
+ *        <p>~~A vacancy is the absence of an {@link com.dwarfcraft.sim.history.Incumbency} rather
+ *        than a record holding nobody.~~ Falsified by succession.md §2.1: an empty seat is a
+ *        {@link com.dwarfcraft.sim.office.Seat} that exists and holds nobody, and it has to be, or
+ *        an office nobody ever materialised a seat for and a seat somebody was carried out of are
+ *        the same nothing. What stays true is the half this list was written for — <em>these ids are
+ *        a declaration</em>, and a government's roster copy never becomes the seat record
  */
 public record SiteGovernment(GovernmentId id, Identifier template, Identifier race,
 		ValueProfile values, List<Identifier> positions) {

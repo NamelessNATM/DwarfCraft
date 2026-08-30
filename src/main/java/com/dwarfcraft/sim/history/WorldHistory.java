@@ -630,10 +630,10 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 	 * new holder without ending the old one's tenure would leave behind.
 	 */
 	private static void rejectContestedOffices(List<Incumbency> incumbencies) {
-		Map<Seat, List<Incumbency>> bySeat = new HashMap<>();
+		Map<TenureKey, List<Incumbency>> bySeat = new HashMap<>();
 
 		for (Incumbency incumbency : incumbencies) {
-			bySeat.computeIfAbsent(new Seat(incumbency.civ(), incumbency.position()),
+			bySeat.computeIfAbsent(new TenureKey(incumbency.civ(), incumbency.position()),
 					seat -> new ArrayList<>()).add(incumbency);
 		}
 
@@ -652,7 +652,13 @@ public record WorldHistory(List<Civilization> civilizations, List<Reign> reigns,
 		});
 	}
 
-	/** One office of one civilization: what an {@link Incumbency} is a tenure of. Grouping key only. */
-	private record Seat(CivId civ, Identifier position) {
+	/**
+	 * One office of one civilization: what an {@link Incumbency} is a tenure of. Grouping key only.
+	 *
+	 * <p>Not {@link com.dwarfcraft.sim.office.Seat}, and it carries no seat index because an
+	 * incumbency carries none either — the tenure ledger records who held an office over which years,
+	 * and which of that office's seats they sat in is the seat record's question (§60.1).
+	 */
+	private record TenureKey(CivId civ, Identifier position) {
 	}
 }
