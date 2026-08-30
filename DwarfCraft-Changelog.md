@@ -159,6 +159,152 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A successor leaves everything else behind, and the seats refill before the next entry (V2.3)
+
+V2.3. **Route 2 of §5, and the one recursion in the pass.** A successor resigns every office they
+were already holding, and those seats are refilled *immediately* — depth-first, across entities,
+before the drain reaches its next queue entry. A general crowned monarch leaves a generalship whose
+own successor may leave a mayoralty in a different entity, and all of it resolves inside the one
+call that crowned him.
+
+**The route is the death walk with one seat held back.** `TenureEnd.byPromotion(figure, taken,
+polities)` is `byDeath` minus the seat the promotion was into, because a promotion is a figure
+leaving everything *except* the office that promoted them. One argument is the whole difference, so
+there are not two walks that have to keep agreeing about what a seat is (§2.8). It returns the
+vacated entities beside the resigned ids in the order the walk found them, and it fills nothing — a
+route that filled would need the arms, the office table and the year, which is the whole pass
+smuggled into a route.
+
+**Immediate rather than enqueued, and that is not tidiness.** The seat is vacant from the moment of
+the promotion, and every later question in the same pass is asked against the state it left: §7.2's
+pool of figures holding no office at all, §7.4's rejection of anyone already outranking the seat.
+Deferring the refill to next year is a different world, not a slower one — the residue would spend
+this year's draws over a roster still counting the promotee as seated. The order the seats are
+offered in is therefore what the test asserts, not the set of them: this is the bond-drift class,
+where a count comes out identical either way.
+
+**The reach is the caller's link walk, and it is stated as a criterion rather than a limitation.**
+The pass is handed the other entities alongside the one being stepped, the same rule V2.2 wrote for
+death. A promotee's office in an entity nobody named is not resigned; the alternative is scanning
+every polity in the world to find one new monarch's hillock, which is the whole-world scan this
+project does not write. A seat elsewhere is only offered if that entity's own pass would have
+visited it — active, declared, not superseded — which is Pass B's skip list read at the door rather
+than a second rule that would have to be kept in step.
+
+**Termination is a bound, not a hope.** A seat may be resigned once per pass, so each level consumes
+at least one out of a fixed set and the depth cannot exceed it. A second resignation of the same
+seat is refused loudly: it is a tenure with no year in it, and it is the shape a cycle between two
+figures arrives in. Nothing about the arms is relied on for the bound, which matters because neither
+arm exists yet — the guard has to hold for whatever V6.1 and V7.x turn out to answer.
+
+### Added
+
+- **`TenureEnd.byPromotion`** and **`TenureEnd.Resigned`** — §5's second route, sharing one walk with
+  `byDeath`. Refuses a figure who is not sitting in the seat it names: the seat being kept is the
+  whole of what this route holds back, so a call that cannot find it would vacate everything the
+  figure holds, which is the death route wearing this one's name.
+- **`Realm`** (package-private) — the seat state as the pass walks it, which is more than one entity
+  because a resignation is. Mutable for the length of one call and never stored; every write still
+  produces a new `Polity`. Holds the entities the caller named and no others.
+- **`SuccessionPass.of(polity, offices, figures, fill, elsewhere)`** and
+  **`SuccessionPass.elsewhere()`** — the other entities in, the other entities out. **All of them
+  are the caller's to store**; dropping one leaves a figure holding an office they resigned in the
+  same breath as taking another. The four-argument form still exists and means "no other entity is
+  reachable from here".
+- **`SuccessionPass.Route.RESIGNATION`** — the third walk. The arm is the declared rule, as the
+  drain's is; what the route says is that the seat was on no worklist when the pass began, because
+  somebody was sitting in it.
+- **`Polity.with(Seat)`** (package-private) — how the pass writes an install back into the state it
+  is walking. It cannot become a second vacate: producing a vacant seat needs either the seat's own
+  `vacate`, which is package-private with one call site, or the constructor, which nothing outside
+  `Seat` reaches.
+- **`ASuccessorResignsAndTheSeatsRefillAtOnceTest`** — the done-criteria. A generalship opened and
+  filled in the same call; a three-deep chain that terminates where the chain does; the drain's
+  second entry waiting for everything the first set off; the mayoralty in another entity filled in
+  that entity; the entity nobody named left untouched; a resigned seat nobody takes carried forward
+  on the queue and resolved the following year; a seat of an office its own entity skips resigned
+  but never offered; and the double resignation refused.
+
+### Changed
+
+- **`SuccessionPass.queue()` is no longer empty-always.** Every entry the pass was *handed* is still
+  consumed however it went. What can be on the queue it returns is an entry the pass itself pushed —
+  a seat resigned mid-pass, offered once at the moment it fell. Filled or not it goes forward: next
+  year's drain consumes it doing nothing if somebody is sitting there, and a seat still empty is one
+  Pass B scans into the residue anyway. This is not the accumulation V1.3 ruled out, which was an
+  entry surviving *its own* pass unresolved.
+- **The pass's mid-pass state is a `Realm` rather than a map of one entity's seats.** The drain and
+  the residue read and write the stepped entity through it and are otherwise unchanged.
+
+### Notes
+
+- **A resigned seat is not in `stillVacant()`, and that is correct.** That list is Pass B's
+  worklist, and Pass B saw somebody sitting in the seat. The seat gets its declared-rule offer at
+  the resignation and its cascade offer next year, which is the same sequence every other vacancy
+  gets — one of each, in order, straddling a year boundary.
+- **Still unwired.** Nothing in the annual cycle steps a `Polity`, so no promotion in a generated
+  world reaches this. What the wiring will have to decide is which entities the link walk hands in,
+  because that is now the thing that decides how far a promotion reaches.
+
+---
+## [Unreleased] — A death ends every tenure the figure was serving, and fills none of them (V2.2)
+
+V2.2. **Death is the first route into the one vacate.** `TenureEnd.byDeath(figure, polities)` walks
+the entities the caller's link walk named, finds every seat the dead figure is sitting in, and puts
+each one through `Polity.vacate` (succession.md §5). A king who is his own general leaves both
+seats; a king who is also mayor of a hillock leaves seats in two entities that live in two stores
+and cannot see each other's records.
+
+**The walk is out on the route because the links are not the entity's.** `Polity.vacate` takes a
+seat id on purpose — it is one instruction about one seat, and an entity is in no position to know
+that the figure leaving it is sitting somewhere else too. A death is the opposite shape: one figure,
+however many seats, however many entities. So the route owns the walk and the entity owns the
+instruction, which is the split V2.1's notes predicted this version would need.
+
+**A seat is found by reading it, and only where the caller pointed.** Who is sitting in a seat is
+what the seat says (§2.8), never what a roster or a link list says. And the search is over the
+polities handed in rather than over the world: a route that scanned every entity to find one dead
+king is the whole-world scan this project does not write.
+
+**Nothing here fills, and that absence is the interregnum.** No pass call, no arm, no draw, and no
+year parameter — a vacate is not dated. A figure dying in year N has their seats resolved at the
+head of that entity's step in year N+1, because the drain is what fills them and the drain runs
+where the annual cycle puts it (§4.3). Filling at the death site is the obvious tidy-up and it
+deletes a year of vacancy DF has, silently and while looking better.
+
+### Added
+
+- **`TenureEnd`** (`sim.office`) — §5's routes, with death built. `byDeath` returns the same
+  entities in the same order, each carrying its vacated seats and the entries pushed for them; an
+  entity the figure held nothing in comes back the record it was handed. Refuses the same entity
+  named twice: both copies would be vacated from the state before the death and only one can be
+  stored, so the other's queue entries would be lost while looking like a year in which nobody
+  qualified.
+- **`ADeathVacatesEverySeatAndFillsNoneTest`** — the done-criteria: two seats of one entity both
+  vacated and both queued in the entity's own seat order, two seats across two entities both
+  vacated onto their own queues, the seats of the living untouched (and the same records, not
+  copies), an inactive seat's holder carried out the same way, and nothing filled in the year of
+  the death — with the next year's pass run afterwards to show the vacancy was real and was
+  resolved by the drain the death had pushed.
+
+### Changed
+
+- **`ThereIsOneVacateAndItEnqueuesTest`'s scan now pins the seat's own vacate** (`vacate()`, no
+  argument) rather than every call spelled `vacate`. `Polity.vacate(SeatId)` having callers is the
+  point of it existing, and this is the first of them; what may have exactly one call site in the
+  build is the half that writes a seat empty without pushing it.
+
+### Notes
+
+- **Still unwired, in the same sense V2.1 was.** Nothing in the annual cycle steps a `Polity` yet,
+  so no death in a generated world reaches this — `FigureBook#recordDeath` remains the only writer
+  of a death and it knows nothing about seats. The route exists first so that the handler, when it
+  is wired, arrives through it instead of growing a walk of its own.
+- **The route reports nothing but the polities.** Which tenures ended is derivable from the queues
+  it pushed, and the succession event (§1.8) is a write the caller makes; a route that returned a
+  narrative would be deciding what a death means to the chronicle before the chronicle asks.
+
+---
 ## [Unreleased] — A tenure ends in one place, and the queue entry is written in the same breath (V2.1)
 
 V2.1. **There is one vacate, and it enqueues.** `Polity.vacate(SeatId)` writes the seat empty,

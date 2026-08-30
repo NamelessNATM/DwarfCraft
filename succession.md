@@ -291,6 +291,13 @@ entry (§6). Resolve the departing holder; a figure the record can no longer pro
 to empty rather than aborting. Clear the queue afterwards — it does not accumulate; the empty
 seat is what persists.
 
+**The pass no longer always hands back an empty queue, and V2.3 is why.** Every entry the pass
+was *handed* is consumed. What can be on the queue it returns is an entry the pass itself pushed:
+a seat a successor resigned mid-pass, offered once at the moment it fell. Filled or not it goes
+forward — next year's drain consumes it doing nothing if somebody is sitting there, and a seat
+still empty is one Pass B scans into the residue anyway. This is not the accumulation the drain
+was built to rule out, which was an entry surviving *its own* pass unresolved.
+
 **The queue holds seat ids, and an entry is consumed however it went, settled by V1.3.** It is
 consumed when the arm answered with nobody, when some earlier entry had already filled the seat,
 and when Pass B skipped the office out from under it — three absences rather than three rules,
@@ -343,9 +350,46 @@ halves fail silently and look like a year in which nobody qualified.
 
 1. **Death.** The vacate is written synchronously in the death handler, walking the figure's
    entity links for office links. The fill is not done here — it is enqueued.
+
+   **The walk is the route's and the vacate is the seat's, settled by V2.2.**
+   `TenureEnd.byDeath(figure, polities)` finds every seat of every entity handed to it that the
+   dead figure is sitting in and puts each through the one instruction. One figure, however many
+   seats, across however many entities — a king who is his own general and mayor of a hillock
+   leaves three, in two stores that cannot see each other's records. The seats are found by
+   *reading them* (§2.8) rather than by trusting a roster, in the entities the caller's link walk
+   named and no others: a route that scanned every polity in the world to find one dead king is
+   the whole-world scan this project does not write. Nothing there fills, nothing there is dated,
+   and no arm is reachable from it.
 2. **Resignation on promotion.** A successor resigns every office they already hold, and this
    recurses: the seats they vacate are refilled immediately, depth-first, across entities,
    before the drain's next queue entry.
+
+   **Built by V2.3, as the death walk with one seat held back.**
+   `TenureEnd.byPromotion(figure, taken, polities)` is `byDeath` minus the seat the promotion
+   was into — a promotion is a figure leaving everything *except* the office that promoted them
+   — and it returns the vacated entities beside the ids, in the order the walk found them,
+   because the refill needs to know what fell. The refill is `SuccessionPass`'s and happens at
+   the install: taking a seat is the top of a step rather than the end of one, so a monarch's
+   succession can open a generalship, whose successor opens a mayoralty in another entity, all
+   inside the drain's first queue entry. **Immediate rather than enqueued, and that is not
+   tidiness**: the seat is vacant from the moment of the promotion, and every later question in
+   the same pass — §7.2's pool of figures holding no office, §7.4's rank rejection — is asked
+   against the state it left. A resigned seat gets one declared-rule resolution, at the moment
+   it falls; if nobody takes it, it keeps the entry the vacate pushed and is an ordinary
+   vacancy next year, because this year's residue walks Pass B's list and Pass B saw it
+   occupied.
+
+   **The reach is the caller's link walk**, exactly as the death route's is: the pass is handed
+   the other entities alongside the one being stepped, a promotee's office in an entity nobody
+   named is not resigned, and no step of this scans for one. **A seat elsewhere is only offered
+   if that entity's own pass would have visited it** — active, declared, not superseded — which
+   is Pass B's skip list read at the door rather than a second rule.
+
+   **Termination is a bound, not a hope.** A seat may be resigned once per pass; each level of
+   the recursion consumes at least one out of a fixed set, so the depth cannot exceed it. The
+   second resignation of a seat is refused loudly: it is a tenure with no year in it, and it is
+   the shape a cycle between two figures arrives in. Nothing about the arms is relied on, which
+   matters because neither arm is built yet.
 3. **Entity dissolution.** Our civilizations dissolve; the tenures under them end.
 
 **Held with a trigger:** expulsion and voluntary departure (needs membership severance),

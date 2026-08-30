@@ -73,7 +73,13 @@ class ThereIsOneVacateAndItEnqueuesTest {
 	/** Where the one instruction lives. Named, because the scan below is only as good as this. */
 	private static final Path POLITY = Path.of("src/main/java/com/dwarfcraft/sim/office/Polity.java");
 
-	private static final Pattern VACATE_CALL = Pattern.compile("\\.\\s*vacate\\s*\\(");
+	/**
+	 * The <em>seat's</em> vacate, which takes nothing. {@link Polity#vacate} takes a seat id and its
+	 * callers are the routes of §5 — that they exist is the point of the instruction, and V2.2 ships
+	 * the first of them. What may have exactly one call site is the half that writes the seat empty
+	 * without pushing it.
+	 */
+	private static final Pattern SEAT_VACATE_CALL = Pattern.compile("\\.\\s*vacate\\s*\\(\\s*\\)");
 
 	/**
 	 * <b>The first criterion.</b> The seat is written empty and the figure who left it stays on the
@@ -175,11 +181,11 @@ class ThereIsOneVacateAndItEnqueuesTest {
 	 */
 	@Test
 	void thereIsExactlyOneVacateCallSiteInTheBuild() {
-		assertEquals(Set.of("Polity.java"), SourceScan.filesMatching(VACATE_CALL),
+		assertEquals(Set.of("Polity.java"), SourceScan.filesMatching(SEAT_VACATE_CALL),
 				"a second file ends a tenure of its own. Every route goes through Polity.vacate "
 						+ "(§5), which writes the seat empty and pushes it in one call; a route that "
 						+ "does one of those is a vacancy nothing reports");
-		assertEquals(1, calls(VACATE_CALL, SourceScan.code(read(POLITY))),
+		assertEquals(1, calls(SEAT_VACATE_CALL, SourceScan.code(read(POLITY))),
 				"the one instruction is written twice in the file that owns it");
 	}
 

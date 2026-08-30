@@ -96,6 +96,10 @@ public record Polity(EntityId id, int year, List<Identifier> positions, List<Sea
 	 * seat queued and never emptied is a drain entry offering an occupied seat, which §3 made
 	 * unwritable. Both are silent, and both are what one instruction rules out.
 	 *
+	 * <p><b>Resignation on promotion reaches it too, settled by V2.3.</b> A successor who already
+	 * holds an office leaves it here, in whatever entity declared it, and the entry this pushes is
+	 * what the recursion resolves before the drain's next entry (§5, {@link TenureEnd#byPromotion}).
+	 *
 	 * <p>Nothing else about the entity changes, and in particular the seat keeps its last holder,
 	 * its index and its active flag: what the departing figure leaves behind is the record the heir
 	 * arm searches from next year (§6).
@@ -124,6 +128,33 @@ public record Polity(EntityId id, int year, List<Identifier> positions, List<Sea
 		pushed.add(seat);
 
 		return new Polity(id, year, positions, remaining, population, supersededOffices, pushed);
+	}
+
+	/**
+	 * The same entity with {@code seat} standing where the record of its id stood — how the pass
+	 * writes an install back into the state it is walking (§4.3).
+	 *
+	 * <p><b>Not a second way to end a tenure, and it cannot become one.</b> Replacing a held seat
+	 * with a vacant one would need a vacant seat to hand it, and there are two ways to get one:
+	 * {@link Seat.Held#vacate()}, which is package-private and called in exactly one place — the
+	 * vacate above — and the constructor, which nothing outside {@link Seat} reaches. So this moves
+	 * a record the caller was already holding into the list; it cannot write a state the caller
+	 * could not otherwise have built.
+	 *
+	 * <p>Package-private because the seat list is the pass's to rewrite mid-walk and nobody else's:
+	 * a caller outside this package stores what the pass returns (see {@link #after}).
+	 *
+	 * @throws IllegalArgumentException if this entity has no seat of that id, for {@link #vacate}'s
+	 *         reason — nothing deletes a seat, so the id names another entity's
+	 */
+	Polity with(Seat seat) {
+		Objects.requireNonNull(seat, "seat");
+
+		List<Seat> standing = new ArrayList<>(seats);
+
+		standing.set(indexOf(seat.id()), seat);
+
+		return new Polity(id, year, positions, standing, population, supersededOffices, queue);
 	}
 
 	/** Where {@code seat} sits in {@link #seats()}, refusing an id this entity has no record of. */
