@@ -265,7 +265,12 @@ class TheDrainClearsAndTheSeatPersistsTest {
 	void aSecondEntryForASeatAlreadyFilledIsConsumedWithoutAnArm() {
 		Polity vacated = vacate(seated(KING, null, null), THRONE);
 		SeatId throne = SeatId.of(MOUNTAINHOME, THRONE, 0);
-		Polity twice = vacated.enqueue(throne);
+
+		// Two routes reaching the same seat in one year — a resignation and then a death — is two
+		// pushes of one id. Assembled here rather than vacated twice, because the second vacate is
+		// refused: the seat is already empty, and the first push is the one that names it.
+		Polity twice = new Polity(MOUNTAINHOME, YEAR, ROSTER, vacated.seats(), A_FULL_TOWN, Set.of(),
+				List.of(throne, throne));
 		Recorder arms = new Recorder().declaredSeats(Map.of(throne, HEIR));
 
 		SuccessionPass pass = SuccessionPass.of(twice, TABLE, FORGOTTEN, arms);
@@ -367,22 +372,19 @@ class TheDrainClearsAndTheSeatPersistsTest {
 		return holder == null ? seat : seat.install(holder);
 	}
 
-	/** §5's push: the named offices' holders leave, in the order given, and the seats go on the queue. */
+	/**
+	 * §5's push: the named offices' holders leave, in the order given, through {@link Polity#vacate}
+	 * and nothing else — the fixture is the shipped instruction, so a drain criterion cannot be met
+	 * against a queue this file assembled by hand.
+	 */
 	private static Polity vacate(Polity polity, Identifier... offices) {
-		List<Seat> seats = new ArrayList<>(polity.seats());
-		List<SeatId> queue = new ArrayList<>(polity.queue());
+		Polity vacated = polity;
 
 		for (Identifier office : offices) {
-			for (int i = 0; i < seats.size(); i++) {
-				if (seats.get(i).office().equals(office) && seats.get(i) instanceof Seat.Held held) {
-					seats.set(i, held.vacate());
-					queue.add(held.id());
-				}
-			}
+			vacated = vacated.vacate(SeatId.of(polity.id(), office, 0));
 		}
 
-		return new Polity(polity.id(), polity.year(), polity.positions(), seats, polity.population(),
-				polity.supersededOffices(), queue);
+		return vacated;
 	}
 
 	private static List<Identifier> offices(List<? extends Seat> seats) {

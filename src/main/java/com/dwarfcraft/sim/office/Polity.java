@@ -84,15 +84,59 @@ public record Polity(EntityId id, int year, List<Identifier> positions, List<Sea
 				pass.queue());
 	}
 
-	/** A seat has fallen empty and will be resolved at the head of this entity's next step (§5). */
-	public Polity enqueue(SeatId seat) {
+	/**
+	 * <b>The one vacate (§5).</b> The holder of {@code seat} leaves it — by death, by resigning it on
+	 * promotion, or with the entity that declared it — and the seat is written empty and pushed onto
+	 * the queue here, in one call, because they are one event.
+	 *
+	 * <p>Every route that ends a tenure comes through this, and there is nothing else for one to
+	 * come through: {@link Seat.Held#vacate()} is not visible outside this package and the push is
+	 * not a method at all. Two calls would be two routes to get half of it — a seat written empty
+	 * and never queued is a vacancy nothing resolves until the residue happens to reach it, and a
+	 * seat queued and never emptied is a drain entry offering an occupied seat, which §3 made
+	 * unwritable. Both are silent, and both are what one instruction rules out.
+	 *
+	 * <p>Nothing else about the entity changes, and in particular the seat keeps its last holder,
+	 * its index and its active flag: what the departing figure leaves behind is the record the heir
+	 * arm searches from next year (§6).
+	 *
+	 * @throws IllegalArgumentException if this entity has no such seat, or if nobody is sitting in
+	 *         it. Nothing deletes a seat, so an id with no record behind it names another entity's
+	 *         — and ending a tenure nobody is serving would push a queue entry for a vacancy that
+	 *         was already going to be walked, which is the double-push §4.3 exists to have none of
+	 */
+	public Polity vacate(SeatId seat) {
 		Objects.requireNonNull(seat, "seat");
+
+		List<Seat> remaining = new ArrayList<>(seats);
+		int standing = indexOf(seat);
+
+		if (!(remaining.get(standing) instanceof Seat.Held held)) {
+			throw new IllegalArgumentException("seat " + seat.display() + " of " + id.display()
+					+ " is already empty; a tenure is ended by the figure serving it leaving, and "
+					+ "the empty seat is retried by existing rather than by being pushed again (§5)");
+		}
+
+		remaining.set(standing, held.vacate());
 
 		List<SeatId> pushed = new ArrayList<>(queue);
 
 		pushed.add(seat);
 
-		return new Polity(id, year, positions, seats, population, supersededOffices, pushed);
+		return new Polity(id, year, positions, remaining, population, supersededOffices, pushed);
+	}
+
+	/** Where {@code seat} sits in {@link #seats()}, refusing an id this entity has no record of. */
+	private int indexOf(SeatId seat) {
+		for (int index = 0; index < seats.size(); index++) {
+			if (seats.get(index).id().equals(seat)) {
+				return index;
+			}
+		}
+
+		throw new IllegalArgumentException(id.display() + " has no seat " + seat.display()
+				+ "; nothing in this tree deletes a seat, so that id names another entity's — and "
+				+ "vacating it here would leave the tenure it does belong to open");
 	}
 
 	@Override

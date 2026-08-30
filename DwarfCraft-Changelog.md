@@ -159,6 +159,65 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A tenure ends in one place, and the queue entry is written in the same breath (V2.1)
+
+V2.1. **There is one vacate, and it enqueues.** `Polity.vacate(SeatId)` writes the seat empty,
+leaves the departing figure on it as its last holder, and pushes the seat onto the entity's queue —
+one call, because a holder leaving is one event (succession.md §5). Death, resignation on promotion
+and entity dissolution are the three routes whose generating condition exists here, and five more
+are held with a trigger; all eight arrive at this call or they do not happen.
+
+**The count is the criterion, and the reason is that half of it is silent.** A seat written empty
+and never queued waits for the residue to notice it — a year late, a tier down, and reported
+nowhere. A seat queued and never emptied is a drain entry offering an occupied seat, consumed doing
+nothing (V0.3 made the install unwritable, so it cannot even go wrong loudly). Neither throws and
+both look exactly like a year in which nobody qualified, which is the failure this project keeps
+having to tell apart from "the pass did not run" (§7.5).
+
+**So the second call site is unwritable rather than forbidden.** `Seat.Held#vacate` is
+package-private, `Polity.enqueue` is gone, and nothing outside `Seat` constructs the vacant state by
+hand — the three ways to get half the pair, closed structurally and asserted by scan, in the shape
+V0.3 already used for the install.
+
+### Added
+
+- **`Polity#vacate(SeatId)`** (`sim.office`) — §5's whole instruction. Refuses a seat this entity
+  has no record of (nothing deletes a seat, so the id names another entity's, and vacating it here
+  would leave *that* tenure open) and refuses a seat nobody is sitting in (the empty seat is retried
+  by existing, so a second push resolves nothing and hides a route that has lost track of whose
+  tenure it was ending).
+- **`ThereIsOneVacateAndItEnqueuesTest`** — the done-criterion as a source scan: exactly one
+  `.vacate(` call site in `src/main/java` and it is inside `Polity#vacate`, nothing outside `Seat`
+  builds a `Vacant` by hand, `Seat.Held#vacate` is not public, and `Polity` offers no `enqueue`.
+  Plus the behaviour: the seat goes empty and keeps its last holder and its active flag, the entry
+  is pushed by the same call, the entry the vacate pushed is the one the drain asks about, and
+  nothing else about the entity moves.
+
+### Changed
+
+- **`Seat.Held#vacate` is package-private.** It is half of the pair, and a route that could reach it
+  from another package could write that half alone.
+- **`Polity#enqueue` is removed**, folded into the vacate. It was the other half, offered on its
+  own.
+- **`TheDrainClearsAndTheSeatPersistsTest` vacates through the shipped instruction** instead of
+  assembling a vacated polity by hand, so a drain criterion cannot be met against a queue the test
+  wrote itself. Its double-push case builds the doubled queue directly and says why: two routes
+  reaching one seat in a year is two pushes of one id, and the second *vacate* is refused.
+
+### Notes
+
+- **No route calls it yet, and that is the point of building it first.** Nothing in the tree ends a
+  tenure against a seat today — dissolution closes `Incumbency` spans and no seats exist under it —
+  so V2.1 ships the instruction before the callers, and the scan is what makes the callers arrive
+  through it rather than each growing its own.
+- **The vacate takes a seat id, not a figure.** A death handler walks the departing figure's office
+  links and vacates each seat it finds; putting the walk in here would make the one instruction
+  route-shaped, and the entity that owns the seats is not the thing that owns the links.
+- **The interregnum is still stage ordering and not a rule (§5).** This pushes; nothing here fills.
+  A figure dying in year N has their seat resolved at the head of that entity's step in N+1, which
+  is a year of vacancy DF has and a fill-at-the-death-site would delete.
+
+---
 ## [Unreleased] — The queue is drained and the empty seat is what is left behind (V1.3)
 
 V1.3. **The four steps are one call over a bare entity.** Succession's drain and residue

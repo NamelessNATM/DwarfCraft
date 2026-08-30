@@ -274,8 +274,13 @@ public sealed interface Seat permits Seat.Vacant, Seat.Held {
 		 * The holder leaves — by death, deposition, resignation or the entity's dissolution. The seat
 		 * and its last holder both survive; that is what the record is for, and it is what makes this
 		 * the only step that can precede a successor taking the seat.
+		 *
+		 * <p><b>Not public, and that is the second half of §5's one instruction.</b> Leaving a seat
+		 * and pushing it onto the entity's queue are one event, and {@link Polity#vacate} is where
+		 * the pair is written; a route that could reach this directly could write the first half and
+		 * not the second, which is a vacancy nothing resolves and nothing reports.
 		 */
-		public Vacant vacate() {
+		Vacant vacate() {
 			return new Vacant(entity, office, index, Optional.of(holder), active);
 		}
 

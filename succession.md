@@ -332,6 +332,13 @@ nobody left answers, which is the state entry 59's census says every civilizatio
 Three routes are built because their generating condition exists here. Five are held, each
 with a named trigger, and each is a row rather than a stub.
 
+**One vacate instruction, settled by V2.1.** `Polity.vacate(seatId)` writes the seat empty, keeps
+the departing figure on it, and pushes the seat onto the entity's queue in the same call. Every
+route below reaches this and there is no second way in: the seat's own vacate is package-private,
+there is no bare enqueue, and the vacant state is not constructed anywhere outside the record — the
+three ways to write half the pair, closed structurally rather than by convention, because both
+halves fail silently and look like a year in which nobody qualified.
+
 **Built:**
 
 1. **Death.** The vacate is written synchronously in the death handler, walking the figure's
