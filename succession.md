@@ -291,9 +291,39 @@ entry (§6). Resolve the departing holder; a figure the record can no longer pro
 to empty rather than aborting. Clear the queue afterwards — it does not accumulate; the empty
 seat is what persists.
 
+**The queue holds seat ids, and an entry is consumed however it went, settled by V1.3.** It is
+consumed when the arm answered with nobody, when some earlier entry had already filled the seat,
+and when Pass B skipped the office out from under it — three absences rather than three rules,
+because a seat Pass B did not enqueue is not visitable and a seat that is already held has no
+`install` to offer (§3). A queue naming a seat the entity has no record of is refused: nothing
+deletes a seat, so that queue belongs to another entity and the seat it names is going unresolved
+there.
+
+**What makes this a drain rather than a retry list is that the seat carries its own vacancy.** A
+queue that carried the vacancy would have to keep an entry alive across years, and an entry that
+survives its pass can be pushed twice — a seat empty for forty years arriving at year 41 as forty
+entries naming it. This is what §2.1 bought.
+
 ### 4.4 Residue
 
-Every seat still vacant, in Pass A's order, through the cascade (§7).
+Every seat still vacant, in Pass A's order, through the cascade (§7). Walked over Pass B's
+worklist rather than over whatever the drain left, because the order is the load-bearing part: it
+decides which seat spends the first draw (§10), and a list rebuilt from the drain's leavings would
+be in the order they happened to fall empty.
+
+**The drain and the residue are one body, and the difference between them is two lines** (V1.3).
+Different worklists, different orders, different arms; and otherwise the same walk — resolve the
+seat as it stands *now*, skip it if something already filled it, offer it, install what comes back.
+Splitting them would put the mid-pass seat state on both sides of a boundary, and §7.2's pool
+filter — a candidate must hold no office at all — is only answerable because the figure the drain
+seated three entries ago is holding one by the time the residue asks.
+
+**Every choice of a person is behind a seam and the body spends no randomness.** The two arms are
+one interface with two methods, so the body sorts, materialises, walks and installs, and does not
+read a roster or reach a mint. That is what keeps it out of `sim.vacancy`, where membership is
+minting rights, and it is what lets §11's draw-count parity measure the arms rather than the walk.
+An arm that fills nobody is a real year rather than a test fixture: it is what a polity with
+nobody left answers, which is the state entry 59's census says every civilization ends in.
 
 ---
 

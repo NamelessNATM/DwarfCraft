@@ -182,12 +182,20 @@ class ProvenanceIsAQueryTest {
 	 * a person who sat in an office (succession.md §60.1) — the field the heir search starts from, on
 	 * a record that names no place at all and cannot: nothing in it is a site.
 	 *
-	 * <p>The allowance is a named file rather than a loosened pattern, and it is pinned by
-	 * {@link #theOfficeSeatsLastHolderIsAPersonAndNotAPlace} so that the exemption covers the field it
-	 * was granted for and not the file it happens to live in. Renaming the field past the grep was the
-	 * available alternative and is the move this project treats as the opposite of compliance: the
-	 * guard is guarding a concept, so a design that legitimately uses the word rewrites the guard and
-	 * says so.
+	 * <p><b>So the allowance is a list of named files, and reading the field puts a file on it.</b>
+	 * {@link com.dwarfcraft.sim.office.SuccessionPass} is the second: the drain resolves a departing
+	 * holder out of the seat it is about to fill (§60.2 §4.3), which is the one thing that field is
+	 * for. The list grows as the succession arms are built, and that is what it is for — a new name
+	 * here is a claim that a file reads <em>who sat in an office</em> rather than where a thing has
+	 * been, and the review is the diff that adds it.
+	 *
+	 * <p>The list is named files rather than a loosened pattern, and what keeps it narrow is
+	 * {@link #theOfficeSeatsLastHolderIsAPersonAndNotAPlace}: the exemption is pinned to the field's
+	 * shape and type, so it covers what it was granted for however many files read it, and a
+	 * {@link com.dwarfcraft.sim.id.SiteId} arriving under the same name fails on every one of them.
+	 * Renaming the field past the grep was the available alternative and is the move this project
+	 * treats as the opposite of compliance: the guard is guarding a concept, so a design that
+	 * legitimately uses the word rewrites the guard and says so.
 	 *
 	 * <p>Comments and string literals are stripped first ({@link SourceScan}), so the prose in {@link
 	 * Whereabouts} and {@link Displacement} explaining that there is no origin field does not read as
@@ -195,7 +203,8 @@ class ProvenanceIsAQueryTest {
 	 */
 	@Test
 	void noFieldAnywhereInTheBuildRemembersWhereAThingWas() {
-		assertEquals(Set.of("Seat.java"), SourceScan.filesMatching(PLACE_IT_HAS_BEEN),
+		assertEquals(Set.of("Seat.java", "SuccessionPass.java"),
+			SourceScan.filesMatching(PLACE_IT_HAS_BEEN),
 			"something stores a place an object has been (§2.4); the slot holds the current location "
 					+ "and the trail is ArtifactLedger.historyOf folded over the displacement log — a "
 					+ "field beside the slot is a second answer every later writer has to remember to "

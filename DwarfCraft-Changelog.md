@@ -159,6 +159,96 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The queue is drained and the empty seat is what is left behind (V1.3)
+
+V1.3. **The four steps are one call over a bare entity.** Succession's drain and residue
+(succession.md §4.3, §4.4) join Pass A and Pass B in one body, and the per-civilization step and
+the per-site-government step now have the same thing to call. That was F2.4's owed second caller,
+and it is a seam rather than a tidiness: §4.1's sort direction is counterintuitive and invisible in
+the output, so two bodies would agree on the day they were written and diverge silently on the day
+one of them was fixed.
+
+**The queue clears every pass, and it clears whether or not anybody was found.** Every entry is
+consumed — consumed when the arm answered with nobody, consumed when an earlier entry had already
+filled the seat, consumed when Pass B skipped the office out from under it. What persists is the
+seat: still vacant, still active, still naming the holder who left it, and first in line for the
+residue in the same pass. A walk that cleared its queue only when somebody was found would pass a
+suite written against a full world and accumulate in exactly the years a polity has nobody left,
+which is the state entry 59's five-hundred-year census says every civilization ends in.
+
+**This is what §2.1 bought.** A queue carrying the vacancy would have to keep entries alive across
+years to retry them, and an entry that survives its pass can be pushed twice — a seat empty for
+forty years arriving at year 41 as forty entries naming it. A seat that carries its own vacancy is
+retried by existing, and there is nothing to accumulate.
+
+### Added
+
+- **`SuccessionPass`** (`sim.office`) — the whole pass, as a pure function of a `Polity`, the office
+  table, a figure lookup and the two arms. Sorts, materialises, drains, walks the residue, and
+  returns the seats to store, an empty queue, who took what and by which route, and the seats it
+  left empty. Mutates nothing, stores nothing, spends no randomness.
+- **`Polity`** — the bare entity the pass is handed and the whole of what it reads: id, year,
+  declared roster, seats, headcount, retired offices, queue. `after(...)` writes the seats and the
+  cleared queue back together, because storing one half is the accumulating queue this entry rules
+  out; `enqueue(...)` is §5's push.
+- **`SeatFill`** — the two arms as one interface: `byDeclaredRule` for the drain (§6) and
+  `byCascade` for the residue (§7), both answering with a figure or with nobody. `SeatFill.NOBODY`
+  answers nobody to both, which is a real year rather than a stub — a polity with nobody left gives
+  exactly that answer, and it is the fixture the drain's own criteria are stated against.
+- **`Opening`** — one vacant seat as the arm asked about it sees it: the seat, its resolved office,
+  every seat of the entity *as it stands mid-pass*, and the year. Refuses an inactive seat and a
+  seat/office mismatch at construction.
+- **`TheDrainClearsAndTheSeatPersistsTest`** — the three done-criteria, each asserted against an arm
+  that fills nothing as well as one that fills things, plus the pairs that keep them honest: ten
+  consecutive passes never accumulate, a seat the drain declines goes through the cascade in the
+  same pass, one it fills is not offered to the cascade at all, the residue walks least-senior-first
+  whatever order the queue was in, a superseded and an inactive seat's entries are consumed with no
+  arm asked, a second entry for a filled seat is consumed with no arm asked, a figure seated earlier
+  in the pass is visible to every later arm, and a site government is stepped through the same call.
+
+### Notes
+
+- **The degrade is on the departing holder, not on the seat.** §S2.3 says resolution always answers
+  and may answer with less, and the heir arm's whole input is somebody to gather child links from —
+  so a figure the ledger has forgotten and a seat nobody ever sat in are deliberately the *same*
+  empty, and the arm has one case rather than two. The alternative is aborting an entity's year over
+  a figure the world has stopped remembering.
+- **Three entries are consumed with no arm asked, and each is an absence rather than a rule.** A
+  superseded office's seat is not in Pass B's worklist, so it is not visitable. An inactive seat was
+  never enqueued, so no draw is spent finding out. And a seat an earlier entry already filled is
+  `Seat.Held` by the time the second reaches it — the duplicate push DF resolves by silently
+  clobbering an incumbent is not a call this can make, because `install` does not exist on a held
+  seat (V0.3).
+- **A queue naming a seat the entity has no record of throws.** Nothing in this tree deletes a seat,
+  so an id with nothing behind it is another entity's queue — and dropping it quietly would leave a
+  real seat unresolved in the entity it does belong to.
+- **The body stays in `sim.office` on `OfficeOrder`'s terms.** Membership of `sim.vacancy` is
+  minting rights (`MintCallSiteTest`), and the pass that decides *when* a seat is filled has no
+  business being able to mint the person who fills it. Everything that chooses a person is behind
+  `SeatFill`; the cascade's tier 3 implementation of it is what will go in that package, and it will
+  be added to that test's list when it does.
+- **Every arm is handed the seats as they stand at the moment it is asked.** §7.2's pool filter is a
+  candidate holding no office at all, and a pool built against the seats the pass *started* with
+  would offer a second seat in the same year to the figure the drain just seated. Copied per call
+  rather than handed as a live view — an arm reading a list that changes underneath it is the same
+  bug with no line of code to point at.
+- **`Fill` records the route, not the arm.** Which of the declared rule's two arms answered, and
+  which tier of the cascade paid, are V6.1's and V7.x's to report. What the body knows is which
+  worklist the seat was on, and it says that and no more.
+- **`ProvenanceIsAQueryTest`'s allowance is now a list of files rather than one file, and that is
+  the second guard this tree has met on its own vocabulary.** The scan forbids a stored "place a
+  thing has been", and `lastHolder` matches it because a previous carrier is where an object has
+  been under another name — while a seat's last holder is a *person who sat in an office*. The drain
+  reads that field, so the pass matched. Renaming past the grep is the move this project treats as
+  the opposite of compliance, so the guard was rewritten instead: the exemption is a named list, a
+  file joins it by claiming it reads who sat in an office, and what keeps it narrow is unchanged —
+  the pinning test still asserts the field's shape and type, so a `SiteId` arriving under that name
+  fails on every file on the list. The list will grow as V6.1's heir arm lands, and the diff that
+  adds a name is the review.
+- **§4.3 and §4.4 in succession.md are rewritten with what this settled**, including why the residue
+  walks Pass B's worklist rather than the drain's leavings and why the two steps are one body.
+
+---
 ## [Unreleased] — An office is a declaration until the pass runs, and only the shortfall is built (V1.2)
 
 V1.2. **Pass B exists, and it is the door every later tier comes through.** Succession's second step
