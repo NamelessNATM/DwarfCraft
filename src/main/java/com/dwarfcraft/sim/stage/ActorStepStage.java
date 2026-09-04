@@ -131,6 +131,11 @@ public final class ActorStepStage implements Stage {
 
 			FigureId hunter = heroes.members().get(random.nextInt(heroes.size()));
 			book.recordDeath(beast, year, DeathCauses.SLAIN);
+
+			// The same route as the aging pass's, at the other place a death is written (§5). A
+			// beast belongs to nothing and so leaves no seat, and going through the route anyway is
+			// what keeps that a fact about beasts rather than a rule this stage knows.
+			SuccessionStep.died(beast, context);
 			book.recordDeed(hunter, Deeds.SLEW_BEAST);
 		}
 	}

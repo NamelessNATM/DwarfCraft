@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.stage;
 import com.dwarfcraft.sim.actor.ActorListProducer;
 import com.dwarfcraft.sim.history.CivListProducer;
 import com.dwarfcraft.sim.marriage.SingleListProducer;
+import com.dwarfcraft.sim.site.GovernmentListProducer;
 import com.dwarfcraft.sim.worklist.ResidentListProducer;
 import com.dwarfcraft.sim.worklist.ScribeListProducer;
 import com.dwarfcraft.sim.worklist.SiteListProducer;
@@ -69,11 +70,23 @@ public final class AnnualCycle {
 			builder.produce(producer);
 		}
 
+		// Registered after every producer that already existed, for the reason the consumers below
+		// are appended rather than inserted (§S7.7): a list nothing had is a list nothing can have
+		// moved, and this one is built and shuffled last.
+		builder.produce(GovernmentListProducer.INSTANCE);
+
 		return builder
 				.consume(WorkListConsumer.of(ValidateStage.NAME, WorkListKeys.CIV, WorkListKeys.SITE,
 						WorkListKeys.BEAST, WorkListKeys.CIV_ACTOR, WorkListKeys.PLOTTER))
 				.consume(WorkListConsumer.of(QuotaTopUpStage.NAME,
 						QuotaTopUpStage.counts().toArray(WorkListKey<?>[]::new)))
+
+				// A second consumer of the civ list, which the validator already declares above — so
+				// the succession pass arrives at the head of the per-civ step without moving any
+				// list's place in the build order or the shuffle (§S7.7).
+				.consume(WorkListConsumer.of(PerCivStage.NAME,
+						PerCivStage.consumes().toArray(WorkListKey<?>[]::new)))
+
 				.consume(WorkListConsumer.of(PerSiteStage.NAME,
 						PerSiteStage.consumes().toArray(WorkListKey<?>[]::new)))
 				.consume(WorkListConsumer.of(CompositionStage.NAME,
@@ -113,6 +126,13 @@ public final class AnnualCycle {
 				// arrives without moving any list's place in the shuffle either (§S7.7).
 				.consume(WorkListConsumer.of(DissolutionStage.NAME,
 						DissolutionStage.consumes().toArray(WorkListKey<?>[]::new)))
+
+				// And last of all, the one new list this entry declares. Registered here for the
+				// reason every list before it was: consumer registration order is build order is the
+				// order the shuffle draws in, so a list appended at the end is shuffled after every
+				// list that already existed and none of their permutations move (§S7.7).
+				.consume(WorkListConsumer.of(PerGovernmentStage.NAME,
+						PerGovernmentStage.consumes().toArray(WorkListKey<?>[]::new)))
 				.build();
 	}
 
@@ -122,9 +142,13 @@ public final class AnnualCycle {
 
 		return StageMachine.of(
 				// Build (§A4 1–3)
+				// The government list is named last, which is what keeps adding it additive: a build
+				// stage walks the registry's consumption order and keeps only the keys it was named
+				// (§A3), so a key appended here is built after every list that already existed and
+				// none of their permutations move in the shuffle below (§S7.7).
 				new BuildListsStage("build_entity_lists", registry,
 						List.<WorkListKey<?>>of(WorkListKeys.CIV, WorkListKeys.SITE,
-								WorkListKeys.RELIGION)),
+								WorkListKeys.RELIGION, WorkListKeys.GOVERNMENT)),
 				new BuildListsStage("build_actor_lists", registry,
 						List.<WorkListKey<?>>of(WorkListKeys.BEAST, WorkListKeys.CIV_ACTOR,
 								WorkListKeys.PLOTTER, WorkListKeys.SCRIBE, WorkListKeys.SINGLE,
@@ -135,7 +159,17 @@ public final class AnnualCycle {
 				new QuotaTopUpStage(),
 
 				// Step (§A4 5–8)
-				new DeferredStage("per_civ", StagePhase.STEP, "the economy sweep (§A9)"),
+
+				// The succession pass at the head of the per-civ step, which is what makes a seat
+				// vacated by last year's deaths fill this year and no earlier (§5, §60.2). The stage
+				// keeps the name the no-op held, so no existing world's streams move (§S5.3); the
+				// economy sweep is still absent, below it rather than instead of it.
+				new PerCivStage(),
+
+				// The same body over the other kind of entity that declares offices, directly after
+				// the civilizations whose promotions can open one of its seats (§S3.5).
+				new PerGovernmentStage(),
+
 				new PerSiteStage(),
 
 				// After the sites have copied, so a work composed this year is copyable from next

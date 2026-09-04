@@ -10,7 +10,9 @@ import com.dwarfcraft.sim.figure.Liveness;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.history.Chronicle;
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.GovernmentId;
 import com.dwarfcraft.sim.marriage.Betrothals;
+import com.dwarfcraft.sim.office.Succession;
 import com.dwarfcraft.sim.population.CivPopulations;
 import com.dwarfcraft.sim.population.Settlements;
 import com.dwarfcraft.sim.quota.ActorMint;
@@ -50,6 +52,24 @@ public interface WorkListScope {
 
 	/** The sites this scope covers. */
 	default Collection<SiteId> sites() {
+		return List.of();
+	}
+
+	/**
+	 * The site governments this scope covers (§S3.5): the second kind of entity that declares
+	 * offices, and the one the per-government step is over.
+	 *
+	 * <p>Separate from {@link #sites()} rather than derived from it, because a government is an
+	 * entity of its own and not a field on the site it governs — a site with no government is an
+	 * ordinary state, and a scope that derived one id from the other would invent a polity for every
+	 * hamlet.
+	 *
+	 * <p>Empty in every shipped world today: {@link com.dwarfcraft.sim.site.GovernmentMint} derives
+	 * a government at founding and no store commits one, so the list is built and stepped over
+	 * nothing. That is §A4.1's declared-empty slot rather than an unfinished machine — the step
+	 * exists now so that a government store, when it arrives, changes no ordering above it.
+	 */
+	default Collection<GovernmentId> governments() {
 		return List.of();
 	}
 
@@ -185,6 +205,16 @@ public interface WorkListScope {
 	 */
 	default Chronicle history() {
 		return Chronicle.none();
+	}
+
+	/**
+	 * The entities that declare offices, and what the succession pass needs to step one (§60.2).
+	 *
+	 * <p>A scope with none steps nobody's offices, which is what every scope answered before the
+	 * seat layer existed — the same absence {@link #betrothals()} declares one system over.
+	 */
+	default Succession succession() {
+		return Succession.none();
 	}
 
 	/**

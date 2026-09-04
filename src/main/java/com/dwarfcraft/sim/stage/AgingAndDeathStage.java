@@ -59,6 +59,12 @@ import java.util.Optional;
  * they were exempt they die at once — nothing was suspended and nothing was owed, they simply
  * stopped being asked and then started being asked again.
  *
+ * <p><b>The vacate rides along with the death, and it is the one thing here that is not a
+ * subtraction.</b> A dead officeholder leaves their seats in the year they die (§5), so the route
+ * runs at the death and not on a sweep of its own — but only for a scope that steps offices at all,
+ * and only for a figure who actually died. The cheap half stays cheap because both gates are ahead
+ * of the walk, not inside it.
+ *
  * <p>The year comes from the pass (§A2). A region catching up runs this at year 40 and asks how old
  * everyone was in year 40 — reading a world clock here would age every figure in an unvisited
  * region to the present the moment somebody walked in.
@@ -138,6 +144,12 @@ public final class AgingAndDeathStage implements Stage {
 			// make that person immortal for the same reason a skipped cadence would.
 			if (year >= NaturalDeath.yearOf(life.figure(), race.get(), life.birthYear())) {
 				book.recordDeath(life.figure(), year, DeathCauses.OLD_AGE);
+
+				// §5's first route, synchronously with the death that caused it: every seat this
+				// figure was serving is written empty and pushed onto its entity's queue, and none
+				// of them is filled. The fill is next year's, at the head of that entity's step —
+				// the interregnum is where the two calls sit and nothing else (SuccessionStep).
+				SuccessionStep.died(life.figure(), context);
 			}
 		}
 	}

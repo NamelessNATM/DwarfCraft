@@ -159,6 +159,96 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The drain sits at the head of the step, and the year between is where it sits (V3.1)
+
+V3.1. **The succession pass is called, and the interregnum is the placement.** `PerCivStage` runs
+`SuccessionPass.of` at the head of every civilization's annual step, and `PerGovernmentStage` runs
+the same body over every site government directly after it. The deaths run in the universal phase,
+below both. So a figure who dies in year N dies with that year's steps already behind them: the
+vacate writes their seats empty and pushes them, and the first pass that can drain them is the head
+of that entity's step in year N+1.
+
+**Nothing anywhere waits.** There is no timer, no pending list, no year stamped on a queue entry and
+no branch that refuses a year. The vacancy DF has is exactly one year long because of where two
+calls are, and it would be zero years long if either moved — filling at the death site is the
+obvious tidy-up and it deletes the mechanic silently.
+
+**F2.4's owed second call is discharged, and it is not a second call.** What was owed was that a
+site government's offices be stepped as a civilization's are. What would have discharged it badly is
+a second pass taking a government: §4.1's sort direction is counterintuitive and invisible in the
+output, so two bodies would agree the day they were written and diverge the day one was fixed. Both
+stages consume their own work-list and call one body over a bare `Polity`; neither holds an office
+table, an arm, or a walk the other does not.
+
+**The per-civ step is not a new slot.** It has held the name since §A4.1 as a declared no-op, and
+the stage that replaces it keeps the name — a stage's random stream is addressed by name (§S5.3), so
+every existing world draws in the years above it exactly what it drew before. The economy sweep is
+still absent, below the succession call rather than instead of it.
+
+**The government list is appended everywhere it is registered**, which is what keeps adding a second
+entity kind free: consumer registration order is build order is the order the shuffle draws in
+(§S7.7), so a list declared last is built last, shuffled last, and moves no existing list's
+permutation. `OneWorldPerSeedTest` pins that as a fact rather than as a promise.
+
+### Added
+
+- **`Succession`** — the seam a scope declares to step offices: the entity as the pass reads it
+  (`at`), what a pass or a route left (`store`), and the pass's other three inputs — the shared
+  office table, the figure resolver, and the arms. One accessor rather than four, because they are
+  the pass's inputs rather than the world's: a scope that declared them separately could declare two
+  of the three and step entities against a table nothing filled. `Succession.none()` knows no entity
+  and throws on a store, for `Chronicle.none()`'s reason — a dropped vacate is a tenure that ended
+  with nothing left saying so.
+- **`SuccessionStep`** — the body both steps reach, and the death route's call site. `over` runs the
+  pass per entity and stores the seats and the queue; `died` walks the dead figure's entity links,
+  asks the scope for a polity per named entity, and puts them through `TenureEnd.byDeath`.
+- **`PerCivStage`**, **`PerGovernmentStage`**, **`WorkListKeys.GOVERNMENT`**,
+  **`GovernmentListProducer`**, **`WorkListScope.governments()`** and **`WorkListScope.succession()`**.
+- **`TheDrainIsAtTheHeadOfTheStepTest`** — the done-criterion, asserted on the year boundary and not
+  on a stage index. A king who is his civilization's monarch and his town's mayor dies of age in a
+  year the universal pass decided; both seats are empty for the whole of that year, both queues carry
+  them, nothing is filled, and both are resolved by the *drain* at the head of their own entity's
+  step in the next one. A stage-index assertion would pass in a build that filled the throne in the
+  same breath as burying him.
+
+### Changed
+
+- **`AgingAndDeathStage` and `ActorStepStage` reach the vacate at the death.** §5's first route was
+  built by V2.2 and called by nothing; both places a death is written now call it. A beast belongs to
+  nothing and so leaves no seat, and routing the actor step's kill through the route anyway is what
+  keeps that a fact about beasts rather than a rule that stage knows. Both gates — a scope that steps
+  no offices, and a figure who did not die — are ahead of the history walk, so the universal pass
+  stays the cheap half of the year (§A7).
+- **`per_civ` is no longer a `DeferredStage`.** Same name, same phase, same position; `per_religion`
+  is now the only slot in §A4.1's list.
+
+### Notes
+
+- **The arms are `SeatFill.NOBODY` in every shipped world**, so a world stepping this drains its
+  queues, retries its seats and fills none of them. That is a real year rather than a placeholder —
+  it is what a polity with nobody left answers — and it is the state entry 59's five-hundred-year
+  census says every civilization ends in. The declared rule is V6.1's and the cascade is V7.1–V7.4's.
+- **The government list is empty in every shipped world**, because `GovernmentMint` derives a
+  government at founding and no store commits one. The step is §A4.1's declared-empty slot: it exists
+  now so that a government store, when it arrives, changes no ordering — and therefore no random
+  stream — above it.
+- **A step does not record an incumbency, and that is a finding.** `SuccessionPass.fills()` is the
+  pass's output and `Incumbency` is typed on a civilization, so a government's fill has nowhere to be
+  written — and a step that recorded one entity kind's tenures and dropped the other's would be
+  exactly the divergence the one body exists to prevent. It costs nothing today because the shipped
+  arms fill nobody. §12 already carries the seat/incumbency reconciliation; this is the second place
+  it is load-bearing.
+- **A promotee's office elsewhere is not resigned yet.** `SuccessionPass.of`'s reach is the caller's
+  link walk, and a civilization holds no link to the governments it founded (§S3.5.1) — so a monarch
+  crowned at the per-civ step stays mayor until that government's own step comes round, which is the
+  behaviour the four-argument overload documents for a caller with no walk. The walk arrives with a
+  government store, and it is one argument.
+- **The death route's walk is membership**, because membership is the walk this tree has. DF reaches
+  a dead figure's offices through position links on the figure; two entity-link kinds are shipped and
+  neither is one (§59.7), so the entities asked are the ones the figure belonged to — which is where
+  a founder's civilization and the government of the site they were founded at both are.
+
+---
 ## [Unreleased] — A civilization's fall ends every tenure under it, and nobody has to die for it (V2.4)
 
 V2.4. **Route 3 of §5, and the one that is not about a figure.** `TenureEnd.byDissolution(polities)`

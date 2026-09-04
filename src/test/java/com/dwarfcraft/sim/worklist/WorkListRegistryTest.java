@@ -206,8 +206,8 @@ class WorkListRegistryTest {
 			named.add(id.getPath());
 		}
 
-		assertEquals(Set.of("civ", "site", "religion", "beast", "civ_actor", "plotter", "scribe",
-				"single", "resident"),
+		assertEquals(Set.of("civ", "site", "government", "religion", "beast", "civ_actor", "plotter",
+				"scribe", "single", "resident"),
 			named);
 	}
 

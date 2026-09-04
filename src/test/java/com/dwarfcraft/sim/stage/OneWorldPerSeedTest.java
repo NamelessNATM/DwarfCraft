@@ -67,7 +67,11 @@ class OneWorldPerSeedTest {
 	private static final List<Identifier> DECLARED = List.of(
 			WorkListKeys.CIV.id(), WorkListKeys.SITE.id(), WorkListKeys.BEAST.id(),
 			WorkListKeys.CIV_ACTOR.id(), WorkListKeys.PLOTTER.id(), WorkListKeys.SCRIBE.id(),
-			WorkListKeys.SINGLE.id(), WorkListKeys.RESIDENT.id());
+			WorkListKeys.SINGLE.id(), WorkListKeys.RESIDENT.id(),
+
+			// The government list, appended rather than inserted: everything above it keeps the
+			// place it had, so no existing world's shuffle moves (§S7.7, V3.1).
+			WorkListKeys.GOVERNMENT.id());
 
 	@Test
 	void nothingOnThePathFromRegistrationToShuffleIteratesUnordered() {

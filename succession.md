@@ -424,6 +424,14 @@ entity's step in the *following* year. A figure dying late in year N has their s
 early in year N+1. Filling at the death site is the obvious tidy-up and it deletes a year of
 vacancy that DF has.
 
+**Placed by V3.1, and the death route reaches the vacate from both places a death is written.**
+`PerCivStage` and `PerGovernmentStage` call one body (`SuccessionStep.over`) in §A4's step phase;
+`AgingAndDeathStage` and `ActorStepStage` call `SuccessionStep.died` in the universal phase below
+them. There is no timer, no pending list, no year on a queue entry and no branch that refuses a year
+— the whole of the mechanic is which phase each call is in, which is why the criterion is asserted on
+the year boundary rather than on a stage index: a build that reordered the list would satisfy an
+index assertion and fill the throne in the same breath as burying the king.
+
 ---
 
 ## 6. The declared-rule arms (§60.4)
@@ -644,8 +652,19 @@ bond-drift class exactly, and §11 is what catches it.
   here" are the same absence, which is the distinction §2.1 says is load-bearing. The overlap is
   one fact, current occupancy, stated in both on purpose and written from one place, the way
   `Reign` and `Incumbency` already are at the founding.
-- Which of our annual stages the per-civilization and per-government steps sit at, and whether
-  the drain at their head reproduces the one-year interregnum without a second mechanism.
+- ~~Which of our annual stages the per-civilization and per-government steps sit at, and whether
+  the drain at their head reproduces the one-year interregnum without a second mechanism.~~
+  **Answered by V3.1: stage 5 of §A4 and directly after it, and yes.** `PerCivStage` replaces the
+  no-op that has held the `per_civ` name since §A4.1 and `PerGovernmentStage` follows it, both in the
+  step phase; the deaths are in the universal phase below them. Nothing was added to make the year of
+  vacancy happen and nothing could be removed to make it shorter — a figure dying in year N dies with
+  that year's steps behind them, and the drain that meets their seat is the head of the same entity's
+  step in year N+1. The government's step comes after the civilization's, which buys exactly one
+  thing: a monarch crowned at the civ step who was already a mayor is succeeded in that hillock in
+  the same year rather than the next. What it does not yet buy is the resignation itself — the reach
+  is the caller's link walk and a civilization holds no link to the governments it founded (§S3.5.1),
+  so that seat is ended by that government's own pass rather than by the promotion, and the walk
+  arrives with a government store.
 - ~~Whether office templates are per-race, per-civ-template or shared — this entry needs a
   precedence value and a population threshold on each, and the table's shape is not decided
   here.~~ **Answered by V0.1: shared, one table keyed by the id a roster names** (`dwarfcraft:office`,

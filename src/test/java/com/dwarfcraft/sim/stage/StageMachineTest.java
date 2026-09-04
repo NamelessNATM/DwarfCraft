@@ -41,15 +41,15 @@ class StageMachineTest {
 	private static final List<SiteId> SITES = List.of(SiteId.of(REGION, 0), SiteId.of(REGION, 1));
 
 	@Test
-	void theShippedMachineIsNineteenStagesInFivePhases() {
+	void theShippedMachineIsTwentyStagesInFivePhases() {
 		StageMachine machine = AnnualCycle.machine();
 
-		assertEquals(19, machine.stages().size());
+		assertEquals(20, machine.stages().size());
 
 		assertEquals(List.of("build_entity_lists", "build_actor_lists", "shuffle", "quota_top_up",
-				"per_civ", "per_site", "composition", "proposal", "finalisation", "birth_sweep",
-				"conception", "birth", "per_religion", "actor_step", "aging_and_death", "widowhood",
-				"dissolution", "validate", "advance_year"),
+				"per_civ", "per_government", "per_site", "composition", "proposal", "finalisation",
+				"birth_sweep", "conception", "birth", "per_religion", "actor_step",
+				"aging_and_death", "widowhood", "dissolution", "validate", "advance_year"),
 			machine.stages().stream().map(Stage::name).toList());
 
 		assertEquals(Set.of(StagePhase.values()),
@@ -64,8 +64,9 @@ class StageMachineTest {
 				.filter(stage -> stage instanceof DeferredStage)
 				.toList();
 
-		assertEquals(List.of("per_civ", "per_religion"),
-			deferred.stream().map(Stage::name).toList());
+		// per_civ left this list when the succession pass arrived at the head of it (V3.1); the
+		// name did not, which is what kept every existing world's streams where they were (§S5.3).
+		assertEquals(List.of("per_religion"), deferred.stream().map(Stage::name).toList());
 
 		for (Stage stage : deferred) {
 			assertFalse(((DeferredStage) stage).pending().isBlank(),

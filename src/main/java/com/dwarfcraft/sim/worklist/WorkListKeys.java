@@ -3,6 +3,7 @@ package com.dwarfcraft.sim.worklist;
 import com.dwarfcraft.DwarfCraft;
 import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.id.GovernmentId;
 import com.dwarfcraft.sim.id.SimId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.marriage.Suitor;
@@ -40,6 +41,17 @@ public final class WorkListKeys {
 
 	/** Sites in scope. Consumed by the per-site step and by validation. */
 	public static final WorkListKey<SiteId> SITE = register("site", SiteId.class);
+
+	/**
+	 * Site governments in scope (§S3.5). Consumed by the per-site-government step.
+	 *
+	 * <p><b>Its own list rather than a second reading of {@link #SITE}.</b> A government is an entity
+	 * that declares offices and a site is a place; the succession pass is over the first and never
+	 * over the second, and one list carrying both would make "which of these has a roster" a question
+	 * every consumer had to answer for itself.
+	 */
+	public static final WorkListKey<GovernmentId> GOVERNMENT =
+			register("government", GovernmentId.class);
 
 	/** Religions in scope. Consumed by the per-religion step. */
 	public static final WorkListKey<SimId> RELIGION = register("religion", SimId.class);
