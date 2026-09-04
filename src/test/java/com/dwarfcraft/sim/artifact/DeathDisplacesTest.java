@@ -34,6 +34,7 @@ import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionCommitter;
+import com.dwarfcraft.sim.region.RegionOwners;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionScratch;
@@ -107,7 +108,7 @@ class DeathDisplacesTest {
 			new RelationLedger(new RelationLedgerData()), new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 	/**
 	 * <b>The done criterion.</b> One named figure, one work he was still carrying, and a death: the

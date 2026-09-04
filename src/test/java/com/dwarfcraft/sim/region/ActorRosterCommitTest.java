@@ -239,7 +239,7 @@ class ActorRosterCommitTest {
 				new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 				new MarriageQueue(new MarriageQueueData()),
 				new ConceptionQueue(new ConceptionQueueData()),
-				new PregnancyQueue(new PregnancyQueueData()), actors, pools, filter);
+				new PregnancyQueue(new PregnancyQueueData()), actors, pools, filter, RegionOwners.nobody());
 	}
 
 	/** A region with one settlement in it, as a founding pass leaves one. */

@@ -527,7 +527,7 @@ class RegionByteCostTest {
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 		RegionStateData states = new RegionStateData();
 		RegionSeedData seeds = new RegionSeedData();
 

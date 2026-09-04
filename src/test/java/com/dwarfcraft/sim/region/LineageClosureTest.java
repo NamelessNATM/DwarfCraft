@@ -94,7 +94,7 @@ class LineageClosureTest {
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 	/**
 	 * The pass's web of links, which is where descent is and the only place it is (§5.2). Every

@@ -35,6 +35,7 @@ import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionCommitter;
+import com.dwarfcraft.sim.region.RegionOwners;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionScratch;
 import com.dwarfcraft.sim.region.RegionTables;
@@ -124,7 +125,7 @@ class ObjectsChangeHandsTest {
 			new RelationLedger(new RelationLedgerData()), new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 	/**
 	 * <b>It is handed over.</b> A scholar with a friend in the same village dies carrying his own

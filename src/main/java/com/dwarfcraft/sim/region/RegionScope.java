@@ -181,7 +181,8 @@ public final class RegionScope implements WorkListScope {
 	 * this once per composition and a walk over the region's people to find one person's home would
 	 * put a scan into a per-author path.
 	 *
-	 * <p><b>No civilization half.</b> Nothing links a figure to a {@code CivId} in this build, so the
+	 * <p><b>No civilization half.</b> Nothing a worker can see links a figure to a {@code CivId} —
+	 * V5.1b's seed is the commit stage's write and this scope is upstream of it — so the
 	 * civilization test in the gate is asked and always answers no. Answering the site half is not a
 	 * partial implementation of the gate — it is the whole of it, over the only membership the world
 	 * currently records.

@@ -108,11 +108,18 @@ public interface FigureBook {
 	 * and for the same reason: the birth path reads it once per child and the universal pass must
 	 * not grow a field for it (§A7).
 	 *
-	 * <p><b>An absence is somebody who belongs to nothing</b>, which is every person a region founds
-	 * — a region founds nobody into anything ({@code FigureDraft#living}) — and is also the answer
-	 * for somebody this book has never heard of. The two are the same answer on purpose: a birth
-	 * handed one mints a child with no affiliation rather than branching on whether the mother was
-	 * resolvable, which is how the genome probe next door already behaves.
+	 * <p><b>An absence is somebody who belongs to nothing</b>, which is everybody a region's own pass
+	 * produces — the pass founds nobody into anything ({@code FigureDraft#living}), because a worker
+	 * holds no world to ask who owns the ground — and is also the answer for somebody this book has
+	 * never heard of. The two are the same answer on purpose: a birth handed one mints a child with
+	 * no affiliation rather than branching on whether the mother was resolvable, which is how the
+	 * genome probe next door already behaves.
+	 *
+	 * <p><b>The commit is where that stops being the last word (V5.1b).</b> A resident committed by
+	 * the founding is seeded with the civilization holding their region, so the answer this probe
+	 * gives for one person differs between the tier that generated them and the tier that recorded
+	 * them. That is not a disagreement: a draft says what its pass knew, and a record says what the
+	 * world does.
 	 *
 	 * <p>Defaults to empty rather than being abstract, for the reason {@link #genes} does: a book
 	 * whose people belong to nothing is a coherent scope and not an unimplemented one.

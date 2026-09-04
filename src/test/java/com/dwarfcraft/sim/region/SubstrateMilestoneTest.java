@@ -353,7 +353,7 @@ class SubstrateMilestoneTest {
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 		private final Set<FigureId> recorded = new HashSet<>();
 

@@ -301,7 +301,7 @@ class RegionFoundingTest {
 					new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 					new MarriageQueue(new MarriageQueueData()),
 					new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, filter);
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, filter, RegionOwners.nobody());
 		}
 
 		/** The founding, over the real extent, driven through the seam the server entry point uses. */

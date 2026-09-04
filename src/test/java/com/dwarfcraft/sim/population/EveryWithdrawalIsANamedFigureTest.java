@@ -36,6 +36,7 @@ import com.dwarfcraft.sim.profession.ProfessionMint;
 import com.dwarfcraft.sim.quota.QuotaMint;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.RegionCommitter;
+import com.dwarfcraft.sim.region.RegionOwners;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.SiteDraft;
@@ -207,7 +208,7 @@ class EveryWithdrawalIsANamedFigureTest {
 				new MarriageQueue(new MarriageQueueData()),
 				new ConceptionQueue(new ConceptionQueueData()),
 				new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-				NotabilityFilter.declaredBy(() -> DECLARED));
+				NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 	}
 
 	private static FigureDraft draft(int ordinal) {

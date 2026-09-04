@@ -34,6 +34,7 @@ import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.RegionCommitter;
+import com.dwarfcraft.sim.region.RegionOwners;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionScratch;
 import com.dwarfcraft.sim.text.ShippedTextSets;
@@ -106,7 +107,7 @@ class LocatableProxyTest {
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 	/**
 	 * <b>The done criterion, first half.</b> A region's pass composes, and what reaches the world is

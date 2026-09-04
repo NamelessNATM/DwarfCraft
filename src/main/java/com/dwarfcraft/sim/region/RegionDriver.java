@@ -112,7 +112,12 @@ public final class RegionDriver implements AutoCloseable {
 						// Read per commit, not captured: the driver is built at server start and the
 						// registry loads with the packs, so a snapshot could be taken before there is
 						// one, and would be stale after every /reload.
-						NotabilityFilter.declaredBy(DwarfCraft.counterLoader()::counters)));
+						NotabilityFilter.declaredBy(DwarfCraft.counterLoader()::counters),
+						// Nobody, on purpose (V5.1b). A region re-entered after eviction owes years
+						// and not a founding, so the ground is not re-read and nobody recruited in
+						// year 305 is founded into anything — the seed is the founding's write and
+						// this path is where a second writer would otherwise appear.
+						RegionOwners.nobody()));
 	}
 
 	/**

@@ -14,6 +14,7 @@ import com.dwarfcraft.sim.population.PopulationRegionStorage;
 import com.dwarfcraft.sim.seed.RegionSeedStorage;
 import com.dwarfcraft.sim.skeleton.Skeleton;
 import com.dwarfcraft.sim.skeleton.SkeletonStorage;
+import com.dwarfcraft.sim.territory.TerritoryStorage;
 import com.dwarfcraft.sim.work.ContentLedgerStorage;
 import com.dwarfcraft.sim.work.CopyLedgerStorage;
 
@@ -51,6 +52,13 @@ import java.util.concurrent.CompletableFuture;
  * <p><b>Commit keeps everyone.</b> The notability filter is retained and not applied at founding
  * (§S7.4), so what the pass simulated is what the world has.
  *
+ * <p><b>And it is where a region's people are founded into a polity (V5.1b).</b> A region founds
+ * settlements and nobody into anything ({@link RegionSites}), so until the commit reads the
+ * territory record every person three centuries produced belonged to nothing and was refused by the
+ * member gate for every seat of every entity. The read happens here, once, because this is the only
+ * path that founds: the play path commits against {@link RegionOwners#nobody()}, and there is
+ * therefore exactly one writer of a resident's affiliation in the tree.
+ *
  * <p>What is left lazy afterwards is exactly one thing: the years a region owes when it is
  * re-entered after eviction (§S7.3). Those are years of play, not centuries of pre-history, and
  * they run through this same machine with a different span.
@@ -64,8 +72,8 @@ public final class RegionFounding {
 	public static final int WINDOW = RegionGenerationPool.MAX_WORKERS * 2;
 
 	private static final RegionCommitter.CommitReport NOTHING_COMMITTED =
-			new RegionCommitter.CommitReport(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Map.of(), 0, 0,
-					0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+			new RegionCommitter.CommitReport(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Map.of(),
+					0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 	private RegionFounding() {
 	}
@@ -106,7 +114,8 @@ public final class RegionFounding {
 			return "RegionFounding[" + regions + " regions through year " + throughYear + ", "
 					+ commits.figuresMinted() + " figures, " + commits.sitesEstablished() + " sites, "
 					+ commits.proxiesRecorded() + " named objects " + commits.proxiesByOccasion()
-					+ "]";
+					+ ", founded into a civilization: " + commits.residentsSeeded() + " residents and "
+					+ commits.childrenSeeded() + " children]";
 		}
 	}
 
@@ -155,7 +164,13 @@ public final class RegionFounding {
 				RelationLedgerStorage.ledger(server), MarriageQueueStorage.queue(server),
 				ConceptionQueueStorage.queue(server), PregnancyQueueStorage.queue(server),
 				ActorRosterStorage.actors(server), PopulationPoolStorage.get(server),
-				NotabilityFilter.everyone());
+				NotabilityFilter.everyone(),
+				// The one call, and the whole of V5.1b's writer. The territory is read here rather
+				// than in a worker for the reason the seed and the owed years are: it is level state,
+				// and this is the thread allowed to touch it. Read once for the founding because the
+				// stamp is written at world creation and never rewritten — the day it can grow, this
+				// becomes a read per region and the committer does not change.
+				RegionOwners.holding(TerritoryStorage.state(server).territory()));
 
 		RegionGenerationPool pool = new RegionGenerationPool(skeleton, RegionTables::current);
 
@@ -375,6 +390,8 @@ public final class RegionFounding {
 				running.figuresMinted() + one.figuresMinted(),
 				running.beastsMinted() + one.beastsMinted(),
 				running.figuresBorn() + one.figuresBorn(),
+				running.residentsSeeded() + one.residentsSeeded(),
+				running.childrenSeeded() + one.childrenSeeded(),
 				running.figuresAlreadyRecorded() + one.figuresAlreadyRecorded(),
 				running.figuresDropped() + one.figuresDropped(),
 				running.worksRecorded() + one.worksRecorded(),

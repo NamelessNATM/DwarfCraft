@@ -198,7 +198,8 @@ class RegionContentTest {
 				new ArtifactLedger(proxies), new RelationLedger(new RelationLedgerData()),
 				new MarriageQueue(new MarriageQueueData()),
 				new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone());
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone(),
+			RegionOwners.nobody());
 
 		CommitReport founding = committer.commit(generate(HOME));
 

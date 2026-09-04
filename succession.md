@@ -532,6 +532,34 @@ writes has nothing that crosses a tier boundary. It re-arms the day a figure rec
 whole tie list; until then a heir arm at a site government's seat is refused by the member gate,
 which is the same refusal, now for a stated reason rather than for all seats at once.
 
+**And the copy had no source outside a founding's own ten, which V5.1b closes.** V5.1a made a child
+take its mother's affiliation; no mother outside a civilization's founding cohort had one. A region
+founds settlements with a people and a headcount and no maker, so the whole population three
+centuries of pre-history produced belonged to nothing and was refused by the member gate for every
+seat of every entity — the same inertness the gate list was built to be distinguishable from, one
+tier down. **A founded site's residents are now seeded with the civilization holding their ground**,
+read off the territory record at the commit, once, by the founding.
+
+- **Held, not influenced.** §59.11 stamps two things and only the first is ownership. Reading the
+  disc instead would hand every village within six regions of a capital to whoever was nearest,
+  which is a conquest system's answer reached without a conquest system. The cost is that a village
+  outside anybody's held ground still belongs to nobody; it re-arms the day a claim can grow.
+- **Contested ground seeds nobody.** `Territory.claimants` is explicit that two civilizations may
+  hold one region and that nothing resolves it, so nothing here resolves it either — picking the
+  first would make a villager's polity a function of founding order.
+- **Two columns, because there are two doors.** A resident arrives through the profession door and a
+  child through the birth door, and the commit report counts them apart: a seed reaching one and not
+  the other is a first generation that belongs to something and a second that does not, which is a
+  lineage the heir arm walks off the end of one hop from the throne. Both are asserted off zero.
+- **A beast is not a resident.** It comes out of the wilds and pays nobody (§A6.5); an affiliation
+  would be the first thing this world had said about whose people a monster is.
+- **One writer, and a scan says so.** The play path commits against `RegionOwners.nobody()`, so
+  somebody recruited in year 305 belongs to nothing. That is a stated shortfall with a re-arming
+  condition — live membership, a person joining or leaving a polity during play — and not a second
+  writer of the same fact reached by a different route. A second writer would not crash or count
+  wrong; it would produce two populations founded on two rules, and the only symptom would be that
+  the heir arm's answers stopped being explicable.
+
 ---
 
 ## 7. The residue cascade (§60.5)

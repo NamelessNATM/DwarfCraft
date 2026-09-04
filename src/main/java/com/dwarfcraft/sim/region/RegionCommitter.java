@@ -6,9 +6,11 @@ import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.artifact.Displacement;
 import com.dwarfcraft.sim.artifact.Proxied;
 import com.dwarfcraft.sim.figure.Descent;
+import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.RelationLedger;
 import com.dwarfcraft.sim.figure.Relationship;
+import com.dwarfcraft.sim.id.CivId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.birth.BirthMint;
@@ -17,6 +19,7 @@ import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.Pregnancy;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
 import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.FigureEntityLink;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.population.PopulationPoolData;
@@ -167,6 +170,15 @@ public final class RegionCommitter {
 
 	private final PopulationPoolData population;
 	private final NotabilityFilter notability;
+
+	/**
+	 * Which civilization a region's residents are founded into (V5.1b). A parameter with no default
+	 * for the reason the filter is one: seeding is what a founding does and not what a commit does,
+	 * so the choice has to be made at the call site rather than inherited by every caller that did
+	 * not think about it — and the play path's answer is {@link RegionOwners#nobody()}.
+	 */
+	private final RegionOwners owners;
+
 	private final Thread owner;
 
 	/** Lock-free handover: workers offer from their own threads, the owner drains from its own. */
@@ -178,11 +190,13 @@ public final class RegionCommitter {
 	 * <p>The filter is a parameter with no default (§S7.4). There used to be one, and it is how a
 	 * filter reading four names nothing wrote stayed wired into every call site that did not think
 	 * about it: who a region remembers is not the kind of choice a constructor should make quietly.
+	 * {@link RegionOwners} is a parameter on the same terms and for the same reason.
 	 */
 	public RegionCommitter(FigureLedger figures, Chronicle history, ContentLedger content,
 			CopyLedger copies, ArtifactLedger artifacts, RelationLedger relations,
 			MarriageQueue betrothals, ConceptionQueue conceptions, PregnancyQueue pregnancies,
-			ActorRosterData actors, PopulationPoolData population, NotabilityFilter notability) {
+			ActorRosterData actors, PopulationPoolData population, NotabilityFilter notability,
+			RegionOwners owners) {
 		this.figures = Objects.requireNonNull(figures, "figures");
 		this.history = Objects.requireNonNull(history, "history");
 		this.mint = new ProfessionMint(this.figures);
@@ -198,6 +212,7 @@ public final class RegionCommitter {
 		this.actors = Objects.requireNonNull(actors, "actors");
 		this.population = Objects.requireNonNull(population, "population");
 		this.notability = Objects.requireNonNull(notability, "notability");
+		this.owners = Objects.requireNonNull(owners, "owners");
 		this.owner = Thread.currentThread();
 	}
 
@@ -350,18 +365,39 @@ public final class RegionCommitter {
 		// back for them — they were never debited (§S3.4), and the site's headcount still holds them.
 		tally.figuresDropped += region.figures().size() - notable.size();
 
+		// Whoever holds this region's ground, read once rather than per person: ownership is a fact
+		// about the ground and a settlement cannot be in two regions (V5.1b).
+		Optional<CivId> holder = owners.owner(region.pos());
+
 		for (GeneratedRegion.PendingFigure pending : notable) {
 			if (figures.isRecorded(pending.draft().id())) {
 				tally.figuresAlreadyRecorded++;
 				continue;
 			}
 
+			// A resident of a settlement standing on ground a civilization holds is founded into it
+			// (V5.1b). Applied to the draft before any door sees it, so what the ledger mints and
+			// what the roster is rebuilt from are one write and not two — the same shape §59.7 gives
+			// a founder, one tier down. A beast is not a resident and is not seeded: it came out of
+			// the wilds, belongs to no settlement, and an affiliation would be the first thing this
+			// world ever said about who a monster's people are (§A6.5).
+			FigureDraft draft = pending.origin().isPresent() && holder.isPresent()
+					? pending.draft().withPrimaryEntity(holder.get())
+					: pending.draft();
+
 			if (pending.from() == GeneratedRegion.Provenance.BIRTH) {
 				// A child (§7.1). It names a settlement — its mother's, where it lives — and that
 				// settlement pays nothing, because a birth is a new person rather than a promotion
 				// and the pool never held them. The third door is the only one that can say that.
-				births.born(pending.draft());
+				//
+				// The seed above is its mother's answer arrived at from the ground rather than from
+				// her: a child born in the pass carries whatever her draft carried, which is nothing,
+				// because the worker holds no world to ask (§V5.1a). Both readings agree here — she
+				// lives in this region too — and the day a mother can be seeded before her child is
+				// born, the copy is what runs and this line changes nothing.
+				births.born(draft);
 				tally.figuresBorn++;
+				tally.childrenSeeded += holder.isPresent() ? 1 : 0;
 				continue;
 			}
 
@@ -369,7 +405,7 @@ public final class RegionCommitter {
 				// A beast (§A6.5). It came out of the wilds, so there is no pool to debit and no
 				// site to name — the second door takes it without one, and the count is kept apart
 				// so that a commit report says how much of a region's cast was monsters.
-				beasts.rousedFromTheWilds(pending.draft());
+				beasts.rousedFromTheWilds(draft);
 				tally.beastsMinted++;
 				continue;
 			}
@@ -378,8 +414,18 @@ public final class RegionCommitter {
 			// event (§S3.2): this person took a profession, it merely happened before anyone was
 			// watching. Mints and debits in one call (§S3.4) — the pool was credited above, so the
 			// headcount this person leaves is the one their own region generated.
-			mint.professionTaken(pending.origin().orElseThrow(), pending.draft());
+			mint.professionTaken(pending.origin().orElseThrow(), draft);
 			tally.figuresMinted++;
+
+			// The tie the mint could not write. The profession door is shared with live play, whose
+			// tier holds no chronicle, so the membership is recorded here rather than inside it —
+			// which is the one place V5.1a's "mints the person and writes the tie in one call" does
+			// not hold, and it is why the two lines are adjacent and the seed is on the draft: what
+			// the ledger recorded and what history records are read off one value.
+			if (draft.primaryEntity().isPresent()) {
+				history.record(FigureEntityLink.member(draft.id(), draft.primaryEntity().get()));
+				tally.residentsSeeded++;
+			}
 		}
 
 		// Last, and not filtered against what was minted above. A link is two ids and a year, and
@@ -565,6 +611,8 @@ public final class RegionCommitter {
 			int figuresMinted,
 			int beastsMinted,
 			int figuresBorn,
+			int residentsSeeded,
+			int childrenSeeded,
 			int figuresAlreadyRecorded,
 			int figuresDropped,
 			int worksRecorded,
@@ -628,6 +676,16 @@ public final class RegionCommitter {
 		/** Children, counted apart for the same reason and a second one: it is the number §7 wants. */
 		private int figuresBorn;
 
+		/**
+		 * The two columns V5.1b is read on: people founded into the civilization holding their
+		 * ground, and children born into it. Two and not one, because they are written through
+		 * different doors — the profession door and the birth door — and a seed that reached only
+		 * one of them would be a world whose first generation belongs to something and whose second
+		 * does not, which is the shape a heir arm is least able to report.
+		 */
+		private int residentsSeeded;
+		private int childrenSeeded;
+
 		private int figuresAlreadyRecorded;
 		private int figuresDropped;
 		private int worksRecorded;
@@ -660,7 +718,8 @@ public final class RegionCommitter {
 
 		private CommitReport toReport() {
 			return new CommitReport(regions, sitesEstablished, sitesShared, figuresMinted,
-					beastsMinted, figuresBorn, figuresAlreadyRecorded, figuresDropped, worksRecorded,
+					beastsMinted, figuresBorn, residentsSeeded, childrenSeeded, figuresAlreadyRecorded,
+					figuresDropped, worksRecorded,
 					worksAlreadyRecorded, copiesRecorded, copiesAlreadyRecorded, proxiesRecorded,
 					proxiesByOccasion, worksDisplaced, worksAlreadyDisplaced, bondsRecorded,
 					bondsAlreadyRecorded, matchesScheduled, matchesAlreadyScheduled, conceptionsBooked,

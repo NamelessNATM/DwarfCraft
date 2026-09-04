@@ -89,7 +89,8 @@ class RegionLinkCommitTest {
 			new ArtifactLedger(new ArtifactLedgerData()), relations,
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone());
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone(),
+			RegionOwners.nobody());
 
 	/**
 	 * <b>A bond written into a region's scope is in the world's store after the commit, and the
@@ -184,7 +185,7 @@ class RegionLinkCommitTest {
 				new MarriageQueue(new MarriageQueueData()),
 				new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 		FigureId stranger = FigureId.of(new RegionPos(9, 9).id(WORLD_SEED), 0);
 		dropping.commit(regionWith(new Relationship(figure(1), stranger, LinkKind.MOTHER, 140)));

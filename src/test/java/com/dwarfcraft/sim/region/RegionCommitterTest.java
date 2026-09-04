@@ -90,7 +90,7 @@ class RegionCommitterTest {
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
 			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools,
-			NotabilityFilter.declaredBy(() -> DECLARED));
+			NotabilityFilter.declaredBy(() -> DECLARED), RegionOwners.nobody());
 
 	/**
 	 * <b>Composed works reach the world, and are not subject to the notability cut (§2.1, §S7.4).</b>

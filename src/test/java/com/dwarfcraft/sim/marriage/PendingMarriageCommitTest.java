@@ -29,6 +29,7 @@ import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.region.GeneratedRegion;
 import com.dwarfcraft.sim.region.NotabilityFilter;
 import com.dwarfcraft.sim.region.RegionCommitter;
+import com.dwarfcraft.sim.region.RegionOwners;
 import com.dwarfcraft.sim.region.RegionCommitter.CommitReport;
 import com.dwarfcraft.sim.region.RegionPos;
 import com.dwarfcraft.sim.region.RegionScratch;
@@ -88,7 +89,8 @@ class PendingMarriageCommitTest {
 			new ArtifactLedger(new ArtifactLedgerData()),
 			new RelationLedger(new RelationLedgerData()), queue,
 			new ConceptionQueue(new ConceptionQueueData()),
-			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone());
+			new PregnancyQueue(new PregnancyQueueData()), new ActorRosterData(), pools, NotabilityFilter.everyone(),
+			RegionOwners.nobody());
 
 	/**
 	 * <b>The done criterion for persistence.</b> A match scheduled into a region's scope is in the

@@ -159,6 +159,56 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A village belongs to whoever holds the ground it stands on (V5.1b)
+
+V5.1b. **A founded site's residents are seeded with the civilization holding their ground**, which
+gives V5.1a's copy a source. V5.1a made a child take its mother's affiliation; outside a
+civilization's own ten founders, no mother had one. `RegionSites` founds settlements with a people
+and a headcount and no maker, and `FigureBook.primaryEntity` said so in as many words — a region
+founds nobody into anything — so the entire population three centuries of pre-history produced was
+refused by the member gate for every seat of every entity. That is the same inertness §6.2's gate
+list exists to be distinguishable from, one tier down and three orders of magnitude wider.
+
+**Held, not influenced, and the distinction is one §59.11 already draws.** A founding stamps the
+region its site stands in, which it holds, and the disc it reaches, which it influences. `Territory`
+is read for the first; reading the disc instead would hand every village within six regions of a
+capital to whichever civilization was nearest, which is a conquest system's answer arrived at
+without a conquest system, and would make a person's polity a function of a radius nobody chose for
+that purpose. The honest cost is stated rather than smoothed: a village outside anybody's held
+ground still belongs to nobody, exactly as it did before, and it re-arms the day a claim can grow
+with a civilization rather than being stamped once at its founding.
+
+**Contested ground seeds nobody.** `Territory.claimants` is explicit that two civilizations may hold
+one region and that nothing resolves it, so `RegionOwners` does not resolve it either. Taking the
+first would make a villager's polity a function of founding order — an answer nobody can find the
+cause of a century later.
+
+**Two columns, because there are two doors.** A resident reaches the ledger through the profession
+door and a child through the birth door (§S3.2, §A6.4, §7.1), and `CommitReport` now counts
+`residentsSeeded` and `childrenSeeded` apart. A seed that reached one and not the other would be a
+first generation that belongs to something and a second that does not — a lineage the heir arm walks
+off the end of one hop from the throne. `AFoundingSeedsItsResidentsTest` reads both and asserts both
+off zero, and the founding's own log line reports them.
+
+- **The seed is on the draft, before any door sees it**, so the record the ledger mints and the link
+  world history records come from one value. A person the gate admits and the ledger says belongs to
+  nobody is not a state the commit can produce. The birth door writes its own tie off the draft
+  (V5.1a); the profession door is shared with live play, whose tier holds no chronicle, so its tie is
+  written beside the mint rather than inside it — the one place V5.1a's "one call" does not hold, and
+  the reason the two lines are adjacent.
+- **A beast is not a resident** (§A6.5). It came out of the wilds and pays nobody, and an affiliation
+  would be the first thing this world had ever said about whose people a monster is.
+- **One writer, and a source scan holds it.** `RegionOwners.holding` has exactly one call site, in
+  `RegionFounding`; the play path commits against `RegionOwners.nobody()`, so somebody recruited in
+  year 305 belongs to nothing. That is a stated shortfall with a re-arming condition — live
+  membership — rather than a second writer. A second writer would not crash or count wrong: it would
+  produce two populations founded on two rules, and the only symptom would be that the heir arm's
+  answers stopped being explicable. `TheGroundIsReadOnlyByTheFoundingTest` is what keeps it at one.
+- **`RegionOwners` is a constructor parameter with no default**, on the terms `NotabilityFilter` is:
+  seeding is what a founding does and not what a commit does, so the choice is made at the call site
+  rather than inherited by every caller that did not think about it.
+
+---
 ## [Unreleased] — A child belongs to what its mother belongs to (V5.1a)
 
 V5.1a. **Births write entity membership**, which closes the finding V5.1 produced before it had a

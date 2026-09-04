@@ -25,9 +25,11 @@ import java.util.TreeMap;
  * What moved the pass's objects, and what it wrote down about each move (Artifacts §5.4).
  *
  * <p><b>Three of §5.4's five, and the two that are missing are missing for a stated reason.</b>
- * Repatriation wants a civilization and a place to haul something home <em>to</em>, and nothing in
- * this world attaches a {@code CivId} to a site or to a figure — {@code RegionScope} says so of its
- * own accord, and a worker holds no history to ask in the first place. Sacking wants a conquest to
+ * Repatriation wants a civilization and a place to haul something home <em>to</em>, and nothing a
+ * worker can reach attaches a {@code CivId} to a site or to a figure — {@code RegionScope} says so
+ * of its own accord, and a worker holds no history to ask in the first place. V5.1b puts an
+ * affiliation on a committed resident, which is one tier below this and a freeze too late: by the
+ * time the ground has been read, the book these movers run over is gone. Sacking wants a conquest to
  * have happened and a destruction event to record, and neither exists. Both are absences with named
  * prerequisites rather than producers nobody got round to writing, and neither is stubbed here.
  *
