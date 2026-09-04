@@ -23,14 +23,21 @@ import org.slf4j.LoggerFactory;
  * constant that is wrong is wrong for as long as nobody builds — but it is the difference between
  * drift that announces itself and drift that does not.
  *
- * <p>The tolerances are the census's own seed spread (§E6 measured about a percent over four
- * seeds), widened to five percent so that re-running at a different seed is not a build failure.
- * A change large enough to matter to a save-size estimate is far outside it.
+ * <p>The tolerance is the census's own seed spread, and five percent still covers it — but not as
+ * comfortably as it used to. Four seeds put three of the four constants inside two percent and
+ * {@code BEASTS_PER_REGION_YEAR} at six (0.1307 to 0.1391), because the beast floor is a per-region
+ * minimum and how many regions sit under it is a property of the draw.
+ *
+ * <p>That is survivable rather than lucky, because the comparison is seed-stable by construction:
+ * {@code FoundingCensusTest} refuses to rewrite the record at anything but the shipped seed, so the
+ * record this reads is always the same world and the literals are always that world's. The spread
+ * bounds how far a constant may be from a <em>re-derivation</em>, not how far this test may drift.
+ * A change large enough to matter to a save-size estimate is far outside either.
  */
 class SizingConstantsCensusTest {
 	private static final Logger LOG = LoggerFactory.getLogger("dwarfcraft-sizing");
 
-	/** One seed's draw against another's, which the census puts at about a percent. */
+	/** One seed's draw against another's, which the census puts at up to six percent. */
 	private static final double SEED_SPREAD = 0.05;
 
 	private static final CensusRecord CENSUS = CensusRecord.load();

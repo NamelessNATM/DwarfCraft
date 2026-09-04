@@ -142,7 +142,7 @@ class RegionByteCostTest {
 	 * is one row through {@code Relations#relate}; a birth is two rows through {@code Descent#record}
 	 * (§5.2). The old constant was one figure because nothing wrote parentage — the note under it
 	 * said so, and said the number would move when births landed. Births landed: parentage is now
-	 * 52.7% of every link in the census, and a fixture writing that total through the social door
+	 * 55.8% of every link in the census, and a fixture writing that total through the social door
 	 * would measure a store that does not exist.
 	 */
 	private static final double PARENTAGE_ROWS_PER_FIGURE = CENSUS.parentageRowsPerRecordedFigure();
@@ -218,10 +218,42 @@ class RegionByteCostTest {
 			return socialBondsPerRegion() + 2 * childrenPerRegion();
 		}
 
-		/** How many of the region's figures the social links are spread over, at the census's rate. */
+		/**
+		 * How many of the region's figures the social links are spread over, at the census's rate,
+		 * floored at a set {@link #bond} can actually lay that many distinct pairs across.
+		 *
+		 * <p><b>Why the floor is computed and not a literal 2.</b> The rate and the floor are
+		 * independent of each other, and the census moved them past each other. A two-figure set
+		 * holds no pair the stride scheme can reach — {@code stride <= (bonded - 1) / 2} is an
+		 * empty range at two — so the old floor's smallest set had zero capacity, and the lightest
+		 * load asking for any link at all threw rather than measured. That went unseen only because
+		 * the concentration used to round to three on every load; at 6.23 ends per bonded figure
+		 * the cold band rounds to two and it fires.
+		 *
+		 * <p>So the floor asks the writer what it can hold instead of guessing. Spreading a load's
+		 * links a figure or two wider than the census's concentration is a real distortion, but it
+		 * is bounded, it only touches the loads too light to realise the ratio, and the alternative
+		 * is not a truer measurement — it is no measurement.
+		 */
 		int bondedFiguresPerRegion() {
 			int bonded = (int) Math.round(2 * socialBondsPerRegion() / LINKS_PER_BONDED_FIGURE);
-			return Math.max(2, Math.min(figuresPerRegion(), bonded));
+			return Math.min(figuresPerRegion(),
+					Math.max(smallestSetHolding(socialBondsPerRegion()), bonded));
+		}
+
+		/**
+		 * The fewest figures {@link #bond} can write {@code links} distinct pairs over: it walks
+		 * strides 1 through {@code (n - 1) / 2}, and each stride gives {@code n} pairs in each of
+		 * the census's kinds. Three is where the walk starts, since anything smaller has no stride.
+		 */
+		private static int smallestSetHolding(int links) {
+			int n = 3;
+
+			while ((n - 1) / 2 * n * BOND_KINDS.size() < links) {
+				n++;
+			}
+
+			return n;
 		}
 	}
 
@@ -241,7 +273,7 @@ class RegionByteCostTest {
 	 * The load a founding actually produces, which the three above predate.
 	 *
 	 * <p>They were derived from §S3.6 because no History system existed to read one off — the class
-	 * note says so. One exists now, and it disagrees with the model: a census region records 37
+	 * note says so. One exists now, and it disagrees with the model: a census region records 25
 	 * figures where the witnessed band assumes 150. The band is not wrong so much as answering a
 	 * different question — it is what a region costs if a player lives beside it for three centuries
 	 * of a world that keeps minting through the live route (§S3.2) — but it is the wrong thing to
