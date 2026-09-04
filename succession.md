@@ -453,6 +453,28 @@ succession.
 - One candidate is taken deterministically **with no draw consumed**. More than one is a
   uniform draw. Zero falls through to the by-position arm.
 
+**Built by V4.1, the walk.** `HeirArm.gather` seeds the frontier with the departing holder and
+stamps them with the seed, walks a generation whole, and returns the moment one produced anybody —
+so the answer is a set of children or a set of grandchildren and never a set holding both. The two
+dispositions are the only two there are: the qualifying accumulate and are never expanded, the
+refused are expanded and are never the answer. **The stamp goes on before the resolve and before the
+liveness test**, so a dead child is spent out of the search and a second path down to it — the other
+parent's line, any lineage that converges — finds it stamped and does not reconsider it. A dead
+figure contributes nothing, its own children included: the line through a predeceased child is cut
+rather than walked around, which is the literal reading of §1.6's two dispositions and is asserted so
+that changing it is a decision. A figure the world cannot produce is skipped, which is the drain's
+degrade one table across.
+
+**Two seams, and the gate one is load-bearing for the tests.** `Lineage` is the child links, read and
+never written — `Relations` is the pass's write surface and an arm holding it could author descent
+while walking it. `HeirGate` is the gate list, bound per opening by `HeirGate.declared` because the
+seat, the year and the mid-pass seat list are the same for every figure a lineage of forty reaches.
+All four properties above are properties of the walk rather than of the gates, and a fixture driving
+them through §6.2 fails a candidate for being nine, being a stranger, being a priest or already
+outranking the seat — every assertion would then hold for either reason. The predicate seam is V1.3's
+`SeatFill` one layer down. **The pick is not built**: one candidate deterministically, several as a
+uniform draw (§10.1), and the arm's `fill` lands beside the walk.
+
 **By-position arm** — taken when there is no departing holder, or the office is not
 hereditary. Requires the candidate to currently hold one of the offices the position names. We
 ship no office naming one, so **this arm admits nobody**, which is DF's behaviour for 24 of

@@ -159,6 +159,60 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The line is walked a generation at a time, and the dead are spent (V4.1)
+
+V4.1. **The heir arm's walk exists.** `HeirArm.gather` is the first of the declared-rule function's
+two arms (§6, §1.6) — taken when a departing holder exists *and* the office declares hereditary
+succession — and the walk is the whole of the arm. Generation 0 is the departing holder; their
+children are examined; whoever passes the gate list accumulates, whoever fails contributes their own
+children to the next generation, and **the walk returns the moment a generation produced anybody**.
+
+### Added
+
+- **The four properties are properties of the walk, and all four are asserted.** A dead child is
+  consumed. A disqualified child's children are examined and a qualifying child's are not. Children
+  and grandchildren never appear in the same candidate set. And the departing holder is stamped with
+  the seed, so a lineage that loops back terminates here rather than on the guard that refuses to
+  write one.
+- **The stamp goes on before the resolve and before the liveness test**, which is DF's ordering
+  rather than an accident of ours. A dead child is spent out of the search, and a second path down to
+  it — the other parent's line, any lineage that converges — finds it stamped and does not
+  reconsider it. Asserted as a resolution count rather than an outcome: stamping after the liveness
+  test answers the same thing for this tree and resolves the figure twice, and a walk whose answer
+  depends on how many ways down the tree reach somebody is not reproducible in the way §11's parity
+  census needs.
+- **A dead figure contributes nothing, its own children included.** §1.6 records two dispositions —
+  passed and failed — and a dead child reaches neither, so the line through a predeceased child is
+  cut rather than walked around. That is a stated reading of the finding rather than an incidental
+  one; it is written into the class doc with what re-arms it, and a test asserts it so that changing
+  it is a decision.
+- **`Lineage` is a new seam**: the child links, read and never written. `Relations` is the pass's
+  *write* surface — it can relate two figures and widow a marriage — and nothing about a succession
+  may author descent. Production binds `Descent::children`, which reads the `MOTHER`/`FATHER` rows
+  the children themselves stored; there is no child record and none is needed (§5.2).
+- **`HeirGate` is the other, and it is the one the tests need.** The gate list behind a predicate,
+  bound per opening by `HeirGate.declared` because the seat, the year and the mid-pass seat list are
+  the same for every figure the walk reaches — a lineage of forty is forty gate runs against one
+  opening. This is V1.3's `SeatFill` seam one layer down, and for the same reason: a fixture driving
+  the walk through `CandidateGates` fails a candidate for being nine, being a stranger, being a
+  priest or already outranking the seat, so every assertion would hold for either reason — the
+  walk's or the gate list's. A predicate refusing a marked figure and nothing else separates them.
+- **A child the world cannot produce is skipped**, not thrown over: resolution always answers and may
+  answer with nothing (§S2.3), and one forgotten figure does not abort an entity's year.
+
+### Notes
+
+- **The pick is not built and neither is `fill`.** One candidate is taken deterministically with no
+  draw consumed, several are a uniform draw (§10.1), and zero falls through to `ByPositionArm` —
+  which is why that arm landed first. No randomness is spent in this file at all, so §11's draw-count
+  parity still measures the arms and not the walk.
+- **Nothing calls it yet.** The bit that chooses between the two arms is V6.1's, and a stepped polity
+  is still handed `SeatFill.NOBODY`.
+- **The suite is 2204 tests, 8 failing — the eight standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
+
 ## [Unreleased] — The arm that admits nobody is built, and an office can now name a source (V4.3)
 
 V4.3. **The by-position arm exists.** It is the second of the declared-rule function's two arms
