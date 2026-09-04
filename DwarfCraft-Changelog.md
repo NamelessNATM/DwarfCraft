@@ -159,6 +159,63 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — One heir is free, several are a draw, and none is the other arm's opening (V4.2)
+
+V4.2. **The heir arm's pick exists, and `HeirArm.fill` is the arm as a caller sees it.** Gather down
+the line (V4.1), then take one from the generation the walk stopped at. Three claims: one candidate
+is taken deterministically and **consumes no draw at all**, more than one is a uniform draw over the
+whole generation, and zero is not an answer to the caller at all.
+
+### Added
+
+- **One candidate never reaches the generator.** That is DF's `n <= 1` branch rather than an
+  optimisation of a uniform draw over a pool of one, and it is the rule the by-position arm and the
+  cascade's tiers are already written to — the third of the three places it applies, because §11's
+  draw-count parity is one measurement across all of them. A world where every seat has exactly one
+  candidate must consume no randomness in this pass.
+- **Asserted by stream position rather than by outcome.** A pool of one answers with the same person
+  whether or not a draw was spent on it, so an assertion on the returned id measures nothing: the
+  source handed to the arm is compared afterwards against an untouched one of the same seed, and a
+  draw spent anywhere inside the arm moves it. The complement is asserted the same way — a generation
+  of two *does* move the stream, so the pick is a draw rather than a position.
+- **The uniform draw is asserted by advancing one stream, not by varying seeds.** This is V4.3's
+  trap, hit once already and written down here so it is not hit a third time: a legacy source's
+  *first* value over a small pool is constant across small seeds, so a fixture built out of seeds
+  0..63 measures that scramble instead of the arm and reports an eldest-first pick as uniform. One
+  stream run forward 64 times is the arm's own sequence. The draw is also asserted over a
+  *grandchild* generation, because the pool is whichever generation the walk stopped at.
+- **The empty gather is not returned — it falls through to `ByPositionArm`.** A line that ran out, a
+  line every generation of which was refused, a line that is all dead and a childless holder are one
+  outcome, and that outcome is the second arm's opening. A `fill` that handed the emptiness back
+  would make the choice between the arms something two callers each get to make, and the second one
+  written would make it differently. This is why V4.3 landed before V4.2.
+- **The fall-through is asserted where it happens, not inferred from the return value.** An empty
+  answer is what a dry search and a bare `return heirs` both look like from outside. So what is
+  asserted is that the by-position arm *built its own pool* — it resolved, through the `Candidates`
+  seam, a figure holding the office the source names whom no lineage reaches — and that it did so
+  even in the case where it then declines the man and answers with nobody. The complement is the half
+  that makes it a fall-through: with a living heir in hand, that same figure is never resolved at
+  all, so the second arm is not a second opinion on the first.
+- **The stream crosses into the fall-through unspent**, because a walk that answered with nobody
+  spent nothing. A dry heir search into a by-position pool of one seats its holder for free through
+  both arms at once.
+
+### Notes
+
+- **Nothing calls it yet.** The bit that chooses between the two arms is V6.1's, and a stepped polity
+  is still handed `SeatFill.NOBODY`. `fill` takes the departing holder by value rather than as an
+  optional: the absence of one is not this arm's case at all — a seat nobody ever held and a holder
+  the ledger has forgotten are by-position openings, and the bit that says so is the caller's (§4.3).
+- **The walk's gate is still a test predicate and the fall-through's is the real list.** The
+  assertions here are about where the pick sits, so the walk is driven through a predicate that
+  refuses exactly the people the fixture names; the arm being fallen *into* runs §6.2 for real,
+  against a castellan loaded from a pack, because a by-position source is a thing only a datapack
+  declares.
+- **The suite is 2215 tests, 8 failing — the eight standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
+
 ## [Unreleased] — The line is walked a generation at a time, and the dead are spent (V4.1)
 
 V4.1. **The heir arm's walk exists.** `HeirArm.gather` is the first of the declared-rule function's

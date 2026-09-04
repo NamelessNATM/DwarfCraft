@@ -1,6 +1,9 @@
 package com.dwarfcraft.sim.office;
 
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.race.Races;
+
+import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -16,8 +19,8 @@ import java.util.Set;
  * <p>The first of the two arms, taken when a departing holder exists <em>and</em> the office declares
  * hereditary succession. What it does is a breadth-first walk down the departing holder's line that
  * stops at the first generation with anybody in it — and the walk is the whole of the arm, which is
- * why V4.1 is a gather and not a fill. {@link ByPositionArm} is where a dry search lands (§6); the
- * pick over what comes back is §10.1's and lands here beside this.
+ * why the walk is a {@link #gather} and the {@link #fill} beside it is only the pick over what it
+ * answers with — and, when it answers with nobody, the fall-through into {@link ByPositionArm}.
  *
  * <h2>Generation at a time, and it stops at the first one that answers</h2>
  *
@@ -132,5 +135,69 @@ public final class HeirArm {
 		}
 
 		return List.of();
+	}
+
+	/**
+	 * Who takes {@code opening} by descent, or whoever the by-position arm answers with (§6, §10.1).
+	 *
+	 * <p>The whole of the arm as a caller sees it: {@link #gather} down the line, then the pick over
+	 * the generation it stopped at. <b>The empty gather is not returned.</b> A line that ran out, a
+	 * line every generation of which was refused and a holder who had no children at all are one
+	 * outcome, and that outcome is the by-position arm rather than an answer to the caller — the
+	 * fall-through §1.6 records, which is why {@link ByPositionArm} was built before the pick that
+	 * needs it. A {@code fill} that handed the emptiness back would make the choice between the arms
+	 * a thing two callers each get to make, and the second one to be written would make it
+	 * differently.
+	 *
+	 * <h2>The pick spends what §10 says and nothing more</h2>
+	 *
+	 * <p>One candidate is taken deterministically and <b>consumes no draw at all</b>, which is DF's
+	 * {@code n <= 1} branch never reaching the generator rather than an optimisation of a uniform
+	 * draw over one. More than one is a uniform draw over the whole generation, never a score and
+	 * never the eldest: a generation is walked whole before the exit is tested precisely so that two
+	 * qualifying grandchildren are two candidates. This is the same rule the by-position arm and the
+	 * cascade's tiers are written to, in the third of the three places it applies, because §11's
+	 * draw-count parity is one measurement across all of them — a world where every seat has exactly
+	 * one candidate must consume no randomness in this pass.
+	 *
+	 * @param opening the seat being filled, which the pick itself never reads: it is the gate's
+	 *        binding (§6.2) and the by-position arm's pool, both of which the caller has already
+	 *        settled by handing them in
+	 * @param departing the holder who left the seat. Present by argument type rather than optional,
+	 *        because the absence of one is not this arm's case at all — a seat nobody ever held and a
+	 *        holder the ledger has forgotten are by-position openings, and the bit that says so is
+	 *        the caller's (§4.3)
+	 * @param candidates how an id becomes somebody the gate can be asked about, shared with the
+	 *        fall-through so a figure resolves the same way in both arms
+	 * @param lineage the child links, read and never written
+	 * @param gate the gate list of §6.2 with the by-position requirement waived — the walk's, and not
+	 *        the one the fall-through runs, which declares the requirement instead
+	 * @param races what the by-position arm's gate list reads adulthood off
+	 * @param offices the office table the by-position source is resolved through
+	 * @param random spent on a heir pool of more than one, and otherwise handed to the fall-through
+	 *        unspent. One stream across both arms, because the two are one arm from §10's side: the
+	 *        seat is filled once and the draws it costs are the seat's
+	 * @return the successor, or empty — which is the by-position arm's own empty and leaves the seat
+	 *         for the residue cascade in this same pass (§7)
+	 */
+	public static Optional<FigureId> fill(Opening opening, FigureId departing, Candidates candidates,
+			Lineage lineage, HeirGate gate, Races races, Offices offices, RandomSource random) {
+		Objects.requireNonNull(opening, "opening");
+		Objects.requireNonNull(races, "races");
+		Objects.requireNonNull(offices, "offices");
+		Objects.requireNonNull(random, "random");
+
+		List<FigureId> heirs = gather(departing, candidates, lineage, gate);
+
+		// Not a return of empty. The dry search is the by-position arm's opening (§1.6), and the
+		// stream goes with it unspent.
+		if (heirs.isEmpty()) {
+			return ByPositionArm.fill(opening, candidates, races, offices, random);
+		}
+
+		// §10.1, written the same way it is written in ByPositionArm#fill: a single candidate never
+		// reaches the generator, so a world of single candidates measures against zero.
+		return Optional
+				.of(heirs.size() == 1 ? heirs.getFirst() : heirs.get(random.nextInt(heirs.size())));
 	}
 }

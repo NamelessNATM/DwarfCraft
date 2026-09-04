@@ -472,8 +472,17 @@ seat, the year and the mid-pass seat list are the same for every figure a lineag
 All four properties above are properties of the walk rather than of the gates, and a fixture driving
 them through §6.2 fails a candidate for being nine, being a stranger, being a priest or already
 outranking the seat — every assertion would then hold for either reason. The predicate seam is V1.3's
-`SeatFill` one layer down. **The pick is not built**: one candidate deterministically, several as a
-uniform draw (§10.1), and the arm's `fill` lands beside the walk.
+`SeatFill` one layer down.
+
+**Built by V4.2, the pick.** `HeirArm.fill` lands beside the walk: gather, then take one. One
+candidate is taken deterministically and **consumes no draw at all** — DF's `n <= 1` branch never
+reaching the generator, rather than a uniform draw over a pool of one — and more than one is a
+uniform draw over the generation the walk stopped at, never a score and never the eldest. **The
+empty gather is not returned**: a line that ran out, a line every generation of which was refused
+and a childless holder are one outcome, and that outcome is the by-position arm rather than an
+answer to the caller, which is why V4.3 landed first. The stream goes with it unspent, so a dry
+search into a by-position pool of one costs nothing across both arms. Nothing calls it yet; the bit
+that chooses between the arms is V6.1's.
 
 **By-position arm** — taken when there is no departing holder, or the office is not
 hereditary. Requires the candidate to currently hold one of the offices the position names. We
