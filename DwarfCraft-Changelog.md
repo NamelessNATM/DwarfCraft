@@ -159,6 +159,83 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A gate says which one it is, and the five that are absent say why (V5.1)
+
+V5.1. **The gate list is built, and it answers with a name.** `CandidateGates.refusal` runs the four
+gates §6.2 keeps — child/baby, religious profession unless the entity is a religion, member link,
+precedence — and hands back the gate that refused rather than a false. That is not only legibility.
+§7.4 records the trap: the precedence rejection and tier 2's "holds no office" pool filter agree on
+every case this tree can currently produce and they are different rules, so a predicate that could
+only say *no* would be tested through one fixture and would be found, on the day a pool admitted an
+officeholder, to have been agreeing by accident for three hundred years.
+
+**Each gate is driven from its own producer**, which is the criterion and also the only way the
+agreement above can be pulled apart. Childhood is an age against the `adult_age` the race file
+declares — the boundary is read out of the loaded people rather than written into the test, so a
+pack moving it moves both fixtures. The profession is the one the mint wrote, for both candidates,
+through `ProfessionMint`. The membership is a `FigureEntityLink` of the kind the founding writes,
+with a worshipper of the civilization's own god as the case that makes the gate read the kind. The
+precedence is the number the shipped office templates declare: the monarch is refused the broker's
+seat, the diplomat is admitted to it, and the hammerer and the lasher are declared at the same rank
+and a sideways move is not moving up.
+
+**A god is what a religion is in this tree**, and the exception is written even though nothing can
+reach it. It is the entity a worship link names (§59.7) and the only kind a figure belongs to that
+is not a polity; nothing steps a deity as a `Polity` today. An exception that was absent rather than
+false would refuse every candidate for every seat a religion ever declares, silently, on the day one
+does — the same shape as the appointer's unfillable seat, one gate over.
+
+**The by-position requirement is a second entry point, not a nullable argument.** Waived and
+declared-and-empty are opposite outcomes for the same candidate: the heir arm and both residue tiers
+pass nothing and the gate is not asked, and V4.3 passes the office ids the position names, where a
+source naming none admits nobody. That is DF's behaviour for 24 of its 30 offices, and it is why the
+arm is built rather than skipped.
+
+**And the five that are absent are absent with a census behind each.** Sex requirement, creature
+list and class list are declared by nothing in vanilla, so the guard scans the shipped office files
+*and* the office record's components — there being nowhere else a pack could declare one. The ghost
+bit and the active curse have no writer here, so that guard scans the code instead: half a system is
+a field, a flag or a call named for one, and §10.7's rule is that a gate reads no field with no
+producer. Two absences, two different failure modes, two different scans.
+
+### Added
+
+- **`CandidateGates`** — the gate list, pure and static for `MarriageGate`'s reason: several callers
+  and no copies. Refuses a stripped record first and reports it as such, because a tombstone carries
+  no race and no profession, the gates that keep children and priests out of thrones therefore
+  cannot be asked, and "nothing is known about them" is not a qualification. Unreachable today
+  (§S8.4), and the branch is the sanctioned exhaustive switch rather than an instanceof chain.
+- **`Gate`** — which gate refused, as a named value with a translation key.
+- **`Candidate`** — a figure and their entity ties, refusing a pair that names two people. A
+  candidate assembled out of one record and another's memberships is a stranger who passes the
+  member gate, and every gate answers correctly about two different people.
+- **`ReligiousProfessions`** — one id, `minecraft:cleric`. Written as an id rather than as
+  `VillagerProfession.CLERIC` because that type reaches trade sets, points of interest and sound
+  events on the way in, and the gate is a pure predicate; one test touches the type and pins the two
+  together, so a vanilla rename fails the build rather than silently emptying the set. **It lives
+  beside the gate and not beside the professions**: membership of `com.dwarfcraft.sim.profession` is
+  minting rights, and `MintCallSiteTest` reviews that list — a file added there is a new way for the
+  world to produce people, and this one reads a profession and mints nobody.
+- **`EachGateIsAssertedAgainstItsOwnProducerTest`** and **`TheDeadGatesAreDeclaredNowhereTest`** —
+  the done-criterion and its other half.
+
+### Notes
+
+- **Liveness is not a gate, here or in DF.** The heir arm tests it itself, after stamping the figure
+  so a dead child is consumed rather than revisited through another path (§6), and the residue tiers
+  draw from the living. A gate here would be a second answer in a third place and the arm would still
+  need its own ordering.
+- **A finding the gate list produces before it has a caller: births write no entity membership.** So
+  as things stand every heir the arm gathers fails the member gate. The gate is right and the
+  producer is missing — the founding writes memberships and birth does not — and V6.1 lands on a
+  heir arm that seats nobody until it does.
+- **Nothing calls this yet**, and that is V6.1's and V7.1–V7.4's. The arms are still `SeatFill.NOBODY`
+  in every shipped world.
+- **DF's ninth gate is a caste bit, `CAN_LEARN`.** We have no castes, so it is absent one level
+  further up than the other five and is recorded in §9 rather than guarded: there is no file it could
+  be declared in to scan.
+
+---
 ## [Unreleased] — The drain sits at the head of the step, and the year between is where it sits (V3.1)
 
 V3.1. **The succession pass is called, and the interregnum is the placement.** `PerCivStage` runs

@@ -466,13 +466,60 @@ the absence as an oversight.
 
 ### 6.2 The gate list
 
-Built: ghost (no counterpart — declared absent, see §9), child/baby, religious profession
-unless the entity is a religion, member link, curse (no counterpart — declared absent),
-precedence (§7.4).
+**Built by V5.1, and each gate is asserted against the thing that writes its input.**
+`CandidateGates.refusal` answers with the gate that refused rather than with a false, and the
+reason is §7.4's trap rather than legibility alone: the precedence rejection and tier 2's
+"holds no office" pool filter agree on every case this tree can currently produce, so a
+predicate that could only say *no* would be tested by one fixture and would be found to have
+been agreeing by accident on the day a pool admitted an officeholder. Four gates run:
+
+- **child/baby** — an age against the people's own `adult_age`, which is the threshold the
+  marriage gate reads, so nothing can disagree about the boundary year. Asked about the year
+  the pass is running, never a clock.
+- **religious profession unless the entity is a religion** — read off the profession the mint
+  wrote. `ReligiousProfessions` holds one id, `minecraft:cleric`, and the set is non-empty
+  because §2.3 is right that this is the one gate with something to read: worldgen writes
+  `dwarfcraft:unexplained` for everybody, and the only religious office in reach of either
+  producer is the villager who claimed a brewing stand. **A god is what a religion is here** —
+  the entity a worship link names, and the only entity kind a figure belongs to that is not a
+  polity. Nothing steps a deity as a polity today, so the exception is unreachable and it is
+  written anyway: an exception that is absent rather than false refuses every candidate for
+  every seat a religion ever declares, silently, on the day one does.
+- **member link** — a `MEMBER` link to the entity whose seat it is, kind read rather than
+  assumed, so a foreigner who worships the civilization's gods is not on its roster. DF asks
+  for the link to the *parent civilization* when the office is hereditary; a government here
+  holds no reference to the civilization it was derived from (§S3.5.1), so the entity asked
+  about is its own. Re-arms on a parent link.
+- **precedence** — the target must strictly outrank every office of this entity the candidate
+  already sits in, so a sideways move is refused with the demotion. A seat of an office the
+  table cannot resolve refuses nobody: a dangling id is an absence and an absence is not a
+  rank (§S3.6.3).
+
+**A stripped record is refused, and it is not one of DF's gates.** DF's predicate reads a
+struct that always exists; a tombstone carries no race and no profession, so the two gates that
+keep children and priests out of thrones cannot be asked at all — and "nothing is known about
+them" is not a qualification. Unreachable today, because the shape exists and nothing strips a
+figure into it (§S8.4).
+
+**The by-position requirement is a second entry point rather than a nullable argument**, because
+waived and declared-and-empty have opposite outcomes for the same candidate. The heir arm and
+both residue tiers pass nothing and the fourth gate is the last one asked; V4.3 passes the
+office ids the position names, and a source naming none admits nobody — which is what an office
+declaring no by-position token does in DF, in 24 of its 30 cases.
 
 **Not built, because vanilla declares them nowhere:** sex requirement, creature list, class
-list. Declared absent with the census that establishes it, so "deliberately absent" and
-"forgotten" stay distinguishable.
+list. **Not built, because nothing here writes their input:** the ghost bit and the active
+curse. Both kinds are declared absent with the census that establishes it, so "deliberately
+absent" and "forgotten" stay distinguishable — and the two censuses are different on purpose. A
+dead gate re-arms when a template declares the token, so its guard scans the office files *and*
+the office record's fields, there being nowhere else one could be declared. An absent system
+re-arms when the system arrives, so its guard scans the code: half a system is a field, a flag
+or a call named for one.
+
+**A finding this gate list produces before it has a caller:** births write no entity membership,
+so as things stand every heir the arm gathers fails the member gate. The gate is right and the
+producer is missing; V6.1 arrives with a heir arm that seats nobody until a birth writes the
+link its parents hold.
 
 ---
 
@@ -595,6 +642,7 @@ Each is declared so that absent-by-decision and absent-by-oversight stay disting
 | Sex, creature-list, class-list gates | Zero vanilla declarations | A template declaring one |
 | Tier 2 slow path | The four lists are empty, so the fast path is the only path | The same |
 | Ghost gate, curse gate | No ghosts, no curses in this tree | Either system |
+| `CAN_LEARN` caste gate | No castes at all, so there is no file it could be declared in | Castes |
 | Throttle roll | No markets | Markets |
 | Supersession setter | No office ladder declared | A superseding office |
 | Espionage intrigue plot on install | No intrigue system | Intrigue |
