@@ -460,6 +460,16 @@ its 30 offices and not a gap. The arm is built anyway, because the fall-through 
 arm lands in it and an arm that is absent rather than empty changes what happens when the heir
 search comes up dry.
 
+**Built by V4.3.** `ByPositionArm.fill` reads the source off `Office#by_position` — a fourth,
+defaulting-to-empty field on the office record, whitelisted by the loader, refused when an office
+names itself — builds the pool out of `Opening#seats()`, and runs the gate list through §6.2's
+*declared* entry point rather than the waived one. The pool is the seats' holders rather than a
+roster scan because the by-position gate refuses everybody who is not sitting in a named office, so
+the scan's survivors are a subset of what the seats already hold. One candidate is taken with no
+draw, several are a uniform draw (§10), and one person holding two named offices is one candidate.
+A holder the ledger can no longer produce is skipped, which is the drain's degrade one table across.
+**Nothing calls it yet** — the bit that chooses between the two arms is V6.1's.
+
 **No elected arm.** There is no election test anywhere in the worldgen function; elections are
 a live-play router concern. Not built, not stubbed, named here so a later pass does not read
 the absence as an oversight.

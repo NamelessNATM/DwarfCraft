@@ -56,11 +56,13 @@ public final class OfficeLoader extends SimplePreparableReloadListener<Offices> 
 	private static final FileToIdConverter OFFICES = FileToIdConverter.json("dwarfcraft/office");
 
 	/**
-	 * What one office file may say. Both are required (see {@link Office#codec}), and the set is
-	 * deliberately short: an appointer, a superseding office and the three dead gates of §6.2 are
-	 * all absent by decision, and each is a field a copied DF raws line would try to write.
+	 * What one office file may say. The two numbers are required and the by-position source defaults
+	 * to naming nothing (see {@link Office#codec}), and the set is deliberately short: an appointer,
+	 * a superseding office and the three dead gates of §6.2 are all absent by decision, and each is
+	 * a field a copied DF raws line would try to write.
 	 */
-	private static final Set<String> FIELDS = Set.of("precedence", "population_threshold");
+	private static final Set<String> FIELDS =
+			Set.of("precedence", "population_threshold", "by_position");
 
 	/**
 	 * Datapack content, not world state, so it hangs off the listener. Written on the reload thread

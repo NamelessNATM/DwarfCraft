@@ -76,8 +76,14 @@ class TheDeadGatesAreDeclaredNowhereTest {
 	}
 
 	/**
-	 * And the stronger half of the same census: a pack has nowhere to <em>put</em> one. The office
-	 * record carries three components, and the gate list can only be handed what an office declares.
+	 * And the stronger half of the same census: a pack has nowhere to <em>put</em> one. The gate
+	 * list can only be handed what an office declares, so the components of the record are the
+	 * whole of what a template author can reach.
+	 *
+	 * <p><b>{@code byPosition} is here and is not one of the five</b> (V4.3). It is the opposite
+	 * kind of field: it has a reader, the arm, and a producer, the template — and an office that
+	 * leaves it empty is refused by the by-position gate rather than passed by it. A dead gate's
+	 * field would be the half of a gate that makes an author think it is read; this one is read.
 	 */
 	@Test
 	void anOfficeHasNoFieldAnyOfThemCouldBeDeclaredIn() {
@@ -87,7 +93,7 @@ class TheDeadGatesAreDeclaredNowhereTest {
 			declared.add(component.getName());
 		}
 
-		assertEquals(Set.of("id", "precedence", "populationThreshold"), declared,
+		assertEquals(Set.of("id", "precedence", "populationThreshold", "byPosition"), declared,
 				"the office record has grown a field. The three dead gates are absent because "
 						+ "nothing declares them (§9); a field for one is the half of a gate that "
 						+ "makes a template author think it is read");

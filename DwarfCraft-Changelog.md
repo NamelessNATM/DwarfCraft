@@ -159,6 +159,60 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The arm that admits nobody is built, and an office can now name a source (V4.3)
+
+V4.3. **The by-position arm exists.** It is the second of the declared-rule function's two arms
+(§6, §1.2) — taken when there is no departing holder to search from, and when the office does not
+declare hereditary succession — and it is where the heir arm's search lands when it comes up dry.
+`ByPositionArm.fill` builds the pool, runs the full gate list over it through **V5.1's second entry
+point**, the one that declares the by-position requirement rather than waiving it, and takes one.
+
+**On the shipped data it seats nobody, and that is the entry rather than a shortfall.** A candidate
+has to already hold one of the offices the position names, and no shipped office names one — so the
+arm runs for every seat of every entity, builds an empty pool, spends no draw and answers with
+nobody. DF does the same thing for 24 of its 30 offices, where every worldgen fill is the residue
+cascade instead. **Built anyway**, because an arm that is absent rather than empty makes "the heir
+search found nobody" and "the office has no declared rule" the same event, and §6 records that they
+are not.
+
+- **`Office` grew a fourth field, `by_position`,** a list of office ids defaulting to empty. It is
+  the one field on the record that defaults, and the reason is that its default is not a guess: an
+  office declaring nothing about seniority is a half-written file, and an office declaring no
+  by-position source is DF's ordinary case and ours. The loader's whitelist accepts the token, so a
+  copied raws line naming a source now *loads* — unlike `appointer`, which still hard-fails, because
+  that one has no arm behind it (§7.1).
+- **An office naming itself is refused by the load.** The arm would require a candidate to already
+  hold the seat being filled, and the precedence gate refuses the equal rank — so the declaration
+  reads as a rule and admits nobody, silently. That is exactly the unfillable-seat failure the
+  appointer guard exists for, one field over, and it fails loudly instead.
+- **The pool is read off `Opening#seats()` and loses nobody.** The by-position gate refuses everyone
+  not sitting in a named office, so a roster walk's survivors are a subset of those seats' holders;
+  reading the seats is that answer without the scan. It is read mid-pass on purpose, so somebody the
+  drain seated three entries ago is a candidate now — the same state §7.2's pool filter sees them
+  as an officeholder in.
+- **`Candidates` is a new seam**, one call producing a record *and* its ties. `SuccessionPass.Figures`
+  answers what is known about an id; the gate list needs the memberships too, and a caller handed the
+  two loosely could assemble one figure's record with another's links — which `Candidate` already
+  refuses, because every gate would then answer correctly about two different people. A holder the
+  ledger can no longer produce is skipped, which is the drain's own degrade one table across.
+- **The draw discipline is §10's, written the same way in the third place it applies.** One candidate
+  is taken deterministically and consumes no draw at all; more than one is a uniform draw over the
+  pool. One person holding two of the named offices is one candidate, not two — a pool listing them
+  twice is a draw that is uniform over seats rather than over people.
+- **Nothing calls it yet.** The declared-rule function's bit — heir arm or this one — is V6.1's, and
+  `SeatFill.NOBODY` is still what a stepped polity is handed. This is the landing site, built first.
+
+**The done-criterion is both halves.** `TheByPositionArmAdmitsNobodyUntilAnOfficeNamesOneTest` walks
+the shipped table, offers every office to somebody already holding every other one, and asserts
+nobody is seated — beside the cause, which is that no shipped office names a source, read off the
+loaded table rather than asserted as a constant. Then a datapack names one and its holder takes the
+seat. The first half alone would go on passing if the arm were deleted.
+
+**One guard moved:** the record-component census in `TheDeadGatesAreDeclaredNowhereTest` now expects
+four components. `byPosition` is not a sixth dead gate — it has a reader and a producer, and an
+office leaving it empty is *refused* by the by-position gate rather than passed by it.
+
+---
 ## [Unreleased] — The precedence gate is walked over the whole table, and says what it covered (V5.2)
 
 V5.2. **The precedence rejection is asserted over every ordering the shipped office table

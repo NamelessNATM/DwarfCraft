@@ -6,7 +6,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.resources.Identifier;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * One office, as the thing a roster's id points at (§60, §7.4, §8.2).
@@ -54,6 +56,16 @@ import java.util.Objects;
  * nobody, silently, every year. The absence is guarded by a scan rather than left to reading
  * ({@code NoOfficeDeclaresAnAppointerTest}), and it re-arms on an agreement system.
  *
+ * <h2>The by-position source is a field, and every shipped office leaves it empty</h2>
+ *
+ * <p>{@link #byPosition()} is what the by-position arm requires a candidate to already hold (§6).
+ * <b>It is the one declaration in this record that admits nobody by being absent</b>: an office
+ * naming no source is not an office whose arm lets anybody through, it is an office whose arm lets
+ * nobody through, which is DF's behaviour in 24 of its 30 cases and the behaviour of all eleven of
+ * ours. The field exists so that a pack can say otherwise, and so that the arm has something to
+ * read besides a constant — a source that could only ever be empty is a gate with no producer,
+ * which is the thing §10.7 rules out.
+ *
  * <p><b>And no superseding office, for the same kind of reason.</b> The supersession flag and Pass
  * B's skip are §8.3's, but the setter is held on a template declaring the ladder, and a ladder is a
  * data decision this entry is not the place to improvise.
@@ -63,13 +75,20 @@ import java.util.Objects;
  * @param precedence lower is more senior, the throne is 1, and both readers read the number
  * @param populationThreshold the settlement headcount at which this seat becomes active, sticky
  *        once crossed (§8.1). Zero means the founding
+ * @param byPosition the offices the by-position arm requires a candidate to already hold (§6, §1.2).
+ *        <b>Empty is the ordinary declaration and means the arm admits nobody</b> — not that it
+ *        admits everybody — which is what DF's 24 offices of 30 that name no source do. A set
+ *        rather than a list because the arm asks one question of it, membership, and an order
+ *        nothing reads is an order two packs could differ on without differing at all
  */
-public record Office(Identifier id, int precedence, int populationThreshold) {
+public record Office(Identifier id, int precedence, int populationThreshold,
+		Set<Identifier> byPosition) {
 	/** The throne's precedence, and the most senior a shipped office may be. DF's monarch is 1. */
 	public static final int MOST_SENIOR = 1;
 
 	public Office {
 		Objects.requireNonNull(id, "id");
+		byPosition = Set.copyOf(Objects.requireNonNull(byPosition, "byPosition"));
 
 		if (precedence < MOST_SENIOR) {
 			throw new IllegalArgumentException("office " + id + " declares precedence " + precedence
@@ -84,22 +103,49 @@ public record Office(Identifier id, int precedence, int populationThreshold) {
 					+ "make the seat active (§8.2), and a negative one is a seat that was already "
 					+ "active before anybody lived there — which is what 0 says");
 		}
+
+		if (byPosition.contains(id)) {
+			throw new IllegalArgumentException("office " + id + " names itself as its own "
+					+ "by-position source; the arm would require a candidate to already hold the "
+					+ "office being filled, and the precedence gate refuses a seat that is not a "
+					+ "step up (§7.4) — so the declaration reads as a rule and admits nobody, which "
+					+ "is the silence §7.1's appointer guard exists to keep out of the templates");
+		}
+	}
+
+	/**
+	 * An office naming no by-position source, which is every shipped one. The arm still runs over it
+	 * and still refuses everybody who reaches it (§6); this is the shape that says so, and it is
+	 * separate from the canonical constructor so that a template declaring a source is written down
+	 * deliberately rather than by leaving an argument at its default.
+	 */
+	public Office(Identifier id, int precedence, int populationThreshold) {
+		this(id, precedence, populationThreshold, Set.of());
 	}
 
 	/**
 	 * The codec for the file declaring {@code id}. The id is the filename, never the body — the
 	 * shape every other registry in this tree has.
 	 *
-	 * <p><b>Both fields are required, and neither gets a default.</b> A defaulted precedence is
+	 * <p><b>Both numbers are required, and neither gets a default.</b> A defaulted precedence is
 	 * every un-edited office tying at the same rank, which sorts stably and looks like it works; a
 	 * defaulted threshold is a seat that is active because nobody said otherwise. Both readings are
 	 * plausible worlds, which is exactly why the file has to say.
+	 *
+	 * <p><b>The by-position source is the one field that does default, and to the empty set.</b> It
+	 * is not the same kind of decision: an office declaring nothing about seniority is a file
+	 * somebody left half-written, and an office declaring no by-position source is DF's ordinary
+	 * case and ours — the arm runs and admits nobody. A required list would be eleven shipped files
+	 * writing {@code []} to say what saying nothing already says.
 	 */
 	public static Codec<Office> codec(Identifier id) {
 		return RecordCodecBuilder.create(instance -> instance.group(
 				Codec.INT.fieldOf("precedence").forGetter(Office::precedence),
-				Codec.INT.fieldOf("population_threshold").forGetter(Office::populationThreshold))
-				.apply(instance, (precedence, threshold) -> new Office(id, precedence, threshold)));
+				Codec.INT.fieldOf("population_threshold").forGetter(Office::populationThreshold),
+				Identifier.CODEC.listOf().optionalFieldOf("by_position", List.of())
+						.forGetter(office -> office.byPosition().stream().sorted().toList()))
+				.apply(instance, (precedence, threshold, source) ->
+						new Office(id, precedence, threshold, Set.copyOf(source))));
 	}
 
 	/**
@@ -123,6 +169,7 @@ public record Office(Identifier id, int precedence, int populationThreshold) {
 	@Override
 	public String toString() {
 		return id + " (precedence " + precedence
-				+ (populationThreshold == 0 ? ")" : ", from " + populationThreshold + " people)");
+				+ (populationThreshold == 0 ? "" : ", from " + populationThreshold + " people")
+				+ (byPosition.isEmpty() ? "" : ", by position from " + byPosition) + ")";
 	}
 }
