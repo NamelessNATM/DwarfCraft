@@ -242,6 +242,76 @@ class EachGateIsAssertedAgainstItsOwnProducerTest {
 						+ "under today's data is exactly what §7.4 says not to lean on");
 	}
 
+	/**
+	 * <b>Every ordering the shipped table declares, against the number that declares it (V5.2).</b>
+	 *
+	 * <p>The two fixtures above name their pairs — monarch over broker, diplomat under it, hammerer
+	 * beside lasher — which is the producer read once, by hand, on the day they were written. That
+	 * covers the rule and not its boundary. The "at" in "at or above" rests entirely on hammerer and
+	 * lasher happening to be declared at 40 apiece, and a pack that moved either of them would leave
+	 * the equal case tested by nothing while every assertion above went on passing. Coverage that
+	 * can lapse without saying so is the same failure the census record has.
+	 *
+	 * <p>So this walks the table instead of naming pairs out of it, and asserts at the end which
+	 * orderings it actually found — a table declaring one rank for everything would satisfy every
+	 * case in the loop without exercising the gate at all.
+	 *
+	 * <p><b>The oracle is the precedence integer, not {@link Office#outranks}.</b> The gate is
+	 * written in terms of that method, so an expectation built on it would be the gate agreeing with
+	 * itself; the integer is what the office file declares and sits one level below anything the
+	 * gate reads it with.
+	 */
+	@Test
+	void everyOrderingTheShippedTableDeclaresIsGatedOnTheDeclaredNumber() {
+		World world = new World();
+		Candidate figure = world.member(BORN_LONG_AGO, ActorDrafts.UNEXPLAINED);
+
+		int promotions = 0;
+		int sideways = 0;
+		int demotions = 0;
+
+		for (Office held : TABLE.all()) {
+			for (Office target : TABLE.all()) {
+				// Lower is more senior (§7.4), so the seat is a step up only when the number it
+				// declares is strictly below the one the candidate already sits at. Equal is the
+				// boundary and it is refused: a sideways move is not moving up.
+				boolean movingUp = target.precedence() < held.precedence();
+
+				assertEquals(movingUp ? Optional.empty() : Optional.of(Gate.PRECEDENCE),
+						CandidateGates.refusal(figure,
+								opening(target.id(), seatedBeside(figure, held.id())),
+								PEOPLES, TABLE),
+						() -> "the holder of " + held + " was offered " + target + ", which is "
+								+ (movingUp ? "a promotion the gate refused"
+										: "not moving up and the gate allowed it"));
+
+				if (movingUp) {
+					promotions++;
+				} else if (target.precedence() == held.precedence()) {
+					sideways++;
+				} else {
+					demotions++;
+				}
+			}
+		}
+
+		assertTrue(promotions > 0,
+				"no pair in the shipped table is a promotion, so the gate's passing arm was never "
+						+ "reached and this test asserted only that it refuses everybody");
+		assertTrue(demotions > 0,
+				"no pair in the shipped table is a demotion, so the gate's refusing arm was never "
+						+ "reached");
+
+		// Every office is equal to itself, so that many sideways pairs prove nothing; anything
+		// above it is two distinct offices declared at one rank, which is the only shape that
+		// exercises "at" rather than "above".
+		assertTrue(sideways > TABLE.size(),
+				() -> "the only equal-precedence pairs in the shipped table are the " + TABLE.size()
+						+ " offices against themselves, so no two distinct offices share a rank and "
+						+ "the \"at\" in \"at or above\" is carried by nothing. The gate is still "
+						+ "right; this suite can no longer show it, and that is the finding");
+	}
+
 	/** A seat of an office the pack has since dropped holds no position on precedence (§S3.6.3). */
 	@Test
 	void aDanglingOfficeRefusesNobody() {
@@ -332,6 +402,16 @@ class EachGateIsAssertedAgainstItsOwnProducerTest {
 
 	private static Seat seated(Candidate candidate, Identifier office) {
 		return Seat.materialised(MOUNTAINHOME, office, 0).activated().install(candidate.id());
+	}
+
+	/**
+	 * The candidate already sitting in {@code office}, at an index the opening's own vacancy cannot
+	 * be: {@link #opening(Identifier, Seat)} materialises the seat being filled at index 0, so an
+	 * office walked against itself would otherwise put one seat in the list twice, once vacant and
+	 * once held, and the gate would be reading a state the pass cannot produce.
+	 */
+	private static Seat seatedBeside(Candidate candidate, Identifier office) {
+		return Seat.materialised(MOUNTAINHOME, office, 1).activated().install(candidate.id());
 	}
 
 	private static Identifier dwarfcraft(String path) {
