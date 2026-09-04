@@ -12,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.claim.Claim;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.claim.ClaimLedger;
@@ -98,7 +100,8 @@ class LocatableProxyTest {
 	private final ArtifactLedger artifacts = new ArtifactLedger(records);
 	private final ClaimLedger beliefs = new ClaimLedger(new ClaimLedgerData());
 
-	private final RegionCommitter committer = new RegionCommitter(figures, content,
+	private final RegionCommitter committer = new RegionCommitter(figures,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 			new CopyLedger(content, new CopyLedgerData()), artifacts, new RelationLedger(new RelationLedgerData()),
 			new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),

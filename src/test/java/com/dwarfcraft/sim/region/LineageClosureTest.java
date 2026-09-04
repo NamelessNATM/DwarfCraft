@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
@@ -85,7 +87,8 @@ class LineageClosureTest {
 	private final FigureLedger ledger = new FigureLedger(new FigureLedgerData(),
 			new TombstoneLedgerData(), new PooledRegionStorage(pools));
 	private final ContentLedger content = new ContentLedger(new ContentLedgerData());
-	private final RegionCommitter committer = new RegionCommitter(ledger, content,
+	private final RegionCommitter committer = new RegionCommitter(ledger,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 			new CopyLedger(content, new CopyLedgerData()),
 			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 			new MarriageQueue(new MarriageQueueData()),

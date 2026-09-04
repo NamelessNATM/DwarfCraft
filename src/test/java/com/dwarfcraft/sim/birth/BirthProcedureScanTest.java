@@ -55,13 +55,20 @@ class BirthProcedureScanTest {
 
 	/**
 	 * And it is not merely that they are unnamed: the two things a birth is handed cannot express
-	 * one. A parent arrives as an id, a race, a home and a genome — there is no handle on either
-	 * parent that a capability could be read through, so reintroducing inheritance means widening
-	 * these records, which fails here.
+	 * one. A parent arrives as an id, a race, a home, an affiliation and a genome — there is no
+	 * handle on either parent that a capability could be read through, so reintroducing inheritance
+	 * means widening these records, which fails here.
+	 *
+	 * <p><b>{@code entity} is the one component added since, and it is admitted because it is a tie
+	 * rather than a capability</b> (V5.1a). Belonging to a polity is what an heir inherits; it
+	 * confers nothing that could be bred for, and the member gate refuses every candidate without
+	 * one (§6.2). The guard's subject is inheritable <em>capability</em>, so the list is widened
+	 * deliberately here rather than the assertion being loosened to stop asking.
 	 */
 	@Test
 	void neitherParentIsHandedAnythingACapabilityCouldBeReadFrom() {
-		assertEquals(List.of("figure", "race", "home", "genes"), components(Newborn.Mother.class),
+		assertEquals(List.of("figure", "race", "home", "entity", "genes"),
+				components(Newborn.Mother.class),
 				"the mother a birth reads has grown a component; everything §5 copies from her is "
 						+ "already here, so a new one is something new descending");
 

@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
@@ -81,7 +83,8 @@ class RegionLinkCommitTest {
 	private final RelationLedgerData relationData = new RelationLedgerData();
 	private final RelationLedger relations = new RelationLedger(relationData);
 
-	private final RegionCommitter committer = new RegionCommitter(figures, content,
+	private final RegionCommitter committer = new RegionCommitter(figures,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 			new CopyLedger(content, new CopyLedgerData()),
 			new ArtifactLedger(new ArtifactLedgerData()), relations,
 			new MarriageQueue(new MarriageQueueData()),
@@ -174,7 +177,8 @@ class RegionLinkCommitTest {
 	 */
 	@Test
 	void aBondToSomebodyWhoWasNeverRecordedIsStillInstalled() {
-		RegionCommitter dropping = new RegionCommitter(figures, content,
+		RegionCommitter dropping = new RegionCommitter(figures,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 				new CopyLedger(content, new CopyLedgerData()),
 				new ArtifactLedger(new ArtifactLedgerData()), relations,
 				new MarriageQueue(new MarriageQueueData()),

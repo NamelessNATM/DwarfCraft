@@ -7,6 +7,7 @@ import com.dwarfcraft.sim.figure.FigureLedgerStorage;
 import com.dwarfcraft.sim.figure.RelationLedgerStorage;
 import com.dwarfcraft.sim.birth.ConceptionQueueStorage;
 import com.dwarfcraft.sim.birth.PregnancyQueueStorage;
+import com.dwarfcraft.sim.history.WorldHistoryStorage;
 import com.dwarfcraft.sim.marriage.MarriageQueueStorage;
 import com.dwarfcraft.sim.population.PopulationPoolStorage;
 import com.dwarfcraft.sim.population.PopulationRegionStorage;
@@ -148,7 +149,8 @@ public final class RegionFounding {
 
 		// The founding committer, not the pipeline's: §S7.4 keeps everyone here and filters during
 		// play, and the two must not share one, or the setting would depend on which ran first.
-		RegionCommitter committer = new RegionCommitter(ledger, ContentLedgerStorage.ledger(server),
+		RegionCommitter committer = new RegionCommitter(ledger,
+				WorldHistoryStorage.chronicle(server), ContentLedgerStorage.ledger(server),
 				CopyLedgerStorage.ledger(server), ArtifactLedgerStorage.ledger(server),
 				RelationLedgerStorage.ledger(server), MarriageQueueStorage.queue(server),
 				ConceptionQueueStorage.queue(server), PregnancyQueueStorage.queue(server),

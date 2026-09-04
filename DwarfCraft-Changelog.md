@@ -159,6 +159,81 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A child belongs to what its mother belongs to (V5.1a)
+
+V5.1a. **Births write entity membership**, which closes the finding V5.1 produced before it had a
+caller. The gate list was right and the producer was missing: the founding writes memberships and a
+birth did not, so *every* child the heir arm could ever gather failed `Gate.MEMBERSHIP` (§6.2). This
+lands before V6.1 rather than after, because an arm built on top of that would have seated nobody
+for a reason nothing in its own code could be pointed at — and a wiring mistake in V6.1 or V4.1
+would have been indistinguishable from the known inertness.
+
+**The copy is DF's, and it is the second of three finally having somewhere to go.** DF moves race,
+civilisation id and population id as one block from the parent it is stepping; §5 makes that the
+mother, always. Race was already copied and the population id is the mother's settlement paired with
+her race — the civilisation id was the one with no field on any figure record, which stopped being
+true when the affiliation slot arrived with T3.1 and `CivFounder` started writing it. So `Newborn`
+copies it, and the child's draft carries the polity its mother belongs to.
+
+**The door writes the tie in the same call it mints the person.** A membership is a
+`FigureEntityLink` in world history rather than a field (§59.7), so a draft's slot alone would have
+put the child on no roster and in front of no gate. `BirthMint` therefore took a `Chronicle`
+alongside its ledger, and there is no arrangement of that class in which a child exists and the link
+does not — the same shape the vacancy pass already has for a stranger promoted in year 200, and the
+shape that makes forgetting it unrepresentable rather than merely unlikely. Both are idempotent per
+person, so a replayed pass records one child and one membership.
+
+**Nothing else descends, and the two absences are decisions.** The father supplies an id so the
+child can name him and a genome so half the face is his; there is nothing else on him to read, so a
+child cannot be born into the wrong parent's polity even by mistake. And **no worship link
+descends** — a god is drawn per figure and never per civilization, which is what makes one
+settlement's faith heterogeneous from year 0 (§59.7), so an inherited god would be the one thing
+that rule exists to prevent and a drawn one would make a birth a consumer of randomness the year it
+happens. A newborn worships nobody until something that converts people exists.
+
+**One membership descends and the founding writes two.** A figure record holds one primary entity,
+so a child born to a founder inherits the civilization and not the government of the site she was
+founded at. That is a carrier shortfall with a re-arming condition — the day a record carries its
+whole tie list, a birth copies the list — and not a gate that has been quietly relaxed: a heir at a
+site government's seat is still refused by the member gate, now for a stated reason rather than for
+every seat at once.
+
+### Added
+
+- **`FigureBook.primaryEntity`** — what a figure belongs to, as a probe on the same terms as
+  `genes`: read once per birth rather than once per figure per year, so the universal pass does not
+  grow a field for it (§A7). Defaulting to empty, overridden by `DraftBook` off the draft and by
+  `LedgerBook` off the committed record — a region catch-up reads drafts and global scope reads
+  records, and a birth cannot tell which tier it is on. An absence is somebody who belongs to
+  nothing, which is every person a region founds, and it is also the answer for somebody the book
+  has never heard of; the two are the same answer on purpose.
+- **`Newborn.Mother.entity`** — the mother's affiliation, assembled by the caller out of whatever
+  its tier holds. `BirthProcedureScanTest`'s component census is widened deliberately rather than
+  loosened: the guard's subject is inheritable *capability*, and a membership is a tie that confers
+  nothing anybody could breed for.
+- **`ABirthWritesTheMembershipTheHeirArmReadsTest`** — the done-criterion, driven from the producers
+  on §6.2's terms. Two children who differ only in what their mothers belonged to, put in front of
+  the real gate list over the shipped office table: the child of a member is admitted, the child of
+  a stranger is refused **by name**. That contrast is what makes V6.1's arm distinguishable from
+  this gate.
+
+### Changed
+
+- **`RegionCommitter` takes a `Chronicle`**, with no default, for the reason the notability filter
+  has none: a committer without one would install three centuries of children who belong to nothing,
+  every one of them refused for every seat their parents held, and a heir arm that seats nobody looks
+  exactly like a world with no heirs. Production passes `WorldHistoryStorage.chronicle(server)` at
+  both sites; the founding committer and the pipeline's stay separate, as §S7.4 requires.
+
+### Notes
+
+- **Region-scope mothers still belong to nothing today**, because nothing but the founding and the
+  vacancy pass writes an affiliation and a worker holds no world (`RegionScope`). So the shipped
+  pre-history writes no birth memberships yet and nothing about it changes — what changed is that
+  the moment a mother has one, her children have it too, which is the thing V6.1 needs to be able to
+  assume.
+
+---
 ## [Unreleased] — A gate says which one it is, and the five that are absent say why (V5.1)
 
 V5.1. **The gate list is built, and it answers with a name.** `CandidateGates.refusal` runs the four

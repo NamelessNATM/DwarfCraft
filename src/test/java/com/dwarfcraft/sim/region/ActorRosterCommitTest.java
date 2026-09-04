@@ -25,6 +25,8 @@ import com.dwarfcraft.sim.figure.ShippedCounters;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -231,7 +233,8 @@ class ActorRosterCommitTest {
 	}
 
 	private RegionCommitter committerKeeping(NotabilityFilter filter) {
-		return new RegionCommitter(figures, content,
+		return new RegionCommitter(figures,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 				new CopyLedger(content, new CopyLedgerData()),
 				new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 				new MarriageQueue(new MarriageQueueData()),

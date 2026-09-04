@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.figure;
 
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 
@@ -100,6 +101,25 @@ public interface FigureBook {
 	default Genome genes(FigureId figure) {
 		Objects.requireNonNull(figure, "figure");
 		return Genome.EMPTY;
+	}
+
+	/**
+	 * What {@code figure} belongs to (§E4), if anything. A probe on the same terms as {@link #genes}
+	 * and for the same reason: the birth path reads it once per child and the universal pass must
+	 * not grow a field for it (§A7).
+	 *
+	 * <p><b>An absence is somebody who belongs to nothing</b>, which is every person a region founds
+	 * — a region founds nobody into anything ({@code FigureDraft#living}) — and is also the answer
+	 * for somebody this book has never heard of. The two are the same answer on purpose: a birth
+	 * handed one mints a child with no affiliation rather than branching on whether the mother was
+	 * resolvable, which is how the genome probe next door already behaves.
+	 *
+	 * <p>Defaults to empty rather than being abstract, for the reason {@link #genes} does: a book
+	 * whose people belong to nothing is a coherent scope and not an unimplemented one.
+	 */
+	default Optional<EntityId> primaryEntity(FigureId figure) {
+		Objects.requireNonNull(figure, "figure");
+		return Optional.empty();
 	}
 
 	/** A scope with nobody in it. What a book-less scope answers rather than a null. */

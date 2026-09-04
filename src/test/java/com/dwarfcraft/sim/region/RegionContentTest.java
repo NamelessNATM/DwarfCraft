@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
@@ -190,7 +192,8 @@ class RegionContentTest {
 
 		ContentLedger content = new ContentLedger(new ContentLedgerData());
 		ArtifactLedgerData proxies = new ArtifactLedgerData();
-		RegionCommitter committer = new RegionCommitter(ledger, content,
+		RegionCommitter committer = new RegionCommitter(ledger,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 				new CopyLedger(content, new CopyLedgerData()),
 				new ArtifactLedger(proxies), new RelationLedger(new RelationLedgerData()),
 				new MarriageQueue(new MarriageQueueData()),

@@ -5,6 +5,7 @@ import com.dwarfcraft.sim.figure.FigureDraft;
 import com.dwarfcraft.sim.figure.Relations;
 import com.dwarfcraft.sim.gene.Genes;
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
@@ -49,11 +50,27 @@ import java.util.Optional;
  *     a statistical pool is keyed by here (§S3.4). A child of this settlement belongs to this
  *     settlement, which is also what makes them a resident next year and their own children a
  *     candidate pool the year after (§4.2).
- * <li><b>Civilisation id</b> has no field on any figure record and no store behind it — nothing in
- *     the tree maps a person or a site to a {@link com.dwarfcraft.sim.id.CivId}. Copying it would
- *     not be a copy, it would be a new field nothing reads, which is the same reason §5 declines to
- *     copy a caste.
+ * <li><b>Civilisation id</b> is {@link Mother#entity}, copied into the child's affiliation slot
+ *     (V5.1a). It used to be the one of the three with nowhere to go; the slot arrived with T3.1
+ *     and the founding writes it, so a birth that dropped it was minting people who belonged to
+ *     nothing in a world whose only other producers of people both write one. <b>The copy is a tie
+ *     and not a capability</b>, which is why it is admitted where a personality and an attribute
+ *     are refused below: it says whose child this is, and confers nothing that could be bred for.
  * </ul>
+
+ * <p><b>The mother's, always, and only the one slot.</b> The father is an id and a genome and there
+ * is nothing else on him to read (§5.1), so there is no arrangement of this call that copies an
+ * affiliation from the wrong parent. And a figure carries one primary entity rather than a link
+ * list, so a child born to a founder inherits the civilization she belongs to and not the
+ * government of the site she was founded at — the second membership the founding writes has no
+ * carrier that crosses a tier boundary. That is a shortfall with a re-arming condition rather than
+ * a decision: the day a figure record carries its whole tie list, a birth copies the list.
+
+ * <p><b>No worship link, and that is a decision.</b> A god is drawn per figure and never per
+ * civilization (§59.7) — which is what makes one settlement's faith heterogeneous from year 0 —
+ * so a child inheriting its mother's god would be the one thing that rule exists to prevent, and a
+ * child drawing its own would make a birth a consumer of randomness the year it happens. A newborn
+ * worships nobody until something that converts people exists.
  *
  * <p><b>Cultural identity is the chain §5 describes with its last link unwired, and the first two
  * links have nowhere to read from.</b> The chain is the mother's culture, then the father's, then
@@ -130,8 +147,13 @@ public final class Newborn {
 		// which end of it is being read, and there is no second copy to disagree with them.
 		Descent.record(links, id, mother.figure(), father.figure(), year);
 
-		return FigureDraft.living(id, name, mother.race(), year, ActorDrafts.UNEXPLAINED,
+		FigureDraft child = FigureDraft.living(id, name, mother.race(), year, ActorDrafts.UNEXPLAINED,
 				mother.home(), genes);
+
+		// DF's one surviving copy of the three (§5): who she belongs to is who the child belongs to.
+		// Written here rather than by the door, so that a birth with no affiliation to copy and a
+		// birth into a civilization are one call with one shape — and the door reads the draft.
+		return mother.entity().map(child::withPrimaryEntity).orElse(child);
 	}
 
 	/**
@@ -140,12 +162,20 @@ public final class Newborn {
 	 *
 	 * <p>Assembled by the caller out of whatever it holds — a record at global scope, a draft in a
 	 * region's scratch buffer — which is the one thing about a birth that differs between the tiers.
+	 *
+	 * <p><b>{@code entity} is a membership and not a capability</b> (V5.1a). It is the affiliation
+	 * slot the founding writes and the vacancy pass writes, read off her by whichever book the
+	 * caller's tier holds, and it descends because belonging to a polity is exactly what is
+	 * inherited when a dynasty has an heir — the member gate refuses every candidate without one
+	 * (§6.2), so before this component the heir arm could gather children and seat none of them.
 	 */
-	public record Mother(FigureId figure, Identifier race, Optional<SiteId> home, Genome genes) {
+	public record Mother(FigureId figure, Identifier race, Optional<SiteId> home,
+			Optional<EntityId> entity, Genome genes) {
 		public Mother {
 			Objects.requireNonNull(figure, "figure");
 			Objects.requireNonNull(race, "race");
 			Objects.requireNonNull(home, "home");
+			Objects.requireNonNull(entity, "entity");
 			Objects.requireNonNull(genes, "genes");
 		}
 	}

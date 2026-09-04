@@ -47,6 +47,12 @@ import java.util.Set;
  * anything is decided about it, so a mother who died in the gap leaves the queue here and is never
  * retried.
  *
+ * <p><b>The mother's affiliation is read here and the father's is not read anywhere</b> (V5.1a).
+ * It comes off the same book the genome does, in the same probe-per-birth shape, and it is what
+ * puts the child on its mother's polity's roster — without it every heir the succession arm gathers
+ * fails the member gate (§6.2). The father supplies an id and a genome and there is nothing else on
+ * him to read, so a child cannot be born into its father's civilization even by mistake.
+ *
  * <p><b>Nothing here decides who the child is.</b> {@link Newborn} decides that from the parents and
  * {@link Midwife} decides where the record lands, because an id is allocated against a region and a
  * name is composed against a lexicon the tier holds. This stage decides only that a birth happens.
@@ -107,7 +113,7 @@ public final class BirthStage implements Stage {
 
 			midwife.deliver(
 					new Newborn.Mother(life.figure(), life.race(), Optional.of(mother.home()),
-							book.genes(life.figure())),
+							book.primaryEntity(life.figure()), book.genes(life.figure())),
 					new Newborn.Father(pregnancy.father(), pregnancy.fatherGenes()),
 					year,
 					context.random());

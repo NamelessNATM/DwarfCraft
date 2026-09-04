@@ -24,6 +24,8 @@ import com.dwarfcraft.sim.figure.ShippedCounters;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SiteId;
@@ -113,7 +115,7 @@ class EveryWithdrawalIsANamedFigureTest {
 	void aBirthTakesNobodyOutOfTheHeadcount() {
 		pools.establish(HALL, DWARF, 10);
 
-		new BirthMint(ledger).born(draft(1));
+		new BirthMint(ledger, Chronicle.inMemory(WorldHistory.EMPTY)).born(draft(1));
 
 		assertEquals(10, pools.population(HALL));
 		assertEquals(0, pools.withdrawn(HALL));
@@ -197,7 +199,8 @@ class EveryWithdrawalIsANamedFigureTest {
 	private RegionCommitter committer() {
 		ContentLedger content = new ContentLedger(new ContentLedgerData());
 
-		return new RegionCommitter(ledger, content,
+		return new RegionCommitter(ledger,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 				new CopyLedger(content, new CopyLedgerData()),
 				new ArtifactLedger(new ArtifactLedgerData()),
 				new RelationLedger(new RelationLedgerData()),

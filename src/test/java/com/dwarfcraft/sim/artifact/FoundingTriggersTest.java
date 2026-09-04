@@ -16,6 +16,8 @@ import com.dwarfcraft.sim.figure.RelationLedgerData;
 import com.dwarfcraft.sim.figure.ShippedCounters;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.lexicon.ShippedLexicon;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
@@ -92,7 +94,8 @@ class FoundingTriggersTest {
 	private final RegionCommitter committer = new RegionCommitter(
 			new FigureLedger(new FigureLedgerData(), new TombstoneLedgerData(),
 					new PooledRegionStorage(pools)),
-			content, new CopyLedger(content, new CopyLedgerData()),
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
+			new CopyLedger(content, new CopyLedgerData()),
 			new ArtifactLedger(new ArtifactLedgerData()),
 			new RelationLedger(new RelationLedgerData()),
 			new MarriageQueue(new MarriageQueueData()),

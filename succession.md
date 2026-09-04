@@ -516,10 +516,21 @@ the office record's fields, there being nowhere else one could be declared. An a
 re-arms when the system arrives, so its guard scans the code: half a system is a field, a flag
 or a call named for one.
 
-**A finding this gate list produces before it has a caller:** births write no entity membership,
-so as things stand every heir the arm gathers fails the member gate. The gate is right and the
-producer is missing; V6.1 arrives with a heir arm that seats nobody until a birth writes the
-link its parents hold.
+~~**A finding this gate list produces before it has a caller:** births write no entity membership,
+so as things stand every heir the arm gathers fails the member gate.~~ **Closed by V5.1a.** A birth
+copies the mother's affiliation onto the child's draft — DF's civilisation-id copy, which had
+nowhere to go until the slot arrived with T3.1 — and the third door writes the
+`MEMBER` link in the same call it mints the person, so the two cannot come apart. The father
+supplies an id and a genome and nothing else, so a child cannot be born into the wrong parent's
+polity even by mistake, and no worship link descends: a god is drawn per figure and never per
+civilization (§59.7).
+
+**One membership descends and the founding writes two**, and the shortfall is a carrier and not a
+decision. A figure record holds one primary entity, so a child born to a founder inherits the
+civilization and not the government of the site she was founded at — the second link the founding
+writes has nothing that crosses a tier boundary. It re-arms the day a figure record carries its
+whole tie list; until then a heir arm at a site government's seat is refused by the member gate,
+which is the same refusal, now for a stated reason rather than for all seats at once.
 
 ---
 

@@ -16,6 +16,7 @@ import com.dwarfcraft.sim.birth.Conception;
 import com.dwarfcraft.sim.birth.ConceptionQueue;
 import com.dwarfcraft.sim.birth.Pregnancy;
 import com.dwarfcraft.sim.birth.PregnancyQueue;
+import com.dwarfcraft.sim.history.Chronicle;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.population.PopulationPoolData;
@@ -156,6 +157,14 @@ public final class RegionCommitter {
 	/** The third door (§7.1), for the children the pass's births produced. */
 	private final BirthMint births;
 
+	/**
+	 * Where a child's membership lands (§59.7, V5.1a). Required for the reason the relation ledger
+	 * is, and with a failure of the same kind: a committer without one would install three centuries
+	 * of children who belong to nothing, every one of them refused by the member gate for every seat
+	 * their parents held — and a heir arm that seats nobody looks exactly like a world with no heirs.
+	 */
+	private final Chronicle history;
+
 	private final PopulationPoolData population;
 	private final NotabilityFilter notability;
 	private final Thread owner;
@@ -170,14 +179,15 @@ public final class RegionCommitter {
 	 * filter reading four names nothing wrote stayed wired into every call site that did not think
 	 * about it: who a region remembers is not the kind of choice a constructor should make quietly.
 	 */
-	public RegionCommitter(FigureLedger figures, ContentLedger content, CopyLedger copies,
-			ArtifactLedger artifacts, RelationLedger relations, MarriageQueue betrothals,
-			ConceptionQueue conceptions, PregnancyQueue pregnancies, ActorRosterData actors,
-			PopulationPoolData population, NotabilityFilter notability) {
+	public RegionCommitter(FigureLedger figures, Chronicle history, ContentLedger content,
+			CopyLedger copies, ArtifactLedger artifacts, RelationLedger relations,
+			MarriageQueue betrothals, ConceptionQueue conceptions, PregnancyQueue pregnancies,
+			ActorRosterData actors, PopulationPoolData population, NotabilityFilter notability) {
 		this.figures = Objects.requireNonNull(figures, "figures");
+		this.history = Objects.requireNonNull(history, "history");
 		this.mint = new ProfessionMint(this.figures);
 		this.beasts = new QuotaMint(this.figures);
-		this.births = new BirthMint(this.figures);
+		this.births = new BirthMint(this.figures, this.history);
 		this.pregnancies = Objects.requireNonNull(pregnancies, "pregnancies");
 		this.content = Objects.requireNonNull(content, "content");
 		this.copies = Objects.requireNonNull(copies, "copies");

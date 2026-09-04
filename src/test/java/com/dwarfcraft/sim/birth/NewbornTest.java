@@ -117,7 +117,8 @@ class NewbornTest {
 	@Test
 	void aPeopleWithNoTraitsBirthsNoGenes() {
 		FigureDraft child = Newborn.of(figure(9), NAME,
-				new Newborn.Mother(figure(0), TestRaces.DWARF, Optional.of(HOME), Genome.EMPTY),
+				new Newborn.Mother(figure(0), TestRaces.DWARF, Optional.of(HOME), Optional.empty(),
+						Genome.EMPTY),
 				new Newborn.Father(figure(1), Genome.EMPTY), TestRaces.PEOPLES, links, YEAR);
 
 		assertEquals(Genome.EMPTY, child.genes());
@@ -133,7 +134,7 @@ class NewbornTest {
 				HUMAN, new Race(HUMAN, id("human_tongue"), 70, 90, 16)));
 
 		FigureDraft child = Newborn.of(figure(9), NAME,
-				new Newborn.Mother(figure(0), HUMAN, Optional.of(HOME), gene(100)),
+				new Newborn.Mother(figure(0), HUMAN, Optional.of(HOME), Optional.empty(), gene(100)),
 				new Newborn.Father(figure(1), gene(200)), mixed, links, YEAR);
 
 		assertEquals(HUMAN, child.race());
@@ -145,7 +146,8 @@ class NewbornTest {
 	@Test
 	void aMotherOfAnUnloadedPeopleRefusesTheBirth() {
 		assertThrows(IllegalStateException.class, () -> Newborn.of(figure(9), NAME,
-				new Newborn.Mother(figure(0), HUMAN, Optional.of(HOME), Genome.EMPTY),
+				new Newborn.Mother(figure(0), HUMAN, Optional.of(HOME), Optional.empty(),
+						Genome.EMPTY),
 				new Newborn.Father(figure(1), Genome.EMPTY), PEOPLES, links, YEAR));
 	}
 
@@ -173,7 +175,8 @@ class NewbornTest {
 	@Test
 	void aChildOfNoSettlementIsPlacedNowhere() {
 		FigureDraft child = Newborn.of(figure(9), NAME,
-				new Newborn.Mother(figure(0), TestRaces.DWARF, Optional.empty(), Genome.EMPTY),
+				new Newborn.Mother(figure(0), TestRaces.DWARF, Optional.empty(), Optional.empty(),
+						Genome.EMPTY),
 				new Newborn.Father(figure(1), Genome.EMPTY), PEOPLES, links, YEAR);
 
 		assertEquals(Optional.empty(), child.homeSite());
@@ -185,7 +188,8 @@ class NewbornTest {
 	}
 
 	private static Newborn.Mother mother(Genome genes) {
-		return new Newborn.Mother(figure(0), TestRaces.DWARF, Optional.of(HOME), genes);
+		return new Newborn.Mother(figure(0), TestRaces.DWARF, Optional.of(HOME), Optional.empty(),
+				genes);
 	}
 
 	private static Newborn.Father father(Genome genes) {

@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.figure;
 
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
 
 import net.minecraft.resources.Identifier;
@@ -112,6 +113,12 @@ public final class DraftBook implements FigureBook {
 	public Genome genes(FigureId figure) {
 		FigureDraft draft = drafts.get(Objects.requireNonNull(figure, "figure"));
 		return draft == null ? Genome.EMPTY : draft.genes();
+	}
+
+	@Override
+	public Optional<EntityId> primaryEntity(FigureId figure) {
+		FigureDraft draft = drafts.get(Objects.requireNonNull(figure, "figure"));
+		return draft == null ? Optional.empty() : draft.primaryEntity();
 	}
 
 	public int size() {

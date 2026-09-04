@@ -1,5 +1,6 @@
 package com.dwarfcraft.sim.figure;
 
+import com.dwarfcraft.sim.id.EntityId;
 import com.dwarfcraft.sim.id.FigureId;
 
 import net.minecraft.resources.Identifier;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A {@link FigureBook} over the figure ledger, holding whoever a {@link Membership} names — what the
@@ -117,6 +119,17 @@ public final class LedgerBook implements FigureBook {
 		throw new IllegalStateException("figure " + figure.display() + " did " + deed + " at the "
 				+ "world tier, which has no writer for a deed on a committed record; a deed needs a "
 				+ "ledger door of its own, in the pattern the death door sets (T4.1b)");
+	}
+
+	/**
+	 * What they belong to, off the committed record. Empty for an absence and for a stub, which is
+	 * the same answer a record with an empty slot gives — a tombstone carries no affiliation, and
+	 * "nothing is known about them" is not a membership (§6.2).
+	 */
+	@Override
+	public Optional<EntityId> primaryEntity(FigureId figure) {
+		Objects.requireNonNull(figure, "figure");
+		return ledger.full(figure).flatMap(Figure::primaryEntity);
 	}
 
 	/** The full record, or null for an absence. Refuses a live stub — see the class note. */

@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
@@ -81,7 +83,8 @@ class RegionCommitterTest {
 	private final ContentLedgerData works = new ContentLedgerData();
 	private final ContentLedger content = new ContentLedger(works);
 	private final CopyLedgerData copyLog = new CopyLedgerData();
-	private final RegionCommitter committer = new RegionCommitter(ledger, content,
+	private final RegionCommitter committer = new RegionCommitter(ledger,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 			new CopyLedger(content, copyLog),
 			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(new RelationLedgerData()),
 			new MarriageQueue(new MarriageQueueData()),

@@ -9,6 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dwarfcraft.sim.artifact.ArtifactLedger;
 import com.dwarfcraft.sim.gene.Genome;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.marriage.MarriageQueue;
 import com.dwarfcraft.sim.marriage.MarriageQueueData;
 import com.dwarfcraft.sim.artifact.ArtifactLedgerData;
@@ -518,7 +520,8 @@ class RegionByteCostTest {
 		FigureLedger ledger = new FigureLedger(figureData, tombstones, new PooledRegionStorage(pools));
 		ContentLedger content = new ContentLedger(new ContentLedgerData());
 		RelationLedgerData relations = new RelationLedgerData();
-		RegionCommitter committer = new RegionCommitter(ledger, content,
+		RegionCommitter committer = new RegionCommitter(ledger,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 			new CopyLedger(content, new CopyLedgerData()),
 			new ArtifactLedger(new ArtifactLedgerData()), new RelationLedger(relations),
 			new MarriageQueue(new MarriageQueueData()),

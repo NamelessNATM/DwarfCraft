@@ -22,6 +22,8 @@ import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.gene.Genome;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.harness.SourceScan;
+import com.dwarfcraft.sim.history.Chronicle;
+import com.dwarfcraft.sim.history.WorldHistory;
 import com.dwarfcraft.sim.id.ArtifactId;
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.RegionId;
@@ -117,7 +119,8 @@ class OneCensusTest {
 	private final ArtifactLedgerData records = new ArtifactLedgerData();
 	private final ArtifactLedger artifacts = new ArtifactLedger(records);
 
-	private final RegionCommitter committer = new RegionCommitter(figures, content,
+	private final RegionCommitter committer = new RegionCommitter(figures,
+			Chronicle.inMemory(WorldHistory.EMPTY), content,
 			new CopyLedger(content, new CopyLedgerData()), artifacts,
 			new RelationLedger(new RelationLedgerData()), new MarriageQueue(new MarriageQueueData()),
 			new ConceptionQueue(new ConceptionQueueData()),
