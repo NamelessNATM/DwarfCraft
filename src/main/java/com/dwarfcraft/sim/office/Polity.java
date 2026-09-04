@@ -100,6 +100,13 @@ public record Polity(EntityId id, int year, List<Identifier> positions, List<Sea
 	 * holds an office leaves it here, in whatever entity declared it, and the entry this pushes is
 	 * what the recursion resolves before the drain's next entry (§5, {@link TenureEnd#byPromotion}).
 	 *
+	 * <p><b>And dissolution reaches it, settled by V2.4.</b> When the entity itself is over, every
+	 * seat it has a holder in comes through here — including the seats of the site governments it
+	 * founded, which are other entities and get their own calls ({@link TenureEnd#byDissolution}).
+	 * The entry pushed for such a seat is never drained, because a fallen entity is never stepped
+	 * again; it is written all the same, because suppressing it would be a second way to write a
+	 * seat empty.
+	 *
 	 * <p>Nothing else about the entity changes, and in particular the seat keeps its last holder,
 	 * its index and its active flag: what the departing figure leaves behind is the record the heir
 	 * arm searches from next year (§6).

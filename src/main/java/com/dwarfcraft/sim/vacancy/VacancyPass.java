@@ -157,9 +157,15 @@ public final class VacancyPass {
 		}
 
 		if (!civilization.stoodIn(vacancy.year())) {
-			// A fallen civilization's offices stay empty. Its roster is dead by definition — that is
-			// what dissolved it (§S3.6.1) — so the candidate arm would find nobody in any case; what
-			// this stops is the promotion arm naming a stranger into a polity that no longer exists.
+			// A fallen civilization's offices stay empty, and this gate is the whole of why.
+			// ~~Its roster is dead by definition — that is what dissolved it (§S3.6.1) — so the
+			// candidate arm would find nobody in any case; what this stops is the promotion arm
+			// naming a stranger into a polity that no longer exists.~~ Corrected by succession.md
+			// §2.8: liveness is not what empties a seat. Dissolution is one of six routes that end
+			// tenures with the roster alive (§1.7), the fall is what ends them
+			// (TenureEnd.byDissolution), and a live member of a fallen polity is exactly what the
+			// candidate arm below would seat. The dead-roster reading was true of our dissolution
+			// predicate rather than of dissolution, so both arms are gated here, not one.
 			return Optional.empty();
 		}
 

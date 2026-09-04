@@ -12,7 +12,8 @@ import java.util.Set;
 
 /**
  * The routes that end a tenure (§5), which are the callers of {@link Polity#vacate} and nothing
- * else. <b>Death is the first one built, and resignation on promotion is the second.</b>
+ * else. <b>Death is the first one built, resignation on promotion is the second, and the
+ * dissolution of the entity itself is the third.</b>
  *
  * <h2>The walk is here because the links are not the entity's</h2>
  *
@@ -57,6 +58,16 @@ import java.util.Set;
  * <p>Which is also why no year is passed in. A vacate is not dated — the seat keeps its holder as
  * its last holder and nothing else about it moves — and a route that took a year would be a route
  * that looked like it could decide when the seat is filled.
+ *
+ * <h2>The third route is not about a figure at all</h2>
+ *
+ * <p>{@link #byDissolution} is the odd one and the shape is the point: the first two are one figure
+ * walked across entities, and this one is entities walked and everybody in them taken. So it asks
+ * for no figure, and it <b>reads no liveness</b> — not the holder's, not the roster's. Dissolution
+ * is one of the six DF routes that end tenures with every roster member alive (§1.7), and §2.8 is
+ * the standing correction that follows from it: what makes a seat vacant is that a vacate was
+ * written to it, never that somebody who could be asked about is dead. A route that skipped a living
+ * holder here would leave the last officers of a fallen polity serving forever.
  */
 public final class TenureEnd {
 	private TenureEnd() {
@@ -99,7 +110,7 @@ public final class TenureEnd {
 
 		for (Polity polity : polities) {
 			Objects.requireNonNull(polity, "a polity");
-			refuseSecondCopy(stepped, polity, dead);
+			refuseSecondCopy(stepped, polity, dead.display() + " is being taken out of");
 			// Nothing is held back: a death is the promotion walk with no seat kept.
 			ended.add(vacateSeatsOf(dead, Set.of(), polity, vacated));
 		}
@@ -156,11 +167,69 @@ public final class TenureEnd {
 
 		for (Polity polity : polities) {
 			Objects.requireNonNull(polity, "a polity");
-			refuseSecondCopy(stepped, polity, promoted);
+			refuseSecondCopy(stepped, polity, promoted.display() + " is being taken out of");
 			ended.add(vacateSeatsOf(promoted, Set.of(taken), polity, resigned));
 		}
 
 		return new Resigned(List.copyOf(ended), List.copyOf(resigned));
+	}
+
+	/**
+	 * <b>Route 3 of §5.</b> The entities handed in are over: every seat any of them has a holder in
+	 * is written empty and pushed onto that entity's queue.
+	 *
+	 * <p>A civilization dissolving takes its own offices and the offices of the site governments it
+	 * founded, which is why this takes a list rather than one entity — the governments are separate
+	 * entities in a separate store (§S3.5) and a fall that ended only the civ's seats would leave
+	 * every mayor of every hillock serving a polity that no longer exists.
+	 *
+	 * <p><b>Which governments those are is the caller's link walk, exactly as it is for the other
+	 * two routes.</b> A government carries no back-reference to the civilization that minted it
+	 * ({@link com.dwarfcraft.sim.id.GovernmentId}), so nothing here can find one, and nothing here
+	 * scans for one: an entity the caller did not name keeps its officers, and the honest consequence
+	 * is that the walk decides how far the fall reaches.
+	 *
+	 * <p><b>No figure is named and no liveness is read.</b> Everyone sitting in a seat of a
+	 * dissolving entity leaves it, whoever they are and whether or not they are dead — a dissolution
+	 * is one of the six routes DF has that end tenures with the roster alive (§1.7, §2.8). That our
+	 * own dissolution predicate happens to require a dead roster today
+	 * ({@link com.dwarfcraft.sim.history.Dissolution}) is a fact about the predicate and not about
+	 * the seats, and a route that leaned on it would break on the first fall that is not a famine.
+	 *
+	 * <p><b>The entries this pushes are never drained, and they are pushed anyway.</b> A fallen
+	 * entity is not stepped again — the fall is a one-way latch (§S3.6.2) — so no pass ever reads
+	 * them. They are written because there is one vacate and it enqueues (V2.1): a route that
+	 * suppressed the push to keep the record tidy would be a second way to write a seat empty, which
+	 * is the half-pair the one instruction exists to make unbuildable. The queue dies with the record
+	 * that holds it.
+	 *
+	 * <p>Nothing is deleted and nothing is dated. The seats stay as records carrying the officers who
+	 * last held them, because that is what a query about year 40 reads while global history sits at
+	 * 300 (§A8.1), and when the fall happened is the calling stage's to record rather than the seat's.
+	 *
+	 * @param dissolving the entities whose tenures are all ending — the civilization and the
+	 *        governments the caller's walk resolved to, in whatever order it produced. Each is
+	 *        stepped independently, so the answer does not depend on that order
+	 * @return the same entities in the same order, each with every seat empty and its own queue
+	 *         carrying what fell, in the entity's own seat order. <b>All of them are the caller's to
+	 *         store</b>, for {@link #byDeath}'s reason; an entity that held nobody comes back the
+	 *         record it was handed rather than a copy
+	 * @throws IllegalArgumentException if two of {@code dissolving} are the same entity, for
+	 *         {@link #byDeath}'s reason
+	 */
+	public static List<Polity> byDissolution(List<Polity> dissolving) {
+		Objects.requireNonNull(dissolving, "dissolving");
+
+		Set<EntityId> stepped = new LinkedHashSet<>();
+		List<Polity> ended = new ArrayList<>(dissolving.size());
+
+		for (Polity polity : dissolving) {
+			Objects.requireNonNull(polity, "a polity");
+			refuseSecondCopy(stepped, polity, "this dissolution ends");
+			ended.add(vacateEverySeatOf(polity));
+		}
+
+		return List.copyOf(ended);
 	}
 
 	/**
@@ -222,6 +291,33 @@ public final class TenureEnd {
 		return ended;
 	}
 
+	/**
+	 * Every seat of {@code polity} somebody is sitting in, vacated one at a time in the entity's own
+	 * seat order.
+	 *
+	 * <p>The ids are taken off the record before any of them is vacated, for
+	 * {@link #vacateSeatsOf}'s reason. The test is {@link Seat#isVacant()} and nothing else: an
+	 * inactive seat, a seat of an office the roster has dropped and a seat of a superseded office all
+	 * end the same way, because a holder left in one is an incumbent no instruction can ever reach.
+	 */
+	private static Polity vacateEverySeatOf(Polity polity) {
+		List<SeatId> held = new ArrayList<>();
+
+		for (Seat seat : polity.seats()) {
+			if (!seat.isVacant()) {
+				held.add(seat.id());
+			}
+		}
+
+		Polity ended = polity;
+
+		for (SeatId seat : held) {
+			ended = ended.vacate(seat);
+		}
+
+		return ended;
+	}
+
 	/** Whether {@code taken} is a seat of one of {@code polities} that {@code figure} is sitting in. */
 	private static boolean isSittingIn(FigureId figure, SeatId taken, List<Polity> polities) {
 		for (Polity polity : polities) {
@@ -236,15 +332,16 @@ public final class TenureEnd {
 	}
 
 	/**
-	 * The refusal both routes make, for the reason {@link #byDeath} states: each copy is stepped from
-	 * the state before the event and only one of them can be stored.
+	 * The refusal all three routes make, for the reason {@link #byDeath} states: each copy is stepped
+	 * from the state before the event and only one of them can be stored.
+	 *
+	 * @param event what the entities were handed in for, read as "the entities <em>{@code event}</em>"
 	 */
-	private static void refuseSecondCopy(Set<EntityId> stepped, Polity polity, FigureId figure) {
+	private static void refuseSecondCopy(Set<EntityId> stepped, Polity polity, String event) {
 		if (!stepped.add(polity.id())) {
 			throw new IllegalArgumentException(polity.id().display() + " is named twice among the "
-					+ "entities " + figure.display() + " is being taken out of; each copy would be "
-					+ "vacated from the state before the event and only one can be stored, so the "
-					+ "other's queue entries are lost (§5)");
+					+ "entities " + event + "; each copy would be vacated from the state before the "
+					+ "event and only one can be stored, so the other's queue entries are lost (§5)");
 		}
 	}
 }

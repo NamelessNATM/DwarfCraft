@@ -392,6 +392,28 @@ halves fail silently and look like a year in which nobody qualified.
    matters because neither arm is built yet.
 3. **Entity dissolution.** Our civilizations dissolve; the tenures under them end.
 
+   **Built by V2.4, and it is the route that is not about a figure.**
+   `TenureEnd.byDissolution(polities)` walks the entities handed in rather than one figure across
+   them, and puts every seat any of them has a holder in through the one instruction. A
+   civilization's fall takes its own offices *and* the offices of the site governments it founded,
+   which is why it takes a list: those are separate entities in a separate store, and a fall that
+   ended only the civ's seats would leave every mayor of every hillock serving a polity that no
+   longer exists — unreachably, because a fallen entity is never stepped again. Which governments
+   those are is the caller's link walk, as it is for the other two routes; a government carries no
+   back-reference to its parent, and nothing here scans for one.
+
+   **It reads no liveness, and that is §2.8 rather than an omission.** Everybody in a seat leaves
+   it, alive or dead. Dissolution is one of the six routes that end tenures with the whole roster
+   alive, and that our own dissolution predicate happens to require a dead roster today is a fact
+   about the predicate rather than about the seats — `VacancyPass`'s gate on a fallen civilization
+   carried exactly that inference in a comment and it is corrected in place.
+
+   **The entries it pushes are never drained, and they are pushed anyway.** No pass reads them;
+   the queue dies with the record holding it. Suppressing the push to keep the record tidy would be
+   a second way to write a seat empty, which is the half-pair the one instruction exists to make
+   unbuildable. Nothing is deleted and nothing is dated: the seats stay as records carrying the
+   officers who last held them, and when the fall happened is `DissolutionStage`'s to record.
+
 **Held with a trigger:** expulsion and voluntary departure (needs membership severance),
 battle deaths (needs war), night-creature transformation (needs the promotion), live-figure
 teardown (needs player-bound figures), the beast stepper.

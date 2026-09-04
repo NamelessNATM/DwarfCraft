@@ -159,6 +159,73 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — A civilization's fall ends every tenure under it, and nobody has to die for it (V2.4)
+
+V2.4. **Route 3 of §5, and the one that is not about a figure.** `TenureEnd.byDissolution(polities)`
+walks the entities handed in rather than one figure across them, and puts every seat any of them has
+a holder in through the one vacate. A civilization's fall takes its own offices *and* the offices of
+the site governments it founded — separate entities in a separate store — because a fall that ended
+only the civ's seats leaves every mayor of every hillock serving a polity that no longer exists. He
+is not reachable afterwards by anything: a fallen entity is never stepped again, so his seat is on
+no worklist, nothing throws, and the record simply keeps saying he is mayor for the remaining three
+centuries and in every query about them.
+
+**It reads no liveness, and that is §2.8 rather than an omission.** Everybody sitting in a seat
+leaves it, alive or dead, and the route is handed nothing it could ask. Six of DF's eight
+tenure-ending routes leave the whole roster alive (§1.7) and dissolution is one of them; that *our*
+dissolution predicate happens to require a dead roster today is a fact about the predicate, not
+about the seats. A test asserts the fall against a polity whose every officer is alive and stays
+alive, and a scan pins that the route reaches for no liveness once somebody has one to hand.
+
+**Which governments fall is the caller's link walk**, the same rule V2.2 wrote for death and V2.3
+for promotion. A `GovernmentId` carries no back-reference to the civilization that minted it, by
+design (§S3.5.1), so nothing here can find one and nothing here scans for one. An entity the caller
+did not name keeps its officers, and the honest consequence is that the walk decides how far the
+fall reaches.
+
+**The entries it pushes are never drained, and they are pushed anyway.** No pass reads them — the
+queue dies with the record that holds it. Suppressing the push to keep the record tidy would be a
+second way to write a seat empty, which is the half-pair the one instruction exists to make
+unbuildable (V2.1). Nothing is deleted and nothing is dated either: the seats stay as records
+carrying the officers who last held them, because that is what a query about year 40 reads while
+history sits at 300 (§A8.1), and when the fall happened is `DissolutionStage`'s to record.
+
+### Added
+
+- **`TenureEnd.byDissolution`** — §5's third route. Returns the same entities in the same order,
+  each with every seat empty and its own queue carrying what fell in the entity's own seat order; an
+  entity that seated nobody comes back the record it was handed. Refuses the same entity twice, for
+  `byDeath`'s reason. A seat that was already empty is not pushed a second time, because the vacate
+  refuses one — so a fall following a death appends only what it actually emptied.
+- **`ADissolutionEndsEveryTenureUnderItTest`** — the done-criteria: every seat of the dissolved
+  civilization vacated with its last holder kept, the government's mayoralty ended on the
+  government's own queue, every officer alive throughout, the inactive and superseded seats ended
+  the same way (a holder left in one is unreachable forever), nothing filled and the year unmoved,
+  the same entity twice refused, and the route scanned for any liveness read at all.
+
+### Changed
+
+- **`VacancyPass`'s fallen-civilization gate keeps its behaviour and loses its reasoning.** The
+  comment claimed the candidate arm would find nobody in any case, because a dissolved
+  civilization's roster is dead by definition. Struck through in place per the house rule and
+  corrected under §2.8: liveness is not what empties a seat, the fall is, and a live member of a
+  fallen polity is exactly what that arm would have seated. Both arms are gated there, not one.
+- **`TenureEnd`'s duplicate-entity refusal now names the occasion** rather than the figure, since
+  the third route has no figure to name.
+
+### Notes
+
+- **Still unwired, in the same sense V2.1 through V2.3 are.** `DissolutionStage` closes the reign
+  and the incumbencies a fall was holding open and knows nothing about seats, because nothing in the
+  annual cycle steps a `Polity` yet. The route exists first so that the stage, when the seat layer
+  is wired into it, arrives through it rather than growing a walk of its own — and so that the walk
+  it will need (the civ plus its governments) is already the thing the route asks for.
+- **The fall is not a second mechanic on the office.** What ends is the thing that had one, which is
+  `DissolutionStage`'s existing wording and is why this route deactivates nothing, supersedes
+  nothing and deletes nothing. A seat of a fallen entity is an ordinary vacant seat that no pass
+  will ever visit again.
+
+---
 ## [Unreleased] — A successor leaves everything else behind, and the seats refill before the next entry (V2.3)
 
 V2.3. **Route 2 of §5, and the one recursion in the pass.** A successor resigns every office they
