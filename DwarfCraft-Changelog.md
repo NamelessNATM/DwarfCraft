@@ -159,6 +159,112 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The precedence gate is walked over the whole table, and says what it covered (V5.2)
+
+V5.2. **The precedence rejection is asserted over every ordering the shipped office table
+declares.** The rule itself landed in V5.1 — a candidate already holding an office of this entity at
+or above the target's rank is refused, so figures only ever move up (§7.4) — and so did its
+separation from tier 2's "holds no office" pool filter, which the V5.1 suite asserts by admitting a
+candidate who is holding an office while passing (`thePrecedenceGateIsNotTheHoldsNoOfficeFilter`).
+The two rules agree on every case this tree can currently produce and are not the same rule; that is
+§7.4's trap and it was already guarded. What V5.2 adds is that the guard's *coverage* can no
+longer lapse in silence.
+
+**Three named pairs cover the rule and not its boundary.** The V5.1 fixture names monarch over
+broker, diplomat under it, and hammerer beside lasher. The "at" in "at or above" therefore rests
+entirely on hammerer and lasher happening to be declared at precedence 40 apiece. Move either one in
+the office files and that assertion goes on passing — as a demotion, which is refused for a different
+reason — while the boundary it was written for is exercised by nothing. Nothing fails, nothing warns,
+and the suite still reports the gate as covered. That is the census record's failure mode wearing a
+fixture's clothes: a number that is merely stale looks exactly like a number that is right.
+
+**So the gate is walked rather than sampled.** The new fixture —
+`everyOrderingTheShippedTableDeclaresIsGatedOnTheDeclaredNumber` — asks `CandidateGates.refusal`
+about every ordered pair of offices the table holds,
+and then asserts what it found: at least one promotion, at least one demotion, and more
+equal-precedence pairs than there are offices. The last one is the boundary check — every office ties
+itself, so that many sideways pairs prove nothing, and anything above it is two distinct offices
+declared at one rank. A pack that flattened every precedence to the same number would satisfy the
+loop without ever reaching the gate, and this is what says so.
+
+- **The oracle is the precedence integer, not `Office#outranks`.** The gate is written in terms of
+  that method, so an expectation built on it would be the gate agreeing with itself. The integer is
+  what the office file declares and sits one level below anything the gate reads it with — which is
+  the same discipline the rest of this suite applies, each gate driven from its own producer.
+- **Checked by mutation, because a walk that asserts nothing new is just slower.** Dropping the
+  equal-rank boundary is caught by the named pairs *and* the walk. Making the gate blind to
+  precedence 20 — general, ranger_captain and warlord, none of which the named pairs mention — is
+  caught **only** by the walk. That is the difference the entry is for.
+- **The standing seat is materialised at index 1**, so an office walked against itself does not put
+  one seat in the list twice, once vacant and once held. The answer would have been right either way;
+  the state is one the pass cannot produce, and a fixture asserting on it is asserting on nothing.
+- **Nothing in `src/main` changed.** The gate was already correct. This is a test-only entry, and it
+  says so rather than implying a fix.
+
+**Still forward-looking:** tier 2's pool builder does not exist yet — the arms are still
+`SeatFill.NOBODY` — so the filter this is kept distinguishable from is a rule on paper. The guard has
+to hold for whatever V6.1 and V7.x turn out to build, which is why it is asserted now and not then.
+
+---
+## [Unreleased] — The census is re-run, and everything taken on it moves with it
+
+**The checked-in founding census was sixty-odd commits stale, and four constants were taken on it.**
+Re-running `FoundingCensusTest` at the shipped seed and dials reproduces the working tree's numbers
+exactly, twice, so the record is what this world produces and everything derived from it is
+re-derived. No single commit explains the drift; the record simply had not been re-run since
+*Births, literature, artifacts, names, and race entities*.
+
+**The world it describes is smaller and less of it is written down.** 36,703 simulated against
+48,078; 15,503 recorded against 22,759. The share that matters is `RECORDED_SHARE_OF_CIVILIZED`,
+which was `1.0` with a note explaining that the cut kept every civilized figure after F2 — and is
+0.675 now. A third of a settlement's people reach year 300 with no counter against their name and are
+dropped. The note under that constant said it was written as a constant rather than an inlined 1.0
+against exactly this day, and the day arrived.
+
+**`SizingConstantsCensusTest` holds no numbers of its own.** It asserts the literals in
+`SizingConstants` against the record and its failure message says to re-derive the constant or say in
+its javadoc why the census disagrees. So four are re-derived at the shipped seed —
+`FIGURES_PER_SITE_YEAR` 0.0665 → 0.0602, `BEASTS_PER_REGION_YEAR` 0.195 → 0.1391,
+`RECORDED_SHARE_OF_CIVILIZED` 1.0 → 7,486/11,087, `RECORDED_SHARE_OF_BEASTS` 10,514/35,833 →
+8,017/25,616 — and
+`BYTES_PER_FIGURE_ON_DISK` goes 65 → 63 on the same run. Each carries a four-seed spread rather than
+a single draw.
+
+- **Recruitment is the larger half again**, which is a reversal: 0.0345 recruited against 0.0257
+  born, where births used to be two thirds of the rate. The two are not independent — the founding
+  stock is what births are drawn out of — and the census's 183 exhausted sites of 614 are where that
+  shows.
+- **The seed spread is quoted honestly rather than as "about a percent".** Three constants sit inside
+  two percent across four seeds; `BEASTS_PER_REGION_YEAR` spans 0.1307 to 0.1391, six percent,
+  because the beast floor is a per-region minimum and how many regions sit under it is a property of
+  the draw. The five-percent tolerance still covers it, and the test's javadoc now says why that is
+  survivable rather than lucky: `FoundingCensusTest` refuses to rewrite the record at anything but
+  the shipped seed, so the comparison is seed-stable by construction.
+- **`RegionByteCostTest` failed in the fixture, not on a band.** The census's social web is more
+  concentrated than it was (6.23 ends per bonded figure) while bonds per figure fell, so the cold
+  load's bonded set rounded to two — and the stride writer cannot lay a single pair across two
+  figures, since `stride <= (bonded - 1) / 2` is an empty range there. The floor was a literal `2`
+  and is now asked of the writer: the smallest set that can actually hold the target. It went unseen
+  only because every load used to round to three.
+- **Spreading a light load's links a figure or two wider than the census's concentration is a real
+  distortion**, and it is written down as one. It is bounded, it only touches loads too light to
+  realise the ratio, and the alternative is not a truer measurement — it is no measurement.
+
+**Which guard caught this, and which one could not.** `CensusRecord` refuses a record taken under a
+different counter registry than the build ships, and it was silent here — correctly: the trace ids
+were unchanged, and that guard was only ever written for the change that renames or drops one. What
+caught the drift is the guard from the other side, `SizingConstantsCensusTest`, which compares the
+literals against whatever record is on disk and fails with both numbers in the message. It could not
+tell that the record itself was old — it can only say the constants and the record disagree, which on
+this occasion they did because the record was the newer of the two. Nothing short of re-running the
+census notices a world that moved underneath an unchanged registry, and `build` has to stay a build.
+
+**So the honest state is that the record can still go stale, and the window is one build.** A census
+run rewrites the file; the next build then fails on every constant taken on it. That is drift which
+announces itself rather than drift that does not, which is all this pair of guards was ever claimed
+to buy.
+
+---
 ## [Unreleased] — A village belongs to whoever holds the ground it stands on (V5.1b)
 
 V5.1b. **A founded site's residents are seeded with the civilization holding their ground**, which
