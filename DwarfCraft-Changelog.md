@@ -159,6 +159,62 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The tier that honours a promise is not built, and the token that names it fails the load (V7.1)
+
+V7.1. **Tier 1 of the residue cascade is deliberately absent, and the guards are the entry.** No arm,
+no stub, no field, no proxy condition. The tier draws its candidates out of the appointer's own
+revealed promises of office — *the seat goes to somebody who was owed it* — and this world has no
+agreements, no intrigue perspectives and no promises to read. What ships is the pair of guards that
+keeps the absence safe, plus the ruling on where the cascade's two per-seat entry gates actually sit.
+
+### Added
+
+- **A red marker naming what closes the tier.** `TierOneIsHeldOnAnAgreementSystemTest` is V7.1's
+  `fail(...)`, in the form `NothingHeldIsForgottenTest` keeps for the four held branches of Artifacts
+  — same refusal as holy relic minting, now with the same shape. It states the mechanic, states that
+  every proxy available today (the senior officeholder, a kinsman, the entity's roster) drops the
+  promise and is a reseeded tier 2, and states that those were **rejected rather than deferred**.
+  **It checks the block is still real before reporting it**, and behaviourally rather than by
+  scanning: a datapack declaring the token goes through the load the server runs and has to be
+  refused, so a build where that pack loads is a build where somebody has started the arm, and the
+  marker fails differently — naming the tests to write instead.
+- **The loader refuses a held token differently from a misspelled one.** `precedance` is somebody
+  reaching for a field that exists and still gets the list of what an office accepts. The appointer
+  token is understood perfectly well and refused on purpose, so it gets its own sentence: which tier
+  it feeds, that the tier is not in this build, that the cascade's entry gate is an `else` and the
+  seat would therefore be filled by nobody every year, and that an agreement or promise system is
+  what closes it. Both messages are asserted, because a loader that gave both the same one would be a
+  loader where §7.1's ruling was written down where nobody reads.
+
+### Notes
+
+- **The loud failure is at the loader because that is the only door the token has.** The entry gate
+  cannot make §1.4's choice: `Office` carries no component an appointer could live in, so no office
+  value in any world this tree can build declares one and there is nothing to branch on. A runtime
+  branch would first require the field — and the field *is* the half-built arm V0.1's scan exists to
+  catch. So the refusal moved one layer earlier and one layer louder: the world fails to load rather
+  than one seat failing quietly at fill time, forever.
+- **The two guards are not each other's spare.** `NoOfficeDeclaresAnAppointerTest` is green and says
+  the token is nowhere — no shipped template, nothing in `src/main/java`, and the whitelist has not
+  grown the field. The marker is red and says why that has to stay true. A scan that finds nothing
+  reports nothing; a marker on its own would go on being satisfied by a world that had quietly grown
+  the field.
+- **Both per-seat entry gates were already placed, and this is where that was established rather than
+  assumed.** *Active* is asked once at Pass B's enqueue, so an inactive seat is never on the worklist
+  the residue walks, and again structurally by `Opening`, which refuses to be constructed around one
+  — no draw rides on either, which is the property §1.4 is about. *The tier choice* has nothing to
+  branch on, per the note above. The throttle roll (§8.4, no markets) and the landed-title detour (no
+  holdable land) stay absent with their own censuses. **So a cascade bound to `SeatFill#byCascade`
+  opens at tier 2 unconditionally**, which is a fact about this build and not a simplification of DF;
+  it re-arms with the tier, and the marker is what will say so.
+- **Falling through would have been worse than the silence, which is why neither is reachable.** A
+  seat that stays empty forever is at least the failure §7.5 already has a vocabulary for. A
+  fall-through seats a roster draw under a rule saying the office was owed to a particular person,
+  and the only symptom is that the succession census stops being explicable.
+- **The suite is 2263 tests, 9 failing — the standing `fail(...)` holds are now nine.** The eight
+  unchanged, plus this one. A version may be cut red provided every failure names what closes it.
+
+---
 ## [Unreleased] — One site is drawn, the drained one keeps its seat empty, and a stranger is named (V7.3)
 
 V7.3. **Tier 3 of the residue cascade exists.** `MintTier.fill` collects the entity's sites, draws

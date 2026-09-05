@@ -1,6 +1,7 @@
 package com.dwarfcraft.sim.office;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -47,6 +48,13 @@ import java.util.stream.Stream;
  * <p>Comments and string literals are stripped by {@link SourceScan}, which is what lets this file
  * and the ones it guards write down <em>why</em> there is no appointer without the guard firing on
  * its own rationale.
+ *
+ * <p><b>This guard is green and says the token is nowhere; its other half is red and says why that
+ * has to stay true.</b> {@code TierOneIsHeldOnAnAgreementSystemTest} is V7.1's marker, in the form
+ * {@code NothingHeldIsForgottenTest} keeps: the absence of tier 1 is a decision, decisions are
+ * invisible in a tree that does not contain them, and the build is what somebody reads six weeks
+ * later. Neither guard is the other's spare — a scan that finds nothing reports nothing, and a
+ * marker on its own would go on being satisfied by a world that had quietly grown the field.
  */
 class NoOfficeDeclaresAnAppointerTest {
 	/** Where a pack declares its offices, under any namespace the shipped root carries. */
@@ -88,9 +96,16 @@ class NoOfficeDeclaresAnAppointerTest {
 	/**
 	 * The loader's half, driven as a datapack: the field whitelist is what turns the token into a
 	 * load failure, and this is what says the whitelist has not quietly grown the field.
+	 *
+	 * <p><b>And the refusal names the tier and what closes it</b> (V7.1). This is the only door the
+	 * token has — the office record carries no component it could live in, so the cascade's entry
+	 * gate has nothing to branch on and this refusal is where §7.1's loud failure had to go. A pack
+	 * author copying a DF raws line meets the message here and nowhere else, and "unknown field" is
+	 * the wrong sentence for a field that is understood perfectly well and refused on purpose.
 	 */
 	@Test
-	void aPackDeclaringAnAppointerFailsTheLoad(@TempDir Path pack) throws IOException {
+	void aPackDeclaringAnAppointerFailsTheLoadNamingWhatClosesTheTier(@TempDir Path pack)
+			throws IOException {
 		Path file = pack.resolve("data/dwarfcraft/dwarfcraft/office/castellan.json");
 		Files.createDirectories(file.getParent());
 		Files.writeString(file, "{\"precedence\": 30, \"population_threshold\": 0, "
@@ -100,6 +115,32 @@ class NoOfficeDeclaresAnAppointerTest {
 				() -> ShippedOffices.load(List.of(pack)));
 
 		assertTrue(thrown.getMessage().contains("office/castellan.json"), thrown.getMessage());
+		assertTrue(thrown.getMessage().contains("tier 1"), thrown.getMessage());
+		assertTrue(thrown.getMessage().contains("agreement"), thrown.getMessage());
+		assertFalse(thrown.getMessage().contains("unknown field"),
+				"the token is held, not misspelled, and the two refusals are what keep 'this build "
+						+ "does not have that tier' and 'you meant a different word' apart: "
+						+ thrown.getMessage());
+	}
+
+	/**
+	 * And the ordinary case still gets the ordinary sentence, or the split above buys nothing.
+	 *
+	 * <p>A misspelled field is somebody reaching for a field that exists, and the list of what an
+	 * office accepts is the answer. Held-and-refused is a different failure with a different reader,
+	 * and a loader that gave both the same message would be a loader where §7.1's ruling was written
+	 * down in a place nobody reads.
+	 */
+	@Test
+	void aMisspelledFieldIsStillMerelyUnknown(@TempDir Path pack) throws IOException {
+		Path file = pack.resolve("data/dwarfcraft/dwarfcraft/office/castellan.json");
+		Files.createDirectories(file.getParent());
+		Files.writeString(file, "{\"precedance\": 30, \"population_threshold\": 0}");
+
+		IllegalStateException thrown = assertThrows(IllegalStateException.class,
+				() -> ShippedOffices.load(List.of(pack)));
+
+		assertTrue(thrown.getMessage().contains("unknown field"), thrown.getMessage());
 	}
 
 	/** And the data scan has to be looking at the templates, or it passes by looking nowhere. */

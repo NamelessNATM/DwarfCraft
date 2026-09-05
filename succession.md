@@ -652,6 +652,36 @@ and silently unfillable. So:
 The landed-title detour is held on the same terms: it needs holdable-land links with no
 counterpart here.
 
+**Built by V7.1 — which is to say, deliberately not built, and the guards are the deliverable.**
+Tier 1 has no arm, no stub, no field and no proxy condition. Two guards hold it shut and they are
+different kinds of statement: `NoOfficeDeclaresAnAppointerTest` is green and says the token is
+nowhere — not in a shipped template, not in `src/main/java`, not through the loader's whitelist —
+and `TierOneIsHeldOnAnAgreementSystemTest` is red and says *why that has to stay true and what would
+change it*, in the form `NothingHeldIsForgottenTest` keeps for the four held branches of Artifacts.
+Same refusal as holy relic minting, now with the same shape.
+
+**The loud failure is at the loader, because that is the only door the token has.** The entry gate
+cannot make the choice §1.4 describes: `Office` carries no component an appointer could live in, so
+no office value in any world this tree can build declares one and there is nothing for the gate to
+branch on. A runtime branch would first require the field, and the field *is* the half-built arm the
+scan exists to catch. So the refusal moved one layer earlier and one layer louder — a pack declaring
+the token fails the load, naming tier 1, naming the agreement system that closes it, and saying that
+there is no proxy — rather than loading into a world where the office falls through to tier 2 and a
+roster draw is quietly substituted for a promise nobody made. **Held is refused differently from
+misspelled**, and both messages are asserted: `precedance` is somebody reaching for a field that
+exists and gets the list of accepted fields; the appointer token is understood perfectly well and
+refused on purpose.
+
+**The two per-seat entry gates the cascade needs were already placed, and V7.1 is where that was
+established rather than assumed.** *Active* is asked once, at Pass B's enqueue (§4.2, `SeatScan`), so
+an inactive seat is not on the worklist the residue walks at all; and it is asked a second time
+structurally, by `Opening`, which refuses to be constructed around one. No draw rides on either,
+which is the property §1.4 is about. *The tier choice* is the paragraph above. The throttle roll
+(§8.4) and the landed-title detour are absent with their own censuses. So **a cascade bound to
+`SeatFill#byCascade` opens at tier 2 unconditionally**, and that is a fact about this build rather
+than a simplification of DF: the day an agreement system lands, the token becomes a field, the branch
+becomes real, and the marker that has been failing since V7.1 is what says so.
+
 ### 7.2 Tier 2 — the entity's roster
 
 Pool: alive, not a child, no office held, no mercenary/slave/prisoner link to this entity, not
@@ -810,7 +840,7 @@ Each is declared so that absent-by-decision and absent-by-oversight stay disting
 
 | Absent | Why | Re-arms on |
 |---|---|---|
-| Tier 1 | No agreements or promises; no proxy preserves the mechanic | An agreement system |
+| Tier 1 | No agreements or promises; no proxy preserves the mechanic. Guarded twice: a green scan that the token is nowhere, and V7.1's red marker naming the closer | An agreement system |
 | Landed-title detour | No holdable-land links | Landholding |
 | Elected arm | Does not exist in the worldgen function at all | Live-play office routing |
 | Sex, creature-list, class-list gates | Zero vanilla declarations | A template declaring one |

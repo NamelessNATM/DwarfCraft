@@ -93,6 +93,32 @@ public interface SeatFill {
 	 * when the drain is done — the ones the drain's arm declined and the ones nothing enqueued alike
 	 * — in Pass A's order, least senior first, which is what decides who spends which draw (§10).
 	 *
+	 * <p><b>Both of DF's per-seat entry gates are already answered before an implementation of this
+	 * is called, and V7.1 is where that was established rather than assumed.</b> DF opens the cascade
+	 * by testing that the seat is active, rolling the throttle, taking the landed-title detour, and
+	 * then choosing tier 1 if the office declares an appointer and tier 2 otherwise (§1.4). Here:
+	 *
+	 * <ul>
+	 *   <li><b>active</b> — asked once, at Pass B's enqueue ({@code SeatScan}), so an inactive seat
+	 *       is not on the worklist this is walked over at all; and asked again structurally by
+	 *       {@link Opening}, which refuses to be constructed around one. No draw rides on either,
+	 *       which is the property §1.4 is about;
+	 *   <li><b>the tier choice</b> — <b>there is nothing to branch on</b>. Tier 1 is held on an
+	 *       agreement system (§7.1, §9) and its token is not a field {@link Office} carries, so no
+	 *       office value in any world this tree can build declares an appointer and the {@code else}
+	 *       is not load-bearing <em>here</em>. The loud failure §7.1 asks for sits at the only door
+	 *       the token has, which is {@code OfficeLoader}'s held-field refusal: a pack declaring it
+	 *       fails the load, naming the tier and the system that closes it, rather than loading into a
+	 *       world where that seat is quietly filled by a roster draw nobody promised;
+	 *   <li>the throttle roll is declared absent for want of markets (§8.4) and the landed-title
+	 *       detour for want of holdable land (§9).
+	 * </ul>
+	 *
+	 * <p>So a cascade bound here opens at tier 2 unconditionally. <b>That is a fact about the build
+	 * and not a simplification of DF</b>, and it re-arms with the tier: the day an agreement system
+	 * lands, the token becomes a field, this branch becomes real, and the marker test that has been
+	 * failing since V7.1 is what says so.
+	 *
 	 * @return whoever takes the seat, or empty to leave it vacant, unparked and unflagged, for next
 	 *         year's pass to retry (§7.5)
 	 */
