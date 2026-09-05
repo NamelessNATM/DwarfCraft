@@ -105,7 +105,7 @@ class ADissolutionEndsEveryTenureUnderItTest {
 				"the entities come back in the order they were handed in, for the caller to store");
 		assertTrue(seat(fallen.get(1), THE_MAYORALTY).isVacant());
 		assertEquals(Optional.of(THE_LAST_MAYOR), seat(fallen.get(1), THE_MAYORALTY).lastHolder());
-		assertEquals(List.of(THE_MAYORALTY), fallen.get(1).queue(),
+		assertEquals(List.of(new Departure(THE_MAYORALTY, THE_LAST_MAYOR)), fallen.get(1).queue(),
 				"each entity's entry is pushed onto its own queue: there is no world queue");
 	}
 
@@ -141,8 +141,11 @@ class ADissolutionEndsEveryTenureUnderItTest {
 	void everyVacatedSeatIsQueuedThoughNothingWillDrainIt() {
 		Polity fallen = only(TenureEnd.byDissolution(List.of(civ())));
 
-		assertEquals(List.of(THE_THRONE, THE_GENERALSHIP, THE_GUARD_POST), fallen.queue(),
-				"one entry per seat that had a holder, in the entity's own seat order");
+		assertEquals(List.of(new Departure(THE_THRONE, THE_LAST_KING),
+				new Departure(THE_GENERALSHIP, THE_LAST_GENERAL),
+				new Departure(THE_GUARD_POST, THE_LAST_KING)), fallen.queue(),
+				"one entry per seat that had a holder, in the entity's own seat order, each naming who "
+						+ "was sitting in it");
 	}
 
 	/**
@@ -155,7 +158,9 @@ class ADissolutionEndsEveryTenureUnderItTest {
 		Polity mourning = only(TenureEnd.byDeath(THE_LAST_KING, List.of(civ())));
 		Polity fallen = only(TenureEnd.byDissolution(List.of(mourning)));
 
-		assertEquals(List.of(THE_THRONE, THE_GUARD_POST, THE_GENERALSHIP), fallen.queue(),
+		assertEquals(List.of(new Departure(THE_THRONE, THE_LAST_KING),
+				new Departure(THE_GUARD_POST, THE_LAST_KING),
+				new Departure(THE_GENERALSHIP, THE_LAST_GENERAL)), fallen.queue(),
 				"the two seats the king's death pushed keep their one entry each, in the order the "
 						+ "death found them, and the fall appends only the generalship it actually "
 						+ "emptied");
@@ -186,7 +191,8 @@ class ADissolutionEndsEveryTenureUnderItTest {
 
 		assertTrue(seat(fallen, THE_THRONE).isVacant(), "the inactive seat");
 		assertTrue(seat(fallen, THE_GENERALSHIP).isVacant(), "the superseded one");
-		assertEquals(List.of(THE_THRONE, THE_GENERALSHIP), fallen.queue());
+		assertEquals(List.of(new Departure(THE_THRONE, THE_LAST_KING),
+				new Departure(THE_GENERALSHIP, THE_LAST_GENERAL)), fallen.queue());
 	}
 
 	/** Nothing is filled and nothing is dated. There is no next year for this entity to have one in. */

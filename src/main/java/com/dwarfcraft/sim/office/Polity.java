@@ -51,12 +51,14 @@ import java.util.Set;
  * @param supersededOffices the offices a ladder has retired (§8.3), per entity and not per seat.
  *        Nothing sets it yet; the skip is built because a skipped office is invisible to the drain
  *        and the residue both, and that invisibility is the pass's, not the setter's
- * @param queue the seats pushed at vacate time since the last pass, in the order they fell empty
- *        (§5). <b>This is the entity's own queue and the pass consumes all of it</b> — see
+ * @param queue what was pushed at vacate time since the last pass, in the order the seats fell
+ *        empty (§5) — each entry the seat <em>and</em> the figure who left it ({@link Departure}),
+ *        because the departing holder the drain hands the heir arm is the entry's and not the
+ *        seat's. <b>This is the entity's own queue and the pass consumes all of it</b> — see
  *        {@link SuccessionPass#queue()} for what the caller stores back
  */
 public record Polity(EntityId id, int year, List<Identifier> positions, List<Seat> seats,
-		int population, Set<Identifier> supersededOffices, List<SeatId> queue) {
+		int population, Set<Identifier> supersededOffices, List<Departure> queue) {
 	public Polity {
 		Objects.requireNonNull(id, "id");
 		positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
@@ -108,8 +110,10 @@ public record Polity(EntityId id, int year, List<Identifier> positions, List<Sea
 	 * seat empty.
 	 *
 	 * <p>Nothing else about the entity changes, and in particular the seat keeps its last holder,
-	 * its index and its active flag: what the departing figure leaves behind is the record the heir
-	 * arm searches from next year (§6).
+	 * its index and its active flag. <b>The entry is what carries the departing figure forward</b>,
+	 * not that field: {@link Seat#lastHolder()} names the same person and is carried for parity
+	 * (§1.7), and the drain reads the pair this call wrote, which is the one place the seat and the
+	 * holder are known to be about a single event (§6, {@link Departure}).
 	 *
 	 * @throws IllegalArgumentException if this entity has no such seat, or if nobody is sitting in
 	 *         it. Nothing deletes a seat, so an id with no record behind it names another entity's
@@ -130,9 +134,12 @@ public record Polity(EntityId id, int year, List<Identifier> positions, List<Sea
 
 		remaining.set(standing, held.vacate());
 
-		List<SeatId> pushed = new ArrayList<>(queue);
+		List<Departure> pushed = new ArrayList<>(queue);
 
-		pushed.add(seat);
+		// The holder is read off the seat as it stands before the vacate, which is the only moment
+		// anything can: the record that replaces it has nobody in it, and the pair goes onto the
+		// queue together because they are one event.
+		pushed.add(new Departure(seat, held.holder()));
 
 		return new Polity(id, year, positions, remaining, population, supersededOffices, pushed);
 	}

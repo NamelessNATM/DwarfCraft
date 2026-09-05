@@ -66,6 +66,23 @@ import java.util.Set;
  * read besides a constant — a source that could only ever be empty is a gate with no producer,
  * which is the thing §10.7 rules out.
  *
+ * <h2>Hereditary succession is one bit, and it is declared rather than inferred</h2>
+ *
+ * <p>{@link #hereditary()} is the bit the declared-rule function switches on (§6, §60.4): with a
+ * departing holder in hand it takes the heir arm, and without one — or without this — the seat goes
+ * to the by-position arm. <b>The bit is static and the arm is not.</b> §2.5 is the finding behind
+ * that: DF's landholder titles declare both tokens on the file and the appointed-to-hereditary
+ * transition does not exist anywhere in the code, so which arm runs is decided at fill time by
+ * whether anybody left the seat. An office may therefore declare this <em>and</em> a by-position
+ * source, and the pair is not a contradiction to be refused here — it is a title that is inherited
+ * when there is somebody to inherit from and filled from the ranks the first time it is seated.
+ *
+ * <p>False is the ordinary declaration, and it is the whole of the shipped table apart from the
+ * thrones the mortal races sit their rulers in. It is a bit rather than a succession enum for
+ * {@link #byPosition()}'s reason: there are two arms and no third, the elected arm is a live-play
+ * concern that this pass has no test for (§6), and an enum would be a place to put one without
+ * writing it.
+ *
  * <p><b>And no superseding office, for the same kind of reason.</b> The supersession flag and Pass
  * B's skip are §8.3's, but the setter is held on a template declaring the ladder, and a ladder is a
  * data decision this entry is not the place to improvise.
@@ -80,9 +97,13 @@ import java.util.Set;
  *        admits everybody — which is what DF's 24 offices of 30 that name no source do. A set
  *        rather than a list because the arm asks one question of it, membership, and an order
  *        nothing reads is an order two packs could differ on without differing at all
+ * @param hereditary whether the office declares hereditary succession — the bit the declared-rule
+ *        function switches the heir arm on (§6). <b>False is the ordinary declaration</b>, and it
+ *        does not mean the seat has no rule: it means the rule is the by-position arm, which is the
+ *        arm a hereditary office falls back to on the year nobody has left the seat yet (§2.5)
  */
 public record Office(Identifier id, int precedence, int populationThreshold,
-		Set<Identifier> byPosition) {
+		Set<Identifier> byPosition, boolean hereditary) {
 	/** The throne's precedence, and the most senior a shipped office may be. DF's monarch is 1. */
 	public static final int MOST_SENIOR = 1;
 
@@ -120,7 +141,7 @@ public record Office(Identifier id, int precedence, int populationThreshold,
 	 * deliberately rather than by leaving an argument at its default.
 	 */
 	public Office(Identifier id, int precedence, int populationThreshold) {
-		this(id, precedence, populationThreshold, Set.of());
+		this(id, precedence, populationThreshold, Set.of(), false);
 	}
 
 	/**
@@ -132,20 +153,22 @@ public record Office(Identifier id, int precedence, int populationThreshold,
 	 * defaulted threshold is a seat that is active because nobody said otherwise. Both readings are
 	 * plausible worlds, which is exactly why the file has to say.
 	 *
-	 * <p><b>The by-position source is the one field that does default, and to the empty set.</b> It
-	 * is not the same kind of decision: an office declaring nothing about seniority is a file
-	 * somebody left half-written, and an office declaring no by-position source is DF's ordinary
-	 * case and ours — the arm runs and admits nobody. A required list would be eleven shipped files
-	 * writing {@code []} to say what saying nothing already says.
+	 * <p><b>The two declarations about succession are the fields that do default</b>, the source to
+	 * the empty set and the bit to false. That is not the same kind of decision: an office declaring
+	 * nothing about seniority is a file somebody left half-written, and an office declaring neither
+	 * of these is DF's ordinary case and ours — the by-position arm runs and admits nobody. A
+	 * required list and a required flag would be eleven shipped files writing {@code []} and
+	 * {@code false} to say what saying nothing already says.
 	 */
 	public static Codec<Office> codec(Identifier id) {
 		return RecordCodecBuilder.create(instance -> instance.group(
 				Codec.INT.fieldOf("precedence").forGetter(Office::precedence),
 				Codec.INT.fieldOf("population_threshold").forGetter(Office::populationThreshold),
 				Identifier.CODEC.listOf().optionalFieldOf("by_position", List.of())
-						.forGetter(office -> office.byPosition().stream().sorted().toList()))
-				.apply(instance, (precedence, threshold, source) ->
-						new Office(id, precedence, threshold, Set.copyOf(source))));
+						.forGetter(office -> office.byPosition().stream().sorted().toList()),
+				Codec.BOOL.optionalFieldOf("hereditary", false).forGetter(Office::hereditary))
+				.apply(instance, (precedence, threshold, source, hereditary) ->
+						new Office(id, precedence, threshold, Set.copyOf(source), hereditary)));
 	}
 
 	/**
@@ -170,6 +193,7 @@ public record Office(Identifier id, int precedence, int populationThreshold,
 	public String toString() {
 		return id + " (precedence " + precedence
 				+ (populationThreshold == 0 ? "" : ", from " + populationThreshold + " people")
-				+ (byPosition.isEmpty() ? "" : ", by position from " + byPosition) + ")";
+				+ (byPosition.isEmpty() ? "" : ", by position from " + byPosition)
+				+ (hereditary ? ", hereditary" : "") + ")";
 	}
 }

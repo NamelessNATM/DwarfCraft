@@ -105,7 +105,9 @@ class ThereIsOneVacateAndItEnqueuesTest {
 	void theSeatIsEnqueuedAtTheSameMoment() {
 		Polity vacated = seated().vacate(THE_THRONE);
 
-		assertEquals(List.of(THE_THRONE), vacated.queue());
+		assertEquals(List.of(new Departure(THE_THRONE, KING)), vacated.queue(),
+				"the entry names the seat and the figure who left it: the drain's departing holder "
+						+ "is the entry's, and Seat#lastHolder is carried for parity (§6)");
 		assertTrue(seat(vacated, THE_THRONE).isVacant(),
 				"the queue entry and the empty seat are written by one call or the pair can disagree");
 	}

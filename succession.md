@@ -121,9 +121,10 @@ There is exactly one vacate instruction and one install instruction.
 - **Install is unconditional.** It writes current holder and last holder together. Installing
   onto an occupied seat silently overwrites the incumbent, and the previous holder is not
   recoverable from the record afterwards.
-- **Vacate writes the current holder only.** The last-holder field keeps the departing figure,
-  which is what makes it meaningful and what supplies the departing-holder argument the heir
-  arm switches on.
+- **Vacate writes the current holder only.** The last-holder field keeps the departing figure.
+  **It is not what supplies the departing-holder argument, and V6.1 is where that was settled**:
+  the field has no traced reader and is carried for parity, and what the heir arm switches on is
+  the queue entry the vacate pushed, which names the seat *and* the figure who left it.
 
 The reachable routes: death (two handlers), **the successor resigning every office they
 already hold, recursively**, live-play unit teardown (two sites, identity not pinned), the
@@ -213,8 +214,11 @@ roster copy.
 
 - `current` — the figure holding it, or empty.
 - `lastHolder` — the figure who held it most recently. **Written on install alongside
-  `current`, and retained when `current` is cleared.** This is the field the heir arm switches
-  on, and a model that discards it cannot tell a never-occupied seat from a vacated one.
+  `current`, and retained when `current` is cleared.** A model that discards it cannot tell a
+  never-occupied seat from a vacated one, which is why it is kept — but **nothing reads it**
+  (V6.1). The departing holder the arms switch on is the queue entry's, written by the same
+  vacate, and the two are separate readers of one event on purpose: a seat written empty with no
+  entry beside it is the half-pair the one vacate exists to make unbuildable.
 - `active` — §4.2.
 
 **The id is derived, not counted.** DF walks a per-entity counter; we derive from
@@ -298,7 +302,13 @@ forward — next year's drain consumes it doing nothing if somebody is sitting t
 still empty is one Pass B scans into the residue anyway. This is not the accumulation the drain
 was built to rule out, which was an entry surviving *its own* pass unresolved.
 
-**The queue holds seat ids, and an entry is consumed however it went, settled by V1.3.** It is
+**The queue holds a seat and the figure who left it** (`Departure`, V6.1). The departing holder
+handed to the declared-rule function is read off the entry rather than off the seat's last-holder
+field: the pair is written by one call, about one event, and the field is parity carriage with no
+reader (§1.7, §3). The recursion of §5 does not go through the queue at all — the promotee is in
+hand at the moment the seat falls, and it is passed down directly.
+
+**An entry is consumed however it went, settled by V1.3.** It is
 consumed when the arm answered with nobody, when some earlier entry had already filled the seat,
 and when Pass B skipped the office out from under it — three absences rather than three rules,
 because a seat Pass B did not enqueue is not visitable and a seat that is already held has no
@@ -481,8 +491,7 @@ uniform draw over the generation the walk stopped at, never a score and never th
 empty gather is not returned**: a line that ran out, a line every generation of which was refused
 and a childless holder are one outcome, and that outcome is the by-position arm rather than an
 answer to the caller, which is why V4.3 landed first. The stream goes with it unspent, so a dry
-search into a by-position pool of one costs nothing across both arms. Nothing calls it yet; the bit
-that chooses between the arms is V6.1's.
+search into a by-position pool of one costs nothing across both arms.
 
 **By-position arm** — taken when there is no departing holder, or the office is not
 hereditary. Requires the candidate to currently hold one of the offices the position names. We
@@ -499,7 +508,26 @@ roster scan because the by-position gate refuses everybody who is not sitting in
 the scan's survivors are a subset of what the seats already hold. One candidate is taken with no
 draw, several are a uniform draw (§10), and one person holding two named offices is one candidate.
 A holder the ledger can no longer produce is skipped, which is the drain's degrade one table across.
-**Nothing calls it yet** — the bit that chooses between the two arms is V6.1's.
+
+**Built by V6.1, the switch.** `DeclaredRule.fill` is the function itself: a departing holder *and*
+`Office#hereditary` takes the heir arm, and everything else takes the by-position arm. The bit is a
+fifth, defaulting-to-false field on the office record, whitelisted by the loader and declared by the
+two thrones a mortal people sits a ruler in — `monarch` and `druid`. The goblin `demon` does not
+declare it: an immortal at the head of a civilization has no line to pass anything down, and the
+reading re-arms on a raws census of the goblin leader's succession token.
+
+**The departing holder is the queue entry's, and that is the whole of the switch.** `Seat#lastHolder`
+names the same figure in every world this tree can build today and is carried for parity (§1.7), so
+a switch reading the field passes every behavioural test — the guard is a fixture that hands the
+drain an entry naming somebody the seat does not, and asserts the arm was handed the entry's figure.
+The other half is a scan: `Polity#vacate`, which writes the seat empty and pushes the pair in one
+call, has exactly one caller in the build (`TenureEnd`, the routes of §5). One entry per departure,
+offered once, is what makes the heir arm one-shot a fact about the call graph rather than a habit.
+
+**Which arm ran is asserted on the seams rather than on the answer**, because the two arms agree
+almost everywhere: the by-position arm admits nobody in the shipped world and a dry heir search falls
+through into it, so "empty" is what both give for most seats of most years. The fixture gives the two
+arms different living answers and asserts on whether the lineage was walked at all.
 
 **No elected arm.** There is no election test anywhere in the worldgen function; elections are
 a live-play router concern. Not built, not stubbed, named here so a later pass does not read

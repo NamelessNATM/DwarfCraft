@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -38,8 +39,10 @@ class OfficeLoaderTest {
 		Offices offices = ShippedOffices.load();
 
 		assertEquals(SHIPPED_OFFICES, offices.size());
-		assertEquals(new Office(id("dwarfcraft:monarch"), 1, 0),
-				offices.get(id("dwarfcraft:monarch")).orElseThrow());
+		assertEquals(new Office(id("dwarfcraft:monarch"), 1, 0, Set.of(), true),
+				offices.get(id("dwarfcraft:monarch")).orElseThrow(),
+				"the throne of a mortal people declares hereditary succession, which is the bit the "
+						+ "declared-rule function switches the heir arm on (§6)");
 	}
 
 	/**

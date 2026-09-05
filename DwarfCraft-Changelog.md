@@ -159,6 +159,73 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — Two arms, one bit, and the holder comes off the entry (V6.1)
+
+V6.1. **The declared-rule function exists.** `DeclaredRule.fill` is the switch of §60.4: a departing
+holder *and* an office declaring hereditary succession takes the heir arm (V4.1, V4.2); everything
+else — no departing holder, or an office that does not declare it — takes the by-position arm
+(V4.3). Four criteria, and the fourth is where the version's finding is.
+
+### Added
+
+- **`Office#hereditary`, a fifth defaulting-to-false field, whitelisted by the loader.** The bit is a
+  declaration a template author writes and nothing ever changes at runtime — §2.5's finding is that
+  DF has no appointed-to-hereditary transition and its landholder titles carry both tokens
+  statically. So a hereditary office whose seat nobody has held is filled *by position* this year and
+  by descent the year after its first holder dies, and neither is a special case: the bit did not
+  move, the departing holder appeared. That case is a criterion of its own, not a corollary.
+- **The two thrones a mortal people sits its ruler in declare it** — `monarch` and `druid`. The
+  goblin `demon` does not: an immortal at the head of a civilization has no line to pass anything
+  down. That is a stated reading rather than a raws citation, and it re-arms on a census of the
+  goblin leader's succession token.
+- **Which arm ran is asserted on the seams, not on the answer.** The two arms agree almost
+  everywhere — the by-position arm admits nobody in the shipped world (§1.2) and a dry heir search
+  falls through into it, so "empty" is what both give for most seats of most years, and a fixture
+  comparing returned ids would pass for a switch wired backwards. The fixture gives the arms
+  different *living* answers — a king with one eligible child, an unrelated hammerer in the office
+  the castellan names by position — and each criterion also asserts whether the lineage was walked at
+  all and whether the by-position pool ever asked the world to produce the hammerer. The
+  fall-through keeps its own criterion: a hereditary office with a dry line reaches the second arm
+  *through* the first, which is the same answer and a different call graph.
+
+### Changed
+
+- **The departing holder is the queue entry's, and `Seat#lastHolder` has no reader.** The queue was
+  a list of seat ids; it is now a list of `Departure` — the seat *and* the figure who left it, both
+  written by `Polity#vacate`, in one call, about one event. §1.7 and §3 said the last-holder field
+  was what the heir arm switches on; it is not, and it never was in DF either, where the field is
+  carried with no traced reader. The field stays, because a model that discards it cannot tell a
+  never-occupied seat from a vacated one — it is simply not what anything asks.
+- **Which is a distinction with a fixture, because otherwise it is a preference.** The two name the
+  same figure in every world this tree can build, so a switch reading the field passes every
+  behavioural test above. The guard hands the drain an entry naming somebody the seat does not — a
+  state the one vacate cannot produce, assembled precisely because it is the only shape that
+  separates the readers — and asserts the arm was handed the entry's figure.
+- **`ProvenanceIsAQueryTest`'s file allowance shrank rather than grew.** `SuccessionPass` was on the
+  list of files permitted to read a `lastHolder` because the drain resolved one off the seat; it
+  reads the entry now, so the allowance is back to the record that declares the field, which is the
+  narrowest it goes.
+
+### Notes
+
+- **The enqueue has exactly one caller, asserted as a scan.** `Polity#vacate` writes the seat empty
+  and pushes the pair in one call (V2.1), and `TenureEnd` — the routes of §5 — is the only file that
+  calls it. That is what makes the heir arm's one-shot shape a fact about the call graph: one entry
+  per departure, offered once, consumed however it went. A second pusher would be a second heir
+  search for one death, silently. Written as a scan for `ThereIsOneVacateAndItEnqueuesTest`'s reason
+  — three routes exist and five are held with a named trigger (§1.7), so the call sites are still
+  arriving, and a behavioural test only binds the route it was written against.
+- **The recursion does not go through the queue.** V2.3 hands the promotee down directly at the
+  moment the seat falls, because the figure is in hand there; a route through the entry would be a
+  second reader of a fact the call already has.
+- **Still nothing wires it into a pass.** `SeatFill` is two methods and the cascade is V7.1–V7.4's,
+  so a stepped polity is still handed `SeatFill.NOBODY`; the binding that carries both arms lands
+  with the second one. `DeclaredRule` is a function over the same arguments `SeatFill#byDeclaredRule`
+  takes, which is what that binding will be one line of.
+- **The suite is 2222 tests, 8 failing — the eight standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
 ## [Unreleased] — One heir is free, several are a draw, and none is the other arm's opening (V4.2)
 
 V4.2. **The heir arm's pick exists, and `HeirArm.fill` is the arm as a caller sees it.** Gather down

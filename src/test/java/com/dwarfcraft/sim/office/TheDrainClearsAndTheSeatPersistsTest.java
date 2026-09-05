@@ -245,7 +245,7 @@ class TheDrainClearsAndTheSeatPersistsTest {
 	void anInactiveSeatsQueueEntryIsConsumedWithoutAnArmBeingAsked() {
 		Seat.Vacant unmet = Seat.materialised(MOUNTAINHOME, CLERK, 0);
 		Polity hamlet = new Polity(MOUNTAINHOME, YEAR, ROSTER, List.of(unmet), 3, Set.of(),
-				List.of(unmet.id()));
+				List.of(new Departure(unmet.id(), KING)));
 		Recorder arms = new Recorder();
 
 		SuccessionPass pass = SuccessionPass.of(hamlet, TABLE, FORGOTTEN, arms);
@@ -270,7 +270,7 @@ class TheDrainClearsAndTheSeatPersistsTest {
 		// pushes of one id. Assembled here rather than vacated twice, because the second vacate is
 		// refused: the seat is already empty, and the first push is the one that names it.
 		Polity twice = new Polity(MOUNTAINHOME, YEAR, ROSTER, vacated.seats(), A_FULL_TOWN, Set.of(),
-				List.of(throne, throne));
+				List.of(new Departure(throne, KING), new Departure(throne, KING)));
 		Recorder arms = new Recorder().declaredSeats(Map.of(throne, HEIR));
 
 		SuccessionPass pass = SuccessionPass.of(twice, TABLE, FORGOTTEN, arms);
@@ -309,7 +309,7 @@ class TheDrainClearsAndTheSeatPersistsTest {
 	@Test
 	void aQueueEntryNamingASeatTheEntityDoesNotHaveIsRefused() {
 		Polity theirs = new Polity(MOUNTAINHOME, YEAR, ROSTER, List.of(), A_FULL_TOWN, Set.of(),
-				List.of(SeatId.of(NEIGHBOUR, THRONE, 0)));
+				List.of(new Departure(SeatId.of(NEIGHBOUR, THRONE, 0), KING)));
 
 		assertThrows(IllegalArgumentException.class,
 				() -> SuccessionPass.of(theirs, TABLE, FORGOTTEN, SeatFill.NOBODY));

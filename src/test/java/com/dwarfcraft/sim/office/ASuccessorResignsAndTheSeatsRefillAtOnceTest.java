@@ -177,7 +177,7 @@ class ASuccessorResignsAndTheSeatsRefillAtOnceTest {
 		assertEquals(HILLOCKS, government.id());
 		assertEquals(Optional.of(A_CLERK), seatOf(government, THE_MAYORALTY).current(),
 				"the seat opened in the other entity is filled in the other entity, in this call");
-		assertEquals(List.of(THE_MAYORALTY), government.queue(),
+		assertEquals(List.of(new Departure(THE_MAYORALTY, THE_GENERAL)), government.queue(),
 				"and the vacate that opened it pushed onto that entity's own queue: there is no "
 						+ "world queue (§5)");
 	}
@@ -218,7 +218,7 @@ class ASuccessorResignsAndTheSeatsRefillAtOnceTest {
 		assertEquals(Optional.of(THE_GENERAL), seatOf(pass, THE_GENERALSHIP).lastHolder(),
 				"the promotee stays on the seat they left, which is what next year's heir search "
 						+ "reads (§6)");
-		assertEquals(List.of(THE_GENERALSHIP), pass.queue(),
+		assertEquals(List.of(new Departure(THE_GENERALSHIP, THE_GENERAL)), pass.queue(),
 				"the entry the resignation pushed is the entity's to carry: it was offered once, at "
 						+ "the moment it fell, and nothing consumed it");
 		assertTrue(pass.stillVacant().isEmpty(), "Pass B saw the generalship occupied, so it is on "
@@ -253,7 +253,7 @@ class ASuccessorResignsAndTheSeatsRefillAtOnceTest {
 			assertTrue(seatOf(stepped, THE_MAYORALTY).isVacant(), government + ": the tenure ends "
 					+ "even so — a figure left in a seat nothing visits is an incumbent nothing can "
 					+ "ever unseat");
-			assertEquals(List.of(THE_MAYORALTY), stepped.queue());
+			assertEquals(List.of(new Departure(THE_MAYORALTY, THE_GENERAL)), stepped.queue());
 		}
 	}
 
@@ -316,8 +316,10 @@ class ASuccessorResignsAndTheSeatsRefillAtOnceTest {
 		assertEquals(Optional.of(THE_GENERAL), seatOf(resigned.polities().get(0), THE_THRONE).current(),
 				"the seat the promotion was into is the one thing held back");
 		assertTrue(seatOf(resigned.polities().get(0), THE_GENERALSHIP).isVacant());
-		assertEquals(List.of(THE_GENERALSHIP), resigned.polities().get(0).queue());
-		assertEquals(List.of(THE_MAYORALTY), resigned.polities().get(1).queue());
+		assertEquals(List.of(new Departure(THE_GENERALSHIP, THE_GENERAL)),
+				resigned.polities().get(0).queue());
+		assertEquals(List.of(new Departure(THE_MAYORALTY, THE_GENERAL)),
+				resigned.polities().get(1).queue());
 		assertEquals(Optional.of(THE_CAPTAIN), seatOf(resigned.polities().get(0), THE_CAPTAINCY)
 				.current(), "nobody else's tenure ends");
 	}

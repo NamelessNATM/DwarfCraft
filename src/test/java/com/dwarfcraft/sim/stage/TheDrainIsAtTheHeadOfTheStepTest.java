@@ -22,6 +22,7 @@ import com.dwarfcraft.sim.id.RegionId;
 import com.dwarfcraft.sim.id.SeatId;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.office.Departure;
 import com.dwarfcraft.sim.office.Office;
 import com.dwarfcraft.sim.office.Offices;
 import com.dwarfcraft.sim.office.Opening;
@@ -146,9 +147,10 @@ class TheDrainIsAtTheHeadOfTheStepTest {
 				+ "and it keeps the man who was carried out of it (§4.3)");
 		assertEquals(Optional.of(KING), world.lastHolderOf(THE_MAYORALTY));
 
-		assertEquals(List.of(THE_THRONE), world.queueOf(MOUNTAINHOME), "the death enqueued nothing, "
+		assertEquals(List.of(new Departure(THE_THRONE, KING)), world.queueOf(MOUNTAINHOME),
+				"the death enqueued nothing, "
 				+ "so next year's drain has nothing to resolve and the seat waits for the residue");
-		assertEquals(List.of(THE_MAYORALTY), world.queueOf(TOWN_HALL));
+		assertEquals(List.of(new Departure(THE_MAYORALTY, KING)), world.queueOf(TOWN_HALL));
 
 		assertEquals(List.of(), world.fillsIn(REIGN), "a seat was filled in the year its holder "
 				+ "died; the interregnum is deleted by filling at the death site, which is the one "
@@ -279,7 +281,7 @@ class TheDrainIsAtTheHeadOfTheStepTest {
 			return court.seat(seat).flatMap(Seat::lastHolder);
 		}
 
-		private List<SeatId> queueOf(EntityId entity) {
+		private List<Departure> queueOf(EntityId entity) {
 			return court.queueOf(entity);
 		}
 
@@ -345,7 +347,7 @@ class TheDrainIsAtTheHeadOfTheStepTest {
 					MOUNTAINHOME, List.of(THRONE), TOWN_HALL, List.of(MAYORALTY));
 
 			private final Map<EntityId, List<Seat>> seats = new LinkedHashMap<>();
-			private final Map<EntityId, List<SeatId>> queues = new LinkedHashMap<>();
+			private final Map<EntityId, List<Departure>> queues = new LinkedHashMap<>();
 
 			/** Who takes each office, in order. The king first, then whoever succeeds him. */
 			private final Map<Identifier, Deque<FigureId>> successors = Map.of(
@@ -431,7 +433,7 @@ class TheDrainIsAtTheHeadOfTheStepTest {
 				return Optional.empty();
 			}
 
-			private List<SeatId> queueOf(EntityId entity) {
+			private List<Departure> queueOf(EntityId entity) {
 				return queues.getOrDefault(entity, List.of());
 			}
 		}

@@ -183,11 +183,12 @@ class ProvenanceIsAQueryTest {
 	 * a record that names no place at all and cannot: nothing in it is a site.
 	 *
 	 * <p><b>So the allowance is a list of named files, and reading the field puts a file on it.</b>
-	 * {@link com.dwarfcraft.sim.office.SuccessionPass} is the second: the drain resolves a departing
-	 * holder out of the seat it is about to fill (§60.2 §4.3), which is the one thing that field is
-	 * for. The list grows as the succession arms are built, and that is what it is for — a new name
-	 * here is a claim that a file reads <em>who sat in an office</em> rather than where a thing has
-	 * been, and the review is the diff that adds it.
+	 * {@link com.dwarfcraft.sim.office.SuccessionPass} was on it while the drain resolved its
+	 * departing holder out of the seat, and V6.1 took it off: the departing holder is the queue
+	 * entry's ({@link com.dwarfcraft.sim.office.Departure}), and the field is carried for parity with
+	 * no reader (succession.md §1.7, §6). So the list is back to the record that declares it, which is
+	 * the narrowest this allowance goes. A new name here is a claim that a file reads <em>who sat in
+	 * an office</em> rather than where a thing has been, and the review is the diff that adds it.
 	 *
 	 * <p>The list is named files rather than a loosened pattern, and what keeps it narrow is
 	 * {@link #theOfficeSeatsLastHolderIsAPersonAndNotAPlace}: the exemption is pinned to the field's
@@ -203,7 +204,7 @@ class ProvenanceIsAQueryTest {
 	 */
 	@Test
 	void noFieldAnywhereInTheBuildRemembersWhereAThingWas() {
-		assertEquals(Set.of("Seat.java", "SuccessionPass.java"),
+		assertEquals(Set.of("Seat.java"),
 			SourceScan.filesMatching(PLACE_IT_HAS_BEEN),
 			"something stores a place an object has been (§2.4); the slot holds the current location "
 					+ "and the trail is ArtifactLedger.historyOf folded over the displacement log — a "

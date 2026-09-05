@@ -89,7 +89,9 @@ import java.util.Set;
  *        is the other kind of entry: a seat a successor resigned during this pass, pushed by the one
  *        vacate and offered once at the moment it fell. Filled or not, it goes forward — the drain
  *        that meets it next year consumes it doing nothing if somebody is sitting there, and a seat
- *        still empty is one Pass B will scan into the residue anyway
+ *        still empty is one Pass B will scan into the residue anyway. Each entry carries the figure
+ *        who left the seat as well as the seat ({@link Departure}), which is where the drain's
+ *        departing holder comes from
  * @param fills who took a seat and through which arm, in the order it happened — the drain's fills
  *        first, in queue order, then the residue's, least senior first. This is the pass's whole
  *        output apart from the seats: the incumbency, the succession event (§1.8) and the membership
@@ -108,7 +110,7 @@ import java.util.Set;
  *        another, which is the state §7.2's pool builder assumes cannot exist. Empty when the pass
  *        was handed nothing else, which is what a caller with no link walk yet gets
  */
-public record SuccessionPass(List<Seat> seats, List<SeatId> queue, List<Fill> fills,
+public record SuccessionPass(List<Seat> seats, List<Departure> queue, List<Fill> fills,
 		List<Seat.Vacant> stillVacant, boolean receivedOffices, List<Polity> elsewhere) {
 	public SuccessionPass {
 		seats = List.copyOf(Objects.requireNonNull(seats, "seats"));
@@ -224,27 +226,32 @@ public record SuccessionPass(List<Seat> seats, List<SeatId> queue, List<Fill> fi
 	 */
 	private static void drain(Polity polity, Walk walk, Map<Identifier, Office> visitable,
 			Set<SeatId> enqueued) {
-		for (SeatId queued : polity.queue()) {
-			Seat seat = walk.seat(polity.id(), queued);
+		for (Departure queued : polity.queue()) {
+			Seat seat = walk.seat(polity.id(), queued.seat());
 
 			if (seat == null) {
 				throw new IllegalArgumentException(polity.id().display() + "'s queue names seat "
-						+ queued.display() + ", which it has no record of; a seat is pushed at the "
-						+ "moment its holder leaves it and nothing deletes one, so this queue is "
+						+ queued.seat().display() + ", which it has no record of; a seat is pushed at "
+						+ "the moment its holder leaves it and nothing deletes one, so this queue is "
 						+ "another entity's and the seat it names is going unresolved there (§5)");
 			}
 
-			if (!enqueued.contains(queued) || !(seat instanceof Seat.Vacant vacant)) {
+			if (!enqueued.contains(queued.seat()) || !(seat instanceof Seat.Vacant vacant)) {
 				continue;
 			}
 
+			// The departing holder is the entry's, never Seat#lastHolder(): the queue is what the
+			// vacate wrote, in one call, about one event (§6, Departure). The field names the same
+			// figure today and is carried for parity, and reading it here would make the arm switch
+			// depend on a record nothing else consults.
+			//
 			// The one degrade this step makes, and it is the departing holder rather than the seat.
 			// A stripped or forgotten figure is not a broken record — §S2.3 says resolution always
 			// answers and may answer with less — and the heir arm's whole input is somebody to
 			// gather child links from. Empty is what a seat nobody ever held hands it too, so the
 			// arm has one case rather than two, and the alternative is aborting an entity's year
 			// over a figure the world has stopped remembering.
-			Optional<FigureView> departing = vacant.lastHolder().flatMap(walk.figures()::resolve);
+			Optional<FigureView> departing = walk.figures().resolve(queued.departing());
 			Opening opening = opening(vacant, visitable, walk);
 
 			install(walk, opening, walk.fill().byDeclaredRule(opening, departing),
@@ -318,7 +325,10 @@ public record SuccessionPass(List<Seat> seats, List<SeatId> queue, List<Fill> fi
 	 *
 	 * <p><b>The declared rule is the arm, and the departing holder is the promotee.</b> A resigned
 	 * seat is a seat something pushed, with a holder who left it, which is the drain's own shape
-	 * arriving a year early — so it gets one declared-rule resolution and no cascade. If that answers
+	 * arriving a year early — so it gets one declared-rule resolution and no cascade. The promotee
+	 * is handed down <em>directly</em> rather than read back off the entry the resignation pushed:
+	 * the figure is in hand here, and a route through the queue would be a second reader of a fact
+	 * this call already has. If that answers
 	 * with nobody the seat stays vacant, keeps its queue entry, and is walked by next year's pass
 	 * like any other vacancy; the cascade's turn at it is next year's, because this year's residue
 	 * walks Pass B's list and Pass B saw the seat occupied.

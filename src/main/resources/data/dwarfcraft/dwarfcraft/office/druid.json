@@ -1,4 +1,5 @@
 {
 	"precedence": 1,
-	"population_threshold": 0
+	"population_threshold": 0,
+	"hereditary": true
 }

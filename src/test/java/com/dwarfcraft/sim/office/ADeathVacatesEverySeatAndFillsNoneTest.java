@@ -94,7 +94,8 @@ class ADeathVacatesEverySeatAndFillsNoneTest {
 	void bothSeatsAreOnTheQueue() {
 		Polity mourning = only(TenureEnd.byDeath(KING, List.of(civ())));
 
-		assertEquals(List.of(THE_THRONE, THE_GENERALSHIP), mourning.queue(),
+		assertEquals(List.of(new Departure(THE_THRONE, KING), new Departure(THE_GENERALSHIP, KING)),
+				mourning.queue(),
 				"one entry per seat, pushed in the entity's own seat order, so a death is as "
 						+ "reproducible as the record it walked");
 	}
@@ -112,7 +113,7 @@ class ADeathVacatesEverySeatAndFillsNoneTest {
 				"the entities come back in the order they were handed in, for the caller to store");
 		assertTrue(seat(mourning.get(0), THE_THRONE).isVacant());
 		assertTrue(seat(mourning.get(1), THE_MAYORALTY).isVacant());
-		assertEquals(List.of(THE_MAYORALTY), mourning.get(1).queue(),
+		assertEquals(List.of(new Departure(THE_MAYORALTY, KING)), mourning.get(1).queue(),
 				"each entity's entry is pushed onto its own queue: there is no world queue");
 	}
 
@@ -197,7 +198,7 @@ class ADeathVacatesEverySeatAndFillsNoneTest {
 		Polity mourning = only(TenureEnd.byDeath(KING, List.of(young)));
 
 		assertTrue(seat(mourning, THE_THRONE).isVacant());
-		assertEquals(List.of(THE_THRONE), mourning.queue());
+		assertEquals(List.of(new Departure(THE_THRONE, KING)), mourning.queue());
 	}
 
 	/**
