@@ -25,8 +25,8 @@ import java.util.Objects;
  * nobody to show for it, which presents as spurious extinction and gets debugged in the dissolution
  * system rather than in this one.
  *
- * <p>No public constructor and no public factory. {@link VacancyPass} next door is the only thing
- * that can build one, so no other package can reach the mint even by accident.
+ * <p>No public constructor and no public factory. {@link MintTier} next door is the only thing that
+ * can build one, so no other package can reach the mint even by accident.
  */
 public final class Promotion {
 	private final FigureDraft draft;
@@ -37,7 +37,7 @@ public final class Promotion {
 		this.origin = Objects.requireNonNull(origin, "origin");
 	}
 
-	/** Package-private on purpose: {@link VacancyPass} is the only thing that may say this. */
+	/** Package-private on purpose: {@link MintTier} is the only thing that may say this. */
 	static Promotion of(FigureDraft draft, SiteId origin) {
 		return new Promotion(draft, origin);
 	}

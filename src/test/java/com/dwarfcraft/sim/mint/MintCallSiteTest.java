@@ -58,14 +58,15 @@ class MintCallSiteTest {
 	 * role was claimed, no floor was short, nobody was born, and the civilization was founded
 	 * centuries earlier.
 	 *
-	 * <p><b>The fifth door is the one place two files hold, and the pair is temporary by
-	 * construction.</b> {@code VacancyPass} is F3.2's whole pass and {@code MintTier} is §7.3's tier
-	 * 3, which is that pass's promotion arm reworked so the settlement is drawn <em>inside</em> the
-	 * pass rather than resolved before it. Both build the same token, neither is called by anything,
-	 * and F3.2's arms are recorded as falsified in both halves (§2.1, §2.2) — so the day the cascade
-	 * is bound to {@code SeatFill#byCascade}, this set goes back to one name. It is written as two
-	 * rather than relaxed to "anything in the vacancy package" precisely so that going back to one is
-	 * a thing somebody has to do on purpose.
+	 * <p><b>The fifth door is one file again (V7.5), and that was the deliberate act the pair was
+	 * written to require.</b> V7.3 and V7.4 held two names here — F3.2's {@code VacancyPass} and
+	 * §7.3's {@code MintTier}, which is that pass's promotion arm reworked so the settlement is drawn
+	 * <em>inside</em> the pass rather than resolved before it — with the note that the set goes back
+	 * to one on the day a shipped world runs the cascade. It does: {@code CivSuccession} answers a
+	 * founded world's {@code Succession#arms} with {@code WorldgenFill}, so {@code MintTier} has a
+	 * caller and F3.2's pass has no reader, and it was deleted rather than left standing beside the
+	 * tier that replaced it. The set is still written as names rather than relaxed to "anything in
+	 * the vacancy package", for the reason it always was.
 	 */
 	@Test
 	void theMintsArgumentsAreBuiltOnlyByTheFiveDoors() {
@@ -97,10 +98,10 @@ class MintCallSiteTest {
 						+ "ruler on it (§S3.3.1)");
 
 		assertEquals(
-				Set.of("MintTier.java", "VacancyPass.java"),
+				Set.of("MintTier.java"),
 				filesMatching(Pattern.compile("Promotion\\.of\\(")),
-				"something other than the two vacancy arms can claim a seat fell empty and mint a "
-						+ "stranger out of a settlement's headcount (§59.6, §7.3)");
+				"something other than the residue cascade's third tier can claim a seat fell empty "
+						+ "and mint a stranger out of a settlement's headcount (§59.6, §7.3)");
 	}
 
 	/**
@@ -274,7 +275,14 @@ class MintCallSiteTest {
 	 * it draws a settlement out of, which mints nothing and is exactly the kind of file this list
 	 * exists to have somebody look at.
 	 *
-	 * <p>V7.4 adds the third and last of them. {@code WorldgenFill} is the binding of both arms of
+	 * <p>V7.5 takes two away rather than adding: F3.2's {@code VacancyPass} and the {@code Vacancy}
+	 * record it took are deleted, because the cascade it was superseded by is now what a shipped
+	 * world runs. Its candidate arm was superseded by V7.2's {@code RosterTier} — a roster walk with
+	 * the officeholders out — and its promotion arm by V7.3's {@code MintTier}, which draws the
+	 * settlement inside the pass instead of being handed one; {@code Vacancy} named a seat by a civ
+	 * and a position, which {@code Opening} names by the seat record itself (§2.1).
+	 *
+	 * <p>V7.4 added the third and last of the files that remain. {@code WorldgenFill} is the binding of both arms of
 	 * {@code SeatFill} — the declared rule, and the cascade's tier 2, tier 3 and tier 4 — and it is
 	 * here rather than beside the pass for the same reason {@code MintTier} is: it calls the tier
 	 * that mints, so a pass that could construct it in its own package would be a pass with minting
@@ -284,8 +292,7 @@ class MintCallSiteTest {
 	@Test
 	void onlyTheVacancyDoorLivesInTheVacancyPackage() {
 		assertEquals(
-				Set.of("Holdings.java", "MintTier.java", "Promotion.java", "Vacancy.java",
-						"VacancyPass.java", "WorldgenFill.java"),
+				Set.of("Holdings.java", "MintTier.java", "Promotion.java", "WorldgenFill.java"),
 				names(VACANCY));
 	}
 

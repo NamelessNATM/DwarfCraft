@@ -159,6 +159,40 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — F3.2's pass is deleted, both its arms superseded (V7.6)
+
+V7.6. **A removal, and nothing else.** F3.2's `VacancyPass` was the first shape of "a seat fell empty
+and nobody named can take it": one pass that resolved a settlement, then chose between a local
+candidate and a promoted stranger. Both halves were superseded by the residue cascade, and V7.5 gave
+the cascade a caller — so the pass has no reader, and a superseded pass left standing beside the tier
+that replaced it is a second definition of the same mechanic waiting to be called by mistake.
+
+### Removed
+
+- **`VacancyPass`** — F3.2's whole pass. Its *candidate arm* (a roster walk that skips whoever
+  already holds an office) is **V7.2's `RosterTier`**, which does the same walk against the pass's own
+  seat records rather than against the incumbency ledger. Its *promotion arm* is **V7.3's
+  `MintTier`**, which draws the settlement inside the pass — one uniform draw over the entity's sites,
+  no retry — instead of being handed one resolved by the caller. Its *stoodIn gate* is the caller's:
+  `CivListProducer` steps the civilizations standing in the year being run.
+- **`Vacancy`** — the record it took, naming a seat by `(civ, position, site, year)`. Replaced by
+  **`Opening`**, which names the seat record itself and carries the year off the polity — the
+  distinction §2.1 is about, since "nobody holds this" and "no seat was ever materialised here" are
+  the same absence to a tuple and two different states to a record.
+- **`AVacancyPromotesFromTheHeadcountTest`** — the pass's own guard. What it asserted is asserted
+  against the cascade: the pool filter by `TheRosterPoolIsTheLivingWhoHoldNothingTest`, the one-draw
+  site and the drained settlement by `TheSiteIsOneDrawAndAnUnpayableOneAbandonsTheSeatTest`, and the
+  pairing of the debit with the name by both of those and by V7.5's end-to-end run.
+
+### Changed
+
+- **`MintCallSiteTest` names one file for the fifth mint door again.** V7.3 wrote the pair with the
+  note that it goes back to one on the day a shipped world runs the cascade, written as two names
+  rather than as "anything in the vacancy package" precisely so that collapsing it would be a thing
+  somebody had to do on purpose. This is that.
+
+---
+
 ## [Unreleased] — The pre-history steps its own offices (V7.5)
 
 V7.5. **The cascade is wired into a shipped world.** Everything the last six entries built — the

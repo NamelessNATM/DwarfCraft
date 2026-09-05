@@ -18,9 +18,10 @@ import java.util.Optional;
  *
  * <h2>A vacancy is a value on a record, not the absence of one</h2>
  *
- * <p><b>This falsifies a claim three shipped classes carry</b> ({@link
- * com.dwarfcraft.sim.history.Incumbency}, {@link com.dwarfcraft.sim.vacancy.Vacancy},
- * {@link com.dwarfcraft.sim.site.SiteGovernment}): that an empty office is the absence of a record,
+ * <p><b>This falsifies a claim two shipped classes carry</b> ({@link
+ * com.dwarfcraft.sim.history.Incumbency}, {@link com.dwarfcraft.sim.site.SiteGovernment}) and a
+ * third that was deleted for it (F3.2's {@code Vacancy}): that an empty office is the absence of a
+ * record,
  * because storing a row per empty seat would be a permanently resident structure saying nothing. It
  * says two things, and the model that omitted it could state neither.
  *
