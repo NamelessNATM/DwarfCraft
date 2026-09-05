@@ -794,6 +794,37 @@ Advance to the next seat. No parking, no flag, no gate relaxation. The seat stay
 is retried next pass. Asserted as an outcome that writes nothing, because "nothing happened"
 and "the pass did not run" are the pair this project keeps having to tell apart.
 
+**Built by V7.4, which is to say the cascade is bound and tier 4 is the line that is not in it.**
+`WorldgenFill` is both arms of `SeatFill` — the declared rule (§6) for a seat something pushed, tier
+2 then tier 3 (§7.2, §7.3) for one nothing did — and `byCascade` hands back whatever tier 3 answered.
+An absence reaches the pass as the empty install. **There is no fourth arm returning empty**: a
+fourth arm is the same behaviour with a place for somebody to hang a parking list, a flag or a retry
+counter on later. It lives in `com.dwarfcraft.sim.vacancy` for `MintTier`'s reason — it calls the
+tier that mints, and membership of that package is minting rights — and it carries the year's stream,
+because `SeatFill` takes none on either arm and the pass body spends nothing.
+
+**The DF contrast is deliberate rather than a simplification.** DF's *live-play* office router parks
+a failure in a candidate list and comes back to it; the worldgen function this is does not. Building
+the parking structure here would be importing the other function's shape into the one we are running,
+and the retry we do have is a property of the seat record — still vacant, still active, so Pass B
+scans it as a vacancy again — rather than of anything the pass remembers.
+
+**The absence is asserted against a producer and by whole-record comparison.** The real cascade is
+bound to the real pass over a world that genuinely has nobody: a roster of one corpse and one child,
+so tier 2 builds its pool and rejects both, and one settlement drained to zero, so tier 3 draws it
+and cannot pay. `SeatFill.NOBODY` on the same pass gives the same empty year and proves nothing. What
+is compared is the entity as a whole `Polity` and the world as its four stores encoded whole — so a
+figure, a tombstone, a debit, a link, an incumbency or a bit on the seat all fail it, **and so does
+the write nobody thought to look for**. The same class credits the settlement back and requires both
+comparisons to move, because an absence asserted with no exercise of what replaces it is green in
+exactly the broken world it was written to rule out. A year in which every tier declines also spends
+**no randomness at all**, measured against a reference stream (§10.1, §11).
+
+**Nothing wires it into a shipped world yet.** `Succession#arms()` still answers `SeatFill.NOBODY`;
+the scope that hands a pass a ledger, a chronicle and the year's stream is §11's census work.
+F3.2's `VacancyPass` therefore still stands beside `MintTier` and the mint call-site guard still
+names both files — it goes back to one name on the day a shipped world runs the cascade.
+
 ---
 
 ## 8. Requirements, supersession and the throttle

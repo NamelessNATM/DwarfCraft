@@ -99,12 +99,16 @@ import java.util.Optional;
  * is cumulative and keeps its dead, and needs no counter stored anywhere for a promotion in year 200
  * to derive.
  *
- * <h2>Nothing calls it yet</h2>
+ * <h2>Who calls it</h2>
  *
- * <p>{@code SeatFill#byCascade} is still {@code NOBODY}. This is the implementation of it that goes
- * in this package, for the reason {@code SeatFill} names: membership of {@code
+ * <p>{@link WorldgenFill}, which is the cascade bound to {@code SeatFill#byCascade} (V7.4): tier 2
+ * first, this second, and tier 4 — nothing — when this answers with nobody. That binding is in this
+ * package rather than beside the pass for the reason {@code SeatFill} names: membership of {@code
  * com.dwarfcraft.sim.vacancy} is minting rights, and the pass that decides <em>when</em> a seat is
  * filled has no business being able to mint the person who fills it.
+ *
+ * <p>No shipped world runs it yet — {@code Succession#arms()} still answers {@code SeatFill.NOBODY}
+ * — so the scope that hands a pass a ledger, a chronicle and the year's stream is still owed.
  */
 public final class MintTier {
 	private final Chronicle history;

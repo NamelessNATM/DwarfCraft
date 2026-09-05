@@ -273,12 +273,19 @@ class MintCallSiteTest {
 	 * business being able to mint the person who fills it — and {@code Holdings} is the read surface
 	 * it draws a settlement out of, which mints nothing and is exactly the kind of file this list
 	 * exists to have somebody look at.
+	 *
+	 * <p>V7.4 adds the third and last of them. {@code WorldgenFill} is the binding of both arms of
+	 * {@code SeatFill} — the declared rule, and the cascade's tier 2, tier 3 and tier 4 — and it is
+	 * here rather than beside the pass for the same reason {@code MintTier} is: it calls the tier
+	 * that mints, so a pass that could construct it in its own package would be a pass with minting
+	 * rights. It builds no {@code Promotion} itself, which is the assertion above and the reason
+	 * this one is a separate review.
 	 */
 	@Test
 	void onlyTheVacancyDoorLivesInTheVacancyPackage() {
 		assertEquals(
 				Set.of("Holdings.java", "MintTier.java", "Promotion.java", "Vacancy.java",
-						"VacancyPass.java"),
+						"VacancyPass.java", "WorldgenFill.java"),
 				names(VACANCY));
 	}
 

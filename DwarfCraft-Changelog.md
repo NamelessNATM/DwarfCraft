@@ -159,6 +159,66 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The seat nobody can take is left exactly as it stood (V7.4)
+
+V7.4. **Tier 4 of the residue cascade, which is the absence of one.** The cascade is bound —
+`WorldgenFill` is both arms of `SeatFill`: the declared rule for a seat something pushed, and tier 2
+then tier 3 for one nothing did — and when all of them decline, nothing happens. No incumbency, no
+figure, no debit, no membership link, no flag on the seat, no queue entry, and no draw spent. The
+seat stays vacant and active, so next year's Pass B scans it as a vacancy again and the whole thing
+is walked from the top.
+
+### Added
+
+- **`WorldgenFill`, and tier 4 is the line that is not in it.** §7.5 is "advance to the next seat", so
+  `byCascade` hands back whatever tier 3 answered and an absence reaches the pass as the empty
+  install. **There is no fourth arm returning empty**, because a fourth arm is the same behaviour
+  with a place for somebody to hang a parking list, a flag or a retry counter on later. DF's contrast
+  is deliberate and is not a simplification: its *live-play* office router parks a failure in a
+  candidate list and comes back to it; the worldgen pass does not, and building the parking structure
+  here would be importing the other function's shape into the one we are running.
+- **The absence is asserted against a producer, not against a fixture.**
+  `AnUnfillableSeatWritesNothingAndIsRetriedTest` binds the real cascade to the real
+  `SuccessionPass` over a world that really has nobody: a roster holding one corpse and one child, so
+  tier 2 builds its pool and rejects both, and one settlement drained to zero, so tier 3 draws it and
+  cannot pay. A `SeatFill.NOBODY` bound to the same pass produces the same empty year while proving
+  nothing, because the tiers would never have run.
+- **And the comparison is of whole records rather than of the fields the test thought of.** The
+  entity is compared as a `Polity` — seats, queue, superseded offices and all — and the world as its
+  four stores encoded whole through their codecs. A figure, a tombstone, a debit, a link, an
+  incumbency or a bit on the seat all fail it, **and so does the write nobody thought to look for**,
+  which is the entire reason for encoding the stores instead of reading six accessors off them.
+- **The guard exercises what replaces the absence, in the same test class.** The same fixture with a
+  settlement credited back fills the seat, and both comparisons must move — a snapshot that cannot
+  tell a fill from a refusal would make "nothing was written" trivially true. Same reading the
+  changelog already records for *no field does X* scans.
+- **The retry is a property of the seat record, not of anything the pass remembers.** Asserted by
+  crediting the settlement one resident and stepping the following year: the same seat id is filled,
+  by the cascade rather than by the drain, with the stranger that settlement paid for.
+- **A year in which every tier declines consumes no randomness at all.** §11's parity census in
+  miniature: an empty pool is taken without a draw, a single site is taken without a draw, and tier 4
+  is not a roll. Measured against a reference stream, because the outcome cannot tell the difference.
+
+### Notes
+
+- **`WorldgenFill` lives in `com.dwarfcraft.sim.vacancy` and the package census is what asked.**
+  Membership of that package is minting rights: it calls the tier that mints, so a binding that sat
+  beside the pass would be a pass able to construct its own way to mint. It builds no `Promotion`
+  itself, which is a separate assertion in `MintCallSiteTest` from the whitelist that caught the new
+  file.
+- **The stream is carried by the fill rather than passed per arm**, because `SeatFill` takes none and
+  the pass body spends nothing. A fill is built for the year it steps, which is what makes §4.1's
+  seat order decide who spends the pass's first draw.
+- **Nothing wires it into a shipped world yet.** `Succession#arms()` still answers `SeatFill.NOBODY`,
+  so a stepped polity still drains its queues and fills nothing; the scope that hands the pass a
+  ledger, a chronicle and the year's stream is the census work of §11, not this entry. **F3.2's
+  `VacancyPass` still stands beside `MintTier`**, and `MintCallSiteTest` still names both files: the
+  set goes back to one name on the day a shipped world runs the cascade, and that is deliberately a
+  thing somebody has to do on purpose.
+- **The suite is 2267 tests, 9 failing — the nine standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
 ## [Unreleased] — The tier that honours a promise is not built, and the token that names it fails the load (V7.1)
 
 V7.1. **Tier 1 of the residue cascade is deliberately absent, and the guards are the entry.** No arm,
