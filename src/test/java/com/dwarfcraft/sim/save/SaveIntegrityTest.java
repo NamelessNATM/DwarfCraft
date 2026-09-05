@@ -132,7 +132,8 @@ class SaveIntegrityTest {
 				"JournalStorage.java",
 				"RelationLedgerStorage.java", "MarriageQueueStorage.java",
 				"ConceptionQueueStorage.java", "PregnancyQueueStorage.java",
-				"VillagerRaceStorage.java", "TerritoryStorage.java", "SiteStorage.java"),
+				"VillagerRaceStorage.java", "TerritoryStorage.java", "SiteStorage.java",
+				"SeatBookStorage.java"),
 				declaredIn, "a saved-data file is declared somewhere the integrity check does not "
 						+ "look; see SaveIntegrity.types()");
 

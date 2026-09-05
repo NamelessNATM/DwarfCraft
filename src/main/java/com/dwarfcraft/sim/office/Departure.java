@@ -2,6 +2,9 @@ package com.dwarfcraft.sim.office;
 
 import com.dwarfcraft.sim.id.FigureId;
 import com.dwarfcraft.sim.id.SeatId;
+import com.dwarfcraft.sim.id.SimIdCodecs;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.Objects;
 
@@ -32,6 +35,16 @@ import java.util.Objects;
  *        on, and that degrade is what sends a forgotten holder's seat to the by-position arm (§S2.3)
  */
 public record Departure(SeatId seat, FigureId departing) {
+	/**
+	 * What goes on disk. Both halves, because a queue entry is the pair: a stored seat with the
+	 * figure dropped would send every reloaded vacancy to the by-position arm, which is the arm
+	 * switch reading a file's omission rather than a tenure's shape (§6).
+	 */
+	public static final Codec<Departure> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			SimIdCodecs.SEAT.fieldOf("seat").forGetter(Departure::seat),
+			SimIdCodecs.FIGURE.fieldOf("departing").forGetter(Departure::departing))
+			.apply(instance, Departure::new));
+
 	public Departure {
 		Objects.requireNonNull(seat, "seat");
 		Objects.requireNonNull(departing, "departing");

@@ -29,6 +29,13 @@ public final class SimIdCodecs {
 	public static final Codec<ArtifactId> ARTIFACT = codec(ArtifactId::fromUuid);
 	public static final Codec<GovernmentId> GOVERNMENT = codec(GovernmentId::fromUuid);
 
+	/**
+	 * A seat, for the queue entries an entity carries between passes
+	 * ({@link com.dwarfcraft.sim.office.Departure}). Not an {@link EntityId}: nobody belongs to a
+	 * seat, and what a seat is held of is the entity that declared the office.
+	 */
+	public static final Codec<SeatId> SEAT = codec(SeatId::fromUuid);
+
 	public static final StreamCodec<ByteBuf, RegionId> REGION_STREAM = streamCodec(RegionId::fromUuid);
 	public static final StreamCodec<ByteBuf, FigureId> FIGURE_STREAM = streamCodec(FigureId::fromUuid);
 	public static final StreamCodec<ByteBuf, SiteId> SITE_STREAM = streamCodec(SiteId::fromUuid);

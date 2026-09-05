@@ -8,7 +8,11 @@ import com.dwarfcraft.sim.artifact.CensusPass;
 import com.dwarfcraft.sim.figure.FigureLedger;
 import com.dwarfcraft.sim.figure.FigureLedgerStorage;
 import com.dwarfcraft.sim.figure.LedgerBook;
-import com.dwarfcraft.sim.region.RegionStorage;
+import com.dwarfcraft.sim.figure.RelationLedgerStorage;
+import com.dwarfcraft.sim.office.SeatBookStorage;
+import com.dwarfcraft.sim.population.PopulationPoolStorage;
+import com.dwarfcraft.sim.population.PopulationRegionStorage;
+import com.dwarfcraft.sim.site.SiteHoldings;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.region.RegionFounding;
 import com.dwarfcraft.sim.skeleton.Skeleton;
@@ -146,23 +150,19 @@ public final class WorldFounding {
 	 *
 	 * <p>The chronicle, not a snapshot of it: the years of a founding write world-scale state, and
 	 * each of them has to see what the ones before it wrote and leave its own on disk (§A8.1).
+	 *
+	 * <p><b>The ledger this hands over can mint, and that is what changed when the cascade was
+	 * wired.</b> It used to be given a region storage that threw, on the argument that nothing on this
+	 * path mints — true while the per-civ step had no arms. Tier 3 of the residue cascade mints a
+	 * stranger out of a settlement's headcount (§7.3), and the debit and the name are one operation,
+	 * so the store has to be reachable. It is {@link PopulationRegionStorage}, which debits the
+	 * resident pools and loads no region: a read still never loads a region (§S2.3), and now neither
+	 * does a promotion.
 	 */
-	/**
-	 * Resolving an id is a read, and a read must never load a region (§S2.3). The ledger takes region
-	 * storage only for the debit half of a mint, and nothing on this path mints.
-	 */
-	private static final RegionStorage REFUSES_TO_LOAD = (site, race) -> {
-		throw new IllegalStateException("the world scope's liveness reached region storage; asking "
-				+ "whether a figure is dead resolves an id and mints nothing (§S2.3)");
-	};
-
 	public static WorkListScope worldScope(MinecraftServer server) {
 		Chronicle chronicle = WorldHistoryStorage.chronicle(server);
-
-		// Region storage refuses because nothing on this path may reach it: resolving a figure is a
-		// read (§S2.3), and recording a death revises a record the world already holds and debits no
-		// settlement — only a mint does that, and this scope mints nobody.
-		FigureLedger ledger = FigureLedgerStorage.ledger(server, REFUSES_TO_LOAD);
+		FigureLedger ledger = FigureLedgerStorage.ledger(server,
+				PopulationRegionStorage.forServer(server));
 
 		return PreHistory.worldScope(
 				chronicle,
@@ -174,7 +174,22 @@ public final class WorldFounding {
 				new LedgerBook(() -> chronicle.state().everyRosterFigure(), ledger),
 				// The peoples the natural-death check reads a band from. A snapshot on the server
 				// thread, taken once for the whole founding, for the reason RegionTables is one.
-				DwarfCraft.raceLoader().races());
+				DwarfCraft.raceLoader().races(),
+				// The offices its civilizations declare, and both arms of how a seat is filled
+				// (§60.2). Every component is a handle onto a resident store rather than a value, so
+				// the pass in year 300 reads what the pass in year 299 wrote.
+				new CivSuccession(
+						chronicle,
+						SeatBookStorage.seats(server),
+						DwarfCraft.civTemplateLoader().templates(),
+						DwarfCraft.officeLoader().offices(),
+						ledger,
+						RelationLedgerStorage.ledger(server),
+						DwarfCraft.raceLoader().races(),
+						SiteHoldings.forServer(server),
+						PopulationPoolStorage.get(server)::population,
+						DwarfCraft.lexiconLoader().lexicon(),
+						DwarfCraft.nameTypeLoader().nameTypes()));
 	}
 
 	/**

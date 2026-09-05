@@ -820,10 +820,17 @@ comparisons to move, because an absence asserted with no exercise of what replac
 exactly the broken world it was written to rule out. A year in which every tier declines also spends
 **no randomness at all**, measured against a reference stream (§10.1, §11).
 
-**Nothing wires it into a shipped world yet.** `Succession#arms()` still answers `SeatFill.NOBODY`;
-the scope that hands a pass a ledger, a chronicle and the year's stream is §11's census work.
-F3.2's `VacancyPass` therefore still stands beside `MintTier` and the mint call-site guard still
-names both files — it goes back to one name on the day a shipped world runs the cascade.
+~~**Nothing wires it into a shipped world yet.** `Succession#arms()` still answers `SeatFill.NOBODY`;
+the scope that hands a pass a ledger, a chronicle and the year's stream is §11's census work.~~
+**Wired by V7.5.** `CivSuccession` is the world tier's succession, assembled out of the stores a
+founded world already keeps, and its `arms(random)` answer with `WorldgenFill`. The stream is a
+parameter on `arms` rather than a field on the scope, because a scope outlives the year and a fill
+does not. The seats and the queue — the only two components of a `Polity` that cannot be recomputed —
+go in `SeatBookData`, always-resident for the link store's reason. Tier 3's settlements come from the
+site link book (`SiteHoldings`), which is the entity's own live ties and **not** `holding()`: at year
+1 the *government* owns the site and the civilization holds the capital tie, so an ownership-shaped
+holdings answers nothing for every civilization in the world. With it wired, F3.2's `VacancyPass` has
+no reader left and was deleted, and the mint call-site guard names one file again.
 
 ---
 

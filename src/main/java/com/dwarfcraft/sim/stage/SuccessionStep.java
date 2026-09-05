@@ -83,7 +83,7 @@ final class SuccessionStep {
 
 			Polity polity = standing.get();
 			SuccessionPass pass = SuccessionPass.of(polity, succession.offices(),
-					succession.figures(), succession.arms());
+					succession.figures(), succession.arms(context.random()));
 
 			// The year and the headcount are handed back unchanged because the store is expected to
 			// keep neither: they are read off the entity again at the next at(), and a store that

@@ -28,6 +28,7 @@ import com.dwarfcraft.sim.lexicon.LexiconLoader;
 import com.dwarfcraft.sim.name.GrammarLoader;
 import com.dwarfcraft.sim.name.NameGrammarLoader;
 import com.dwarfcraft.sim.office.OfficeLoader;
+import com.dwarfcraft.sim.office.SeatBookStorage;
 import com.dwarfcraft.sim.race.CivTemplateLoader;
 import com.dwarfcraft.sim.race.RaceLoader;
 import com.dwarfcraft.sim.race.VillagerRaceLifecycle;
@@ -107,6 +108,7 @@ public class DwarfCraft implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTED.register(JournalStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(ClaimLedgerStorage::makeResident);
 		ServerLifecycleEvents.SERVER_STARTED.register(ArtifactLedgerStorage::makeResident);
+		ServerLifecycleEvents.SERVER_STARTED.register(SeatBookStorage::makeResident);
 
 		// What each live villager is (§9.1). Resident with the rest because it is read on the render
 		// and lookup paths rather than on a simulation tick, and neither may pay for a disk hit.

@@ -391,7 +391,7 @@ class TheDrainIsAtTheHeadOfTheStepTest {
 			}
 
 			@Override
-			public SeatFill arms() {
+			public SeatFill arms(net.minecraft.util.RandomSource random) {
 				return this;
 			}
 

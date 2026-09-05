@@ -5,6 +5,7 @@ import com.dwarfcraft.sim.figure.FigureLedgerData;
 import com.dwarfcraft.sim.figure.TombstoneLedgerData;
 import com.dwarfcraft.sim.harness.PooledRegionStorage;
 import com.dwarfcraft.sim.population.PopulationPoolData;
+import com.dwarfcraft.sim.site.SiteData;
 
 import java.util.List;
 import java.util.Objects;
@@ -20,6 +21,12 @@ import java.util.Objects;
  * path does not perform. Three tests were already carrying a copy of this loop, each with its own
  * comment saying which stores it had left out.
  *
+ * <p><b>The settlement record is here now, and it is the one of the three a succession needs.</b>
+ * Tier 3 of the residue cascade draws a site out of the places the entity holds, and what says an
+ * entity holds one is the link book {@link SiteData} keeps (§59.9) — so a mirror without it would
+ * hand every polity an empty holdings and make the tier unreachable in exactly the tests written to
+ * reach it. The territory claim and the actor roster still need a server and are still left out.
+ *
  * <p><b>It is a mirror and not the thing itself</b>, which is a real limitation and is why the
  * production commit still has its own guard: nothing here would notice if
  * {@link CivFounding#commit} stopped establishing pools. What this buys is that a test about
@@ -33,11 +40,25 @@ public final class FoundingCommit {
 	private final FigureLedger ledger;
 	private final Chronicle chronicle;
 	private final PopulationPoolData pools;
+	private final SiteData sites = new SiteData();
 
 	private FoundingCommit(FigureLedger ledger, Chronicle chronicle, PopulationPoolData pools) {
 		this.ledger = ledger;
 		this.chronicle = chronicle;
 		this.pools = pools;
+	}
+
+	/**
+	 * The same, over a whole placement — and the overload that writes the settlements down, because
+	 * the sites and the links that say who holds them come off the roster rather than off any one
+	 * founding (§59.9).
+	 */
+	public static FoundingCommit of(CivFounding.Roster roster) {
+		Objects.requireNonNull(roster, "roster");
+
+		FoundingCommit commit = of(roster.founded());
+		commit.sites.record(roster.sites(), roster.links().all());
+		return commit;
 	}
 
 	/** A fresh ledger, chronicle and set of pools, with {@code founded} committed into them. */
@@ -86,5 +107,13 @@ public final class FoundingCommit {
 	/** The settlements the founding seeded, after every name has been withdrawn from them. */
 	public PopulationPoolData pools() {
 		return pools;
+	}
+
+	/**
+	 * The settlement record and its links — empty unless this commit was built from a whole roster,
+	 * because a list of foundings does not carry the link book they were stamped into.
+	 */
+	public SiteData sites() {
+		return sites;
 	}
 }

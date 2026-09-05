@@ -5,6 +5,7 @@ import com.dwarfcraft.sim.figure.FigureBook;
 import com.dwarfcraft.sim.figure.LedgerBook;
 import com.dwarfcraft.sim.figure.Liveness;
 import com.dwarfcraft.sim.id.FigureId;
+import com.dwarfcraft.sim.office.Succession;
 import com.dwarfcraft.sim.race.Races;
 import com.dwarfcraft.sim.random.RandomScope;
 import com.dwarfcraft.sim.stage.StageMachine;
@@ -191,16 +192,41 @@ public final class PreHistory {
 	public static WorkListScope worldScope(Chronicle history, ActorRoster actors, FigureBook book,
 			Races races) {
 		Objects.requireNonNull(book, "book");
-		return worldScope(history, actors, book::isDead, book, races);
+		return worldScope(history, actors, book::isDead, book, races, Succession.none());
+	}
+
+	/**
+	 * The same scope, stepping the offices its civilizations declare (§60.2, §11).
+	 *
+	 * <p><b>This is the overload a founded world actually runs</b>, and it is what makes the per-civ
+	 * step do anything: with {@link Succession#none()} the step asks whether the scope holds any
+	 * offices, is told no, and returns — so the drain, the declared rule and the whole residue
+	 * cascade were unreachable from any world, however many years it ran. Nothing in the stages moved
+	 * to reach them; the scope grew the sources they read (§A1), exactly as it did for the book.
+	 *
+	 * <p>The succession is a handle onto stores for the reason the chronicle is one: five hundred
+	 * years is long enough for a captured value to be a different world, and a pass that seats a
+	 * ruler in year 300 has to be read by the pass that buries them in year 340.
+	 */
+	public static WorkListScope worldScope(Chronicle history, ActorRoster actors, FigureBook book,
+			Races races, Succession succession) {
+		Objects.requireNonNull(book, "book");
+		return worldScope(history, actors, book::isDead, book, races, succession);
 	}
 
 	private static WorkListScope worldScope(Chronicle history, ActorRoster actors, Liveness liveness,
 			FigureBook book, Races races) {
+		return worldScope(history, actors, liveness, book, races, Succession.none());
+	}
+
+	private static WorkListScope worldScope(Chronicle history, ActorRoster actors, Liveness liveness,
+			FigureBook book, Races races, Succession succession) {
 		Objects.requireNonNull(history, "history");
 		Objects.requireNonNull(actors, "actors");
 		Objects.requireNonNull(liveness, "liveness");
 		Objects.requireNonNull(book, "book");
 		Objects.requireNonNull(races, "races");
+		Objects.requireNonNull(succession, "succession");
 
 		return new WorkListScope() {
 			@Override
@@ -236,6 +262,11 @@ public final class PreHistory {
 			@Override
 			public Liveness liveness() {
 				return liveness;
+			}
+
+			@Override
+			public Succession succession() {
+				return succession;
 			}
 
 			@Override

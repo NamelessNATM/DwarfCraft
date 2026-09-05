@@ -2,6 +2,8 @@ package com.dwarfcraft.sim.office;
 
 import com.dwarfcraft.sim.id.EntityId;
 
+import net.minecraft.util.RandomSource;
+
 import java.util.Optional;
 
 /**
@@ -29,12 +31,14 @@ import java.util.Optional;
  * pair, and {@link #at} is expected to rebuild the rest. A store that kept the year would answer a
  * catch-up at year 40 with the year it was last written in.
  *
- * <h2>The arms are {@link SeatFill#NOBODY} in every shipped world today</h2>
+ * <h2>The arms are the cascade, in the one scope that has the stores for it</h2>
  *
- * <p>The declared-rule function is V6.1's and the cascade is V7.1–V7.4's, so a world stepping this
- * drains its queues, retries its seats and fills none of them. That is a real year rather than a
- * placeholder — it is what a polity with nobody left answers — and it is the state entry 59's
- * five-hundred-year census says every civilization ends in.
+ * <p>{@link com.dwarfcraft.sim.history.CivSuccession} is the shipped implementation and it answers
+ * with {@code WorldgenFill}: the declared rule of §6 for a seat something pushed, and tier 2, tier 3
+ * and tier 4 for one nothing did (§7). {@link SeatFill#NOBODY} is what a scope with no offices
+ * answers below, and it is a real year rather than a placeholder — it is what a polity with nobody
+ * left answers, and it is the state entry 59's five-hundred-year census says every civilization ends
+ * in.
  */
 public interface Succession {
 	/**
@@ -73,8 +77,21 @@ public interface Succession {
 	/** How a {@link com.dwarfcraft.sim.id.FigureId} becomes a record, for the drain's one degrade. */
 	SuccessionPass.Figures figures();
 
-	/** The two arms (§6, §7). */
-	SeatFill arms();
+	/**
+	 * The two arms (§6, §7), built for the pass that is about to run and carrying {@code random}.
+	 *
+	 * <p><b>The stream is a parameter because a scope outlives the year and a fill does not.</b>
+	 * {@link SeatFill} takes no {@link RandomSource} on either arm — the pass body spends nothing,
+	 * and holding one would say it might — so the fill carries the stream of the year it is stepping
+	 * ({@code WorldgenFill}). A scope that captured one at construction would hand year 300 the
+	 * stream year 1 was built with, which is the same mistake {@link #at} exists to prevent about the
+	 * year itself.
+	 *
+	 * @param random the stage's own stream for this year (§S5.3), spent only where §10 says: a
+	 *        multi-candidate heir pick, a multi-candidate pool, tier 3's site when the entity holds
+	 *        more than one, and a minted stranger's name and age
+	 */
+	SeatFill arms(RandomSource random);
 
 	/**
 	 * A scope that steps no offices: it knows no entity and refuses to be written to.
@@ -121,7 +138,7 @@ public interface Succession {
 		}
 
 		@Override
-		public SeatFill arms() {
+		public SeatFill arms(RandomSource random) {
 			return SeatFill.NOBODY;
 		}
 

@@ -159,6 +159,65 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The pre-history steps its own offices (V7.5)
+
+V7.5. **The cascade is wired into a shipped world.** Everything the last six entries built — the
+declared rule, tier 2, tier 3, the absence that is tier 4 — was unreachable from any world anybody
+could play, because every scope in the tree inherited `Succession.none()`: the per-civ step asked
+whether the scope held any offices, was told no, and returned. `CivSuccession` is the world tier's
+answer to that question, assembled out of stores a founded world already keeps, and `Succession#arms`
+now hands back `WorldgenFill`. No stage moved.
+
+### Added
+
+- **`CivSuccession`, the world tier's succession.** Six answers in one object, for the reason
+  `Succession` is one interface: a scope that declared the office table without the arms could step
+  entities against a table nothing fills. The roster comes off the civ template at use, the figures
+  and candidates off the figure ledger and the link list together, descent off the relation ledger
+  through `Descent::children`, and the arms are `WorldgenFill` over tier 3's `MintTier`.
+- **`SeatBookData` and `SeatBookStorage`, the store the pass was written against and nothing had.**
+  Only the seats and the queue are persisted, because they are the only two components of a `Polity`
+  that cannot be recomputed — a seat because "nobody ever held this" and "somebody was carried out of
+  it" are two states of one record, and a queue entry because it is a seat and a figure paired at the
+  moment a tenure ended. Always-resident, for the link store's reason (§S6.2). `Departure` gained a
+  codec and `SimIdCodecs` a `SEAT`.
+- **`SiteHoldings`, tier 3's settlements in production.** An entity's own live site links, and
+  deliberately **not** `EntitySiteLink#holding()`: ownership is `ALL` + `RESIDENCE`, which at year 1
+  the site *government* carries while the civilization that founded the place carries `CAPITAL` and
+  `LAND_FOR_HOLDING` (§59.11). A holdings built on ownership answers nothing for every civilization
+  in the world — which presents as a working cascade with a broken tier 3: population reads zero, so
+  only the offices with a threshold of zero are ever active, and the other 27 of 36 seats in a
+  nine-civilization world are never scanned. Found by running it.
+- **`TheShippedPreHistoryRunsTheCascadeTest`**, which runs the shipped machine over the world scope a
+  founded world builds and asserts what the stores carry afterwards: seats materialised and held
+  beyond the thrones the founding filled, and tier 3's three marks as a set — a name that did not
+  exist, a settlement one person lighter, and a membership link — because a run that produced two of
+  the three is a defect rather than a partial success. **The control is the same years with
+  `Succession.none()`**, which must write no seat, name nobody and drain nothing (V7.4's shape).
+
+### Changed
+
+- **`Succession#arms` takes the year's stream.** A scope outlives the year and a fill does not, so
+  the fill is built per pass and carries the stage's stream; a scope that captured one at
+  construction would hand year 300 the stream year 1 was built with.
+- **`Polity#population` at this tier is the sum of the headcounts of the settlements the entity
+  holds**, read through the same `Holdings` seam tier 3 draws from, so the two cannot disagree about
+  what a polity holds. Not `CivPopulations`, which is the dissolution predicate's term and answers
+  zero by construction.
+- **The world scope's figure ledger can debit.** It was given a region storage that threw, on the
+  argument that nothing on that path mints. Tier 3 mints, and the debit and the name are one
+  operation, so it is now `PopulationRegionStorage` — which reaches the resident pools and still
+  loads no region (§S2.3).
+- **`FoundingCommit` (test harness) writes the settlement record**, because tier 3 draws over the
+  link book and a mirror without it makes the tier unreachable in the tests written to reach it.
+
+### Notes
+
+- The suite is 2270 tests, **9 failing — the nine standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
+
 ## [Unreleased] — The seat nobody can take is left exactly as it stood (V7.4)
 
 V7.4. **Tier 4 of the residue cascade, which is the absence of one.** The cascade is bound —

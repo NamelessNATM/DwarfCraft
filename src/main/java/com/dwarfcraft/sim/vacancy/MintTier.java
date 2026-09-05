@@ -107,8 +107,10 @@ import java.util.Optional;
  * com.dwarfcraft.sim.vacancy} is minting rights, and the pass that decides <em>when</em> a seat is
  * filled has no business being able to mint the person who fills it.
  *
- * <p>No shipped world runs it yet — {@code Succession#arms()} still answers {@code SeatFill.NOBODY}
- * — so the scope that hands a pass a ledger, a chronicle and the year's stream is still owed.
+ * <p><b>A shipped world runs it (V7.5).</b> {@code CivSuccession} is the world tier's succession and
+ * its {@code arms} answer with {@code WorldgenFill}, so a founded world's pre-history draws a site
+ * and names a stranger out of it in the ordinary course of a year. The scope that hands the pass a
+ * ledger, a chronicle and the year's stream is {@code PreHistory#worldScope}.
  */
 public final class MintTier {
 	private final Chronicle history;

@@ -56,6 +56,15 @@ import com.dwarfcraft.sim.marriage.PendingMarriage;
 import com.dwarfcraft.sim.id.SiteId;
 import com.dwarfcraft.sim.id.WorkId;
 import com.dwarfcraft.sim.name.Name;
+import com.dwarfcraft.sim.figure.FigureView;
+import com.dwarfcraft.sim.id.SeatId;
+import com.dwarfcraft.sim.office.Departure;
+import com.dwarfcraft.sim.office.Opening;
+import com.dwarfcraft.sim.office.Polity;
+import com.dwarfcraft.sim.office.SeatBookData;
+import com.dwarfcraft.sim.office.SeatFill;
+import com.dwarfcraft.sim.office.ShippedOffices;
+import com.dwarfcraft.sim.office.SuccessionPass;
 import com.dwarfcraft.sim.population.PopulationPoolData;
 import com.dwarfcraft.sim.profession.ProfessionMint;
 import com.dwarfcraft.sim.race.VillagerRaceData;
@@ -474,6 +483,34 @@ class DerivedOverrideStorageTest {
 				new Site.Farming(50, 0, 50, 0))), links.all());
 
 		stores.put("sites", encode(SiteData.CODEC, sites));
+
+		// Where that civilization's offices stand (§60.1). Populated rather than encoded empty for
+		// the reason the settlements are: a seat is a record about a person holding a position in a
+		// polity, which is exactly the shape a stored stance would ride along on — and the queue
+		// beside it carries a second figure id per row. Built by running the real pass over a
+		// polity, because a seat cannot be constructed from outside its own package (§3).
+		SeatBookData seats = new SeatBookData();
+		CivId polity = CivId.of(SEED, 0);
+		SuccessionPass pass = SuccessionPass.of(
+				Polity.of(polity, 1000, List.of(id("monarch")), 100), ShippedOffices.load(),
+				figure -> Optional.empty(),
+				new SeatFill() {
+					@Override
+					public Optional<FigureId> byDeclaredRule(Opening opening,
+							Optional<FigureView> departing) {
+						return Optional.empty();
+					}
+
+					@Override
+					public Optional<FigureId> byCascade(Opening opening) {
+						return Optional.of(FigureId.of(REGION, 0));
+					}
+				});
+
+		seats.put(polity, pass.seats(),
+				List.of(new Departure(SeatId.of(polity, id("general"), 0), FigureId.of(REGION, 1))));
+
+		stores.put("seats", encode(SeatBookData.CODEC, seats));
 
 		// The world's age (§A9). One int, and it is the one this test wants to see stay one int:
 		// the pre-history dial is exactly the sort of world-scale record a per-figure stance table
