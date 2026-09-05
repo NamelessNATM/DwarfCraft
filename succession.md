@@ -910,22 +910,52 @@ bond-drift class exactly, and §11 is what catches it.
 
 ## 11. What this entry owes at close
 
-- **A succession census**, in F5.1's shape: worlds founded through the production path, run
+- ~~**A succession census**, in F5.1's shape: worlds founded through the production path, run
   forward, compared entry by entry against a checked-in file of `(year, entity, office, seat
   index, arm taken, incoming figure)` and nothing derived. Regeneration behind an environment
-  variable. A red census is a finding.
-- **The five-hundred-year measurement is revisited, not silently inverted.** It currently
+  variable. A red census is a finding.~~ **Built by V10.1.** `SuccessionCensusTest` over
+  `census/succession.properties`: 402 fills across 300 years of the shipped world tier's nine
+  civilizations, compared whole-run on every build, regenerated behind
+  `DWARFCRAFT_SUCCESSION_CENSUS`. Three fields sit beside the six, none of them a fold over the
+  others: **which gate refused on the heir arm** (§6.2's reason rather than a boolean, because an
+  empty search is "no children", "all dead" and "all refused" at once), **the tier 2 pool size**
+  (an empty pool and a pool that refuses everybody both produce a mint and the identical row
+  otherwise), and **the draws each fill spent**. The world is production's — the observer wraps
+  the real `WorldgenFill` rather than restating it, and spends nothing — and
+  `theObservedFillRunsTheShippedWorld` is what keeps that true.
+- ~~**The five-hundred-year measurement is revisited, not silently inverted.** It currently
   *asserts* that every civilization dissolves and fails if one survives. That was correct
   output for a world with no succession. Re-measure reign lengths, ages at seating, and how
-  many polities are alive at year 300 and 500.
+  many polities are alive at year 300 and 500.~~ **Done by V10.2, and the old world is the
+  control rather than the deleted assertion.** `whatAFiveHundredYearWorldHoldsAtTheEnd` is gone
+  from `RulersDieOfAgeTest`; `TheFiveHundredYearMeasurementTest` runs the same founding twice,
+  and the old empty end is now asserted on the run with `Succession.none()` under it — so a
+  survivor is a finding about the pass rather than a number somebody refreshed. **Six of nine
+  polities are alive at both year 300 and year 500** against nought and nought on the control,
+  36 seats standing with 24 held, over 461 tenures. Reigns and ages at seating are reported and
+  not pinned: goblins reign 1/10/19 and are seated at 4/11/19, dwarves 1/52/128 and 36/100/151,
+  elves 10/90/229 and 74/171/303 (min/median/max). The three polities that fall are the three
+  settlements the census shows drained to zero — the drain is what ends a civilization now, not
+  age. What is asserted is the mechanism: seats change hands, nobody is seated below their
+  people's adulthood, and a civilization the record calls standing is one with somebody alive on
+  its roster.
 - **The headcount drain.** Tier 3 withdraws from settlements. Measure how much over 300 years,
   per rung of the ladder, because this is the door that refills the marriage pool and the
   births ceiling is measured broken.
 - **Arm shares.** How many seats are filled by heir, by tier 2, by tier 3, and how many stay
   vacant. If the heir arm is under a few percent, that is a finding about our office templates
   rather than about the mechanism.
-- **Draw-count parity.** A run where every civilization has exactly one candidate for every
-  seat must consume no randomness in this pass at all.
+- ~~**Draw-count parity.** A run where every civilization has exactly one candidate for every
+  seat must consume no randomness in this pass at all.~~ **Asserted by V10.4.**
+  `AParityRunSpendsNoRandomnessTest` runs the whole body — drain, residue, resignation recursion
+  — over an entity whose every seat has exactly one taker, through the real `WorldgenFill`, and
+  requires the stream to sit where it started. The per-arm halves of §10.1 each had a test; this
+  is the run-level claim none of them makes, and it covers the walk as well as the arms. Tier 4
+  is in the same pass, because a draw spent discovering a seat is unfillable would be spent in
+  exactly the years a polity has nobody left. The control is one extra candidate, which moves the
+  stream. Tier 3 is the named exception and is held over `Holdings.none()` here: the site pick
+  obeys §10.1, but the mint after it draws a name and an age — which is why the census's 341
+  mints spend four draws each while its 7 single-candidate tier 2 fills spend none.
 
 ---
 

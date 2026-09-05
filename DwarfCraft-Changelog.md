@@ -159,6 +159,115 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — Every seat this world fills is written down, and a world of one candidate spends nothing (V10.1, V10.2, V10.4)
+
+V10.1, V10.2, V10.4. **Three of the five things §11 says this entry owes at close.** The pass has had
+a caller since V7.5 and nothing measuring it: the arms were each tested alone, the world tier ran
+them, and no file recorded what came out. This is the record — a whole-run census compared on every
+build — plus the measurement it makes possible and the parity claim §10 has been pointing at since
+the first tier landed. **No production code changed.** Everything here is a test, a harness or a
+checked-in file, which is what a body of work that is entirely measurement should be.
+
+### Added
+
+- **`SuccessionCensus` and `SuccessionCensusTest` (V10.1), in `PlacementCensus`'s shape.** 402 fills
+  across 300 years of the shipped world tier's nine civilizations, one line per seat filled, compared
+  entry by entry on every build; regeneration behind `DWARFCRAFT_SUCCESSION_CENSUS`. Ordered and
+  exhaustive rather than counted, for D2's reason applied to this pass: **it shares one stream per
+  entity per year**, and §4.1's seat order decides which seat spends the first draw — so a wrong sort
+  direction moves every draw without moving any total, and the same nine civilizations fill the same
+  thirty-six seats with different people. A red census is a finding until somebody writes down which
+  mechanic moved.
+- **Three fields beside §11's six, none of them a fold over the others.** *Which gate refused on the
+  heir arm* — an empty `HeirArm#gather` is "no children", "all dead" and "all refused" at once, and
+  V5.1 made the refusal a reason rather than a boolean precisely so those can be told apart. *The
+  tier 2 pool size* — an empty pool and a pool that refuses everybody both produce a mint and the
+  identical row otherwise. *The draws each fill spent* — §10's parity is what the shared stream makes
+  fragile, and a moved draw surfaces there first. The arm shares, the per-office totals and the mint
+  count are **not** in the file, because they are recomputable from the rows; a regeneration logs
+  them instead.
+- **The observer wraps the production cascade rather than restating it.** `CivSuccession#arms` still
+  answers with the real `WorldgenFill`; the census sits around it and recomputes only the pure halves
+  — `HeirArm#gather`'s walk with `CandidateGates#refusal` where the predicate sits, and
+  `RosterTier#pool` — so the censused world is the shipped world by construction, not by a restated
+  draw the way `MarriageCensusTest`'s observed stage had to be. Every label is checked against
+  production's own answer as it is written: a heir fill must be in the gathered generation, a tier 2
+  fill in the observed pool, and a mint must have met an empty one, since tier 2 fills whenever its
+  pool holds anybody. `theObservedFillRunsTheShippedWorld` is the other half, and it is the failure a
+  whole-run comparison cannot catch alone — the stored file would have been written by the same
+  drifted observer.
+- **`TheFiveHundredYearMeasurementTest` (V10.2).** The same founding run twice, once under
+  `CivSuccession` and once under `Succession.none()`, reporting reign lengths, ages at seating and
+  the polities alive at 300 and 500. Reigns are observed through a `SeatFill` wrapper because there
+  is no store to read them from: `SuccessionStep` deliberately writes no `Incumbency` for a fill,
+  since `Incumbency` is typed on a civilization and a government's fill would have nowhere to go.
+  What is asserted is the mechanism, never the numbers — seats change hands, nobody is seated below
+  their own people's `adult_age`, and a civilization the record calls standing is exactly one with
+  somebody alive on its roster (§S3.6.1's two halves, now written by different systems).
+- **`AParityRunSpendsNoRandomnessTest` (V10.4).** §10.1's rule holds in three places and each already
+  had its own test; **this is the run-level claim none of them makes.** The whole body — drain,
+  residue, resignation recursion — over an entity whose every seat has exactly one taker, through the
+  real `WorldgenFill`, with the stream required to sit where it started. It covers the walk as well
+  as the arms: a pass that consulted the generator once to break a tie is invisible to every per-arm
+  assertion. Tier 4 is in the same pass, because a draw spent discovering a seat is unfillable would
+  be spent in exactly the years a polity has nobody left. The control is one extra candidate, which
+  must move the stream.
+
+### Removed
+
+- **`RulersDieOfAgeTest#whatAFiveHundredYearWorldHoldsAtTheEnd`.** It asserted that every
+  civilization is gone by year 500 and said in its own message that a survivor meant something had
+  filled a vacancy and this measurement had not been revisited. Something did (V7.5). §11 asked for
+  it to be *revisited rather than silently inverted*, and the difference is real: "at least one
+  survives" is the same assertion with its sign flipped and goes green on a world limping to year 500
+  with one polity holding one seat. **The old world is now the control rather than the deleted
+  assertion** — the empty end is asserted in `TheFiveHundredYearMeasurementTest` on the run with no
+  succession under it, so a survivor is a finding about the pass rather than a number somebody
+  refreshed. V7.4's shape for asserting an absence, applied to a measurement.
+
+### Notes
+
+- **Tier 3 is the named exception to parity, not an avoided one.** The site pick obeys §10.1 — one
+  settlement is taken without touching the stream — but the mint after it draws a name and an age,
+  because somebody who did not exist has to be given both. So a world that mints is not a parity
+  world, which is what the census shows in a real one: 341 mints at four draws each, against 7
+  single-candidate tier 2 fills that spend nothing at all.
+- The suite is 2271 tests, **9 failing — the nine standing `fail(...)` holds**, unchanged by this
+  entry.
+
+### Measured
+
+- **The heir arm filled nothing in three hundred years.** It was taken 19 times, on the two
+  hereditary offices, and every one of those 19 rows reads `no_children` — never a gate refusal. The
+  §11 worry ("if the heir arm is under a few percent, that is a finding about our office templates")
+  is therefore *not* about the templates or the gate list: the world tier writes no descent at all,
+  so the walk has nothing to walk. **What this census cannot settle** is whether the arm ever fires
+  in production, where `CivSuccession` is handed the server-wide relation ledger — that depends on
+  whether a region-tier birth ever writes descent for somebody on a civ roster, and it is worth
+  answering before the arm is judged.
+- **Arm shares, over 474 offers: heir 0, by-position 0, tier 2 61, tier 3 341, and 72 left empty.**
+  The by-position zero is §1.2's shipped behaviour rather than a gap — no template names a source.
+- **Every one of the 341 mints met a tier 2 pool of exactly zero.** Not once did the pool hold people
+  and refuse all of them, which is the reading that makes the mint rate a population fact rather than
+  a filter fact.
+- **431 withdrawn across nine settlements = 90 the founding took + 341 the promotions did.** Three of
+  the nine are drained to zero (94/94, 105/105, 99/99), and that is where the 72 empty offers and the
+  12 vacant seats at year 300 come from: tier 3 has nobody left to sell.
+- **Six of nine polities are alive at both year 300 and year 500**, against nought and nought on the
+  control, with 36 seats standing and 24 held, over 461 tenures. **The three that fall are the three
+  drained settlements** — the drain, and no longer age, is what ends a civilization.
+- **Reigns and ages at seating, min/median/max:** goblins reign 1/10/19 and are seated at 4/11/19
+  (288 tenures), dwarves 1/52/128 and 36/100/151 (132), elves 10/90/229 and 74/171/303 (41).
+- **A dwarf was seated at 151 against a people whose earliest death by age is 150.** Tier 3 draws a
+  stranger's age across the *whole* adult band with no seniority bonus — deliberate, and documented
+  on `MintTier` as the difference from a founding ruler's narrower draw — so a mint can seat somebody
+  with no reign left. That is most of why the goblin median reign is ten years.
+- **1418 draws across the whole 300 years**, all of them on fills: 1364 are the mints at four each,
+  54 are tier 2 picks, and 7 tier 2 fills spent nothing because their pool held one person. §10.1
+  visible in a real world rather than in a fixture.
+
+---
+
 ## [Unreleased] — F3.2's pass is deleted, both its arms superseded (V7.6)
 
 V7.6. **A removal, and nothing else.** F3.2's `VacancyPass` was the first shape of "a seat fell empty

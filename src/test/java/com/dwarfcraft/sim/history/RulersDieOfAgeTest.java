@@ -69,10 +69,15 @@ import java.util.TreeMap;
  *     unrepresentable rather than unlikely.
  * </ul>
  *
- * <p><b>What a five-hundred-year world holds at the end is measured rather than assumed</b>, and the
- * answer is none — see {@link #whatAFiveHundredYearWorldHoldsAtTheEnd()}, which is the honest state
- * of a world with no site populations and is written down so that nobody opens one later and spends
- * a day deciding it is broken.
+ * <p><b>What a five-hundred-year world holds at the end used to be measured here, and is not any
+ * more.</b> The answer was none, and that was the honest state of a world in which no tier could
+ * fill a vacancy — every scope inherited {@link com.dwarfcraft.sim.office.Succession#none()}, so a
+ * civilization fell with the last of its founders. Seats are refilled now (V7.5), so the
+ * measurement moved to {@link TheFiveHundredYearMeasurementTest} rather than being inverted where it
+ * stood (V10.2, §11): it is taken over the same founding under the real succession, it reports
+ * reigns and ages at seating instead of a count, and <b>the world this class measures is the control
+ * it is read against</b> — the old empty end is asserted there, on a run with no succession under
+ * it.
  */
 class RulersDieOfAgeTest {
 	private static final long SEED = 0x4C10_0002L;
@@ -205,44 +210,6 @@ class RulersDieOfAgeTest {
 				() -> "a " + founding.ruler().race() + " ruler outlived five hundred years; a people "
 						+ "age never kills is a civilization nothing in this build can dissolve");
 		}
-	}
-
-	/**
-	 * <b>The measurement, written down because a world that ends empty looks broken and is not.</b>
-	 *
-	 * <p>Every founding ruler dies of age inside the pre-history, and no tier can fill the vacancy he
-	 * leaves: DF promotes from the appointing entity's roster, then from the civilization's own, and
-	 * failing both converts a population count into a person — and all three are empty here for one
-	 * reason, that no civilization owns a site with people in it (§S3.5). So every civilization falls
-	 * with its first ruler and a five-hundred-year world stands empty at the end.
-	 *
-	 * <p>That closes when §S3.5 does, which is the next entry. Until then this number is the correct
-	 * output of the machine and not a defect in it, and this test is where that is recorded.
-	 */
-	@Test
-	void whatAFiveHundredYearWorldHoldsAtTheEnd() {
-		World world = run(SEED, PRE_HISTORY_YEARS);
-		WorldHistory history = world.chronicle.state();
-
-		int founded = world.founded.size();
-		List<Civilization> standing = history.civilizationsIn(PRE_HISTORY_YEARS);
-
-		assertTrue(founded > 0, "the founding seated nobody, so nothing below is being measured");
-
-		assertEquals(List.of(), standing,
-			"a civilization outlived the pre-history. That is not a better world than the empty one "
-					+ "this asserts — it means something filled a vacancy, and nothing in this build "
-					+ "can: check whether a succession path landed without this measurement being "
-					+ "revisited (§S3.5)");
-
-		// The other half of the same statement: they fell, rather than never having existed.
-		for (Civilization civilization : history.civilizations()) {
-			assertTrue(civilization.span().until().isPresent(),
-				() -> civilization.id().display() + " is still open at the end of the world");
-		}
-
-		assertEquals(founded, history.civilizations().size(),
-			"a fallen civilization left the record; an id must resolve across dissolution (§S3.6.3)");
 	}
 
 	// ---- The book ----
