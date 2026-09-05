@@ -159,6 +159,77 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — Two zeroes that are not the same zero, and nine settlements paying for thirty-six seats (V10.3)
+
+V10.3. **The last two of the five things §11 owes at close, and with them the section is closed.**
+This is the only one of the five that is a reading rather than a measurement: V10.1 wrote the rows,
+and this is what they say. **No code changed except the regeneration's own log** — the two folds
+V10.3 is owed were logged over the fills, and the finding in both of them is a thing the fills
+cannot state: a seat nobody took writes no row (§7.5), so a
+share of 402 cannot say that 72 offers came back empty, and a drain reported as one total cannot say
+which rung of the ladder paid it.
+
+### Changed
+
+- **`SuccessionCensusTest#report` states the shares over offers and the drain per rung.** The arm
+  shares now carry the 474 offers as their denominator with the 72 empty ones beside them, rather
+  than dividing the 402 rows; the drain line splits the pools' counter into what the founding took
+  and what the promotions did, reports the stock it was taken from, and counts the settlements
+  standing at zero. **What the founding took is derived rather than read from a constant** — the
+  counter's total less the mints — which makes it a check on the rows as well as a number: it comes
+  out at 90 across nine settlements, which is §S3.3.1's officeholder and the nine founders beside
+  him, once each. The checked-in file is unchanged by all of this, which is the point of the folds
+  living in the log.
+
+### Measured
+
+- **Arm shares over 474 offers: heir 0, by-position 0, tier 2 61, tier 3 341, and 72 left empty.**
+  **The two zeroes have different causes and are not interchangeable.** The **by-position zero is
+  §1.2's shipped behaviour**: the arm requires a candidate to already hold one of the office ids the
+  position names, no shipped office names a source, and an office naming none admits nobody through
+  it — a gate with no producer, written down on `Office` rather than a template somebody forgot to
+  fill in. The **heir zero is a world-tier fact, not a template one**: the arm was taken 19 times,
+  on the two hereditary offices — 12 monarch, 7 druid — and all 19 read `no_children`, never a gate
+  refusal and never a dead child. §11's worry ("if the heir arm is under a few percent, that is a
+  finding about our office templates") is therefore **answered in the negative**: the templates and
+  the gate list are not what holds the arm at zero, the absence of descent at the world tier is. The
+  question this census cannot settle is whether the arm fires in production, where `CivSuccession`
+  is handed the server-wide relation ledger, and that is worth answering before the arm is judged.
+- **341 tier 3 fills is 85% of every fill — §1.2's "the cascade is the main road", measured** — and
+  **every one of the 341 met a tier 2 pool of exactly zero.** Not once did the pool hold people and
+  refuse all of them, which is what makes the mint rate a **population** fact rather than a filter
+  fact, and hands the finding to the drain.
+- **The drain per rung: 431 withdrawn of 908 established across nine settlements = 90 the founding
+  took + 341 the promotions did.** Ten a settlement at year 1, one a mint thereafter. **The
+  denominator is nine settlements, not the world's 614 sites** — succession reaches only a
+  civilization's own sites (§7.3), and each of this world's nine holds one, so a promotion draws
+  from a pool of one site with no second to fall to. A small number here is **narrow, not broken**.
+- **Three of the nine are drained to zero** (94/94, 105/105, 99/99); the other six keep 65–86% of
+  what they established. **That is where the 12 vacant seats and the 72 empty offers come from** —
+  tier 3 has nobody left to sell, so tier 4 exits — and the 12 are exactly the four seats each of
+  the three fallen polities, against 24 held by the six standing.
+- **The three drained settlements are the three goblin civilizations, and 268 of the 341 mints are
+  theirs** — which the rows and the pools' own counter agree on independently (66+66+66+70 tier 3
+  fills; 298 withdrawn less their 30 founding). A goblin reign has a median of ten years against the
+  dwarves' fifty-two (V10.2), so each of their four seats is re-sold about every twelve years while
+  a dwarf seat is re-sold twice a century. **The drain is fast turnover meeting a settlement that
+  establishes slowly**, not a demand no settlement could meet — a rate to tune, and the first thing
+  a site population that grows will move.
+
+### Notes
+
+- **§11 is closed.** All five of what this entry owes at close are struck: the census (V10.1), the
+  five-hundred-year measurement (V10.2), the drain and the arm shares (V10.3), and draw-count
+  parity (V10.4). Two of the five carry a question forward rather than a task — whether the heir
+  arm fires in production, and whether the drain is too hungry or the settlement too slow — and
+  both are written into §11 beside the answer rather than left in a changelog. Neither is tuned
+  here: a settlement establishes about a hundred people in three centuries and a goblin
+  civilization asks for one a year, which is arithmetic for whichever entry takes site population
+  on.
+- The suite is 2271 tests, **9 failing — the nine standing `fail(...)` holds**, unchanged by this
+  entry, which adds no test.
+
+---
 ## [Unreleased] — Every seat this world fills is written down, and a world of one candidate spends nothing (V10.1, V10.2, V10.4)
 
 V10.1, V10.2, V10.4. **Three of the five things §11 says this entry owes at close.** The pass has had

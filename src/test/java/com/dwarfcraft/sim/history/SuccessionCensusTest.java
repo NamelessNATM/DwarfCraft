@@ -878,9 +878,16 @@ class SuccessionCensusTest {
 	/**
 	 * What a regeneration says it wrote, so the changelog line beside it can be written from it.
 	 *
-	 * <p>These are the folds the file deliberately does not carry: the arm shares V10.3 is owed,
-	 * what the heir arm met, and the tier 2 pool each mint was made against. All three are
-	 * recomputable from the rows, which is why they are logged here and not written there.
+	 * <p>These are the folds the file deliberately does not carry: the arm shares and the drain
+	 * V10.3 is owed, what the heir arm met, and the tier 2 pool each mint was made against. All of
+	 * them are recomputable from the rows, which is why they are logged here and not written there.
+	 *
+	 * <p><b>The shares are taken over offers rather than over fills</b>, because the seat nobody
+	 * took is the finding: a share of the 402 rows cannot say that 72 offers came back empty, since
+	 * a tier 4 exit writes no row (§7.5). For the same reason the drain is reported per rung — what
+	 * the founding took against what the promotions did — rather than as one total, and the count of
+	 * settlements standing at zero is beside it, because a drain is only legible against the stock
+	 * it was taken from.
 	 */
 	private static void report(SuccessionCensus census) {
 		LOGGER.info("{} at {}", census.describe(), census.dials());
@@ -906,17 +913,31 @@ class SuccessionCensusTest {
 			}
 		}
 
-		LOGGER.info("  arm shares (V10.3): {}", arms);
+		int mints = arms.getOrDefault(SuccessionCensus.Arm.TIER_3.key(), 0);
+
+		LOGGER.info("  arm shares (V10.3) over {} offers: {}, vacant={}",
+			census.totals().offers(), arms, census.totals().vacated());
 		LOGGER.info("  heir gate over the fills: {}", gates);
 		LOGGER.info("  tier 2 pool at each mint: {}", mintPools);
 
 		int withdrawn = 0;
+		int established = 0;
+		int drained = 0;
 
 		for (SuccessionCensus.Drain site : census.drain().values()) {
 			withdrawn += site.withdrawn();
+			established += site.established();
+
+			if (site.withdrawn() >= site.established()) {
+				drained++;
+			}
 		}
 
-		LOGGER.info("  {} withdrawn across {} settlements, of which {} were minted into a seat",
-			withdrawn, census.drain().size(), arms.getOrDefault("tier_3", 0));
+		// Per rung (V10.3): the pools' counter holds the founding's ten as well as every promotion,
+		// so what the founding took is the remainder rather than a constant read from anywhere —
+		// which makes it a check on the rows, and it should be ten a settlement.
+		LOGGER.info("  drain: {} withdrawn of {} established across {} settlements = {} the founding "
+				+ "took + {} the promotions did; {} settlements at zero",
+			withdrawn, established, census.drain().size(), withdrawn - mints, mints, drained);
 	}
 }

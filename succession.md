@@ -939,12 +939,49 @@ bond-drift class exactly, and §11 is what catches it.
   age. What is asserted is the mechanism: seats change hands, nobody is seated below their
   people's adulthood, and a civilization the record calls standing is one with somebody alive on
   its roster.
-- **The headcount drain.** Tier 3 withdraws from settlements. Measure how much over 300 years,
+- ~~**The headcount drain.** Tier 3 withdraws from settlements. Measure how much over 300 years,
   per rung of the ladder, because this is the door that refills the marriage pool and the
-  births ceiling is measured broken.
-- **Arm shares.** How many seats are filled by heir, by tier 2, by tier 3, and how many stay
+  births ceiling is measured broken.~~ **Measured by V10.3, off V10.1's census.** **431 withdrawn
+  of 908 established across nine settlements = 90 the founding took + 341 the promotions did** —
+  ten a settlement at year 1 (§S3.3.1's officeholder and the nine founders beside him), and one
+  a mint after that. **The denominator is nine settlements, not the world's 614 sites**: succession
+  reaches only a civilization's own sites (§7.3), and this world's nine each hold one, so a
+  promotion draws from a pool of one site with no second to fall to. **Three of the nine are
+  drained to zero** — 94/94, 105/105, 99/99 — and those three are where **the 72 empty offers and
+  the 12 vacant seats at year 300** come from: tier 3 has nobody left to sell, so tier 4 exits. The
+  12 are exactly the four seats each of the three fallen polities, against 24 held by the six
+  standing, and the other six settlements keep between 65% and 86% of what they established.
+  **This is a rate, not a ceiling**: the three that drain are the three goblin civilizations, and
+  **268 of the 341 mints are theirs** — which the rows and the pools' own counter agree on
+  independently. A goblin reign has a median of ten years against the dwarves' fifty-two (V10.2's
+  reign table), so each of their four seats is re-sold about every twelve years while a dwarf seat
+  is re-sold twice a century. **The drain is fast turnover meeting a settlement that establishes
+  slowly**, not a demand no settlement could meet. **Carried forward:** what the rate should be is not answerable here. A settlement
+  establishes about a hundred people in three centuries, one every three years; a goblin
+  civilization asks for one a year and gets three centuries out of a stock that size, which is the
+  arithmetic behind all three of them ending at exactly zero. Whether that is the drain being too
+  hungry or the settlement growing too slowly is a question for whichever entry takes site
+  population on, and it should be re-measured there rather than tuned here.
+- ~~**Arm shares.** How many seats are filled by heir, by tier 2, by tier 3, and how many stay
   vacant. If the heir arm is under a few percent, that is a finding about our office templates
-  rather than about the mechanism.
+  rather than about the mechanism.~~ **Measured by V10.3.** Over **474 offers: heir 0,
+  by-position 0, tier 2 61, tier 3 341, and 72 left empty.** **The two zeroes are not the same
+  zero and are not interchangeable.** The by-position zero is **§1.2's shipped behaviour rather
+  than a gap**: the arm requires a candidate to already hold one of the office ids the position
+  names, and no shipped office names a source, so the arm admits nobody by construction — it is a
+  gate with no producer, written down on `Office` and not a template somebody forgot to fill in.
+  The heir zero is a **world-tier fact rather than a template one**: the arm was taken 19 times,
+  on the two hereditary offices (12 monarch, 7 druid), and every one of those 19 reads
+  `no_children` — never a gate refusal, never a dead child. The §11 worry this bullet was written
+  around is therefore answered in the negative: **the office templates and the gate list are not
+  what is keeping the arm at zero, the absence of descent at the world tier is.** What this census
+  cannot settle is whether the arm ever fires in production, where `CivSuccession` is handed the
+  server-wide relation ledger; that turns on whether a region-tier birth ever writes descent for
+  somebody on a civ roster, and it is worth answering before the arm is judged. The **341 tier 3
+  fills are 85% of every fill**, which is §1.2's "the cascade is the main road" measured, and
+  **every one of them met a tier 2 pool of exactly zero** — not once did the pool hold people and
+  refuse all of them, which is the reading that makes the mint rate a population fact rather than a
+  filter fact and hands the finding back to the drain above.
 - ~~**Draw-count parity.** A run where every civilization has exactly one candidate for every
   seat must consume no randomness in this pass at all.~~ **Asserted by V10.4.**
   `AParityRunSpendsNoRandomnessTest` runs the whole body — drain, residue, resignation recursion
