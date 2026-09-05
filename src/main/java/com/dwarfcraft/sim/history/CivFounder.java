@@ -690,7 +690,7 @@ public final class CivFounder implements CivPlacement.Founder {
 		List<FigureDraft> cohort = new ArrayList<>(size);
 
 		for (int ordinal = 0; ordinal < size; ordinal++) {
-			FigureDraft founder = FigureDraft.living(FigureId.ofCivilization(civ, ordinal),
+			FigureDraft founder = FigureDraft.living(FigureId.ofEntity(civ, ordinal),
 					NameComposer.person(lexicon, people.language(), grammar, random),
 					people.id(), year - AdultBand.draw(people, random), ActorDrafts.UNEXPLAINED,
 					Optional.of(site), Genome.EMPTY)

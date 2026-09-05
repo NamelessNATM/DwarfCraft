@@ -92,7 +92,7 @@ import java.util.Optional;
  * incumbency alone, so the day this pass promotes somebody into a seat that is later ended, they
  * would vanish from the world that named them.
  *
- * <p><b>Their id continues the founding cohort's sequence</b> — {@link FigureId#ofCivilization} at
+ * <p><b>Their id continues the founding cohort's sequence</b> — {@link FigureId#ofEntity} at
  * the size of the roster they are about to join. That is monotone and gap-free by construction: a
  * roster is cumulative and keeps its dead (§S3.6.1), so no ordinal is ever handed out twice, and the
  * count is derived from the committed record rather than from a counter somebody has to store and
@@ -252,7 +252,7 @@ public final class VacancyPass {
 		}
 
 		List<FigureId> roster = state.rosterOf(civilization.id());
-		FigureId id = FigureId.ofCivilization(civilization.id(), roster.size());
+		FigureId id = FigureId.ofEntity(civilization.id(), roster.size());
 
 		FigureDraft draft = FigureDraft.living(id,
 				NameComposer.person(lexicon, people.language(), grammar, random),

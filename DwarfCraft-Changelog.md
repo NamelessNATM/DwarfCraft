@@ -159,6 +159,85 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — One site is drawn, the drained one keeps its seat empty, and a stranger is named (V7.3)
+
+V7.3. **Tier 3 of the residue cascade exists.** `MintTier.fill` collects the entity's sites, draws
+one, and mints a stranger out of it through F3.2's promotion door — the mechanism D4 calls the world's
+continuous supply of unrelated people, reached from the cascade instead of from F3.2's pass. Three
+claims: a drawn site that cannot pay abandons the seat rather than trying another, the debit and the
+mint are one pair, and the site is chosen inside the pass by a draw.
+
+### Added
+
+- **One draw, no retry, and it is asserted twice.** If the drawn settlement holds nobody the seat is
+  left vacant for this pass and retried next year — **even when another settlement of the same entity
+  is standing there full**. Not a simplification of "try the next site": a tier that walked on would
+  let whichever place happens to be enumerated first among the payable ones decide every seat in every
+  world where one settlement has been drained, which is site-list order wearing a draw's clothes. The
+  behavioural half is a two-site entity, one drained and one full, which must answer with nobody a
+  share of 64 passes. **The arithmetic half is two drained sites, which must cost exactly one draw** —
+  a retry spends a second reaching the second site and a loop spends more, and all three return the
+  same empty answer, so it is measured against a reference stream rather than against the outcome.
+- **`Holdings`, the seam, and it is forbidden to filter.** It answers with the entity's sites, the
+  payable and the drained alike, in a stable order. A seam that answered with the payable ones only
+  would make the drained site unreachable and every draw a guaranteed mint — the retry written one
+  layer down where no test of the tier can see it. **The site's people is on the same seam rather than
+  beside it**, because the pool refuses a debit against a race the site does not hold: a site drawn
+  from one source and a race read from another is a thrown accounting error at the mint rather than a
+  wrong answer.
+- **The debit and the mint are one pair, and the population count agrees arithmetically.** One head
+  leaves the settlement and one name appears in the same call; "the pool went down by one" is true of
+  the defect as well as of the mechanism, and a headcount drained with nobody to show for it presents
+  as spurious extinction and gets debugged in the dissolution system rather than in this one (D16).
+  DF debits a per-race vector's index 0; ours is one scalar with a race tag, so index 0 is the only
+  count there is — **recorded as an agreement and not as an identity**, because the day a settlement
+  holds two peoples they stop agreeing and that sentence is what says which of them §7.3 meant.
+- **The site draw obeys §10.1 like every other pick.** One site is taken deterministically with the
+  stream untouched — rule 1 is stated for the heir arm *and the tiers*, and this is a tier — while
+  rule 3's "one draw" is about the absence of a second, which the two-drained-sites measurement is
+  what pins. An entity holding no site at all spends nothing finding out, and a site named twice is
+  one settlement, because the draw is uniform over places and not over positions in a list.
+- **A promoted stranger is an ordinary adult of the settlement that paid for them.** Race from the
+  site's spec rather than from the entity — which is also what makes the debit legal — a name from
+  that people's language, an age across the whole `AdultBand` with no seniority bonus (the narrower
+  draw is a founding ruler's, who has an office to outlive by a reign), a birth year stamped against
+  the year the seat actually fell empty, and a home at the site. Their sex is written nowhere: it is
+  derived from the id wherever it is asked for, as everywhere else in this tree.
+- **The membership is written, and V5.1b is why it matters now.** A figure with no entity link is
+  invisible to the roster, to dissolution and to the ageing pass, and a minted figure is one of the
+  few people who reliably belongs to anything — a promoted officeholder visible through their
+  incumbency alone would vanish from the world that named them the day that tenure ended. It is
+  written to the entity whose seat was empty, which may be a site government.
+
+### Changed
+
+- **`FigureId.ofCivilization` widened to `FigureId.ofEntity`.** The cascade is typed on `EntityId`
+  because a site government is the same kind of thing to a seat as a civilization is, so tier 3 mints
+  into whichever of them the empty seat belongs to; a civ-typed preimage would have been right until
+  the second caller. **Nothing derived before this moved** — a `CivId` hashes here exactly as it did
+  through the door this widened — so every id in every save written before it is byte-identical.
+
+### Notes
+
+- **A god is declared absent.** F3.2's arm drew one from the civilization's pantheon; a pantheon is
+  derived from a civilization and this tier is handed an entity, so writing one would mean deciding
+  what a site government's gods are. §7.3 enumerates what the mint writes and a worship link is not
+  on it. Re-arms on a pantheon reachable from an `EntityId`.
+- **The fifth mint door is held by two files, and the guard says so out loud.** `MintCallSiteTest`
+  pins `Promotion.of` to `MintTier.java` and `VacancyPass.java` — the tier and F3.2's pass, whose two
+  arms are recorded as falsified (§2.1, §2.2) and which nothing calls. It is written as two names
+  rather than relaxed to "anything in the vacancy package" precisely so that going back to one is a
+  thing somebody has to do on purpose, on the day the cascade is bound.
+- **The package census caught both new files, which is what it is for.** `Holdings` mints nothing and
+  is exactly the kind of file that list exists to have somebody look at.
+- **Nothing calls it yet.** `SeatFill#byCascade` is still `NOBODY`; the entry gates are V7.1's and the
+  binding lands with them.
+- **Every claim about the draw runs one stream forward, not many seeds** — V4.3's trap, recorded for
+  the fourth time: a legacy source's first value over a pool of two is constant across small seeds.
+- **The suite is 2261 tests, 8 failing — the eight standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
 ## [Unreleased] — The roster is walked, the officeholders are out, and one candidate is free (V7.2)
 
 V7.2. **Tier 2 of the residue cascade exists.** `RosterTier.pool` builds the pool out of the entity's

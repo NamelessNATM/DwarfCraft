@@ -34,7 +34,7 @@ public record FigureId(UUID uuid) implements SimId {
 	}
 
 	/**
-	 * The id of the {@code ordinal}-th person {@code civ} has named (§59.7, §59.6).
+	 * The id of the {@code ordinal}-th person {@code entity} has named (§59.7, §59.6, §7.3).
 	 *
 	 * <p><b>A third space, and it needs one for {@link #ofWorld}'s reason turned around.</b> The
 	 * founding ruler is the world's n-th world-scale figure and is numbered by the world; the nine
@@ -43,9 +43,16 @@ public record FigureId(UUID uuid) implements SimId {
 	 * and handing the same id out twice. The tuple that names a founder is the civilization plus
 	 * their place in its founding cohort, which is the shape {@link GovernmentId} takes over a site.
 	 *
-	 * <p>The preimage is a {@link CivId} rather than a {@link RegionId}, and the kind tag is the same,
-	 * so this cannot collide with a region's figures either: two different parents hash to two
+	 * <p>The preimage is an {@link EntityId} rather than a {@link RegionId}, and the kind tag is the
+	 * same, so this cannot collide with a region's figures either: two different parents hash to two
 	 * different spaces.
+	 *
+	 * <p><b>The preimage is the entity and not the civilization, settled by V7.3.</b> The residue
+	 * cascade is typed on {@link EntityId} because a site government is the same kind of thing to a
+	 * seat as a civilization is, so tier 3 mints into whichever of them the empty seat belongs to, and
+	 * a civ-typed preimage would have been right until the second caller. Nothing derived before this
+	 * moved: a {@link CivId} hashes here exactly as it did through the door this widened, so every id
+	 * in every save written before it is byte-identical.
 	 *
 	 * <p><b>The sequence continues past the founding, and the ordinal is the roster's size</b>
 	 * (§59.6): a stranger promoted out of the settlement's anonymous population is named by the
@@ -55,8 +62,8 @@ public record FigureId(UUID uuid) implements SimId {
 	 * anywhere, which is what lets a promotion in year 200 be derived from the committed record
 	 * alone.
 	 */
-	public static FigureId ofCivilization(CivId civ, long ordinal) {
-		return new FigureId(SimIds.derive(IdKind.FIGURE, civ, ordinal));
+	public static FigureId ofEntity(EntityId entity, long ordinal) {
+		return new FigureId(SimIds.derive(IdKind.FIGURE, entity, ordinal));
 	}
 
 	/** Reconstructs an id from persisted or transmitted bytes. Does not verify derivation. */

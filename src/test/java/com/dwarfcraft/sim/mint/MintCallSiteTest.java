@@ -57,6 +57,15 @@ class MintCallSiteTest {
 	 * fell empty and nobody already named could take it (§59.6, D4). None of the four above fits: no
 	 * role was claimed, no floor was short, nobody was born, and the civilization was founded
 	 * centuries earlier.
+	 *
+	 * <p><b>The fifth door is the one place two files hold, and the pair is temporary by
+	 * construction.</b> {@code VacancyPass} is F3.2's whole pass and {@code MintTier} is §7.3's tier
+	 * 3, which is that pass's promotion arm reworked so the settlement is drawn <em>inside</em> the
+	 * pass rather than resolved before it. Both build the same token, neither is called by anything,
+	 * and F3.2's arms are recorded as falsified in both halves (§2.1, §2.2) — so the day the cascade
+	 * is bound to {@code SeatFill#byCascade}, this set goes back to one name. It is written as two
+	 * rather than relaxed to "anything in the vacancy package" precisely so that going back to one is
+	 * a thing somebody has to do on purpose.
 	 */
 	@Test
 	void theMintsArgumentsAreBuiltOnlyByTheFiveDoors() {
@@ -88,10 +97,10 @@ class MintCallSiteTest {
 						+ "ruler on it (§S3.3.1)");
 
 		assertEquals(
-				Set.of("VacancyPass.java"),
+				Set.of("MintTier.java", "VacancyPass.java"),
 				filesMatching(Pattern.compile("Promotion\\.of\\(")),
-				"something other than the vacancy pass can claim a seat fell empty and mint a "
-						+ "stranger out of a settlement's headcount (§59.6)");
+				"something other than the two vacancy arms can claim a seat fell empty and mint a "
+						+ "stranger out of a settlement's headcount (§59.6, §7.3)");
 	}
 
 	/**
@@ -257,11 +266,19 @@ class MintCallSiteTest {
 	 * work-list will all want to live — and every file added beside {@link
 	 * com.dwarfcraft.sim.vacancy.Promotion} can mint a person out of a settlement whatever it was
 	 * added for.
+	 *
+	 * <p>V7.3 is the growth this predicted, and it is the shape the note asked for rather than an
+	 * exception to it: {@code MintTier} is §7.3's tier 3, which mints and therefore belongs here for
+	 * the reason {@code SeatFill} names — the pass that decides <em>when</em> a seat is filled has no
+	 * business being able to mint the person who fills it — and {@code Holdings} is the read surface
+	 * it draws a settlement out of, which mints nothing and is exactly the kind of file this list
+	 * exists to have somebody look at.
 	 */
 	@Test
 	void onlyTheVacancyDoorLivesInTheVacancyPackage() {
 		assertEquals(
-				Set.of("Promotion.java", "Vacancy.java", "VacancyPass.java"),
+				Set.of("Holdings.java", "MintTier.java", "Promotion.java", "Vacancy.java",
+						"VacancyPass.java"),
 				names(VACANCY));
 	}
 

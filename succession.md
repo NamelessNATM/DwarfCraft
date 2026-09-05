@@ -711,6 +711,42 @@ What changes is that the site is chosen **inside** the pass by a draw rather tha
 before it — a rework of F3.2's "the site is required rather than optional, resolved before the
 pass is asked".
 
+**Built by V7.3.** `MintTier.fill` collects the entity's sites, draws one, and either mints out of it
+or leaves the seat. It lives in `com.dwarfcraft.sim.vacancy` because membership of that package is
+minting rights, which is the split `SeatFill` names: the pass that decides *when* a seat is filled
+may not be able to mint the person who fills it.
+
+**The no-retry rule is asserted twice, and the second assertion is the one a retry cannot survive.**
+The behavioural half is a two-site entity with one settlement drained and one full, which must answer
+with nobody a share of the time — a tier that walked on fills that seat every pass. The arithmetic
+half is *two* drained sites, which must cost **exactly one draw**: a retry spends a second one
+reaching the second site and a loop spends more, and all three tiers return the same empty answer, so
+the measurement is against a reference stream rather than against the outcome.
+
+**`Holdings` is the seam, and it is forbidden to filter.** It answers with the entity's sites, the
+ones that can pay and the ones that cannot alike. A seam that answered with the payable ones only
+would make the drained site unreachable and every draw a guaranteed mint — the retry written one
+layer down, where no test of the tier can see it. The site's people is on the same seam rather than
+beside it, because the debit will not accept a race the site does not hold: a site drawn from one
+source and a race read from another is a thrown accounting error at the mint.
+
+**The site draw obeys §10.1 like every other pick**: one site is taken deterministically with the
+stream untouched. Rule 1 is stated for the heir arm *and the tiers*, and this is a tier; rule 3's
+"one draw" is about the absence of a second, which is what the two-drained-sites measurement pins.
+
+**The preimage of a promoted figure's id widened from a civilization to an entity** (`FigureId.ofEntity`),
+because the cascade is typed on `EntityId` and a site government is the same thing to a seat. Nothing
+derived before it moved — a `CivId` hashes exactly as it did — so no id in any existing save changed.
+
+**A god is declared absent.** F3.2's arm drew one from the civilization's pantheon; a pantheon is
+derived from a civilization and this tier is handed an entity, so writing one would mean deciding
+what a site government's gods are. §7.3 enumerates what the mint writes and a worship link is not on
+it. Re-arms on a pantheon reachable from an `EntityId`.
+
+**Nothing calls it yet**, and F3.2's `VacancyPass` still stands beside it: both build `Promotion`, the
+mint call-site guard names both files, and it goes back to naming one on the day the cascade is bound
+to `SeatFill#byCascade`.
+
 ### 7.4 Precedence
 
 An int on the office template. Lower is more senior. Every shipped office declares one.
