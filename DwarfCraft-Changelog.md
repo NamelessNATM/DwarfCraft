@@ -159,6 +159,75 @@ Mapping eight onto three under the adopt-don't-replace rule is its own entry
 pass, not something to improvise inside another version.
 
 ---
+## [Unreleased] — The roster is walked, the officeholders are out, and one candidate is free (V7.2)
+
+V7.2. **Tier 2 of the residue cascade exists.** `RosterTier.pool` builds the pool out of the entity's
+own roster and `RosterTier.fill` takes one out of it — the tier the main road runs through, because
+24 of DF's 30 offices declare no succession token and tier 1 is held for want of an agreement system
+(§7.1). Three claims: the winner is not the first eligible figure, a single candidate spends no draw,
+and the "holds no office" filter is a different rule from the precedence gate.
+
+### Added
+
+- **`Roster`, the seam: the entity's people, living and dead.** Satisfied in production by
+  `WorldHistory#rosterOf`, which derives the list from the entity's own stored records rather than
+  sweeping the world for whoever names it. **It keeps its dead on purpose** — membership is
+  cumulative and nothing removes from it — so liveness is the pool builder's test, and a seam that
+  filtered would be a second definition of who belongs to a polity from the one that decides whether
+  it has dissolved.
+- **Membership is not asked of the pool, because the pool *is* the roster.** A figure that reaches
+  the tier is on it by construction and one that is not is unreachable from it, so a member gate here
+  would be the same fact read twice through a table the tier was not handed. Asserted with a roster
+  member the link table holds no tie for at all.
+- **The tier takes no `Offices` and wants none.** Precedence is the gate list's rule; this one
+  refuses every officeholder outright, so a tier that could resolve a rank would be a tier that could
+  start comparing them (§7.4).
+- **The pick is §10.1's third writing.** One candidate is taken deterministically with the stream
+  untouched — DF's `n <= 1` branch never reaching the generator — and more than one is a uniform draw
+  over the pool, never a score, never the first eligible and **never roster order**, which is §2.2 in
+  the place F3.2 was wrong. Asserted by stream position for the single case, because a pool of one
+  answers with the same person either way; and by running one stream forward 64 times for the draw,
+  never by varying seeds, which is V4.3's trap recorded for the third time.
+- **The erasure is the office filter rather than a second structure.** DF removes the drawn figure
+  from its pool vector; ours is rebuilt per opening off `Opening#seats()` **as they stand at this
+  point in the pass**, so the figure the residue seated two seats ago holds an office by the time the
+  next seat asks. One rule doing both jobs rather than a vector and a rule that have to agree — and
+  it is what §4.4's one body buys, asserted as a second opening whose seat list carries the first
+  one's winner.
+
+### Notes
+
+- **The fast path is the only path, and it is asserted as one.** DF selects the slow path when any of
+  the office's four allowed/rejected creature and class lists is non-empty, and **the fast path never
+  calls the eligibility predicate** (§1.4). Nothing declares those four, so the slow path is a branch
+  no world enters and is not built. The guard scans the tier's own source for a `CandidateGates`
+  call, because a pool that ran the gate list would answer identically for every world this tree can
+  build — the two agree everywhere except the one case below — and would have turned §7.4's accident
+  into the mechanism.
+- **What the tier shares with §6.2 is two readings, not two gates.** What counts as a religion is one
+  definition (`CandidateGates#isReligion`, now package-private with the reason on it): two answers
+  would admit a priest on one path and refuse them on the other for the same seat. Childhood is the
+  race file's own `adult_age`, which is also what the marriage gate reads. The filters are duplicated
+  on purpose; the definitions under them are not.
+- **§7.4's trap is asserted from both sides, in the file that owns each rule.** The separating fixture
+  is a candidate holding an office *junior* to the seat: the gate list admits the promotion and tier
+  2 refuses the man, because its rule is one seat each and not only move up. V5.2 established the two
+  agree on everything shipped data can produce, so this is the only shape that tells them apart —
+  and the senior-office case, where they agree, is asserted as proving nothing about either.
+- **Two absences, with different censuses.** The slow path re-arms on a template declaring one of the
+  four lists, so its guard is over the office record's fields — a pack has nowhere to put one — plus
+  a scan for an allowed or rejected list half-built in code. The mercenary, slave and prisoner
+  exclusions re-arm on a *link kind*, so their guard is `EntityLinkKind`'s own census plus a scan:
+  member and worship are shipped because those are the two the founding writes. Ghost and curse are
+  absent one level further out and stay `TheDeadGatesAreDeclaredNowhereTest`'s, unrepeated, because
+  two guards over one scan are two things to keep in step.
+- **Nothing calls it yet.** `SeatFill#byCascade` is still `NOBODY`: the entry gates are V7.1's, the
+  mint is V7.3's and the binding lands with them. A tier that answers with nobody advances to tier 3
+  rather than retrying itself, and the empty pool is asserted to cost no randomness on the way there.
+- **The suite is 2249 tests, 8 failing — the eight standing `fail(...)` holds**, unchanged by this
+  entry.
+
+---
 ## [Unreleased] — Two arms, one bit, and the holder comes off the entry (V6.1)
 
 V6.1. **The declared-rule function exists.** `DeclaredRule.fill` is the switch of §60.4: a departing

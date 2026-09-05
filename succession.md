@@ -664,6 +664,36 @@ one of those four lists, the slow path is owed.
 
 Pick: uniform, `n <= 1` taken deterministically with no draw. Winner erased from the pool.
 
+**Built by V7.2.** `RosterTier.pool` builds the pool and `RosterTier.fill` takes one out of it, the
+way the walk and the pick sit beside each other in the heir arm. The pool comes off `Roster` — the
+entity's own people, living and dead, satisfied by `WorldHistory#rosterOf` — and **membership is not
+asked of it**, because a figure that reaches the tier is on that roster by construction and one that
+is not is unreachable from it. The tier takes no `Offices` and wants none: precedence is the gate
+list's rule, and a tier that could resolve a rank is a tier that could start comparing them.
+
+**The filters are the pool builder's own and the predicate is not called**, which is the fast path
+rather than a shortcut — asserted on the source, because a tier that ran the gate list would answer
+identically for every world this tree can build. What is shared with §6.2 is two *readings* rather
+than two gates: what counts as a religion (one definition, or a priest is eligible on one path and
+refused on the other for the same seat) and where a people's childhood ends (the race file's own
+`adult_age`). The slow path is absent with its census: no office record field the four lists could be
+declared in, and nothing in the build naming an allowed or rejected one.
+
+**The mercenary, slave and prisoner exclusions have no tie to read**, which is a code absence and not
+a data one: `EntityLinkKind` ships member and worship because those are the two the founding writes.
+The guard is the enum's own census plus a scan, and it re-arms on a link kind rather than on a
+template.
+
+**The erasure is the office filter, not a second structure.** DF removes the drawn figure from its
+pool vector; ours is rebuilt per opening off `Opening#seats()` as they stand *at this point in the
+pass*, so the figure the residue seated two seats ago is holding an office by the time the next seat
+asks and the filter that keeps officeholders out is what erases them. One rule doing both jobs rather
+than a vector and a rule that have to agree — and it is what §4.4's one body buys.
+
+**And the pick is the third writing of §10.1**: one candidate taken deterministically with the stream
+untouched, more than one a uniform draw over the pool, never a score, never the first eligible and
+never roster order, which is §2.2 in the place F3.2 was wrong.
+
 ### 7.3 Tier 3 — mint from the population
 
 Collect the entity's sites. **One uniform draw, no retry** — if the drawn site cannot pay, the

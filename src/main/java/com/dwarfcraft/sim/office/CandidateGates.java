@@ -200,8 +200,14 @@ public final class CandidateGates {
 	 * deity as a {@link Polity} today, so the branch is unreachable and it is written anyway — an
 	 * exception that is absent rather than false is a gate that would refuse every candidate for
 	 * every seat a religion ever declares, silently, on the day one does.
+	 *
+	 * <p><b>Package-private rather than private, because {@link RosterTier} asks the same question
+	 * and must not answer it differently.</b> That tier runs no gate list — its fast path never
+	 * calls a predicate (§7.2) — but the profession exclusion it does run turns on this exact word,
+	 * and two readings of what a religion is would make a priest eligible on one path and refused on
+	 * the other for the same seat. The filter is duplicated on purpose; the definition is not.
 	 */
-	private static boolean isReligion(EntityId entity) {
+	static boolean isReligion(EntityId entity) {
 		return entity instanceof DeityId;
 	}
 
